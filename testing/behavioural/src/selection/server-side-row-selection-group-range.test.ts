@@ -66,7 +66,7 @@ describe('Row Selection Grid Options', () => {
                         api,
                         `CTRL-click and CMD-click does not affect ability to select multiple rows setup`
                     ).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                         ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                         ├── GROUP collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -86,7 +86,7 @@ describe('Row Selection Grid Options', () => {
                         api,
                         `CTRL-click and CMD-click does not affect ability to select multiple rows final state`
                     ).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                         ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                         ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -109,7 +109,7 @@ describe('Row Selection Grid Options', () => {
 
                     assertSelectedRowsByIndex([2, 3, 4, 5], api);
                     await new GridRows(api, `SHIFT-click selects range of rows final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                         ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                         ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -136,7 +136,7 @@ describe('Row Selection Grid Options', () => {
                         api,
                         `SHIFT-click extends range downwards from from last selected row final state`
                     ).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                         ├── GROUP selected collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                         ├── GROUP collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -161,7 +161,7 @@ describe('Row Selection Grid Options', () => {
                     assertSelectedRowsByIndex([2, 4, 1, 3], api);
                     await new GridRows(api, `SHIFT-click extends range upwards from from last selected row final state`)
                         .check(`
-                            ROOT id:<no-id>
+                            ROOT id:ROOT_NODE_ID
                             ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                             ├── GROUP selected collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                             ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -186,7 +186,7 @@ describe('Row Selection Grid Options', () => {
                     assertSelectedRowsByIndex([4, 5, 6], api);
                     await new GridRows(api, `SHIFT-click on un-selected table selects only clicked row final state`)
                         .check(`
-                            ROOT id:<no-id>
+                            ROOT id:ROOT_NODE_ID
                             ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                             ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                             ├── GROUP collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -212,7 +212,7 @@ describe('Row Selection Grid Options', () => {
                     assertSelectedRowsByIndex([1, 2, 3, 5], api);
                     await new GridRows(api, `Range selection is preserved on CTRL-click and CMD-click final state`)
                         .check(`
-                            ROOT id:<no-id>
+                            ROOT id:ROOT_NODE_ID
                             ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                             ├── GROUP selected collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                             ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -237,7 +237,7 @@ describe('Row Selection Grid Options', () => {
                     actions.toggleCheckboxByIndex(5);
                     assertSelectedRowsByIndex([1, 2, 3, 5], api);
                     await new GridRows(api, `Range selection is preserved on checkbox toggle final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                         ├── GROUP selected collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                         ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -266,7 +266,7 @@ describe('Row Selection Grid Options', () => {
                     assertSelectedRowsByIndex([1, 4], api);
                     await new GridRows(api, `Range members can be un-selected with CTRL-click or CMD-click final state`)
                         .check(`
-                            ROOT id:<no-id>
+                            ROOT id:ROOT_NODE_ID
                             ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                             ├── GROUP selected collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                             ├── GROUP collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -291,7 +291,7 @@ describe('Row Selection Grid Options', () => {
                     actions.toggleCheckboxByIndex(3);
                     assertSelectedRowsByIndex([1, 2, 4], api);
                     await new GridRows(api, `Range members can be un-selected with toggle final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                         ├── GROUP selected collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                         ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -316,7 +316,7 @@ describe('Row Selection Grid Options', () => {
                     actions.toggleCheckboxByIndex(6, { shiftKey: true });
                     assertSelectedRowsByIndex([2, 3, 4, 5, 6], api);
                     await new GridRows(api, `Range is extended downwards from selection root final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                         ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                         ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -341,7 +341,7 @@ describe('Row Selection Grid Options', () => {
                     actions.toggleCheckboxByIndex(2, { shiftKey: true });
                     assertSelectedRowsByIndex([6, 4, 5, 2, 3], api);
                     await new GridRows(api, `Range is extended upwards from selection root final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                         ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                         ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -366,7 +366,7 @@ describe('Row Selection Grid Options', () => {
                     actions.toggleCheckboxByIndex(2, { shiftKey: true });
                     assertSelectedRowsByIndex([2, 3, 4], api);
                     await new GridRows(api, `Range can be inverted final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                         ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                         ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -401,7 +401,7 @@ describe('Row Selection Grid Options', () => {
                         api,
                         `Range spanning across groups when _groupSelects = "descendants" final state`
                     ).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├─┬ GROUP indeterminate id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                         │ ├── GROUP-leafGroup collapsed id:'United States:{"sport":"Swimming"}' ag-Grid-AutoColumn:"Swimming" sport:"Swimming"
                         │ └── GROUP-leafGroup selected collapsed id:'United States:{"sport":"Gymnastics"}' ag-Grid-AutoColumn:"Gymnastics" sport:"Gymnastics"
@@ -433,7 +433,7 @@ describe('Row Selection Grid Options', () => {
                     assertSelectedRowsByIndex([2, 6], api);
                     await new GridRows(api, `META+SHIFT-click within range allows batch deselection final state`).check(
                         `
-                            ROOT id:<no-id>
+                            ROOT id:ROOT_NODE_ID
                             ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                             ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                             ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -463,7 +463,7 @@ describe('Row Selection Grid Options', () => {
                     assertSelectedRowsByIndex([2], api);
                     await new GridRows(api, `META+SHIFT-click below range allows batch deselection final state`).check(
                         `
-                            ROOT id:<no-id>
+                            ROOT id:ROOT_NODE_ID
                             ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                             ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                             ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -493,7 +493,7 @@ describe('Row Selection Grid Options', () => {
                     assertSelectedRowsByIndex([4, 5], api);
                     await new GridRows(api, `META+SHIFT-click above range allows batch deselection final state`).check(
                         `
-                            ROOT id:<no-id>
+                            ROOT id:ROOT_NODE_ID
                             ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                             ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                             ├── GROUP collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -523,7 +523,7 @@ describe('Row Selection Grid Options', () => {
                     assertSelectedRowsByIndex([2, 6], api);
                     await new GridRows(api, `CTRL+SHIFT-click within range allows batch deselection final state`).check(
                         `
-                            ROOT id:<no-id>
+                            ROOT id:ROOT_NODE_ID
                             ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                             ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                             ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -553,7 +553,7 @@ describe('Row Selection Grid Options', () => {
                     assertSelectedRowsByIndex([2], api);
                     await new GridRows(api, `CTRL+SHIFT-click below range allows batch deselection final state`).check(
                         `
-                            ROOT id:<no-id>
+                            ROOT id:ROOT_NODE_ID
                             ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                             ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                             ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -583,7 +583,7 @@ describe('Row Selection Grid Options', () => {
                     assertSelectedRowsByIndex([4, 5], api);
                     await new GridRows(api, `CTRL+SHIFT-click above range allows batch deselection final state`).check(
                         `
-                            ROOT id:<no-id>
+                            ROOT id:ROOT_NODE_ID
                             ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                             ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                             ├── GROUP collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -607,7 +607,7 @@ describe('Row Selection Grid Options', () => {
                     assertSelectedRowsByIndex([2, 3, 4, 5], api);
                     await new GridRows(api, `CTRL+SHIFT-click defaults to selection when root is selected final state`)
                         .check(`
-                            ROOT id:<no-id>
+                            ROOT id:ROOT_NODE_ID
                             ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                             ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                             ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -638,7 +638,7 @@ describe('Row Selection Grid Options', () => {
                         api,
                         `CTRL+SHIFT-click within range allows batch deselection when _groupSelects: "desc final state`
                     ).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                         ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                         ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"
@@ -663,7 +663,7 @@ describe('Row Selection Grid Options', () => {
                         api,
                         `CTRL+SHIFT-click defaults to selection when root is selected when _groupSelects  final state`
                     ).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── GROUP collapsed id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                         ├── GROUP collapsed id:':{"country":"Russia"}' ag-Grid-AutoColumn:"Russia" country:"Russia"
                         ├── GROUP selected collapsed id:':{"country":"Australia"}' ag-Grid-AutoColumn:"Australia" country:"Australia"

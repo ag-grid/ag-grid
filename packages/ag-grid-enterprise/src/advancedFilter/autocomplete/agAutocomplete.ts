@@ -15,6 +15,7 @@ import { AgInputTextFieldSelector, Component, KeyCode } from 'ag-grid-community'
 import agAutocompleteCSS from './agAutocomplete.css';
 import { AgAutocompleteList } from './agAutocompleteList';
 import type { AutocompleteEntry, AutocompleteListParams } from './autocompleteParams';
+import { clearComboboxAria, initComboboxAria, updateComboboxAria } from './comboboxAria';
 
 interface AutoCompleteEvent<T extends AgAutocompleteEvent> extends AgEvent<T> {
     value: string | null;
@@ -79,13 +80,16 @@ export class AgAutocomplete extends Component<AgAutocompleteEvent> {
     public postConstruct(): void {
         this.eAutocompleteInput.onValueChange((value) => this.onValueChanged(value));
         this.eAutocompleteInput.setAutoComplete(false);
+        initComboboxAria(this.eAutocompleteInput.getInputElement());
 
         this.addGuiEventListener('keydown', this.onKeyDown.bind(this));
 
         this.addGuiEventListener('click', this.updatePositionAndList.bind(this));
 
         this.addDestroyFunc(() => {
-            this.destroyBean(this.autocompleteList);
+            if (this.isListOpen) {
+                this.closeList();
+            }
         });
 
         this.addGuiEventListener('focusout', () => this.onFocusOut());
@@ -150,6 +154,9 @@ export class AgAutocomplete extends Component<AgAutocompleteEvent> {
             case KeyCode.PAGE_END:
                 // input position is updated after this is called, so do async
                 setTimeout(() => {
+                    if (!this.isAlive()) {
+                        return;
+                    }
                     this.updatePositionAndList();
                 });
                 break;
@@ -272,6 +279,8 @@ export class AgAutocomplete extends Component<AgAutocompleteEvent> {
                 rowComponentCreator: this.autocompleteListParams.rowComponentCreator,
                 suggestFirstMatch: this.autocompleteListParams.suggestFirstMatch,
                 loading: this.autocompleteListParams.loading,
+                retainRoleWhenEmpty: true,
+                onActiveOptionChanged: () => this.refreshComboboxAria(),
             })
         );
         const ePopupGui = this.autocompleteList.getGui();
@@ -294,10 +303,18 @@ export class AgAutocomplete extends Component<AgAutocompleteEvent> {
         this.hidePopup = addPopupRes.hideFunc;
 
         this.autocompleteList.afterGuiAttached();
+        this.refreshComboboxAria();
+    }
+
+    private refreshComboboxAria(): void {
+        // The list can report its first active option during construction, before it is assigned.
+        const list = this.isListOpen ? this.autocompleteList : null;
+        updateComboboxAria(this.eAutocompleteInput.getInputElement(), list);
     }
 
     private closeList(): void {
         this.isListOpen = false;
+        clearComboboxAria(this.eAutocompleteInput.getInputElement());
         this.hidePopup();
         this.destroyBean(this.autocompleteList);
         this.autocompleteList = null;

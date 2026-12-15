@@ -29,7 +29,7 @@ let gridApi: GridApi;
 const gridOptions: GridOptions = {
     columnDefs: [
         {
-            headerName: 'Case Insensitive (default)',
+            headerName: 'Case-Insensitive (default)',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
@@ -38,7 +38,7 @@ const gridOptions: GridOptions = {
             } as ISetFilterParams,
         },
         {
-            headerName: 'Case Sensitive',
+            headerName: 'Case-Sensitive Values',
             field: 'colour',
             filter: 'agSetColumnFilter',
             filterParams: {
@@ -71,7 +71,12 @@ function colourCellRenderer(params: ICellRendererParams) {
         return params.value;
     }
 
-    return `<div style="background-color: ${params.value.toLowerCase()}; ${FIXED_STYLES}"></div>${params.value}`;
+    const eSwatch = document.createElement('div');
+    eSwatch.style.cssText = FIXED_STYLES;
+    eSwatch.style.backgroundColor = params.value.toLowerCase();
+    const eGui = document.createElement('span');
+    eGui.append(eSwatch, params.value);
+    return eGui;
 }
 
 function setModel(type: string) {

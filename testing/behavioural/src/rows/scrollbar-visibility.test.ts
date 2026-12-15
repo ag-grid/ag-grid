@@ -261,6 +261,40 @@ describe('Horizontal scrollbar while columns slide', () => {
 
     const horizontalScrollbarHeight = () => query<HTMLElement>('.ag-body-horizontal-scroll').style.height;
 
+    test('shows when the new column layout overflows, before the slide ends', async () => {
+        vi.useFakeTimers();
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'a', rowGroup: true, hide: true },
+                { field: 'b', rowGroup: true, hide: true },
+                { field: 'c', width: 150 },
+            ],
+            rowData: [
+                { a: 'x', b: 'p', c: 1 },
+                { a: 'y', b: 'q', c: 2 },
+            ],
+            scrollbarWidth,
+        });
+        await vi.advanceTimersByTimeAsync(SETTLED_MS);
+        // The one default auto group column and the value column fit the 600px viewport.
+        expect({ columns: api.getAllDisplayedColumns().length, height: horizontalScrollbarHeight() }).toEqual({
+            columns: 2,
+            height: '0px',
+        });
+
+        api.updateGridOptions({
+            autoGroupColumnDef: { headerName: 'X', width: 300 },
+            groupDisplayType: 'multipleColumns',
+        });
+        await vi.advanceTimersByTimeAsync(MID_SLIDE_MS);
+
+        // Two auto group columns of 300px and the value column overflow the viewport.
+        expect({ columns: api.getAllDisplayedColumns().length, height: horizontalScrollbarHeight() }).toEqual({
+            columns: 3,
+            height: `${scrollbarWidth}px`,
+        });
+    });
+
     const createOverflowingGrid = (suppressColumnMoveAnimation: boolean) =>
         gridsManager.createGrid('myGrid', {
             columnDefs: [
@@ -273,6 +307,42 @@ describe('Horizontal scrollbar while columns slide', () => {
             scrollbarWidth,
             suppressColumnMoveAnimation,
         });
+
+    test('shows when a column is shown into an overflowing layout, before the slide ends, and stays once it ends', async () => {
+        vi.useFakeTimers();
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'a', width: 200 },
+                { field: 'b', width: 200 },
+                { field: 'c', width: 200, hide: true },
+                { field: 'd', width: 200, hide: true },
+            ],
+            rowData: [{ a: 1, b: 2, c: 3, d: 4 }],
+            scrollbarWidth,
+        });
+        await vi.advanceTimersByTimeAsync(SETTLED_MS);
+        // the two columns shown (400px) fit the 600px viewport
+        expect({
+            displayed: api.getAllDisplayedColumns().map((column) => column.getColId()),
+            height: horizontalScrollbarHeight(),
+        }).toEqual({ displayed: ['a', 'b'], height: '0px' });
+
+        api.setColumnsVisible(['c', 'd'], true);
+        await vi.advanceTimersByTimeAsync(MID_SLIDE_MS);
+        const sliding = horizontalScrollbarHeight();
+        await vi.advanceTimersByTimeAsync(AFTER_SLIDE_MS - MID_SLIDE_MS);
+
+        // the four columns (800px) overflow the viewport
+        expect({
+            displayed: api.getAllDisplayedColumns().map((column) => column.getColId()),
+            sliding,
+            ended: horizontalScrollbarHeight(),
+        }).toEqual({
+            displayed: ['a', 'b', 'c', 'd'],
+            sliding: `${scrollbarWidth}px`,
+            ended: `${scrollbarWidth}px`,
+        });
+    });
 
     test('goes at once when columns leave an overflowing layout without a slide', async () => {
         vi.useFakeTimers();
@@ -306,6 +376,31 @@ describe('Horizontal scrollbar while columns slide', () => {
 
         await vi.advanceTimersByTimeAsync(AFTER_SLIDE_MS - MID_SLIDE_MS);
         expect(horizontalScrollbarHeight()).toBe('0px');
+    });
+
+    test('stays through a second column change made while the first still slides out of an overflowing layout, and goes once the slide ends', async () => {
+        vi.useFakeTimers();
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: ['a', 'b', 'c', 'd', 'e'].map((field) => ({ field, width: 200 })),
+            rowData: [{ a: 1, b: 2, c: 3, d: 4, e: 5 }],
+            scrollbarWidth,
+        });
+        await vi.advanceTimersByTimeAsync(SETTLED_MS);
+        expect(horizontalScrollbarHeight()).toBe(`${scrollbarWidth}px`);
+
+        api.setColumnsVisible(['a'], false);
+        await vi.advanceTimersByTimeAsync(50);
+        // the three columns left (600px) fit the 600px viewport
+        api.setColumnsVisible(['b'], false);
+        await vi.advanceTimersByTimeAsync(MID_SLIDE_MS - 50);
+        const sliding = horizontalScrollbarHeight();
+        await vi.advanceTimersByTimeAsync(AFTER_SLIDE_MS - MID_SLIDE_MS);
+
+        expect({
+            displayed: api.getAllDisplayedColumns().map((column) => column.getColId()),
+            sliding,
+            ended: horizontalScrollbarHeight(),
+        }).toEqual({ displayed: ['c', 'd', 'e'], sliding: `${scrollbarWidth}px`, ended: '0px' });
     });
 
     test('goes when suppressColumnMoveAnimation is turned on while columns slide out of an overflowing layout', async () => {
@@ -488,6 +583,113 @@ describe('Vertical scrollbar and scroll gap while columns slide', () => {
     const verticalScrollbarWidth = () => query<HTMLElement>('.ag-body-vertical-scroll').style.width;
     const gridBody = () => query<HTMLElement>('.ag-grid-viewport').parentElement!;
     const hasHorizontalGap = () => !gridBody().classList.contains('ag-body-horizontal-content-no-gap');
+
+    test('shows the vertical scrollbar the new layout needs before the slide ends, and keeps it while columns slide out', async () => {
+        vi.useFakeTimers();
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'x', hide: true, width: 200 },
+                { field: 'y', hide: true, width: 200 },
+                { field: 'z', hide: true, width: 200 },
+                { field: 'a', width: 200 },
+                { field: 'b', width: 200 },
+            ],
+            rowData: rows,
+            headerHeight: mockGridLayout.headerHeight,
+            rowHeight: mockGridLayout.rowHeight,
+            scrollbarWidth,
+        });
+        const viewport = query<HTMLElement>('.ag-grid-viewport');
+        const horizontalScrollbar = query<HTMLElement>('.ag-body-horizontal-scroll');
+        Object.defineProperty(viewport, 'clientHeight', {
+            configurable: true,
+            get: () =>
+                mockGridLayout.gridHeight -
+                mockGridLayout.headerHeight -
+                (Number.parseFloat(horizontalScrollbar.style.height) || 0),
+        });
+        await vi.advanceTimersByTimeAsync(SLIDE_ENDED_MS);
+        // Two columns (400px) fit the 600px viewport and the rows fit the height: neither scrollbar shows.
+        expect({
+            displayed: api.getAllDisplayedColumns().map((column) => column.getColId()),
+            horizontal: horizontalScrollbar.style.height,
+            vertical: verticalScrollbarWidth(),
+        }).toEqual({ displayed: ['a', 'b'], horizontal: '0px', vertical: '0px' });
+
+        api.setColumnsVisible(['x', 'y', 'z'], true);
+        await vi.advanceTimersByTimeAsync(VERTICAL_APPLIED_MS);
+
+        // The rows overflow once the horizontal scrollbar, not yet applied, takes its height.
+        expect(verticalScrollbarWidth()).toBe(`${scrollbarWidth}px`);
+        await vi.advanceTimersByTimeAsync(SCROLLBAR_APPLIED_MS);
+
+        // Five columns (1000px) overflow the viewport, the horizontal scrollbar takes height and the rows overflow.
+        expect({
+            displayed: api.getAllDisplayedColumns().map((column) => column.getColId()),
+            horizontal: horizontalScrollbar.style.height,
+            vertical: verticalScrollbarWidth(),
+        }).toEqual({
+            displayed: ['x', 'y', 'z', 'a', 'b'],
+            horizontal: `${scrollbarWidth}px`,
+            vertical: `${scrollbarWidth}px`,
+        });
+
+        await vi.advanceTimersByTimeAsync(SLIDE_ENDED_MS);
+        api.setColumnsVisible(['x', 'y', 'z'], false);
+        await vi.advanceTimersByTimeAsync(SCROLLBAR_APPLIED_MS);
+
+        // The columns sliding out keep both scrollbars until the slide ends.
+        expect({ horizontal: horizontalScrollbar.style.height, vertical: verticalScrollbarWidth() }).toEqual({
+            horizontal: `${scrollbarWidth}px`,
+            vertical: `${scrollbarWidth}px`,
+        });
+        await vi.advanceTimersByTimeAsync(SLIDE_ENDED_MS);
+        expect({ horizontal: horizontalScrollbar.style.height, vertical: verticalScrollbarWidth() }).toEqual({
+            horizontal: '0px',
+            vertical: '0px',
+        });
+    });
+
+    test('closes the gap right of the columns before the slide ends when columns fill the width, and opens it after the slide when columns leave', async () => {
+        vi.useFakeTimers();
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { field: 'x', hide: true, width: 200 },
+                { field: 'y', hide: true, width: 200 },
+                { field: 'a', width: 200 },
+                { field: 'b', width: 200 },
+            ],
+            rowData: rows,
+            scrollbarWidth,
+        });
+        await vi.advanceTimersByTimeAsync(SLIDE_ENDED_MS);
+        // Two columns (400px) leave a gap in the 600px viewport.
+        expect({ displayed: api.getAllDisplayedColumns().length, gap: hasHorizontalGap() }).toEqual({
+            displayed: 2,
+            gap: true,
+        });
+
+        api.setColumnsVisible(['x', 'y'], true);
+        await vi.advanceTimersByTimeAsync(SCROLLBAR_APPLIED_MS);
+
+        // Four columns (800px) fill the viewport: the gap is gone while the columns still slide.
+        expect({ displayed: api.getAllDisplayedColumns().length, gap: hasHorizontalGap() }).toEqual({
+            displayed: 4,
+            gap: false,
+        });
+        await vi.advanceTimersByTimeAsync(SLIDE_ENDED_MS);
+
+        api.setColumnsVisible(['x', 'y'], false);
+        await vi.advanceTimersByTimeAsync(SCROLLBAR_APPLIED_MS);
+
+        // Two columns are left (400px) but the gap they open waits for the slide to end.
+        expect({ displayed: api.getAllDisplayedColumns().length, gap: hasHorizontalGap() }).toEqual({
+            displayed: 2,
+            gap: false,
+        });
+        await vi.advanceTimersByTimeAsync(SLIDE_ENDED_MS);
+        expect(hasHorizontalGap()).toBe(true);
+    });
 
     test('keeps both scrollbars while columns slide out, and hides them when the slide ends', async () => {
         vi.useFakeTimers();

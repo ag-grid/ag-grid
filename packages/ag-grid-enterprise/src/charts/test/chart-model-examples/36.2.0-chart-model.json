@@ -1,0 +1,48 @@
+{
+    "version": "36.2.0",
+    "modelType": "range",
+    "chartId": "id-36-2-0",
+    "chartType": "groupedColumn",
+    "chartThemeName": "ag-default",
+    "chartOptions": {
+        "bar": {
+            "axes": {
+                "category": {
+                    "bottom": {
+                        "line": {
+                            "enabled": true,
+                            "width": 8,
+                            "stroke": "red"
+                        },
+                        "label": {
+                            "autoRotate": true
+                        }
+                    },
+                    "top": {
+                        "line": {
+                            "enabled": true,
+                            "width": 8,
+                            "stroke": "red"
+                        },
+                        "label": {
+                            "autoRotate": true
+                        }
+                    }
+                }
+            },
+            "series": {
+                "shadow": {
+                    "enabled": true,
+                    "color": "rgba(0, 0, 0, 0.5)"
+                }
+            }
+        }
+    },
+    "cellRange": {
+        "rowStartIndex": 0,
+        "rowEndIndex": 4,
+        "columns": ["country", "sugar", "fat", "weight"]
+    },
+    "suppressChartRanges": false,
+    "unlinkChart": false
+}

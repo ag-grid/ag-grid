@@ -58,7 +58,7 @@ describe('SSRM bulk row-data setting (characterisation)', () => {
         api.applyServerSideRowData({ successParams: { rowData: newRows, rowCount: newRows.length } });
 
         await new GridRows(api, 'applyServerSideRowData root replace').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:100 id:100 value:"A"
             ├── LEAF id:101 id:101 value:"B"
             └── LEAF id:102 id:102 value:"C"

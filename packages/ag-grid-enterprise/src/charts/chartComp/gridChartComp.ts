@@ -33,12 +33,13 @@ import { Component, _addGridCommonParams, _focusGridInnerElement, _mergeDeep } f
 import { Dialog } from '../../widgets/dialog';
 import type { AgChartsExports } from '../agChartsExports';
 import type { CrossFilteringContext } from '../chartService';
-import { ChartController, DEFAULT_THEMES } from './chartController';
+import { ChartController, getChartThemeNames } from './chartController';
 import { AreaChartProxy } from './chartProxies/cartesian/areaChartProxy';
 import { BarChartProxy } from './chartProxies/cartesian/barChartProxy';
 import { LineChartProxy } from './chartProxies/cartesian/lineChartProxy';
 import { ScatterChartProxy } from './chartProxies/cartesian/scatterChartProxy';
 import type { ChartProxy, ChartProxyParams } from './chartProxies/chartProxy';
+import { migrateThemeName } from './chartProxies/chartTheme';
 import { ComboChartProxy } from './chartProxies/combo/comboChartProxy';
 import type { EnterpriseChartProxyFactory } from './chartProxies/enterpriseChartProxyFactory';
 import { PieChartProxy } from './chartProxies/pie/pieChartProxy';
@@ -119,7 +120,7 @@ export class GridChartComp extends Component {
 
     constructor(params: GridChartParams) {
         super(/* html */ `
-            <div style="height: 100%; width: 100%;">
+            <div>
                 <div class="ag-chart" data-ref="eWrapper">
                     <div data-ref="eChartContainer" class="ag-chart-components-wrapper ag-chart-menu-hidden">
                         <div data-ref="eChart" class="ag-chart-canvas-wrapper"></div>
@@ -129,6 +130,9 @@ export class GridChartComp extends Component {
                 </div>
             </div>
             `);
+        const { style } = this.getGui();
+        style.height = '100%';
+        style.width = '100%';
         this.params = params;
     }
 
@@ -193,6 +197,7 @@ export class GridChartComp extends Component {
             getChartThemes: this.getChartThemes.bind(this),
             customChartThemes: gos.get('customChartThemes'),
             styleNonce: gos.get('styleNonce'),
+            injectStyles: beans.environment.getThemeType() !== 'static',
             getGridOptionsChartThemeOverrides: () => this.getGridOptionsChartThemeOverrides(),
             getExtraPaddingDirections: () => this.chartMenu?.getExtraPaddingDirections() ?? [],
             apiChartThemeOverrides: params.chartThemeOverrides,
@@ -543,14 +548,15 @@ export class GridChartComp extends Component {
     }
 
     private getThemeName(): string {
-        const availableChartThemes = this.gos.get('chartThemes') ?? DEFAULT_THEMES;
+        const availableChartThemes = getChartThemeNames(this.gos);
 
         if (availableChartThemes.length === 0) {
             throw this.beans.log.errorToThrow(254);
         }
 
         const { chartThemeName } = this.params;
-        return availableChartThemes.includes(chartThemeName!) ? chartThemeName! : availableChartThemes[0];
+        const themeName = chartThemeName && migrateThemeName(chartThemeName, this.gos.get('customChartThemes'));
+        return themeName && availableChartThemes.includes(themeName) ? themeName : availableChartThemes[0];
     }
 
     private getAllKeysInObjects(objects: any[]): string[] {

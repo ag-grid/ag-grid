@@ -172,6 +172,7 @@ export interface ICellEditorComp<TData = any, TValue = any, TContext = any>
 /** This is only used internally within the grid */
 export interface DefaultProvidedCellEditorParams {
     suppressPreventDefault?: boolean;
+    popup?: boolean;
 }
 
 export interface GetCellEditorInstancesParams<TData = any> extends GetCellsParams<TData> {}

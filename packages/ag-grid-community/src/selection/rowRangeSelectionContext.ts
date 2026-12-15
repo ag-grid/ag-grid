@@ -39,13 +39,18 @@ export class RowRangeSelectionContext {
         this.endId = null;
     }
 
+    /** A root row that is not displayed, and a row with no id yet, such as one loading, leave the anchor unchanged. */
     public setRoot(node: RowNode): void {
-        this.rootId = node.id!;
+        const id = node.id;
+        if (id == null || (node.level === -1 && node.rowIndex == null)) {
+            return;
+        }
+        this.rootId = id;
         this.endId = null;
     }
 
     public setEndRange(end: RowNode): void {
-        this.endId = end.id!;
+        this.endId = end.id ?? null;
     }
 
     /** Not memoised: the range depends on which rows are currently displayed, which can change under it. */
@@ -65,7 +70,7 @@ export class RowRangeSelectionContext {
             return false;
         }
 
-        return this.getRange().some((nodeInRange) => nodeInRange.id === node.id);
+        return this.getRange().includes(node);
     }
 
     public getRoot(fallback?: RowNode): RowNode | undefined {
@@ -133,7 +138,7 @@ export class RowRangeSelectionContext {
         // so we should be unselecting the range _after_ the given `node`
         const discardAfter = this.isRangeStartTheRoot(range[0]);
 
-        const idx = range.findIndex((rowNode) => rowNode.id === node.id);
+        const idx = range.indexOf(node);
         if (idx > -1) {
             const above = range.slice(0, idx);
             const below = range.slice(idx + 1);
@@ -163,7 +168,6 @@ export class RowRangeSelectionContext {
             }
             keep.push(node);
 
-            // We now have a node we can use as the root of the selection
             this.setRoot(node);
 
             return { keep, discard: [] };

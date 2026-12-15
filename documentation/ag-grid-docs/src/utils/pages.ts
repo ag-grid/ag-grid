@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 
 import { USE_PUBLISHED_PACKAGES } from '../constants';
 import { type GlobConfig, createFilePathFinder } from './createFilePathFinder';
+import { getIsDev } from './env';
 import { pathJoin } from './pathJoin';
 import { urlWithBaseUrl } from './urlWithBaseUrl';
 
@@ -85,7 +86,22 @@ export const FILES_PATH_MAP: Record<string, string | GlobConfig> = {
 
 type FileKey = keyof typeof FILES_PATH_MAP;
 
+const jsonFileCache = new Map<FileKey, any>();
+
+/**
+ * Read and parse a generated JSON file, eg, the API reference files.
+ *
+ * Outside dev, the parsed result is cached for the life of the process: the reference files are
+ * several MB and are requested by every API/interface table on every framework's HTML and markdown
+ * page, so re-parsing them dominated the build. Callers share the cached object, so must treat it
+ * as read-only. Dev skips the cache so regenerated files are picked up.
+ */
 export function getJsonFile(fileKey: FileKey) {
+    const useCache = !getIsDev();
+    if (useCache && jsonFileCache.has(fileKey)) {
+        return jsonFileCache.get(fileKey);
+    }
+
     const filePath = FILES_PATH_MAP[fileKey] as string;
 
     if (!filePath) {
@@ -94,7 +110,13 @@ export function getJsonFile(fileKey: FileKey) {
 
     const file = pathJoin(getRootUrl().pathname, filePath);
     const fileContents = readFileSync(file).toString();
-    return fileContents ? JSON.parse(fileContents) : {};
+    const json = fileContents ? JSON.parse(fileContents) : {};
+
+    if (useCache) {
+        jsonFileCache.set(fileKey, json);
+    }
+
+    return json;
 }
 
 /**

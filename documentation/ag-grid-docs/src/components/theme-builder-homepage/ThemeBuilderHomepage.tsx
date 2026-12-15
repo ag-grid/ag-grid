@@ -46,7 +46,7 @@ const THEME_SELECTIONS = [
     {
         value: themeQuartz,
         label: 'Choose from AG Grid Themes',
-        description: 'Use our built-in themes Quartz, Alpine or Balham',
+        description: 'Use our built-in themes Quartz, Opal or Material',
         themeName: 'themeQuartz',
     },
     {

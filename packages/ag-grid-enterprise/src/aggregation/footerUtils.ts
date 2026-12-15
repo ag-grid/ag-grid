@@ -34,6 +34,6 @@ export function _destroyRowNodeFooter(rowNode: RowNode): void {
     if (sibling) {
         sibling._destroy(false);
         // only the group's link is cleared, so a destroyed footer still resolves to its group
-        rowNode.sibling = undefined as any;
+        rowNode.sibling = undefined;
     }
 }

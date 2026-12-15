@@ -21,7 +21,7 @@ The following example illustrates a basic multi-row selection configuration.
 
 {% gridExampleRunner title="Enabling Row Selection" name="enabling-row-selection" /%}
 
-Click checkboxes to select or deselect a row. Alternatively, you can do this via the keyboard by focusing the row and pressing the {% kbd "␣ Space" /%} key.
+Click checkboxes to select or deselect a row. Alternatively, you can do this via the keyboard by focusing the checkbox cell and pressing the {% kbd "␣ Space" /%} key.
 Users can hold {% kbd "⇧ Shift" /%} and then click a checkbox to add a range of adjacent rows to the selection.
 
 Ranges of rows can be selected by holding down {% kbd "⇧ Shift" /%} while clicking on checkboxes.
@@ -131,6 +131,7 @@ By default, the checkbox column:
 
 - is locked to the left edge of the grid (the right edge with [RTL](./rtl/)), and cannot be moved by users (`lockPosition`, `suppressMovable`)
 - is 50px wide, and cannot be resized (`initialWidth`, `resizable`)
+- keeps its width when columns are [sized to fit the grid](./column-sizing/#auto-size-columns-to-fit-grid) (`suppressSizeToFit`)
 - cannot be sorted (`sortable`)
 - has no header menu button (`suppressHeaderMenuButton`)
 - is not editable, has no fill handle, and is not offered as chart data in [Integrated Charts](./integrated-charts/)
@@ -173,7 +174,7 @@ The checkbox column is sized statically, and is therefore not affected by [Auto-
 
 ## Enable Click Selection & Deselection
 
-The `rowSelection.enableClickSelection` property configures whether a row's selection state will be impacted when the row is clicked.
+The `rowSelection.enableClickSelection` property configures whether a row's selection state will be impacted when the row is clicked, or when {% kbd "␣ Space" /%} is pressed on a cell without a selection checkbox. {% kbd "␣ Space" /%} on a selection checkbox cell always acts as clicking the checkbox.
 
 {% interfaceDocumentation interfaceName="MultiRowSelectionOptions" names=["enableClickSelection"] config={"description": ""}/%}
 
@@ -192,6 +193,10 @@ const gridOptions = {
 The example below demonstrates the three possible configurations for this property, as well as the behaviour when it is disabled. Use the select element to switch between modes.
 
 {% gridExampleRunner title="Disable Click Selection" name="suppress-click-selection" /%}
+
+With `enableClickSelection: true` and `enableSelectionWithoutKeys` left `false`, clicking a row, or pressing {% kbd "␣ Space" /%} on it, replaces the selection with that row. Clicking a selected row while other rows are selected reduces the selection to that row, and clicking the only selected row deselects it. A double-click on the only selected row, such as one that starts editing, leaves it selected, as the second click selects it again. `'enableSelection'` prevents the deselection, so a click never deselects the clicked row. `'enableDeselection'` prevents the reselection: a click only deselects the row when it is the only selected row, and a double-click leaves it deselected. To make clicks add to the selection instead of replacing it, see [Selecting Multiple Rows without Ctrl key](#selecting-multiple-rows-without-ctrl-key).
+
+Hold {% kbd "^ Ctrl" /%} while clicking or pressing {% kbd "␣ Space" /%} to add a row to the selection or remove it, or hold {% kbd "⇧ Shift" /%} to select a range of rows.
 
 {% note %}
 Note that deselection is still possible when checkboxes are enabled by clicking a selected checkbox.

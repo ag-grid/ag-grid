@@ -103,4 +103,220 @@ ignore:
                   Local workspace package (0.0.0-use.local) - matched against advisories for old published versions
               expires: '2027-03-02T00:00:00.000Z'
               created: 2026-10-12T10:22:59.684Z
+    SNYK-JS-TAR-23314539:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.351Z
+    SNYK-JS-TAR-23314540:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.352Z
+    SNYK-JS-TAR-23314541:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.353Z
+    SNYK-JS-TAR-23314544:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.354Z
+    SNYK-JS-TAR-23314548:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.355Z
+    SNYK-JS-TAR-23314552:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.356Z
+    SNYK-JS-TAR-23314556:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.357Z
+    SNYK-JS-TAR-23314559:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.358Z
+    SNYK-JS-TAR-23314562:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.359Z
+    SNYK-JS-TAR-23314568:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.360Z
+    SNYK-JS-TAR-23314571:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.361Z
+    SNYK-JS-TAR-23314575:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.362Z
+    SNYK-JS-TAR-23314577:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.363Z
+    SNYK-JS-TAR-23314581:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.364Z
+    SNYK-JS-TAR-23314582:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.365Z
+    SNYK-JS-TAR-23314585:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.366Z
+    SNYK-JS-TAR-23314589:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.367Z
+    SNYK-JS-TAR-23314592:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.368Z
+    SNYK-JS-TAR-23314595:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.369Z
+    SNYK-JS-TAR-23314599:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.370Z
+    SNYK-JS-TAR-23314602:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.371Z
+    SNYK-JS-TAR-23314605:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.372Z
+    SNYK-JS-TAR-23314608:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.373Z
+    SNYK-JS-TAR-23314611:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.374Z
+    SNYK-JS-TAR-23314614:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.375Z
+    SNYK-JS-TAR-23314617:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.376Z
+    SNYK-JS-TARFS-23776531:
+        - canvas@3.2.3 > prebuild-install@7.1.3 > tar-fs@2.1.4:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.377Z
+    SNYK-JS-UNDICI-23775807:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.378Z
+    SNYK-JS-UNDICI-23775814:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.379Z
+    SNYK-JS-UNDICI-23775819:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.380Z
+    SNYK-JS-UNDICI-23775821:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.381Z
+    SNYK-JS-UNDICI-23775828:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.382Z
+    SNYK-JS-UNDICI-23775833:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.383Z
+    SNYK-JS-UNDICI-23775839:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.384Z
+    SNYK-JS-UNDICI-23775844:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.385Z
+    SNYK-JS-UNDICI-23775847:
+        - canvas@3.2.3 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:49.386Z
 patch: {}

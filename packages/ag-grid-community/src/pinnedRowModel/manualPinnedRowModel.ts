@@ -22,65 +22,33 @@ export class ManualPinnedRowModel extends BeanStub implements IPinnedRowModel {
     private bottom: PinnedRows;
     /** Where the user, row pinning state or `isRowPinned` pinned the grand total row. */
     private userGrandTotalPinned: RowPinnedType = null;
-    /** The grand total row the row model shows, set by it on every refresh. */
-    private grandTotalNode: RowNode | undefined;
-    /** The pinned copy of `grandTotalNode`, kept so it can be removed once the row model stops showing it. */
+    /** The pinned copy of the grand total row, kept so it can be removed once the row model stops showing it. */
     private pinnedGrandTotalNode: RowNode | undefined;
+    /** The pinned copies `isRowPinned` made, unpinned once it is removed; a copy unpinned otherwise leaves. */
+    private readonly callbackPins = new Set<RowNode>();
+    /** Whether `isRowPinned` placed the grand total row, which the user or the row pinning state takes back. */
+    private callbackPinnedGrandTotal = false;
 
     public postConstruct(): void {
-        const { gos, beans } = this;
+        const beans = this.beans;
         this.top = new PinnedRows(beans, 'top');
         this.bottom = new PinnedRows(beans, 'bottom');
 
-        const runIsRowPinned = () => {
-            const isRowPinned = gos.get('isRowPinned');
-            const sources: RowNode[] = [];
-            if (isRowPinned && gos.get('enableRowPinning')) {
-                beans.rowModel.forEachNode((node) => this.pinLoaded(node, isRowPinned(node), sources), true);
-            }
-            this.dispatchPinningChanged(sources);
-        };
-
         _addRowHeightChangedListener(this, () => {
-            estimateRowHeights(this.top);
-            estimateRowHeights(this.bottom);
-            this.ensureRowHeightsValid();
+            this.estimateRowHeights();
+            beans.pinnedRowModel!.ensureRowHeightsValid(); // reported by its owner
         });
+    }
 
-        this.addManagedEventListeners({
-            modelUpdated: ({ keepRenderedRows }) => {
-                const sources: RowNode[] = [];
-                this.emptyQueue(this.top, sources);
-                this.emptyQueue(this.bottom, sources);
-                this.pinGrandTotalRow(sources);
-
-                const topVisibilityChanged = this.top.refreshVisibility();
-                const visibilityChanged = this.bottom.refreshVisibility() || topVisibilityChanged;
-                const positionsChanged = this.refreshRowPositions();
-
-                if (!keepRenderedRows || positionsChanged || visibilityChanged || sources.length) {
-                    this.eventSvc.dispatchEvent({ type: 'pinnedRowsChanged' });
-                }
-                dispatchRowPinned(sources);
-            },
-            columnRowGroupChanged: () => {
-                const sources = this.detachPinnedRows(isPinnedGroupRow);
-                if (sources.length) {
-                    this.dispatchPinningChanged(sources);
-                }
-            },
-            rowNodeDataChanged: ({ node }) => {
-                const isRowPinnable = gos.get('isRowPinnable');
-                const pinnable = isRowPinnable?.(node) ?? true;
-
-                if (!pinnable) {
-                    this.pinRow(node, null);
-                }
-            },
-            firstDataRendered: runIsRowPinned,
-        });
-
-        this.addManagedPropertyListener('isRowPinned', runIsRowPinned);
+    public onRowDataChanged(node: RowNode): void {
+        if (node.rowPinned) {
+            return; // a pinned copy carries its source's data: its source is asked instead
+        }
+        const pinnable = this.gos.get('isRowPinnable')?.(node) ?? true;
+        if (!pinnable) {
+            this.pinRow(node, null);
+            this.beans.pinnedRowModel!.reportPinning();
+        }
     }
 
     public override destroy(): void {
@@ -88,12 +56,64 @@ export class ManualPinnedRowModel extends BeanStub implements IPinnedRowModel {
         super.destroy();
     }
 
+    public refreshAfterRows(): void {
+        const sources: RowNode[] = [];
+        this.emptyQueue(this.top, sources);
+        this.emptyQueue(this.bottom, sources);
+        this.pinGrandTotalRow(sources);
+
+        const topVisibilityChanged = this.top.refreshVisibility();
+        const visibilityChanged = this.bottom.refreshVisibility() || topVisibilityChanged;
+        if (this.refreshRowPositions() || visibilityChanged || sources.length > 0) {
+            this.beans.pinnedRowModel!.owePinning(sources);
+        }
+    }
+
+    public applyIsRowPinned(): void {
+        const gos = this.gos;
+        const isRowPinned = gos.get('isRowPinned');
+        const sources: RowNode[] = [];
+        const callbackPins = this.callbackPins;
+        if (isRowPinned && gos.get('enableRowPinning')) {
+            this.beans.rowModel.forEachNode((node) => {
+                const float = isRowPinned(node);
+                this.pinLoaded(node, float, sources);
+                if (float && !node.footer) {
+                    callbackPins.add(node.pinnedSibling!);
+                } else if (float && node.level === -1) {
+                    this.callbackPinnedGrandTotal = this.userGrandTotalPinned === float;
+                }
+            }, true);
+        } else {
+            // the rows the user or the row pinning state pinned since stay where they put them
+            for (const pinned of callbackPins) {
+                this.collectPinChange(pinned, null, sources);
+            }
+            if (this.callbackPinnedGrandTotal) {
+                this.takeUserGrandTotalPin(null);
+                this.pinGrandTotalRow(sources);
+            }
+        }
+        this.owePinning(sources);
+    }
+
+    public unpinGroupRows(): void {
+        const sources = this.detachPinnedRows(isPinnedGroupRow);
+        if (sources.length) {
+            this.owePinning(sources);
+        }
+    }
+
+    public unpinAll(): void {
+        this.owePinning(this.detachPinnedRows(isAnyPinnedRow));
+    }
+
     public reset(dispatch = true): void {
         // Keeps the grand total row, which follows the row model, unless destroying. Queued ids are kept:
         // a row data replace resets here and brings the rows they wait for.
         const sources = this.detachPinnedRows(dispatch ? isManuallyPinnedRow : isAnyPinnedRow);
-        if (dispatch) {
-            this.dispatchPinningChanged(sources);
+        if (dispatch && sources.length) {
+            this.owePinning(sources);
         }
     }
 
@@ -123,7 +143,7 @@ export class ManualPinnedRowModel extends BeanStub implements IPinnedRowModel {
             this.collectPinChange(node, float, sources);
         }
         if (sources.length) {
-            this.dispatchPinningChanged(sources);
+            this.owePinning(sources);
         }
     }
 
@@ -139,11 +159,16 @@ export class ManualPinnedRowModel extends BeanStub implements IPinnedRowModel {
         return !this.isEmpty(floating);
     }
 
+    public estimateRowHeights(): void {
+        estimateRowHeights(this.top);
+        estimateRowHeights(this.bottom);
+    }
+
     public ensureRowHeightsValid(): boolean {
         const bottomChanged = ensureRowHeightsValid(this.beans, this.bottom);
         const anyChange = ensureRowHeightsValid(this.beans, this.top) || bottomChanged;
         if (anyChange) {
-            this.eventSvc.dispatchEvent({ type: 'pinnedHeightChanged' });
+            this.beans.spannedRowRenderer?.resizePinnedSpans();
         }
 
         return anyChange;
@@ -228,15 +253,11 @@ export class ManualPinnedRowModel extends BeanStub implements IPinnedRowModel {
         this.emptyQueue(top, sources);
         this.emptyQueue(bottom, sources);
         this.pinGrandTotalRow(sources);
-        this.dispatchPinningChanged(sources); // even when only the queue changed, so the saved state follows
+        this.owePinning(sources); // even when only the queue changed, so the saved state follows
     }
 
     public getUserGrandTotalPinned(): RowPinnedType {
         return this.userGrandTotalPinned;
-    }
-
-    public setGrandTotalNode(node: RowNode | undefined): void {
-        this.grandTotalNode = node;
     }
 
     public resetGrandTotalPin(): void {
@@ -250,7 +271,7 @@ export class ManualPinnedRowModel extends BeanStub implements IPinnedRowModel {
         const sources: RowNode[] = [];
         this.pinGrandTotalRow(sources);
         if (pinChanged || sources.length) {
-            this.dispatchPinningChanged(sources);
+            this.owePinning(sources);
         }
     }
 
@@ -261,6 +282,7 @@ export class ManualPinnedRowModel extends BeanStub implements IPinnedRowModel {
             return false;
         }
         this.userGrandTotalPinned = float;
+        this.callbackPinnedGrandTotal = false;
         return true;
     }
 
@@ -297,7 +319,8 @@ export class ManualPinnedRowModel extends BeanStub implements IPinnedRowModel {
 
     /** Pins the shown grand total row where `grandTotalRow`, else the user, says; collects the sources it changed. */
     private pinGrandTotalRow(sources: RowNode[]): void {
-        const { grandTotalNode, pinnedGrandTotalNode: pinned } = this;
+        const grandTotalNode = this.beans.pinnedRowModel?.grandTotalNode;
+        const pinned = this.pinnedGrandTotalNode;
         if (!grandTotalNode && !pinned) {
             return;
         }
@@ -339,6 +362,7 @@ export class ManualPinnedRowModel extends BeanStub implements IPinnedRowModel {
             return undefined;
         }
         container.delete(pinned);
+        this.callbackPins.delete(pinned);
         const source = pinned.pinnedSibling;
         _destroyRowNodeSibling(pinned);
         return source;
@@ -372,10 +396,10 @@ export class ManualPinnedRowModel extends BeanStub implements IPinnedRowModel {
         return source;
     }
 
-    private dispatchPinningChanged(sources: RowNode[]): void {
+    /** Lays the pinned rows out at once; the flow's next {@link PinnedRowModel.reportPinning} reports them. */
+    private owePinning(sources: RowNode[]): void {
         this.refreshRowPositions();
-        this.eventSvc.dispatchEvent({ type: 'pinnedRowsChanged' });
-        dispatchRowPinned(sources);
+        this.beans.pinnedRowModel!.owePinning(sources);
     }
 
     private refreshRowPositions(): boolean {
@@ -404,12 +428,6 @@ const getPinnedIds = (container: PinnedRows): string[] => {
         ids.push(id);
     }
     return ids;
-};
-
-const dispatchRowPinned = (sources: RowNode[]): void => {
-    for (let i = 0, len = sources.length; i < len; ++i) {
-        sources[i].dispatchRowEvent('rowPinned');
-    }
 };
 
 const estimateRowHeights = (container: PinnedRows): void => {

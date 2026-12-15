@@ -175,8 +175,10 @@ describe('pagination pageNumbers panel', () => {
     test('renders previous and next arrows that navigate', () => {
         const api = createPaginationGrid(gridsManager);
         const panel = getPagingPanel(api);
-        const prev = panel.querySelector<HTMLElement>('.ag-paging-page-numbers-panel [aria-label="Previous Page"]')!;
-        const next = panel.querySelector<HTMLElement>('.ag-paging-page-numbers-panel [aria-label="Next Page"]')!;
+        const prev = panel.querySelector<HTMLElement>(
+            '.ag-paging-page-numbers-panel [aria-label="Go to previous page"]'
+        )!;
+        const next = panel.querySelector<HTMLElement>('.ag-paging-page-numbers-panel [aria-label="Go to next page"]')!;
         expect(prev).toBeTruthy();
         expect(next).toBeTruthy();
 
@@ -190,8 +192,10 @@ describe('pagination pageNumbers panel', () => {
     test('renders first and last arrows that jump to the first and last page', () => {
         const api = createPaginationGrid(gridsManager);
         const panel = getPagingPanel(api);
-        const first = panel.querySelector<HTMLElement>('.ag-paging-page-numbers-panel [aria-label="First Page"]')!;
-        const last = panel.querySelector<HTMLElement>('.ag-paging-page-numbers-panel [aria-label="Last Page"]')!;
+        const first = panel.querySelector<HTMLElement>(
+            '.ag-paging-page-numbers-panel [aria-label="Go to first page"]'
+        )!;
+        const last = panel.querySelector<HTMLElement>('.ag-paging-page-numbers-panel [aria-label="Go to last page"]')!;
         expect(first).toBeTruthy();
         expect(last).toBeTruthy();
 
@@ -205,10 +209,14 @@ describe('pagination pageNumbers panel', () => {
     test('first/previous disabled on the first page, next/last disabled on the last page', () => {
         const api = createPaginationGrid(gridsManager);
         const panel = getPagingPanel(api);
-        const first = panel.querySelector<HTMLElement>('.ag-paging-page-numbers-panel [aria-label="First Page"]')!;
-        const prev = panel.querySelector<HTMLElement>('.ag-paging-page-numbers-panel [aria-label="Previous Page"]')!;
-        const next = panel.querySelector<HTMLElement>('.ag-paging-page-numbers-panel [aria-label="Next Page"]')!;
-        const last = panel.querySelector<HTMLElement>('.ag-paging-page-numbers-panel [aria-label="Last Page"]')!;
+        const first = panel.querySelector<HTMLElement>(
+            '.ag-paging-page-numbers-panel [aria-label="Go to first page"]'
+        )!;
+        const prev = panel.querySelector<HTMLElement>(
+            '.ag-paging-page-numbers-panel [aria-label="Go to previous page"]'
+        )!;
+        const next = panel.querySelector<HTMLElement>('.ag-paging-page-numbers-panel [aria-label="Go to next page"]')!;
+        const last = panel.querySelector<HTMLElement>('.ag-paging-page-numbers-panel [aria-label="Go to last page"]')!;
 
         expect(first).toHaveClass('ag-disabled');
         expect(prev).toHaveClass('ag-disabled');
@@ -225,7 +233,9 @@ describe('pagination pageNumbers panel', () => {
     test('clicking a disabled arrow does not change the page', () => {
         const api = createPaginationGrid(gridsManager);
         const panel = getPagingPanel(api);
-        const prev = panel.querySelector<HTMLElement>('.ag-paging-page-numbers-panel [aria-label="Previous Page"]')!;
+        const prev = panel.querySelector<HTMLElement>(
+            '.ag-paging-page-numbers-panel [aria-label="Go to previous page"]'
+        )!;
 
         prev.click();
         expect(api.paginationGetCurrentPage()).toBe(0);

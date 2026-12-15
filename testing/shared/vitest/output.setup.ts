@@ -35,6 +35,11 @@ if (env && !env.DEBUG_PRINT_LIMIT) {
     env.DEBUG_PRINT_LIMIT = '1000';
 }
 
+// testing-library colours its DOM dumps by its own `COLORS` variable, never by the standard NO_COLOR.
+if (env.NO_COLOR && !env.COLORS) {
+    env.COLORS = 'false';
+}
+
 // Enforced on measured duration, because a per-test timeout argument opts out of `testTimeout` entirely.
 // Bound before any test can install fake timers, which replace `performance.now`.
 const realNow = performance.now.bind(performance);

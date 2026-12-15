@@ -58,6 +58,27 @@ describe('Typing to move to an option in grid dropdowns', () => {
     };
 
     describe('agSelectCellEditor', () => {
+        test('selection stays on the committed value while keyboard focus moves independently of hover', async () => {
+            const { api, wrapper } = await startEditing(ANIMALS, 'Lion');
+            const selected = () => options().filter((option) => option.getAttribute('aria-selected') === 'true');
+
+            expect(selected().map((option) => option.textContent?.trim())).toEqual(['Lion']);
+            fireEvent.keyDown(wrapper, { key: 'ArrowUp' });
+            expect(highlighted()).toBe('Lemur');
+            expect(selected().map((option) => option.textContent?.trim())).toEqual(['Lion']);
+
+            fireEvent.mouseMove(options()[4], { clientX: 20, clientY: 100 });
+            fireEvent.mouseLeave(document.querySelector('.ag-select-list')!);
+            expect(highlighted()).toBe('Lemur');
+            expect(wrapper.getAttribute('aria-activedescendant')).toBe(options()[1].id);
+            fireEvent.keyDown(wrapper, { key: 'ArrowUp' });
+            expect(highlighted()).toBe('Ant');
+            expect(api.getCellEditorInstances()[0].getValue()).toBe('Lion');
+
+            fireEvent.keyDown(wrapper, { key: 'Enter' });
+            await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('Ant'));
+        });
+
         test('the same character cycles through matching options and wraps round', async () => {
             const { wrapper } = await startEditing(ANIMALS, 'Ant');
 
@@ -200,7 +221,7 @@ describe('Typing to move to an option in grid dropdowns', () => {
             expect(highlighted()).toBe('Lemur');
         });
 
-        test('only pointer movement moves the highlight away from the typed option', async () => {
+        test('pointer movement keeps the typed option focused', async () => {
             const { wrapper } = await startEditing(ANIMALS, 'Ant');
             type(wrapper, 'l');
 
@@ -211,10 +232,10 @@ describe('Typing to move to an option in grid dropdowns', () => {
             expect(highlighted()).toBe('Lemur');
 
             fireEvent.mouseMove(lion, { clientX: 11, clientY: 10 });
-            expect(highlighted()).toBe('Lion');
+            expect(highlighted()).toBe('Lemur');
         });
 
-        test('one pointer move after typing moves the highlight once the pointer position is known', async () => {
+        test('arrow navigation continues from the typed option after hovering another option', async () => {
             const { wrapper } = await startEditing(ANIMALS, 'Ant');
             fireEvent.mouseMove(options()[0], { clientX: 10, clientY: 10 });
             type(wrapper, 'l');
@@ -222,10 +243,11 @@ describe('Typing to move to an option in grid dropdowns', () => {
 
             fireEvent.mouseMove(options()[2], { clientX: 10, clientY: 50 });
 
+            fireEvent.keyDown(wrapper, { key: 'ArrowDown' });
             expect(highlighted()).toBe('Lion');
         });
 
-        test('typing before closing the list does not pause hover once it reopens', async () => {
+        test('reopening restores the selected option regardless of hover', async () => {
             const { wrapper } = await startEditing(ANIMALS, 'Ant');
             type(wrapper, 'l');
             fireEvent.keyDown(wrapper, { key: 'Escape' });
@@ -234,10 +256,10 @@ describe('Typing to move to an option in grid dropdowns', () => {
 
             fireEvent.mouseMove(options()[2], { clientX: 10, clientY: 50 });
 
-            expect(highlighted()).toBe('Lion');
+            expect(highlighted()).toBe('Ant');
         });
 
-        test('the pointer position does not survive closing the list', async () => {
+        test('typing after reopening remains independent of pointer movement', async () => {
             const { wrapper } = await startEditing(ANIMALS, 'Ant');
             fireEvent.mouseMove(options()[0], { clientX: 10, clientY: 10 });
             fireEvent.keyDown(wrapper, { key: 'Escape' });

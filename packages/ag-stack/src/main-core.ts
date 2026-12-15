@@ -25,11 +25,13 @@ export type {
 } from './interfaces/iProperties';
 export type { BaseCoreProperties } from './interfaces/baseCoreProperties';
 export { _isValidDate, _parseDateTimeFromString, _serialiseDate } from './utils/date';
-export { _camelCaseToHumanText } from './utils/string';
+export { _getOwn } from './utils/generic';
+export { _camelCaseToHumanText, _escapeString, _splitBracketed } from './utils/string';
 export type { IconValue } from './interfaces/iIcon';
 export type { IEventListener } from './interfaces/iEventEmitter';
 export type { Part } from './theming/part';
 export type { SharedThemeParams } from './theming/shared/shared-css';
+export type { StaticCssTheme, StaticCssThemeName, StaticCssThemeOptions } from './theming/staticCssThemeTypes';
 export type { Theme } from './theming/theme';
 export type {
     BackdropFilterFunction,
@@ -38,10 +40,12 @@ export type {
     ColorSchemeValue,
     ColorValue,
     FontFamilyValue,
+    FontStyleValue,
     FontWeightValue,
     ImageValue,
     LengthValue,
     ScaleValue,
     ScrollbarWidthValue,
     ShadowValue,
+    TextDecorationValue,
 } from './theming/themeTypes';

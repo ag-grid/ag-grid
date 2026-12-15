@@ -1,4 +1,3 @@
-import type { ITooltipFeature } from 'ag-stack';
 import {
     RefPlaceholder,
     _addManagedElementListeners,
@@ -70,7 +69,6 @@ export class FilterCardComp extends Component {
     private summaryComp?: FilterSummaryComp;
     private detailComp?: FilterDetailComp;
     private tooltipFeature?: TooltipFeature;
-    private expandTooltip?: ITooltipFeature;
 
     constructor(private readonly id: string) {
         super(FilterCardElement);
@@ -83,7 +81,13 @@ export class FilterCardComp extends Component {
         eDeleteIcon.appendChild(_createIcon('close', beans, null));
         this.activateTabIndex([eExpand, eDelete]);
         _addManagedElementListeners(this, eExpand, {
-            click: () => filterPanelService.expand(id, !this.state?.expanded),
+            click: () => {
+                filterPanelService.expand(id, !this.state?.expanded);
+                const state = this.state;
+                if (state?.expanded && state.detail.querySelector('.ag-simple-filter-body-wrapper')) {
+                    state.afterGuiAttached({ container: 'newFiltersToolPanel' });
+                }
+            },
         });
         _addManagedElementListeners(this, eDelete, {
             click: () => filterPanelService.remove(id),
@@ -108,26 +112,6 @@ export class FilterCardComp extends Component {
                     ),
             })
         );
-        this.expandTooltip = this.addTooltip({
-            control: 'filterExpand',
-            getGui: () => this.eExpandIcon,
-            getLocation: () => 'filterToolPanelColumnGroup',
-            getTooltip: () => ({
-                value: this.state?.expanded
-                    ? this.getLocaleTextFunc()('tooltipCollapseFilter', 'Collapse filter')
-                    : this.getLocaleTextFunc()('tooltipExpandFilter', 'Expand filter'),
-                params: { column: this.state?.column },
-            }),
-        });
-        this.addTooltip({
-            control: 'filterRemove',
-            getGui: () => eDelete,
-            getLocation: () => 'filterToolPanelColumnGroup',
-            getTooltip: () => ({
-                value: this.getLocaleTextFunc()('tooltipRemoveFilter', 'Remove filter'),
-                params: { column: this.state?.column },
-            }),
-        });
     }
 
     public refresh(newState: FilterPanelFilterState): void {
@@ -137,7 +121,6 @@ export class FilterCardComp extends Component {
 
         this.eTitle.textContent = name;
         this.tooltipFeature?.refreshTooltip();
-        this.expandTooltip?.refreshTooltip();
 
         _setDisplayed(eEditing, isEditing);
 

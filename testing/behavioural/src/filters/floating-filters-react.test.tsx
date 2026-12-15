@@ -1,6 +1,8 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { _doOnce } from 'ag-stack';
 import { ALL_SEVERITIES } from 'ag-test-utils';
 import React from 'react';
+import type { MockInstance } from 'vitest';
 
 import type {
     ColDef,
@@ -14,6 +16,7 @@ import {
     ClientSideRowModelModule,
     ColumnApiModule,
     CustomFilterModule,
+    LocaleModule,
     NumberFilterModule,
     RowApiModule,
     TextFilterModule,
@@ -22,6 +25,14 @@ import {
 import { AggregationModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
 import type { CustomFilterProps, CustomFloatingFilterProps } from 'ag-grid-react';
 import { AgGridReact } from 'ag-grid-react';
+
+/** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
+const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
+    expect(warnSpy).toHaveBeenCalledWith(
+        `AG Grid: warning #${id}`,
+        expect.stringContaining(phrase),
+        expect.any(String)
+    );
 
 interface Person {
     athlete: string;
@@ -57,11 +68,18 @@ const withComponent = (floatingFilterComponent?: unknown): ColDef<Person>[] => [
 describe('Floating Filters (React)', () => {
     beforeEach(() => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+        // No TestGridsManager resets the once-only warnings here, so each test starts as a fresh page would.
+        _doOnce._set.clear();
     });
-    afterEach(() => cleanup());
+    afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+    });
 
+    /** Renders the grid; with the deprecated `enableFilterHandlers: false`, asserts the #348 creating it logs. */
     const renderGrid = (enableFilterHandlers: boolean, columnDefs: ColDef<Person>[]) => {
         const grid: { api?: GridApi<Person> } = {};
+        const warnSpy = enableFilterHandlers ? undefined : vi.spyOn(console, 'warn').mockImplementation(() => {});
         const container = render(
             <React.StrictMode>
                 <AgGridReact<Person>
@@ -73,6 +91,10 @@ describe('Floating Filters (React)', () => {
                 />
             </React.StrictMode>
         ).container;
+        if (warnSpy) {
+            expectWarned(warnSpy, 348, '`enableFilterHandlers: false` is deprecated');
+            warnSpy.mockRestore();
+        }
         const modelInput = () =>
             container.querySelector<HTMLInputElement>('.ag-floating-filter[col-id="athlete"] .model-floating-filter');
         return { grid, container, modelInput };
@@ -226,6 +248,46 @@ describe('Floating Filters (React)', () => {
         await waitFor(() => expect(labels(colIds)).toEqual(expected(colIds, 'avg(N)')));
     });
 
+    test('a floating filter input follows the aggregation function under a button label without the column name', async () => {
+        let api: GridApi | undefined;
+        const container = render(
+            <React.StrictMode>
+                <AgGridReact
+                    columnDefs={[
+                        { field: 'a', rowGroup: true, hide: true },
+                        { field: 'n', aggFunc: 'sum', filter: 'agNumberColumnFilter', floatingFilter: true },
+                    ]}
+                    rowData={[
+                        { a: 'p', n: 1 },
+                        { a: 'q', n: 2 },
+                    ]}
+                    localeText={{ ariaFilterMenuOpenForColumn: 'Open Filter Menu' }}
+                    modules={[
+                        ClientSideRowModelModule,
+                        ColumnApiModule,
+                        LocaleModule,
+                        NumberFilterModule,
+                        AggregationModule,
+                        RowGroupingModule,
+                    ]}
+                    onGridReady={(e) => (api = e.api)}
+                />
+            </React.StrictMode>
+        ).container;
+        const label = () => {
+            const cell = container.querySelector('.ag-floating-filter[col-id="n"]');
+            return {
+                button: cell?.querySelector('.ag-floating-filter-button button')?.getAttribute('aria-label') ?? null,
+                input: cell?.querySelector('input')?.getAttribute('aria-label') ?? null,
+            };
+        };
+        await waitFor(() => expect(label()).toEqual({ button: 'Open Filter Menu', input: 'sum(N) Filter Input' }));
+
+        act(() => api!.setColumnAggFunc('n', 'max'));
+
+        await waitFor(() => expect(label()).toEqual({ button: 'Open Filter Menu', input: 'max(N) Filter Input' }));
+    });
+
     test.each([
         ['a string', 'a', 'a', 'a'],
         ['a callback', (params: { floatingFilter?: boolean }) => (params.floatingFilter ? 'ff' : 'hdr'), 'hdr', 'ff'],
@@ -247,6 +309,7 @@ describe('Floating Filters (React)', () => {
             return <div className="capturing-filter" />;
         };
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [343, 348] });
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         let api: GridApi<Person> | undefined;
         render(
             <AgGridReact<Person>
@@ -264,5 +327,6 @@ describe('Floating Filters (React)', () => {
 
         expect(captured!.api).toBeDefined();
         expect('rowModel' in captured!).toBe(false);
+        expectWarned(warnSpy, 343, 'A custom filter component is used without `enableFilterHandlers` set');
     });
 });

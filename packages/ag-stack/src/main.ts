@@ -27,6 +27,7 @@ export type {
     ColorValue,
     DurationValue,
     FontFamilyValue,
+    FontStyleValue,
     FontWeightValue,
     ImageValue,
     LengthValue,
@@ -34,6 +35,7 @@ export type {
     ScrollbarWidthValue,
     ShadowValue,
     ShadowValueParams,
+    TextDecorationValue,
     WithParamTypes,
 } from './theming/themeTypes';
 export { AgPromise } from './utils/promise';

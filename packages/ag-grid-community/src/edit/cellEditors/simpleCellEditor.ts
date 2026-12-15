@@ -30,7 +30,10 @@ export class SimpleCellEditor<
         );
 
         const { eEditor } = this;
-        const { cellStartedEdit, eventKey, suppressPreventDefault } = params;
+        const { cellStartedEdit, eventKey, suppressPreventDefault, popup } = params;
+
+        // the cell editing border frames inline editors
+        eEditor.setFrameless(!popup);
 
         // disable initial tooltips added to the input field
         // let the validation handle tooltips.

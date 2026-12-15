@@ -54,10 +54,12 @@ export class RichSelectCellEditor<TData = any, TValue = any, TContext = any> ext
 
         this.eEditor = richSelect;
         this.seededValue = this.params.value;
-        richSelect.setAriaLabel(
+        const ariaLabel =
             this.beans.colNames.getDisplayNameForColumn(this.params.column as AgColumn, 'header', true) ||
-                this.getLocaleTextFunc()('ariaLabelRichSelectField', 'Rich Select Field')
-        );
+            this.getLocaleTextFunc()('ariaLabelRichSelectField', 'Rich Select Field');
+        richSelect.setAriaLabel(ariaLabel);
+        // The list opens with the editor and NVDA announces the list, not the focused combobox.
+        richSelect.setListAriaLabel(ariaLabel);
         richSelect.addCss('ag-cell-editor');
         this.appendChild(richSelect);
 
@@ -94,11 +96,11 @@ export class RichSelectCellEditor<TData = any, TValue = any, TContext = any> ext
                         richSelect.setSearchStringCreator(searchStringCallback);
                     }
 
-                    this.consumeInitialEventKey(eventKey);
+                    this.consumeInitialEventKeyOnValuesLoaded(eventKey);
                 })
                 .catch((error) => {
                     _consoleError('Rich Select', error);
-                    this.consumeInitialEventKey(eventKey);
+                    this.consumeInitialEventKeyOnValuesLoaded(eventKey);
                 });
         }
 
@@ -235,6 +237,7 @@ export class RichSelectCellEditor<TData = any, TValue = any, TContext = any> ext
             cellRowHeight: cellHeight,
             searchDebounceDelay,
             valueFormatter,
+            selectedTick: true,
             pickerAriaLabelKey: 'ariaLabelRichSelectField',
             pickerAriaLabelValue: 'Rich Select Field',
             pickerType: 'virtual-list',
@@ -386,6 +389,14 @@ export class RichSelectCellEditor<TData = any, TValue = any, TContext = any> ext
         });
     }
 
+    private consumeInitialEventKeyOnValuesLoaded(eventKey: string | null | undefined): void {
+        // Type-ahead waits for `afterGuiAttached`, as `showPicker()` resets the highlight; the widget holds keys until values load.
+        if (this.eEditor.isTypeAheadSearch()) {
+            return;
+        }
+        this.consumeInitialEventKey(eventKey);
+    }
+
     private consumeInitialEventKey(eventKey: string | null | undefined): void {
         if (!eventKey || this.initialEventKeyProcessed) {
             return;
@@ -403,7 +414,12 @@ export class RichSelectCellEditor<TData = any, TValue = any, TContext = any> ext
         if (eventKey === KeyCode.BACKSPACE) {
             this.eEditor.searchTextFromString(null);
         } else if (eventKey?.length === 1) {
-            this.eEditor.searchTextFromString(eventKey);
+            const richSelect = this.eEditor;
+            if (richSelect.isTypeAheadSearch()) {
+                richSelect.typeAheadCharacter(eventKey);
+            } else {
+                richSelect.searchTextFromString(eventKey);
+            }
         }
     }
 

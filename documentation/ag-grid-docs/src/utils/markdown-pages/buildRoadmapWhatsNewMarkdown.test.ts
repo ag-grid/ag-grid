@@ -15,7 +15,6 @@ describe('buildRoadmapMarkdown', () => {
         productName: 'AG Grid',
         siteRoot: SITE_ROOT,
         resolveUrl,
-        year: 2026,
     });
 
     it('emits frontmatter and the page H1, then the intro from roadmap.json', () => {
@@ -26,14 +25,12 @@ describe('buildRoadmapMarkdown', () => {
     });
 
     it('formats the last-updated date the way the page does', () => {
-        expect(output).toContain('Last updated: November 4, 2026');
+        expect(output).toContain('Last updated: December 9, 2026');
     });
 
     it('groups every item under its quarter heading, carrying status, description and rationale', () => {
-        for (const quarter of new Set(roadmapData.items.map((item) => item.q))) {
-            expect(output).toContain(`## Q${quarter} 2026`);
-        }
         for (const item of roadmapData.items) {
+            expect(output).toContain(`## Q${item.q} ${item.year}`);
             expect(output, `missing item "${item.title}"`).toContain(item.title);
             expect(output).toContain(item.desc);
             expect(output).toContain(`**Why:** ${item.why}`);
@@ -49,9 +46,15 @@ describe('buildRoadmapMarkdown', () => {
     });
 
     it('resolves item links into the framework docs', () => {
-        const linked = roadmapData.items.find((item) => item.link);
-        expect(linked).toBeDefined();
-        expect(output).toContain(`(${SITE_ROOT.replace(/\/$/, '')}${resolveUrl(linked!.link!)})`);
+        // Planned items have no docs page yet, so the live data may carry no links at all.
+        const link = './filter-date/';
+        const linkedOutput = buildRoadmapMarkdown({
+            roadmapData: { ...roadmapData, items: [{ ...roadmapData.items[0], link }] },
+            productName: 'AG Grid',
+            siteRoot: SITE_ROOT,
+            resolveUrl,
+        });
+        expect(linkedOutput).toContain(`(${SITE_ROOT.replace(/\/$/, '')}${resolveUrl(link)})`);
     });
 });
 

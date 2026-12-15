@@ -6,6 +6,7 @@ import type { IDatasource } from '../interfaces/iDatasource';
 import type { SortModelItem } from '../interfaces/iSortModelItem';
 import { _logIfDebug } from '../utils/log';
 import { InfiniteBlock } from './infiniteBlock';
+import type { InfiniteRowModel } from './infiniteRowModel';
 import type { RowNodeBlockLoader } from './rowNodeBlockLoader';
 
 export interface InfiniteCacheParams {
@@ -39,21 +40,19 @@ export class InfiniteCache extends BeanStub {
         this.rowCount = params.initialRowCount;
     }
 
-    // the rowRenderer will not pass dontCreatePage, meaning when rendering the grid,
-    // it will want new pages in the cache as it asks for rows. only when we are inserting /
-    // removing rows via the api is dontCreatePage set, where we move rows between the pages.
-    public getRow(rowIndex: number, dontCreatePage = false): RowNode | undefined {
+    /** `peek` reads without creating the block or marking it recently used, so the read leaves the cache as it was. */
+    public getRow(rowIndex: number, peek = false): RowNode | undefined {
         const blockId = Math.floor(rowIndex / this.params.blockSize!);
         let block = this.blocks[blockId];
 
         if (!block) {
-            if (dontCreatePage) {
+            if (peek) {
                 return undefined;
             }
             block = this.createBlock(blockId);
         }
 
-        return block.getRow(rowIndex);
+        return block.getRow(rowIndex, peek);
     }
 
     private createBlock(blockNumber: number): InfiniteBlock {
@@ -258,11 +257,7 @@ export class InfiniteCache extends BeanStub {
             // less than virtualRowCount (can happen if user scrolls down, server reduces dataset size).
             this.destroyAllBlocksPastVirtualRowCount();
 
-            // this results in both row models (infinite and server side) firing ModelUpdated,
-            // however server side row model also updates the row indexes first
-            this.eventSvc.dispatchEvent({
-                type: 'storeUpdated',
-            });
+            (this.beans.rowModel as InfiniteRowModel).dispatchModelUpdatedEvent();
         }
     }
 

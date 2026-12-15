@@ -225,6 +225,9 @@ export const agTestIdFor = {
     columnDropCellCancelButton(source: 'panel' | 'toolbar', area?: string | null, label?: string | null): string {
         return formatTestId('ag-column-drop-cell-cancel', { source, area, label });
     },
+    columnDropCellMenuButton(source: 'panel' | 'toolbar', area?: string | null, label?: string | null): string {
+        return formatTestId('ag-column-drop-cell-menu', { source, area, label });
+    },
     columnDropArea(source: 'panel' | 'toolbar', name?: string | null): string {
         return formatTestId('ag-column-drop-area', { source, name });
     },

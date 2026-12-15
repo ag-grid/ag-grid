@@ -70,6 +70,7 @@ test.agExample(import.meta, () => {
         await expect(popupEditor).toBeVisible();
         // Row 0 is Happy, so the happy smiley starts selected.
         await expect(popupEditor.locator('img.selected')).toHaveAttribute('src', /happy\.png/);
+        await expect(popupEditor).toBeFocused();
 
         await page.keyboard.press('ArrowRight');
         await expect(popupEditor.locator('img.selected')).toHaveAttribute('src', /sad\.png/);

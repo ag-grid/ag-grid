@@ -12,16 +12,19 @@ import {
     colorSchemeLight,
     colorSchemeLightCold,
     colorSchemeLightWarm,
+    colorSchemeOpalDark,
+    colorSchemeOpalDarkBlue,
+    colorSchemeOpalLight,
+    colorSchemeOpalVariable,
     colorSchemeVariable,
     enableDevValidations,
-    iconSetAlpine,
     iconSetMaterial,
+    iconSetOpal,
     iconSetQuartzBold,
     iconSetQuartzLight,
     iconSetQuartzRegular,
-    themeAlpine,
-    themeBalham,
     themeMaterial,
+    themeOpal,
     themeQuartz,
 } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
@@ -42,13 +45,13 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
             <div class="example-controls">
                 <div class="controls-row">
                     Theme:
-                    <select class="gap-right" [(ngModel)]="baseTheme">
+                    <select [(ngModel)]="baseTheme">
                         <option *ngFor="let baseTheme of baseThemes" [ngValue]="baseTheme.value">
                             {{ baseTheme.id }}
                         </option>
                     </select>
                     Icons:
-                    <select class="gap-right" [(ngModel)]="iconSet">
+                    <select [(ngModel)]="iconSet">
                         <option *ngFor="let iconSet of iconSets" [ngValue]="iconSet.value">
                             {{ iconSet.id }}
                         </option>
@@ -68,6 +71,7 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
                     [defaultColDef]="defaultColDef"
                     [rowData]="rowData"
                     [theme]="theme"
+                    [loadThemeGoogleFonts]="true"
                     [sideBar]="true"
                 />
             </div>
@@ -77,8 +81,7 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
 export class AppComponent {
     baseThemes = [
         { id: 'themeQuartz', value: themeQuartz },
-        { id: 'themeBalham', value: themeBalham },
-        { id: 'themeAlpine', value: themeAlpine },
+        { id: 'themeOpal', value: themeOpal },
         { id: 'themeMaterial', value: themeMaterial },
     ];
     baseTheme = themeQuartz;
@@ -92,6 +95,10 @@ export class AppComponent {
         { id: 'colorSchemeDarkWarm', value: colorSchemeDarkWarm },
         { id: 'colorSchemeDarkBlue', value: colorSchemeDarkBlue },
         { id: 'colorSchemeVariable', value: colorSchemeVariable },
+        { id: 'colorSchemeOpalLight', value: colorSchemeOpalLight },
+        { id: 'colorSchemeOpalDark', value: colorSchemeOpalDark },
+        { id: 'colorSchemeOpalDarkBlue', value: colorSchemeOpalDarkBlue },
+        { id: 'colorSchemeOpalVariable', value: colorSchemeOpalVariable },
     ];
     colorScheme = null;
 
@@ -100,7 +107,7 @@ export class AppComponent {
         { id: 'iconSetQuartzLight', value: iconSetQuartzLight },
         { id: 'iconSetQuartzRegular', value: iconSetQuartzRegular },
         { id: 'iconSetQuartzBold', value: iconSetQuartzBold },
-        { id: 'iconSetAlpine', value: iconSetAlpine },
+        { id: 'iconSetOpal', value: iconSetOpal },
         { id: 'iconSetMaterial', value: iconSetMaterial },
     ];
     iconSet = null;
@@ -123,6 +130,9 @@ export class AppComponent {
         flex: 1,
         minWidth: 100,
         filter: true,
+        enableRowGroup: true,
+        enablePivot: true,
+        enableValue: true,
     };
 
     rowData: any[] = (() => {

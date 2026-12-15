@@ -1313,4 +1313,1406 @@ ignore:
             Local workspace package - its dependencies are scanned and triaged in its own project
         expires: '2027-03-02T00:00:00.000Z'
         created: 2026-11-24T11:05:12.729Z
+  SNYK-JS-CROSSSPAWN-23184491:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.833Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.834Z
+  SNYK-JS-CROSSSPAWN-23184493:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.835Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.836Z
+  SNYK-JS-CROSSSPAWN-23184495:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.837Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.838Z
+  SNYK-JS-DOMUTILS-23745867:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.839Z
+    - astro@7.4.2 > svgo@4.1.0 > css-select@6.0.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.840Z
+    - cheerio@1.2.0 > cheerio-select@2.1.0 > css-select@5.2.2 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.841Z
+    - node-html-parser@7.1.0 > css-select@5.2.2 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.842Z
+    - react-markdown@5.0.3 > html-to-react@1.7.0 > htmlparser2@9.1.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.843Z
+    - cheerio@1.2.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.844Z
+    - cheerio@1.2.0 > cheerio-select@2.1.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.845Z
+    - cheerio@1.2.0 > htmlparser2@10.1.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.846Z
+    - '@astrojs/markdoc@2.0.9 > htmlparser2@12.0.0 > domutils@4.0.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.847Z
+  SNYK-JS-DOMUTILS-23745872:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.848Z
+    - astro@7.4.2 > svgo@4.1.0 > css-select@6.0.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.849Z
+    - cheerio@1.2.0 > cheerio-select@2.1.0 > css-select@5.2.2 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.850Z
+    - node-html-parser@7.1.0 > css-select@5.2.2 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.851Z
+    - react-markdown@5.0.3 > html-to-react@1.7.0 > htmlparser2@9.1.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.852Z
+    - cheerio@1.2.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.853Z
+    - cheerio@1.2.0 > cheerio-select@2.1.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.854Z
+    - cheerio@1.2.0 > htmlparser2@10.1.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.855Z
+    - '@astrojs/markdoc@2.0.9 > htmlparser2@12.0.0 > domutils@4.0.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.856Z
+  SNYK-JS-ENGINEIO-23188826:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.857Z
+  SNYK-JS-ENGINEIO-23746541:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.858Z
+  SNYK-JS-FORMDATA-23775757:
+    - gif-frames@1.0.1 > get-pixels-frame-info-update@3.3.2 > request@2.88.2 > form-data@2.3.3:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.859Z
+  SNYK-JS-TAR-23314539:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.860Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.861Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.862Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.863Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.864Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.865Z
+  SNYK-JS-TAR-23314540:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.866Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.867Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.868Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.869Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.870Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.871Z
+  SNYK-JS-TAR-23314541:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.872Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.873Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.874Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.875Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.876Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.877Z
+  SNYK-JS-TAR-23314544:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.878Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.879Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.880Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.881Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.882Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.883Z
+  SNYK-JS-TAR-23314548:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.884Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.885Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.886Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.887Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.888Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.889Z
+  SNYK-JS-TAR-23314552:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.890Z
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.891Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.892Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.893Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.894Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.895Z
+  SNYK-JS-TAR-23314556:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.896Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.897Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.898Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.899Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.900Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.901Z
+  SNYK-JS-TAR-23314559:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.902Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.903Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.904Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.905Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.906Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.907Z
+  SNYK-JS-TAR-23314562:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.908Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.909Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.910Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.911Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.912Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.913Z
+  SNYK-JS-TAR-23314568:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.914Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.915Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.916Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.917Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.918Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.919Z
+  SNYK-JS-TAR-23314571:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.920Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.921Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.922Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.923Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.924Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.925Z
+  SNYK-JS-TAR-23314575:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.926Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.927Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.928Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.929Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.930Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.931Z
+  SNYK-JS-TAR-23314577:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.932Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.933Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.934Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.935Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.936Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.937Z
+  SNYK-JS-TAR-23314581:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.938Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.939Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.940Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.941Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.942Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.943Z
+  SNYK-JS-TAR-23314582:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.944Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.945Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.946Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.947Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.948Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.949Z
+  SNYK-JS-TAR-23314585:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.950Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.951Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.952Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.953Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.954Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.955Z
+  SNYK-JS-TAR-23314589:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.956Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.957Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.958Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.959Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.960Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.961Z
+  SNYK-JS-TAR-23314592:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.962Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.963Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.964Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.965Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.966Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.967Z
+  SNYK-JS-TAR-23314595:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.968Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.969Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.970Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.971Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.972Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.973Z
+  SNYK-JS-TAR-23314599:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.974Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.975Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.976Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.977Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.978Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.979Z
+  SNYK-JS-TAR-23314602:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.980Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.981Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.982Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.983Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.984Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.985Z
+  SNYK-JS-TAR-23314605:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.986Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.987Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.988Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.989Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.990Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.991Z
+  SNYK-JS-TAR-23314608:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.992Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.993Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.994Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.995Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.996Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.997Z
+  SNYK-JS-TAR-23314611:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.998Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.999Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.000Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.001Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.002Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.003Z
+  SNYK-JS-TAR-23314614:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.004Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.005Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.006Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.007Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.008Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.009Z
+  SNYK-JS-TAR-23314617:
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.010Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.011Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.012Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.013Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.014Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.015Z
+  SNYK-JS-TARFS-23776531:
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.016Z
+  SNYK-JS-UNDICI-23775807:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.017Z
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.018Z
+    - astro@7.4.2 > unifont@1.0.3 > undici@8.11.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.019Z
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.020Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.021Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.022Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.023Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.024Z
+    - vite-plugin-mkcert@2.1.0 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.025Z
+  SNYK-JS-UNDICI-23775814:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.026Z
+    - astro@7.4.2 > unifont@1.0.3 > undici@8.11.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.027Z
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.028Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.029Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.030Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.031Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.032Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.033Z
+    - vite-plugin-mkcert@2.1.0 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.034Z
+  SNYK-JS-UNDICI-23775819:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.035Z
+    - astro@7.4.2 > unifont@1.0.3 > undici@8.11.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.036Z
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.037Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.038Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.039Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.040Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.041Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.042Z
+    - vite-plugin-mkcert@2.1.0 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.043Z
+  SNYK-JS-UNDICI-23775821:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.044Z
+    - astro@7.4.2 > unifont@1.0.3 > undici@8.11.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.045Z
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.046Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.047Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.048Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.049Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.050Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.051Z
+    - vite-plugin-mkcert@2.1.0 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.052Z
+  SNYK-JS-UNDICI-23775828:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.053Z
+    - astro@7.4.2 > unifont@1.0.3 > undici@8.11.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.054Z
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.055Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.056Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.057Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.058Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.059Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.060Z
+    - vite-plugin-mkcert@2.1.0 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.061Z
+  SNYK-JS-UNDICI-23775829:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.062Z
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.063Z
+  SNYK-JS-UNDICI-23775833:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.064Z
+    - astro@7.4.2 > unifont@1.0.3 > undici@8.11.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.065Z
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.066Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.067Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.068Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.069Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.070Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.071Z
+    - vite-plugin-mkcert@2.1.0 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.072Z
+  SNYK-JS-UNDICI-23775839:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.073Z
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.074Z
+    - astro@7.4.2 > unifont@1.0.3 > undici@8.11.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.075Z
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.076Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.077Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.078Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.079Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.080Z
+    - vite-plugin-mkcert@2.1.0 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.081Z
+  SNYK-JS-UNDICI-23775844:
+    - cheerio@1.2.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.082Z
+    - astro@7.4.2 > unifont@1.0.3 > undici@8.11.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.083Z
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.084Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.085Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.086Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.087Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.088Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.089Z
+    - vite-plugin-mkcert@2.1.0 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.090Z
+  SNYK-JS-UNDICI-23775847:
+    - astro@7.4.2 > unifont@1.0.3 > undici@8.11.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.091Z
+    - '@astrojs/react@7.1.1 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.092Z
+    - astro@7.4.2 > vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.093Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.094Z
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.095Z
+    - sass@1.106.1 > @parcel/watcher@2.5.1 > node-addon-api@7.1.1 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.096Z
+    - ag-grid-enterprise@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.097Z
+    - vite-plugin-mkcert@2.1.0 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.098Z
+  SNYK-JS-VITE-23188818:
+    - ag-grid-vue3@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.099Z
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.100Z
+    - '@astrojs/react@7.1.1 > vite@8.3.5':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.101Z
+    - astro@7.4.2 > vite@8.3.5:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.102Z
+  SNYK-JS-WS-23188836:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:49.103Z
 patch: {}

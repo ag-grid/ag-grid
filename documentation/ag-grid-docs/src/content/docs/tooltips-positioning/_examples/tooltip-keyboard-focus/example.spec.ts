@@ -40,10 +40,10 @@ test.agExample(import.meta, () => {
                 const popup = (await tooltip.boundingBox())!;
                 if (position === 'bottom-end') {
                     expect(popup.y).toBeGreaterThan(target.y + target.height);
-                    expect(popup.x + popup.width).toBeCloseTo(target.x + target.width, 0);
+                    expect(popup.x + popup.width).toBeCloseTo(target.x + target.width - 6, 0);
                 } else {
                     expect(popup.x).toBeGreaterThan(target.x + target.width);
-                    expect(popup.y).toBeCloseTo(target.y, 0);
+                    expect(popup.y).toBeCloseTo(target.y + 6, 0);
                 }
             }).toPass();
         }
@@ -72,7 +72,7 @@ test.agExample(import.meta, () => {
         await expect(async () => {
             const target = (await cell.boundingBox())!;
             const popup = (await tooltip.boundingBox())!;
-            expect(popup.x).toBeCloseTo(target.x, 0);
+            expect(popup.x).toBeCloseTo(target.x + 6, 0);
             expect(popup.y + popup.height).toBeLessThan(target.y);
         }).toPass();
     });
@@ -96,7 +96,7 @@ test.agExample(import.meta, () => {
         await expect(tooltip).toHaveClass(/\bag-tooltip-position-top-start\b/);
         await expect(async () => {
             const popup = (await tooltip.boundingBox())!;
-            expect(popup.x).toBeCloseTo(point.x, 0);
+            expect(popup.x).toBeCloseTo(point.x + 6, 0);
             expect(point.y - (popup.y + popup.height)).toBeCloseTo(6, 0);
         }).toPass();
 
@@ -107,12 +107,12 @@ test.agExample(import.meta, () => {
         await expect(async () => {
             const target = (await focused.boundingBox())!;
             const popup = (await tooltip.boundingBox())!;
-            expect(popup.x).toBeCloseTo(target.x, 0);
+            expect(popup.x).toBeCloseTo(target.x + 6, 0);
             expect(target.y - (popup.y + popup.height)).toBeCloseTo(6, 0);
         }).toPass();
     });
 
-    test.eachFramework('Offset control sets the gap to the tooltip border', async ({ agIdFor, page }) => {
+    test.eachFramework('Offset control sets the gap and alignment inset', async ({ agIdFor, page }) => {
         await ensureGridReady(page);
         await waitForGridContent(page);
 
@@ -132,6 +132,7 @@ test.agExample(import.meta, () => {
                 const target = (await cell.boundingBox())!;
                 const popup = (await tooltip.boundingBox())!;
                 expect(target.y - (popup.y + popup.height)).toBeCloseTo(offset, 0);
+                expect(popup.x - target.x).toBeCloseTo(offset, 0);
             }).toPass();
         }
     });

@@ -157,7 +157,8 @@ export function serializeFloatingFilter(root: ParentNode, colId: string | undefi
         // The type says which value type the floating filter rendered, which an option can declare per input.
         const typeSuffix = input.type === 'text' ? '' : ` [${input.type}]`;
         const disabled = input.disabled ? ' ⊘' : '';
-        lines.push(`input${typeSuffix}: "${input.value}"${placeholderSuffix(input)}${disabled}`);
+        const readOnly = input.readOnly ? ' [read-only]' : '';
+        lines.push(`input${typeSuffix}: "${input.value}"${placeholderSuffix(input)}${disabled}${readOnly}`);
     } else {
         lines.push('input: (none)');
     }

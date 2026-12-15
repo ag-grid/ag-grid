@@ -418,8 +418,10 @@ onMenuClicked() {
 If you are creating your own [Header Components](./column-headers/) then you will need to be aware of
 how Header Components are refreshed.
 
-All Header Components that still exist after the new Column Definitions are applied (in other words, the Column still
-exists after the update, it was not removed) {% if isFramework("react") %}will be re-rendered.{% else/ %}will have its `refresh` method called.{% /if %}
+Header Components whose Column Definition changed in the update (the Column still exists after the update, it was
+not removed) {% if isFramework("react") %}will be re-rendered.{% else/ %}will have its `refresh` method called.{% /if %} So will
+Header Components whose column's display name changed, or all of them when one of these grid options changes:
+`suppressMenuHide`, `suppressMovableColumns`, `suppressAggFuncInHeader` or `enableAdvancedFilter`.
 
 {% if isFramework("react") %}
 It is up to the Header Component to update based on any changes it may find in the Column Definition.

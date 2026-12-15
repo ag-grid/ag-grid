@@ -23,7 +23,10 @@ describe('Advanced Filter matches the column filter', () => {
         installFilterLayoutMock();
     });
     afterAll(() => uninstallFilterLayoutMock());
-    afterEach(() => gridsManager.reset());
+    afterEach(() => {
+        gridsManager.reset();
+        vi.restoreAllMocks();
+    });
 
     describe("the column's Text Filter configuration", () => {
         const TEXT_ROWS = [
@@ -612,6 +615,7 @@ describe('Advanced Filter matches the column filter', () => {
         // A component named through `components` owns its `filterParams` exactly as one supplied directly does.
         test('a custom filter component registered by name keeps its own `filterParams`', async () => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
             const api = await gridsManager.createGridAndWait('advancedFilterGrid', {
                 columnDefs: [
                     { field: 'id' },
@@ -628,6 +632,12 @@ describe('Advanced Filter matches the column filter', () => {
 
             // Read as a Text Filter's, the formatter would make every row read 'carpet' and so match them all.
             expect(ids).toEqual([1]);
+            // `MinimalFilter` is a legacy custom filter.
+            expect(warnSpy).toHaveBeenCalledWith(
+                'AG Grid: warning #343',
+                expect.stringContaining('A custom filter component is used without `enableFilterHandlers` set'),
+                expect.any(String)
+            );
         });
 
         // 'Café' and 'cafe' differ only in case, so the flag alone decides whether they are one match or two.

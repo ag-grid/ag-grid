@@ -2,7 +2,7 @@ import { getByRole, waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import userEvent from '@testing-library/user-event';
 import { asyncSetTimeout, clickMenuOption, getVisibleTooltips, waitForTooltips } from 'ag-test-utils';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 
 import type { ColDef, GridState } from 'ag-grid-community';
 import { GridStateModule, LocaleModule, ModuleRegistry, ValidationModule } from 'ag-grid-community';
@@ -56,7 +56,7 @@ describe('calculated columns - read-only definitions', () => {
                 calculatedColumns,
             });
             showColumnMenu(api, 'revenue');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             expect(getExpressionInput()).not.toHaveAttribute('readonly');
             setExpression('[Revenue]');
             if (options.applyMode === 'live' && options.applyDebounce === 0) {
@@ -85,7 +85,7 @@ describe('calculated columns - read-only definitions', () => {
             expect(api.getCellValue({ rowNode: api.getRowNode('r1')!, colKey: 'calculated_1' })).toBe(20);
             showColumnMenu(api, 'calculated_1');
             await waitFor(() => expect(getOpenMenuEntries()).toContain('View Calculated Column'));
-            expect(getByRole(document.body, 'menuitem', { name: 'Remove Calculated Column' })).toHaveAttribute(
+            expect(getByRole(document.body, 'menuitem', { name: 'Remove Column' })).toHaveAttribute(
                 'aria-disabled',
                 'true'
             );
@@ -121,7 +121,7 @@ describe('calculated columns - read-only definitions', () => {
             };
             const api = createGrid('read-only-fresh-definition', options);
             showColumnMenu(api, 'revenue');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             setExpression('[Revenue] - [Cost]');
             if (applyMode === 'deferred') {
                 clickDialogButton('Apply');
@@ -131,7 +131,7 @@ describe('calculated columns - read-only definitions', () => {
             expect(api.getColumn('calculated_1')!.getColDef().calculatedColumnReadOnly).toBe(false);
             showColumnMenu(api, 'calculated_1');
             await waitFor(() => expect(getOpenMenuEntries()).toContain('Edit Calculated Column'));
-            expect(getByRole(document.body, 'menuitem', { name: 'Remove Calculated Column' })).not.toHaveAttribute(
+            expect(getByRole(document.body, 'menuitem', { name: 'Remove Column' })).not.toHaveAttribute(
                 'aria-disabled',
                 'true'
             );
@@ -164,10 +164,10 @@ describe('calculated columns - read-only definitions', () => {
             onCalculatedColumnRemoved: removed,
         });
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         setExpression('[Revenue] * 2');
         showColumnMenu(api, 'calculated_1');
-        await clickMenuOption('Remove Calculated Column');
+        await clickMenuOption('Remove Column');
         expect(document.querySelector('.ag-calculated-column-form')).toBeNull();
         expect(api.getColumn('calculated_1')).toBeNull();
         await waitFor(() => expect(removed).toHaveBeenCalledTimes(1));
@@ -181,9 +181,9 @@ describe('calculated columns - read-only definitions', () => {
             calculatedColumns: { processColDef: ({ colDef }) => ({ ...colDef, calculatedColumnReadOnly: true }) },
         });
         showColumnMenu(api, 'revenue');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         showColumnMenu(api, 'cost');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         const dialogs = document.querySelectorAll<HTMLElement>('.ag-dialog');
         expect(dialogs).toHaveLength(2);
         for (let i = 0; i < dialogs.length; ++i) {
@@ -215,7 +215,7 @@ describe('calculated columns - read-only definitions', () => {
             showColumnMenu(api, 'profit');
             await waitFor(() => expect(getOpenMenuEntries()).toContain('View Calculated Column'));
             expect(getOpenMenuEntries()).not.toContain('Edit Calculated Column');
-            expect(getByRole(document.body, 'menuitem', { name: 'Remove Calculated Column' })).toHaveAttribute(
+            expect(getByRole(document.body, 'menuitem', { name: 'Remove Column' })).toHaveAttribute(
                 'aria-disabled',
                 'true'
             );
@@ -277,7 +277,7 @@ describe('calculated columns - read-only definitions', () => {
             value: 7,
             source: 'api',
         });
-        const remove = await waitFor(() => getByRole(document.body, 'menuitem', { name: 'Remove Calculated Column' }));
+        const remove = await waitFor(() => getByRole(document.body, 'menuitem', { name: 'Remove Column' }));
         expect(remove).toHaveAttribute('aria-disabled', 'true');
         remove.click();
         expect(api.getColumn('profit')).not.toBeNull();
@@ -370,7 +370,7 @@ describe('calculated columns - read-only definitions', () => {
                 defaultColDef: { calculatedColumnReadOnly: true },
             });
             showColumnMenu(api, 'profit');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             expect(getExpressionInput()).not.toHaveAttribute('readonly');
             setExpression('[Revenue] * 2');
             if (applyMode === 'deferred') {
@@ -423,10 +423,40 @@ describe('calculated columns - read-only definitions', () => {
             expect(getExpressionInput()).not.toHaveAttribute('readonly');
             closeDialog();
             showColumnMenu(api, 'profit');
-            await clickMenuOption('Remove Calculated Column');
+            await clickMenuOption('Remove Column');
             expect(api.getColumn('profit')).toBeNull();
         }
     );
+
+    test('becoming read-only drops a debounced live edit still pending, which is never written when the delay ends', async () => {
+        const changed = vi.fn();
+        const api = createGrid('read-only-transition-debounced', {
+            columnDefs: columnDefs.map((colDef) => ({ ...colDef, calculatedColumnReadOnly: false })),
+            rowData,
+            calculatedColumns: { applyDebounce: 400 },
+            onCalculatedColumnChanged: changed,
+        });
+        await openEditDialogViaMenu(api, 'profit');
+        await asyncSetTimeout(0);
+        vi.useFakeTimers();
+        onTestFinished(() => {
+            vi.useRealTimers();
+        });
+        setExpression('[Revenue] * 3');
+        await vi.advanceTimersByTimeAsync(200);
+        expect(api.getColumn('profit')!.getColDef().calculatedExpression).toBe('[revenue] - [cost]');
+
+        updateCalculatedColumnDef(api, 'profit', { calculatedColumnReadOnly: true });
+        expect(document.querySelector('.ag-calculated-column-form')).toBeNull();
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect({
+            expression: api.getColumn('profit')!.getColDef().calculatedExpression,
+            value: api.getCellValue({ rowNode: api.getRowNode('r1')!, colKey: 'profit' }),
+            state: api.getState().userColumns,
+            changed: changed.mock.calls.length,
+        }).toEqual({ expression: '[revenue] - [cost]', value: 7, state: undefined, changed: 0 });
+    });
 
     test('application updates can change and remove read-only definitions', () => {
         const api = createGrid('read-only-programmatic', { columnDefs, rowData });
@@ -465,7 +495,7 @@ describe('calculated columns - read-only definitions', () => {
         closeDialog();
         const editedState = source.getState();
         showColumnMenu(source, 'profit');
-        await clickMenuOption('Remove Calculated Column');
+        await clickMenuOption('Remove Column');
         const removedState = source.getState();
 
         for (const [name, state] of [

@@ -1,9 +1,9 @@
-import { waitFor } from '@testing-library/dom';
-import { ALL_SEVERITIES, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { ALL_SEVERITIES, TestGridsManager } from 'ag-test-utils';
 import { vi } from 'vitest';
 
-import { ClientSideRowModelModule, RowSelectionModule, enableDevValidations, getGridElement } from 'ag-grid-community';
-import type { ColDef, ColGroupDef, ColumnState, GridApi } from 'ag-grid-community';
+import { ClientSideRowModelModule, RowSelectionModule, enableDevValidations } from 'ag-grid-community';
+import type { ColDef, ColGroupDef, GridApi, ProvidedColumnGroup } from 'ag-grid-community';
+import { RowGroupingModule } from 'ag-grid-enterprise';
 
 describe('Column identity & id allocation', () => {
     const gridsManager = new TestGridsManager({
@@ -102,66 +102,7 @@ describe('Column identity & id allocation', () => {
             }
         );
 
-        test('a column whose definition lost its field in place is not shared by two new definitions', () => {
-            const def: ColDef = { field: 'a' };
-            const api = gridsManager.createGrid('myGrid', { columnDefs: [def] });
-            delete def.field;
-
-            api.setGridOption('columnDefs', [{ headerName: 'X' }, { field: 'a' }]);
-
-            const columns = api.getColumns()!;
-            expect(columns.length).toBe(2);
-            expect(columns[0]).not.toBe(columns[1]);
-            expect(new Set(colIds(api)).size).toBe(2);
-        });
-
-        test('a new field definition does not take a column whose object was edited in place to that field', () => {
-            // Each edited column's id comes from another field: `a_b_1`, `b_1`, and `x_11` past the declared `x_1`…`x_10`.
-            const takenIds = (): ColDef[] => Array.from({ length: 10 }, (_, i) => ({ colId: `x_${i + 1}` }));
-            const edited: ColDef[] = [{ field: 'a_b' }, { field: 'b' }, { field: 'x' }];
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [{ field: 'a_b' }, { field: 'b' }, { field: 'x' }, ...takenIds(), ...edited],
-            });
-            const editedCols = ['a_b_1', 'b_1', 'x_11'].map((id) => api.getColumn(id));
-            expect(editedCols).not.toContain(null);
-
-            edited[0].field = 'a';
-            edited[1].field = 'a';
-            edited[2].field = 'x_';
-            api.setGridOption('columnDefs', [
-                { field: 'a_b' },
-                { field: 'b' },
-                { field: 'x' },
-                ...takenIds(),
-                ...edited,
-            ]);
-            expect(['a_b_1', 'b_1', 'x_11'].map((id) => api.getColumn(id))).toEqual(editedCols);
-
-            api.setGridOption('columnDefs', [
-                { field: 'a_b' },
-                { field: 'b' },
-                { field: 'x' },
-                ...takenIds(),
-                { field: 'a' },
-                { field: 'x_' },
-            ]);
-            expect(colIds(api)).toEqual(['a_b', 'b', 'x', ...takenIds().map((def) => def.colId), 'a', 'x_']);
-        });
-
-        test('a column whose field changes gets a new column, not the old field’s', () => {
-            const api = gridsManager.createGrid('myGrid', { columnDefs: [{ field: 'a' }] });
-            const colA = api.getColumn('a')!;
-            api.applyColumnState({ state: [{ colId: 'a', width: 333 }] });
-
-            api.setGridOption('columnDefs', [{ field: 'b' }]);
-
-            expect(colIds(api)).toEqual(['b']);
-            expect(api.getColumn('b')).not.toBe(colA);
-            expect(api.getColumn('b')!.getActualWidth()).toBe(200);
-        });
-
-        // TODO: disabled due to AG-19163 - re-enable once fixed
-        test.skip('a column kept as the same colDef object keeps its state when a recreated column without colId or field moves before it', () => {
+        test('a column kept as the same colDef object keeps its state when a recreated column without colId or field moves before it', () => {
             const athlete: ColDef = { headerName: 'Athlete' };
             const api = gridsManager.createGrid('myGrid', { columnDefs: [athlete, { headerName: 'Country' }] });
 
@@ -176,6 +117,73 @@ describe('Column identity & id allocation', () => {
             expect([athleteState.width, athleteState.sort]).toEqual([111, 'asc']);
             expect(country.getColDef().headerName).toBe('Country');
             expect(countryState.sort).toBeNull();
+        });
+
+        test('a column keeps its state for a new def of its field when its colDef object was edited in place to another field before the row data typed its columns', () => {
+            const edited: ColDef = { field: 'x' };
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [edited, { field: 'y' }] });
+            const column = api.getColumn('x')!;
+            api.applyColumnState({ state: [{ colId: 'x', width: 177, sort: 'desc' }] });
+
+            edited.field = 'z';
+            api.setGridOption('rowData', [{ x: 1, y: 2, z: 3 }]);
+            api.setGridOption('columnDefs', [{ field: 'x' }, { field: 'y' }]);
+
+            expect(api.getColumns()![0]).toBe(column);
+            expect([column.getActualWidth(), column.getSort()]).toEqual([177, 'desc']);
+        });
+
+        test('a column whose definition lost its field in place is not shared by two new definitions', () => {
+            const def: ColDef = { field: 'a' };
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [def] });
+            delete def.field;
+
+            api.setGridOption('columnDefs', [{ headerName: 'X' }, { field: 'a' }]);
+
+            const columns = api.getColumns()!;
+            expect(columns.length).toBe(2);
+            expect(columns[0]).not.toBe(columns[1]);
+            expect(new Set(colIds(api)).size).toBe(2);
+        });
+
+        test('a definition with a field gets that id when it is a column’s generated id, also after the column’s dropped definition was edited in place to it', () => {
+            const edited: ColDef = { field: 'g' };
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [{ colId: 'g' }, edited] });
+            expect(colIds(api)).toEqual(['g', 'g_1']);
+            const colG1 = api.getColumn('g_1')!;
+            api.applyColumnState({ state: [{ colId: 'g_1', width: 333 }] });
+
+            edited.field = 'g_1';
+            api.setGridOption('columnDefs', [{ field: 'g_1' }, { field: 'g' }]);
+
+            expect(widths(api)).toEqual(['g_1 200', 'g 200']);
+            expect(api.getColumns()).not.toContain(colG1);
+        });
+
+        test('a column made from a colId keeps it when its object was edited in place to another field and a new definition makes that id from its field', () => {
+            const edited: ColDef = { colId: 'x' };
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [edited] });
+            const colX = api.getColumn('x')!;
+            api.applyColumnState({ state: [{ colId: 'x', width: 123 }] });
+
+            delete edited.colId;
+            edited.field = 'q';
+            api.setGridOption('columnDefs', [edited, { field: 'x' }]);
+
+            expect(widths(api)).toEqual(['x 123', 'x_1 200']);
+            expect(api.getColumn('x')).toBe(colX);
+        });
+
+        test('a column whose field changes gets a new column, not the old field’s', () => {
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [{ field: 'a' }] });
+            const colA = api.getColumn('a')!;
+            api.applyColumnState({ state: [{ colId: 'a', width: 333 }] });
+
+            api.setGridOption('columnDefs', [{ field: 'b' }]);
+
+            expect(colIds(api)).toEqual(['b']);
+            expect(api.getColumn('b')).not.toBe(colA);
+            expect(api.getColumn('b')!.getActualWidth()).toBe(200);
         });
     });
 
@@ -238,6 +246,70 @@ describe('Column identity & id allocation', () => {
             check();
         });
 
+        test('a numeric colId, as JSON definitions give it, takes the column a definition without colId built at that id', () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: JSON.parse('[{"colId":1,"headerName":"A"},{"headerName":"B"}]'),
+            });
+            const before = api.getColumns()!.slice();
+
+            api.setGridOption('columnDefs', JSON.parse('[{"colId":0,"headerName":"B"}]'));
+
+            expect(api.getColumns()!.map((col) => [String(col.getColId()), before.indexOf(col)])).toEqual([['0', 1]]);
+        });
+
+        test('numeric colIds and a groupId, as JSON definitions give them, get their string form, and switched to it keep their columns and state', () => {
+            const check = expectWarning273();
+            const defs = (q: string): (ColDef | ColGroupDef)[] =>
+                JSON.parse(
+                    `[{"groupId":${q}7${q},"children":[{"field":"a"},{"field":"b","columnGroupShow":"open"}]},` +
+                        `{"colId":${q}2${q},"headerName":"A"},{"colId":${q}2${q},"headerName":"B"}]`
+                );
+            const api = gridsManager.createGrid('myGrid', { columnDefs: defs('') });
+            const before = api.getColumns()!.slice();
+            const groupBefore = before[0].getOriginalParent()!;
+            expect([...colIds(api), groupBefore.getGroupId()]).toEqual(['a', 'b', '2', '2_1', '7']);
+            api.setColumnGroupOpened(groupBefore, true);
+            api.setColumnWidths([{ key: before[3], newWidth: 333 }]);
+
+            api.setGridOption('columnDefs', defs('"'));
+
+            expect({
+                kept: [
+                    ...api.getColumns()!.map((col, i) => col === before[i]),
+                    api.getColumn('a')!.getOriginalParent() === groupBefore,
+                ],
+                open: api.getColumn('a')!.getOriginalParent()!.isExpanded(),
+                widths: widths(api),
+            }).toEqual({
+                kept: [true, true, true, true, true],
+                open: true,
+                widths: ['a 200', 'b 200', '2 200', '2_1 333'],
+            });
+            check();
+        });
+
+        test('a column without colId or field follows its numeric groupId switched to its string form', () => {
+            const group = (q: string, id: number): string =>
+                `{"groupId":${q}${id}${q},"children":[{"headerName":"C"}]}`;
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: JSON.parse(`[${group('', 7)},${group('', 8)}]`),
+            });
+            const [under7, under8] = api.getColumns()!;
+
+            api.setGridOption('columnDefs', JSON.parse(`[${group('"', 8)},${group('"', 7)}]`));
+
+            expect(api.getColumns()).toEqual([under8, under7]);
+        });
+
+        test('a numeric colId equal to its field keeps its column when the colId is dropped', () => {
+            const api = gridsManager.createGrid('myGrid', { columnDefs: JSON.parse('[{"colId":3,"field":"3"}]') });
+            const before = api.getColumns()![0];
+
+            api.setGridOption('columnDefs', [{ field: '3' }]);
+
+            expect(api.getColumns()![0]).toBe(before);
+        });
+
         test.each(['"7"', '7'])(
             'a groupId %s given twice, as JSON definitions give it, keeps one group when set again',
             (groupId) => {
@@ -263,11 +335,83 @@ describe('Column identity & id allocation', () => {
             }
         );
 
+        test('grouped: an explicit numeric groupId is not taken by a padding group', () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ field: 'a' }, { groupId: '0', children: [{ field: 'b' }] }],
+            });
+            expect(api.getColumn('b')!.getOriginalParent()!.getGroupId()).toBe('0');
+        });
+
+        test('grouped: columns without colId or field skip a numeric colId, share no id with a group, and keep their state when it moves after them', () => {
+            const group: ColGroupDef = { groupId: 'g', children: [{ field: 'x' }] };
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [group, { colId: '1' }, { headerName: 'A' }, { headerName: 'B' }],
+            });
+            const ids = [...colIds(api), ...api.getColumnGroupState().map((s) => s.groupId)];
+            expect(colIds(api)).toEqual(['x', '1', '0', '4']);
+            expect(ids).toEqual([...new Set(ids)]);
+            api.applyColumnState({ state: [{ colId: '4', width: 111 }] });
+
+            api.setGridOption('columnDefs', [group, { headerName: 'A' }, { headerName: 'B' }, { colId: '1' }]);
+
+            expect(api.getColumns()![2].getActualWidth()).toBe(111);
+        });
+
+        test('a column without colId or field skips a numeric groupId, which keeps its id, with no warning', () => {
+            enableDevValidations({ throwOn: ALL_SEVERITIES });
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ headerName: 'A' }, { groupId: '0', children: [{ field: 'b' }] }],
+            });
+
+            expect(colIds(api)).toEqual(['1', 'b']);
+            expect(api.getColumn('b')!.getOriginalParent()!.getGroupId()).toBe('0');
+            expect(warn).not.toHaveBeenCalled();
+        });
+
         test('grouped: a group without groupId gets its id by position after a column wrapped in a padding group', () => {
             const api = gridsManager.createGrid('myGrid', {
                 columnDefs: [{ field: 'b' }, { children: [{ field: 'x' }] }],
             });
             expect(api.getColumn('x')!.getOriginalParent()!.getGroupId()).toBe('0');
+        });
+
+        test('a numeric groupId added in an update keeps its id when only a removed column without colId or field had it', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [{ headerName: 'A' }, { field: 'x' }] });
+
+            api.setGridOption('columnDefs', [{ headerName: 'A' }, { groupId: '0', children: [{ field: 'x' }] }]);
+
+            expect(api.getColumn('x')!.getOriginalParent()!.getGroupId()).toBe('0');
+            expect(warn).not.toHaveBeenCalled();
+        });
+
+        test('a numeric groupId added in an update takes its id from a column kept by its Column Definition instance, as in a new grid', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const anonymous: ColDef = { headerName: 'A' };
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [anonymous, { field: 'x' }] });
+            const column = api.getColumn('0');
+
+            api.setGridOption('columnDefs', [anonymous, { groupId: '0', children: [{ field: 'x' }] }]);
+
+            expect(api.getColumn('x')!.getOriginalParent()!.getGroupId()).toBe('0');
+            expect(colIds(api)).toEqual(['1', 'x']);
+            expect(api.getColumn('1')).not.toBe(column);
+            expect(warn).not.toHaveBeenCalled();
+        });
+
+        test('a field added in an update takes the generated id of a column whose column type gives that field, as in a new grid', () => {
+            const anonymous: ColDef = { type: 't', headerName: 'A' };
+            const api = gridsManager.createGrid('myGrid', {
+                columnTypes: { t: { field: '0' } },
+                columnDefs: [anonymous],
+            });
+            const column = api.getColumn('0');
+
+            api.setGridOption('columnDefs', [anonymous, { field: '0' }]);
+
+            expect(colIds(api)).toEqual(['1', '0']);
+            expect(api.getColumn('1')).not.toBe(column);
         });
 
         test('a field added in an update takes its id from a column kept by its Column Definition instance, and the same defs as copies keep every column', () => {
@@ -289,26 +433,91 @@ describe('Column identity & id allocation', () => {
 
             expect(colIds(api)).toEqual(['1', '0']);
         });
-
-        test('grouped: columns without colId or field share no id with a numeric colId or a group', () => {
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [
-                    { groupId: 'g', children: [{ field: 'x' }] },
-                    { colId: '1' },
-                    { headerName: 'A' },
-                    { headerName: 'B' },
-                ],
-            });
-            const ids = [...colIds(api), ...api.getColumnGroupState().map((s) => s.groupId)];
-            expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
-        });
     });
 
     describe('padding groups after a rebuild', () => {
         const groupIds = (api: GridApi): string[] => api.getColumnGroupState().map((s) => s.groupId);
         const duplicates = (ids: string[]): string[] => ids.filter((id, i) => ids.indexOf(id) !== i);
+        // Column ids and the ids of groups other than padding: those the user's state is keyed by.
+        const ids = (api: GridApi) => ({
+            cols: colIds(api),
+            groups: groupIds(api).filter((id) => api.getProvidedColumnGroup(id)?.isPadding() === false),
+        });
         const group = (): ColGroupDef => ({ groupId: 'g', children: [{ field: 'x' }] });
         const nested = (): ColGroupDef => ({ groupId: 'g', children: [{ groupId: 'h', children: [{ field: 'a' }] }] });
+
+        test('a recreated column without colId or field keeps its state and the group ids stay unique when a column is added before it', () => {
+            const group = { groupId: 'g', children: [{ field: 'x' }] };
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [group, { headerName: 'N' }] });
+            api.applyColumnState({ state: [{ colId: '0', width: 111 }] });
+
+            api.setGridOption('columnDefs', [group, { field: 'c' }, { headerName: 'N' }]);
+
+            expect(duplicates(groupIds(api))).toEqual([]);
+            expect(api.getColumn('0')!.getActualWidth()).toBe(111);
+        });
+
+        test('recreated duplicate-field columns keep the group ids unique when a column is added before them', () => {
+            const group = { groupId: 'g', children: [{ field: 'x' }] };
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [group, { field: 'a' }, { field: 'a' }] });
+
+            api.setGridOption('columnDefs', [group, { field: 'c' }, { field: 'a' }, { field: 'a' }]);
+
+            expect(duplicates(groupIds(api))).toEqual([]);
+            expect(colIds(api)).toEqual(['x', 'c', 'a', 'a_1']);
+        });
+
+        test('a duplicate-field column kept as the same colDef object keeps the group ids unique when a recreated one and a new column come before it', () => {
+            const kept: ColDef = { field: 'a' };
+            const group = { groupId: 'g', children: [{ field: 'x' }] };
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [kept, { field: 'a' }, group] });
+            const keptCol = api.getColumn('a')!;
+
+            api.setGridOption('columnDefs', [{ field: 'f' }, { field: 'a' }, kept, group]);
+
+            expect(duplicates(groupIds(api))).toEqual([]);
+            expect(api.getColumns()![2]).toBe(keptCol);
+        });
+
+        test('a colDef object edited in place keeps the group ids unique when a column is added before it', () => {
+            const edited: ColDef = { field: 'a' };
+            const group = { groupId: 'g', children: [{ field: 'x' }] };
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [group, edited] });
+            const editedCol = api.getColumn('a')!;
+
+            edited.field = 'b';
+            api.setGridOption('columnDefs', [group, { field: 'c' }, edited]);
+
+            expect(duplicates(groupIds(api))).toEqual([]);
+            expect(api.getColumns()![2]).toBe(editedCol);
+        });
+
+        test('a recreated column without colId or field keeps its state when the one after it gets a field', () => {
+            const group = { groupId: 'g', children: [{ field: 'x' }] };
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [group, { headerName: 'N1' }, { headerName: 'N2' }],
+            });
+            const n1Id = api.getColumns()![1].getColId();
+            api.applyColumnState({ state: [{ colId: n1Id, width: 111 }] });
+
+            api.setGridOption('columnDefs', [group, { headerName: 'N1' }, { field: 'c' }]);
+
+            expect(duplicates(groupIds(api))).toEqual([]);
+            expect(colIds(api)).toEqual(['x', n1Id, 'c']);
+            expect(api.getColumn(n1Id)!.getActualWidth()).toBe(111);
+        });
+
+        test('a column without colId or field keeps its column and id when a group without groupId moves before it; the group gets the next id', () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ headerName: 'A' }, { children: [{ field: 'x' }] }],
+            });
+            api.applyColumnState({ state: [{ colId: '0', width: 111 }] });
+
+            api.setGridOption('columnDefs', [{ children: [{ field: 'x' }] }, { headerName: 'A' }]);
+
+            expect(ids(api)).toEqual({ cols: ['x', '0'], groups: ['1'] });
+            expect(api.getColumn('0')!.getActualWidth()).toBe(111);
+        });
 
         test('columns keep their padding groups when a column added before them needs new ones', () => {
             const kept = (): ColDef[] => [{ headerName: 'N1' }, { field: 'b' }, { field: 'd' }, { headerName: 'N2' }];
@@ -320,6 +529,22 @@ describe('Column identity & id allocation', () => {
 
             expect(api.getColumn('0')!.getOriginalParent()).toBe(anonymousParent);
             expect(api.getColumn('b')!.getOriginalParent()).toBe(fieldParent);
+        });
+
+        test('a column added with a numeric colId keeps it after a column in a group', () => {
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [group(), { field: 'a' }] });
+
+            api.setGridOption('columnDefs', [group(), { field: 'a' }, { colId: '0' }]);
+
+            expect(colIds(api)).toEqual(['x', 'a', '0']);
+        });
+
+        test('a group added with a numeric groupId keeps it after a column in a group', () => {
+            const api = gridsManager.createGrid('myGrid', { columnDefs: [group(), { field: 'a' }] });
+
+            api.setGridOption('columnDefs', [group(), { field: 'a' }, { groupId: '0', children: [{ field: 'b' }] }]);
+
+            expect(api.getColumn('b')!.getOriginalParent()!.getGroupId()).toBe('0');
         });
 
         test('recreated duplicate-field columns keep their padding groups across a rebuild with the same defs', () => {
@@ -337,6 +562,18 @@ describe('Column identity & id allocation', () => {
             expect(padding()).toBe(before);
         });
 
+        test('columns two padding levels deep keep the group state, in its order, across a rebuild with the same defs', () => {
+            const defs = (): (ColDef | ColGroupDef)[] => [nested(), { field: 'b' }];
+            const api = gridsManager.createGrid('myGrid', { columnDefs: defs() });
+            const before = groupIds(api);
+            const outer = api.getColumn('b')!.getOriginalParent()!.getOriginalParent();
+
+            api.setGridOption('columnDefs', defs());
+
+            expect(groupIds(api)).toEqual(before);
+            expect(api.getColumn('b')!.getOriginalParent()!.getOriginalParent()).toBe(outer);
+        });
+
         test('columns sharing padding groups keep them, holding only the columns left, when one is removed', () => {
             const first = { groupId: 'g', children: [{ groupId: 'h', children: [{ field: 'x' }] }] };
             const shared = (fields: string[]) => ({ groupId: 'k', children: fields.map((field) => ({ field })) });
@@ -347,6 +584,63 @@ describe('Column identity & id allocation', () => {
 
             expect(api.getColumn('a')!.getOriginalParent()).toBe(padding);
             expect(padding!.getLeafColumns().map((col) => col.getColId())).toEqual(['a', 'b']);
+        });
+
+        test('columns sharing padding groups keep the group ids unique when a group goes between them', () => {
+            const first = { groupId: 'g', children: [{ groupId: 'h', children: [{ field: 'x' }] }] };
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [first, { groupId: 'k', children: [{ field: 'a' }, { field: 'b' }] }],
+            });
+
+            const between: ColGroupDef = { groupId: 'm', children: [{ field: 'z' }] };
+            api.setGridOption('columnDefs', [
+                first,
+                { groupId: 'k', children: [{ field: 'a' }, between, { field: 'b' }] },
+            ]);
+
+            expect(duplicates(groupIds(api))).toEqual([]);
+            expect(colIds(api)).toEqual(['x', 'a', 'z', 'b']);
+            const a = api.getColumn('a')!;
+            const b = api.getColumn('b')!;
+            expect(a.getOriginalParent()!.getLeafColumns()).toEqual([a]);
+            expect(b.getOriginalParent()!.getLeafColumns()).toEqual([b]);
+        });
+
+        test('a column moved out of its group to a shallower level keeps the group ids unique', () => {
+            const x: ColDef = { field: 'x' };
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ groupId: 'g', children: [{ groupId: 'h', children: [{ field: 'a' }] }, x] }],
+            });
+
+            api.setGridOption('columnDefs', [
+                x,
+                { groupId: 'g', children: [{ groupId: 'h', children: [{ field: 'a' }] }] },
+            ]);
+
+            expect(duplicates(groupIds(api))).toEqual([]);
+            expect(colIds(api)).toEqual(['x', 'a']);
+        });
+
+        test('a column moved out of a group without groupId to the top level is no longer shown under that group', () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs: [{ children: [{ groupId: 'h', children: [{ field: 'a' }] }, { field: 'x' }] }],
+            });
+
+            api.setGridOption('columnDefs', [
+                { field: 'x' },
+                { groupId: 'k', children: [{ groupId: 'h', children: [{ field: 'a' }] }] },
+            ]);
+
+            const ancestors: boolean[] = [];
+            for (
+                let parent = api.getColumn('x')!.getOriginalParent();
+                parent !== null;
+                parent = parent.getOriginalParent()
+            ) {
+                ancestors.push(parent.isPadding());
+            }
+            expect(ancestors).toEqual([true, true]);
+            expect(duplicates(groupIds(api))).toEqual([]);
         });
 
         test('a column keeps its padding group when an earlier column’s padding group id becomes a positional id', () => {
@@ -399,84 +693,112 @@ describe('Column identity & id allocation', () => {
             expect(api.getColumn('a')!.getOriginalParent()!.getOriginalParent()!.getGroupId()).toBe('k');
         });
 
-        test('a recreated column without colId or field keeps its state when a column is added before it', () => {
-            const group = { groupId: 'g', children: [{ field: 'x' }] };
-            const api = gridsManager.createGrid('myGrid', { columnDefs: [group, { headerName: 'N' }] });
-            api.applyColumnState({ state: [{ colId: '0', width: 111 }] });
-
-            api.setGridOption('columnDefs', [group, { field: 'c' }, { headerName: 'N' }]);
-            expect(api.getColumn('0')!.getActualWidth()).toBe(111);
-        });
-
-        test('recreated duplicate-field columns keep their ids when a column is added before them', () => {
-            const group = { groupId: 'g', children: [{ field: 'x' }] };
-            const api = gridsManager.createGrid('myGrid', { columnDefs: [group, { field: 'a' }, { field: 'a' }] });
-
-            api.setGridOption('columnDefs', [group, { field: 'c' }, { field: 'a' }, { field: 'a' }]);
-            expect(colIds(api)).toEqual(['x', 'c', 'a', 'a_1']);
-        });
-
-        test('a colDef object edited in place keeps its column when a column is added before it', () => {
-            const edited: ColDef = { field: 'a' };
-            const group = { groupId: 'g', children: [{ field: 'x' }] };
-            const api = gridsManager.createGrid('myGrid', { columnDefs: [group, edited] });
-            const editedCol = api.getColumn('a')!;
-
-            edited.field = 'b';
-            api.setGridOption('columnDefs', [group, { field: 'c' }, edited]);
-            expect(api.getColumns()![2]).toBe(editedCol);
-        });
-
-        test('a column two padding levels deep keeps its outer padding group across a rebuild with the same defs', () => {
-            const defs = (): (ColDef | ColGroupDef)[] => [nested(), { field: 'b' }];
-            const api = gridsManager.createGrid('myGrid', { columnDefs: defs() });
-            const outer = api.getColumn('b')!.getOriginalParent()!.getOriginalParent();
-
-            api.setGridOption('columnDefs', defs());
-            expect(api.getColumn('b')!.getOriginalParent()!.getOriginalParent()).toBe(outer);
-        });
-
-        test('columns sharing padding groups keep the group ids unique when a group goes between them', () => {
-            const first = { groupId: 'g', children: [{ groupId: 'h', children: [{ field: 'x' }] }] };
+        test('a column whose object was edited in place to a field keeps its padding group, and ids stay unique, when it moves into a group without groupId', () => {
+            const edited: ColDef = { headerName: 'E' };
             const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [first, { groupId: 'k', children: [{ field: 'a' }, { field: 'b' }] }],
+                columnDefs: [{ groupId: 'j', children: [edited] }, deepGroup()],
             });
+            const editedCol = api.getColumn('0')!;
+            const padding = editedCol.getOriginalParent();
 
-            const between: ColGroupDef = { groupId: 'm', children: [{ field: 'z' }] };
-            api.setGridOption('columnDefs', [
-                first,
-                { groupId: 'k', children: [{ field: 'a' }, between, { field: 'b' }] },
-            ]);
+            edited.field = 'f';
+            api.setGridOption('columnDefs', [{ children: [edited] }, deepGroup()]);
 
-            expect(duplicates(groupIds(api))).toEqual([]);
-            expect(colIds(api)).toEqual(['x', 'a', 'z', 'b']);
-            const b = api.getColumn('b')!;
-            expect(b.getOriginalParent()!.getLeafColumns()).toEqual([b]);
-        });
-
-        test('a column moved out of a group without groupId to the top level leaves the group ids unique', () => {
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [{ children: [{ groupId: 'h', children: [{ field: 'a' }] }, { field: 'x' }] }],
-            });
-
-            api.setGridOption('columnDefs', [
-                { field: 'x' },
-                { groupId: 'k', children: [{ groupId: 'h', children: [{ field: 'a' }] }] },
-            ]);
-
-            const ancestors: boolean[] = [];
-            for (
-                let parent = api.getColumn('x')!.getOriginalParent();
-                parent !== null;
-                parent = parent.getOriginalParent()
-            ) {
-                ancestors.push(parent.isPadding());
+            const groups = new Set<ProvidedColumnGroup>();
+            for (const col of api.getColumns()!) {
+                for (let parent = col.getOriginalParent(); parent !== null; parent = parent.getOriginalParent()) {
+                    groups.add(parent);
+                }
             }
-            expect(duplicates(groupIds(api))).toEqual([]);
+            expect(duplicates([...colIds(api), ...[...groups].map((g) => g.getGroupId())])).toEqual([]);
+            expect(duplicates([...colIds(api), ...groupIds(api)])).toEqual([]);
+            expect(api.getColumn('0')).toBe(editedCol);
+            expect(editedCol.getOriginalParent()).toBe(padding);
         });
     });
 
     describe('ids the grid itself generates, declared by the user', () => {
+        test.each([
+            ['before', 0],
+            ['after', 1],
+        ])(
+            'a column whose colId is an auto column id the grid does not create keeps its colId, column and sort across columnDefs updates, declared %s a field column, with no warning 273',
+            (_order, userIndex) => {
+                enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
+                const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+                const userDef: ColDef = { colId: 'ag-Grid-AutoColumn-country', headerName: 'User' };
+                const fieldDef: ColDef = { field: 'country' };
+                const defs = userIndex === 0 ? [userDef, fieldDef] : [fieldDef, userDef];
+                const api = gridsManager.createGrid('myGrid', { columnDefs: defs });
+                const before = api.getColumns()!.slice();
+                expect(before[userIndex].getColDef().headerName).toBe('User');
+                expect(before.map((c) => c.getColId())).toEqual(
+                    userIndex === 0
+                        ? ['ag-Grid-AutoColumn-country', 'country']
+                        : ['country', 'ag-Grid-AutoColumn-country']
+                );
+                api.applyColumnState({ state: [{ colId: before[userIndex].getColId(), sort: 'desc' }] });
+
+                const afterUpdates: {
+                    same: boolean[];
+                    headerNames: (string | undefined)[];
+                    sort: (string | null | undefined)[];
+                }[] = [];
+                const readAfterUpdate = () => {
+                    const columns = api.getColumns()!;
+                    afterUpdates.push({
+                        same: columns.map((c, i) => c === before[i]),
+                        headerNames: columns.map((c) => c.getColDef().headerName),
+                        sort: columns.map((c) => c.getSort()),
+                    });
+                };
+                api.setGridOption('columnDefs', defs);
+                readAfterUpdate();
+                api.setGridOption(
+                    'columnDefs',
+                    defs.map((d) => ({ ...d }))
+                );
+                readAfterUpdate();
+
+                const expected = {
+                    same: [true, true],
+                    headerNames: userIndex === 0 ? ['User', undefined] : [undefined, 'User'],
+                    sort: userIndex === 0 ? ['desc', null] : [null, 'desc'],
+                };
+                expect(afterUpdates).toEqual([expected, expected]);
+                expect(colIds(api)).toEqual(before.map((c) => c.getColId()));
+                expect(warn.mock.calls.flat().join(' ')).not.toContain('warning #273');
+            }
+        );
+
+        test('a grid group column given the id of its row group column takes the first free suffix with warning 273, a user column with that colId keeping it, no id twice', () => {
+            const check273 = expectWarning273();
+            const userDef: ColDef = { colId: 'ag-Grid-AutoColumn-0' };
+            const api = gridsManager.createGrid(
+                'myGrid',
+                {
+                    groupDisplayType: 'multipleColumns',
+                    columnDefs: [{ valueGetter: () => 1, rowGroup: true }, userDef],
+                },
+                { modules: [RowGroupingModule] }
+            );
+
+            const userColumn = api.getColumn('ag-Grid-AutoColumn-0')!;
+            const groupColumn = api.getColumn('ag-Grid-AutoColumn-0_1')!;
+            expect({
+                ids: api.getColumnState().map((s) => s.colId),
+                groupColumnIsUsers: groupColumn?.getUserProvidedColDef() === userDef,
+                userColumnIsUsers: userColumn?.getUserProvidedColDef() === userDef,
+            }).toEqual({
+                ids: ['ag-Grid-AutoColumn-0_1', '0', 'ag-Grid-AutoColumn-0'],
+                groupColumnIsUsers: false,
+                userColumnIsUsers: true,
+            });
+            const ids = api.getAllGridColumns().map((c) => c.getColId());
+            expect(ids).toEqual([...new Set(ids)]);
+            check273();
+        });
+
         test('a column group whose groupId is the selection column id keeps its id and group across a columnDefs update, with no warning 273, the selection column on or off', () => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -552,453 +874,5 @@ describe('Column identity & id allocation', () => {
                 }).toEqual({ ids: before.map((col) => col.getColId()), kept: [true, true], sort: 'desc' });
             }
         );
-    });
-
-    test('two grids with identical anonymous defs allocate identical ids', () => {
-        const defs: ColDef[] = [{ headerName: 'p' }, { field: 'k' }, { headerName: 'q' }];
-        const apiA = gridsManager.createGrid('gridA', { columnDefs: defs.map((d) => ({ ...d })) });
-        const apiB = gridsManager.createGrid('gridB', { columnDefs: defs.map((d) => ({ ...d })) });
-        expect(colIds(apiA)).toEqual(colIds(apiB));
-        expect(colIds(apiA)[0]).toBe('0');
-        expect(colIds(apiA)[1]).toBe('k');
-    });
-
-    describe('column groups without groupId across a columnDefs update', () => {
-        // Each call builds fresh definition objects, as a framework wrapper or a re-render does.
-        const leaf = (field: string, extra: Partial<ColDef> = {}): ColDef => ({ field, ...extra });
-        const plainDefs = (): (ColDef | ColGroupDef)[] => [
-            leaf('a'),
-            { headerName: 'G', children: [leaf('c'), leaf('d')] },
-        ];
-        const groupDefs = (groupExtra: Partial<ColGroupDef>, ...children: ColDef[]): (ColDef | ColGroupDef)[] => [
-            leaf('a'),
-            { headerName: 'G', children, ...groupExtra },
-        ];
-        const expandableDefs = (name = 'G') =>
-            groupDefs({ headerName: name }, leaf('c'), leaf('d', { columnGroupShow: 'open' }));
-        const provided = (api: GridApi, colId: string) => api.getColumn(colId)!.getOriginalParent()!;
-        const headerGroupCells = (api: GridApi) =>
-            Array.from(
-                getGridElement(api)!.querySelectorAll<HTMLElement>(
-                    '.ag-header-group-cell:not(.ag-header-group-cell-no-group)'
-                )
-            );
-        const update = async (api: GridApi, columnDefs: (ColDef | ColGroupDef)[]) => {
-            api.setGridOption('columnDefs', columnDefs);
-            await asyncSetTimeout(0);
-        };
-        const createAndRender = async (columnDefs: (ColDef | ColGroupDef)[], groupCells = 1) => {
-            const api = gridsManager.createGrid('myGrid', { columnDefs });
-            await waitFor(() => expect(headerGroupCells(api).length).toBe(groupCells), { timeout: 1000 });
-            return api;
-        };
-
-        test('an equal update keeps an open group expanded and raises no columnGroupOpened', async () => {
-            const api = await createAndRender(expandableDefs());
-            const groupBefore = provided(api, 'c');
-            api.setColumnGroupOpened(groupBefore.getGroupId(), true);
-            await asyncSetTimeout(0);
-            expect(groupBefore.isExpanded()).toBe(true);
-            const opened = vi.fn();
-            api.addEventListener('columnGroupOpened', opened);
-
-            await update(api, expandableDefs());
-            expect(provided(api, 'c').isExpanded()).toBe(true);
-            expect(opened).not.toHaveBeenCalled();
-        });
-
-        test('a group renamed in place is a new group that keeps the open state', async () => {
-            const api = await createAndRender(expandableDefs());
-            const groupBefore = provided(api, 'c');
-            api.setColumnGroupOpened(groupBefore.getGroupId(), true);
-            await asyncSetTimeout(0);
-
-            await update(api, expandableDefs('H'));
-
-            expect(provided(api, 'c') === groupBefore).toBe(false);
-            expect(provided(api, 'c').isExpanded()).toBe(true);
-        });
-
-        test('a group given marryChildren is a new group', async () => {
-            const api = await createAndRender(plainDefs());
-            const groupBefore = provided(api, 'c');
-
-            await update(api, groupDefs({ marryChildren: true }, leaf('c'), leaf('d')));
-
-            expect(provided(api, 'c') === groupBefore).toBe(false);
-        });
-    });
-
-    describe('duplicate keys', () => {
-        test('duplicate explicit groupId gets a "_1" suffix', () => {
-            // Asserts warning #273 (duplicate groupId suffixed).
-            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: expected groupId collision
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [
-                    { groupId: 'g', children: [{ field: 'a' }] },
-                    { groupId: 'g', children: [{ field: 'b' }] },
-                ],
-            });
-            expect(['a', 'b'].map((colId) => api.getColumn(colId)!.getOriginalParent()!.getGroupId())).toEqual([
-                'g',
-                'g_1',
-            ]);
-            expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
-        });
-
-        test('a new def whose field is a duplicate column’s suffixed id gets that id', () => {
-            const api = gridsManager.createGrid('myGrid', { columnDefs: [{ field: 'a' }, { field: 'a' }] });
-            api.applyColumnState({ state: [{ colId: 'a_1', width: 111, sort: 'asc' }] });
-
-            api.setGridOption('columnDefs', [{ field: 'a' }, { field: 'a_1' }]);
-
-            expect(colIds(api)).toEqual(['a', 'a_1']);
-        });
-
-        test('duplicate colIds replacing duplicate fields get the ids x and x_1, with warning 273', () => {
-            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: expected colId collision
-            const api = gridsManager.createGrid('myGrid', { columnDefs: [{ field: 'x' }, { field: 'x' }] });
-            expect(warn).not.toHaveBeenCalled();
-
-            api.setGridOption('columnDefs', [{ colId: 'x' }, { colId: 'x' }]);
-
-            expect(colIds(api)).toEqual(['x', 'x_1']);
-            expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
-        });
-
-        test('duplicate colIds and a field with that name keep every column when the same defs are set again', () => {
-            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: expected colId collision
-            const defs: ColDef[] = [{ field: 'g' }, { colId: 'g' }, { colId: 'g' }];
-            const api = gridsManager.createGrid('myGrid', { columnDefs: defs });
-            const columns = api.getColumns()!.slice();
-
-            api.setGridOption('columnDefs', [...defs]);
-            const afterSame = api.getColumns()!.map((c, i) => c === columns[i]);
-            api.setGridOption('columnDefs', [{ field: 'g' }, { colId: 'g' }, { colId: 'g' }]);
-            expect(afterSame).toEqual([true, true, true]);
-            expect(api.getColumns()!.map((c, i) => c === columns[i])).toEqual([true, true, true]);
-            expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
-        });
-
-        test.each([
-            ['its colId', { colId: 'c', field: 'x' }, false],
-            ['its field', { field: 'c', headerName: 'C' }, false],
-            ['its colId, passed again as a copy', { colId: 'c', headerName: 'C' }, true],
-        ])(
-            'a colDef object edited in place to drop %s keeps its column when a new def sets that id as its field',
-            (_name, initial: ColDef, copy: boolean) => {
-                const def: ColDef = { ...initial };
-                const api = gridsManager.createGrid('myGrid', { columnDefs: [def] });
-                api.applyColumnState({ state: [{ colId: 'c', width: 111 }] });
-                const column = api.getColumn('c');
-
-                if (def.colId === undefined) {
-                    delete def.field;
-                } else {
-                    delete def.colId;
-                }
-                api.setGridOption('columnDefs', [copy ? { ...def } : def, { field: 'c' }]);
-                expect(api.getColumn('c')).toBe(column);
-            }
-        );
-
-        test('the column at a duplicate colId’s suffixed id is kept when another def now declares that id as its colId', () => {
-            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: expected colId collision
-            const api = gridsManager.createGrid('myGrid', { columnDefs: [{ colId: 'a' }, { colId: 'a' }] });
-            const suffixed = api.getColumn('a_1');
-
-            api.setGridOption('columnDefs', [{ colId: 'a' }, { colId: 'a' }, { colId: 'a_1' }]);
-            expect(api.getColumn('a_1')).toBe(suffixed);
-            expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
-        });
-
-        test('a duplicate colId whose first suffix a later groupId declares keeps its column when the same defs are set again', () => {
-            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: expected colId collision
-            const defs = (): (ColDef | ColGroupDef)[] => [
-                { colId: 'a' },
-                { colId: 'a' },
-                { groupId: 'a_1', children: [{ field: 'x' }] },
-            ];
-            const api = gridsManager.createGrid('myGrid', { columnDefs: defs() });
-            const columns = api.getColumns()!.slice();
-
-            api.setGridOption('columnDefs', defs());
-            expect(api.getColumns()!.map((c, i) => c === columns[i])).toEqual([true, true, true]);
-            expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
-        });
-
-        test('a duplicate colId gets a "_1" suffix, and both columns keep their instances across a rebuild', () => {
-            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: expected colId collision
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [{ colId: 'x' }, { colId: 'x' }],
-            });
-            expect(colIds(api)).toEqual(['x', 'x_1']);
-            const first = api.getColumn('x')!;
-            const second = api.getColumn('x_1')!;
-
-            api.setGridOption('columnDefs', [
-                { colId: 'x', headerName: 'X1' },
-                { colId: 'x', headerName: 'X2' },
-            ]);
-
-            expect(colIds(api)).toEqual(['x', 'x_1']);
-            expect(api.getColumn('x')).toBe(first);
-            expect(api.getColumn('x_1')).toBe(second);
-            expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
-        });
-
-        test.each([
-            ['renamed, as many as removed, take theirs by position', ['B', 'C'], ['X', 'Y'], [222, 333]],
-            [
-                'renamed beside one with a field take theirs by position among those without',
-                ['=f', 'B'],
-                ['=f', 'X'],
-                [222, 333],
-            ],
-        ])('duplicate colIds after the first %s', (_name, before: string[], after: string[], widths: number[]) => {
-            enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [273] });
-            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); // warning 273: expected colId collision
-            // `=x`: a def with field x; else one with that headerName.
-            const def = (key: string): ColDef =>
-                key[0] === '=' ? { colId: 'p', field: key.slice(1) } : { colId: 'p', headerName: key };
-            const first = def('A');
-            const api = gridsManager.createGrid('myGrid', { columnDefs: [first, ...before.map(def)] });
-            api.applyColumnState({
-                state: [
-                    { colId: 'p', width: 111 },
-                    { colId: 'p_1', width: 222 },
-                    { colId: 'p_2', width: 333 },
-                ],
-            });
-
-            api.setGridOption('columnDefs', [first, ...after.map(def)]);
-
-            expect(api.getColumns()!.map((col) => `${col.getColId()} ${col.getActualWidth()}`)).toEqual([
-                'p 111',
-                `p_1 ${widths[0]}`,
-                `p_2 ${widths[1]}`,
-            ]);
-            expect(warn.mock.calls.flat().join(' ')).toContain('warning #273');
-        });
-    });
-
-    describe('auto-id allocation for anonymous cols', () => {
-        test('anonymous cols get sequential ids from "0" in def order; field-keyed cols keep their field', () => {
-            const single = gridsManager.createGrid('single', { columnDefs: [{ headerName: 'only' }] });
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [{ headerName: 'p' }, { field: 'name' }, { headerName: 'q' }, { headerName: 'r' }],
-            });
-            expect(colIds(single)).toEqual(['0']);
-            expect(colIds(api)).toEqual(['0', 'name', '1', '2']);
-        });
-    });
-
-    describe('recreated columns without colId or field', () => {
-        // Each column as header, width and sort.
-        const shown = (api: GridApi): string[] =>
-            api.getColumns()!.map((c) => `${c.getColDef().headerName} ${c.getActualWidth()} ${c.getSort() ?? '-'}`);
-        const recreated = (...headers: string[]): ColDef[] => headers.map((headerName) => ({ headerName }));
-        const shared: ColDef = { headerName: 'S' };
-        const sorted = (colId: string): ColumnState[] => [{ colId, width: 111, sort: 'asc' }];
-        // Each case: the definitions, the state applied, the new definitions, then each column as `shown` gives it.
-        const cases: [string, (ColDef | ColGroupDef)[], ColumnState[], (ColDef | ColGroupDef)[], string[]][] = [
-            [
-                'columns keep their width and sort when every header is renamed, as in a language switch',
-                recreated('Total', 'Country'),
-                sorted('1'),
-                recreated('Gesamt', 'Land'),
-                ['Gesamt 200 -', 'Land 111 asc'],
-            ],
-            [
-                'a column keeps its width and sort when renamed beside columns with a colId or field and a column definition used twice',
-                [shared, shared, { field: 'x' }, { colId: 'c' }, { headerName: 'Total' }],
-                sorted('2'),
-                [shared, shared, { field: 'x' }, { colId: 'c' }, { headerName: 'Gesamt' }],
-                ['S 200 -', 'S 200 -', 'undefined 200 -', 'undefined 200 -', 'Gesamt 111 asc'],
-            ],
-            [
-                'a column does not take the width and sort of a removed column whose colId equals its generated id',
-                [{ colId: '0', headerName: 'Zero' }],
-                sorted('0'),
-                recreated('Zero'),
-                ['Zero 200 -'],
-            ],
-            [
-                'renamed columns keep the width and sort of the columns at their positions when a column before them gets a colId',
-                recreated('A', 'B', 'C'),
-                [...sorted('1'), { colId: '2', width: 150, sort: 'desc' }],
-                [{ colId: '0', headerName: 'A' }, ...recreated('P', 'Q')],
-                ['A 200 -', 'P 111 asc', 'Q 150 desc'],
-            ],
-            [
-                'renamed columns keep the width and sort of the columns at their positions when a field takes the id of a column before them',
-                recreated('A', 'B', 'C'),
-                [...sorted('1'), { colId: '2', width: 150, sort: 'desc' }],
-                [{ field: '0' }, ...recreated('P', 'Q')],
-                ['undefined 200 -', 'P 111 asc', 'Q 150 desc'],
-            ],
-            [
-                'columns keep their width and sort when every header is renamed and a column with a field is added',
-                recreated('Total', 'Country'),
-                sorted('0'),
-                [{ field: 'id', headerName: 'Id' }, ...recreated('Gesamt', 'Land')],
-                ['Id 200 -', 'Gesamt 111 asc', 'Land 200 -'],
-            ],
-            [
-                'columns keep their width and sort when every header is renamed and a column with a field is removed',
-                [{ field: 'id', headerName: 'Id' }, ...recreated('Total', 'Country')],
-                sorted('1'),
-                recreated('Gesamt', 'Land'),
-                ['Gesamt 200 -', 'Land 111 asc'],
-            ],
-            [
-                'a column that gains a field does not keep the width and sort it had without one',
-                recreated('A'),
-                sorted('0'),
-                [{ headerName: 'A', field: 'a' }],
-                ['A 200 -'],
-            ],
-            [
-                'a column that loses its field does not keep the width and sort it had with it',
-                [{ headerName: 'A', field: 'a' }],
-                sorted('a'),
-                recreated('A'),
-                ['A 200 -'],
-            ],
-            [
-                'columns without a headerName are matched to each other in order when the column count is unchanged',
-                [{}, {}],
-                sorted('1'),
-                [{}, {}],
-                ['undefined 200 -', 'undefined 111 asc'],
-            ],
-            [
-                'columns without a headerName keep their width and sort, matched in order, when a column after them is removed',
-                [{}, {}],
-                sorted('0'),
-                [{}],
-                ['undefined 111 asc'],
-            ],
-            [
-                'columns without a headerName keep their width and sort, matched in order, when a column is added after them',
-                [{}, {}],
-                sorted('1'),
-                [{}, {}, {}],
-                ['undefined 200 -', 'undefined 111 asc', 'undefined 200 -'],
-            ],
-            [
-                'a column without a headerName keeps its width and sort when one before it is replaced by a field taking its id',
-                [{}, {}],
-                sorted('1'),
-                [{ field: '0' }, {}],
-                ['undefined 200 -', 'undefined 111 asc'],
-            ],
-            [
-                'a column without a headerName keeps its width and sort when one in another group is removed',
-                [
-                    { headerName: '2020', children: [{}, {}] },
-                    { headerName: '2021', children: [{}] },
-                ],
-                sorted('4'),
-                [
-                    { headerName: '2020', children: [{}] },
-                    { headerName: '2021', children: [{}] },
-                ],
-                ['undefined 200 -', 'undefined 111 asc'],
-            ],
-            [
-                'columns without a headerName keep their width and sort when their group is renamed and a column is added outside it',
-                [{ headerName: 'Year', children: [{}, {}] }],
-                sorted('2'),
-                [{ headerName: 'Année', children: [{}, {}] }, {}],
-                ['undefined 200 -', 'undefined 111 asc', 'undefined 200 -'],
-            ],
-            [
-                'a column without a headerName keeps its width and sort when its group is renamed and a column is added after the group',
-                [{ headerName: 'G1', children: [{}] }, {}],
-                sorted('1'),
-                [{ headerName: 'G2', children: [{}] }, {}, {}],
-                ['undefined 111 asc', 'undefined 200 -', 'undefined 200 -'],
-            ],
-            [
-                'columns keep their width and sort by headerName when their group is renamed and a column is added outside it',
-                [{ headerName: 'Year', children: recreated('A', 'B') }],
-                sorted('2'),
-                [{ headerName: 'Année', children: recreated('A', 'B') }, ...recreated('C')],
-                ['A 200 -', 'B 111 asc', 'C 200 -'],
-            ],
-            [
-                'columns keep their width and sort by headerName when their group is renamed and a column is added to it',
-                [{ headerName: 'Year', children: recreated('A', 'B') }],
-                sorted('2'),
-                [{ headerName: 'Année', children: recreated('A', 'B', 'C') }],
-                ['A 200 -', 'B 111 asc', 'C 200 -'],
-            ],
-            [
-                'a column keeps its width and sort by headerName when its group is renamed and another group is added',
-                [
-                    { headerName: 'G1', children: recreated('A') },
-                    { headerName: 'G2', children: recreated('B') },
-                ],
-                sorted('3'),
-                [
-                    { headerName: 'G1', children: recreated('A') },
-                    { headerName: 'H2', children: recreated('B') },
-                    { headerName: 'G3', children: recreated('C') },
-                ],
-                ['A 200 -', 'B 111 asc', 'C 200 -'],
-            ],
-        ];
-        for (const [title, before, state, after, expected] of cases) {
-            test(title, () => {
-                const api = gridsManager.createGrid('myGrid', { columnDefs: before });
-                api.applyColumnState({ state });
-
-                api.setGridOption('columnDefs', after);
-
-                expect(shown(api)).toEqual(expected);
-            });
-        }
-
-        test('renamed columns after a colDef object whose column a colId takes take the states they take outside a group', () => {
-            const after = (grouped: boolean) => {
-                const a: ColDef = { headerName: 'A' };
-                const before = [a, ...recreated('B', 'C')];
-                const api = gridsManager.createGrid('myGrid', {
-                    columnDefs: grouped ? [{ headerName: 'G', children: before.slice(0, 2) }, before[2]] : before,
-                });
-                const [aId, bId, cId] = colIds(api);
-                api.applyColumnState({
-                    state: [{ colId: aId, width: 101 }, ...sorted(bId), { colId: cId, width: 103 }],
-                });
-                const next = [a, ...recreated('B2', 'C2')];
-                api.setGridOption('columnDefs', [
-                    { colId: aId, headerName: 'K' },
-                    ...(grouped ? [{ headerName: 'G2', children: next.slice(0, 2) }, next[2]] : next),
-                ]);
-                const result = shown(api);
-                gridsManager.reset();
-                return result;
-            };
-
-            const grouped = after(true);
-
-            expect(grouped).toEqual(after(false));
-        });
-
-        test('a recreated column with the header of a column kept as the same colDef object after it gets its own id', () => {
-            const a: ColDef = { headerName: 'A' };
-            const api = gridsManager.createGrid('myGrid', { columnDefs: [a, { headerName: 'B' }] });
-            api.applyColumnState({ state: sorted('0') });
-
-            api.setGridOption('columnDefs', [{ headerName: 'A' }, a]);
-            expect(new Set(colIds(api)).size).toBe(2);
-        });
     });
 });

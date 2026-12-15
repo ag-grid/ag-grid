@@ -12,9 +12,9 @@ export const RECAPTCHA_URL = 'https://www.google.com/recaptcha/api.js';
  */
 export const CONSENT_FIELD_IDS = {
     default: {
-        marketingEmailConsentId: '00NS900000KbwBI',
-        emailTrackingConsentId: '00NS900000KbwBG',
-        franceOrItalyId: '00NS900000KbwBH',
+        marketingEmailConsentId: '00NQ500000JApXt',
+        emailTrackingConsentId: '00NQ500000JApXs',
+        franceOrItalyId: '00NQ500000JD5zq',
     },
     production: {
         marketingEmailConsentId: '00NQ500000JApXt',
@@ -69,7 +69,7 @@ export const STUDIO_FORM_DATA = {
         textAreaId: '00NQ500000B4jZh',
         leadSource: 'Studio Lead',
         messagePlaceholder: 'Tell us about your interest in AG Studio',
-        formLocationId: '00NS900000BCx1C',
+        formLocationId: '00NQ500000CVgqT',
         enquiryTypeId: null,
         captchaSiteKey: '6Ld_ro4sAAAAACjXUk0goeMBFJvD630upERER7pr',
         captchaSettingsKeyName: 'agGridStagingV2',

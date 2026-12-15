@@ -1,8 +1,14 @@
 import { GridColumns, GridRows, TestGridsManager, applyTransactionChecked, asyncSetTimeout } from 'ag-test-utils';
 import { vi } from 'vitest';
 
-import type { FormulaFunctionParams, GridOptions, Module } from 'ag-grid-community';
-import { ClientSideRowModelModule, TextEditorModule } from 'ag-grid-community';
+import type { FormulaFunctionParams, GridOptions } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    HighlightChangesModule,
+    PinnedRowModule,
+    TextEditorModule,
+    getGridElement,
+} from 'ag-grid-community';
 import { FormulaModule } from 'ag-grid-enterprise';
 
 describe('ag-grid formulas cache behaviour', () => {
@@ -10,7 +16,7 @@ describe('ag-grid formulas cache behaviour', () => {
     const gridRowsOpts = { useFormatter: false } as const;
 
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, FormulaModule, TextEditorModule] as Module[],
+        modules: [ClientSideRowModelModule, FormulaModule, HighlightChangesModule, PinnedRowModule, TextEditorModule],
     });
 
     beforeEach(() => {
@@ -228,6 +234,76 @@ describe('ag-grid formulas cache behaviour', () => {
             ├── LEAF id:src row-number:"1" value:4
             └── LEAF id:dep row-number:"2" value:1
         `);
+    });
+
+    test.each([
+        'a transaction',
+        'an async transaction',
+        'a transaction with the model update suppressed',
+        'row data by id',
+        'rowNode.setData',
+    ] as const)('a formula reading a row updated through %s shows its new value, flashing', async (via) => {
+        const gridOptions: GridOptions = {
+            defaultColDef: { allowFormula: true },
+            rowData: [
+                { id: 'src', value: 1 },
+                { id: 'dep', value: '=REF(COLUMN("value"),ROW("src"))*2' },
+            ],
+            getRowId: (params) => params.data?.id,
+            columnDefs: [{ field: 'value', enableCellChangeFlash: true }],
+            suppressModelUpdateAfterUpdateTransaction: via === 'a transaction with the model update suppressed',
+        };
+        const api = gridsManager.createGrid('formulas-cache-update-paths', gridOptions);
+        await asyncSetTimeout(rowNumberRefreshBufferMs);
+        const depCell = () => TestGridsManager.getHTMLElement(api)!.querySelector('[row-id="dep"] [col-id="value"]')!;
+        expect(depCell().textContent).toBe('2');
+
+        if (via === 'a transaction' || via === 'a transaction with the model update suppressed') {
+            applyTransactionChecked(api, { update: [{ id: 'src', value: 4 }] });
+        } else if (via === 'an async transaction') {
+            api.applyTransactionAsync({ update: [{ id: 'src', value: 4 }] });
+            api.flushAsyncTransactions();
+        } else if (via === 'row data by id') {
+            api.setGridOption('rowData', [
+                { id: 'src', value: 4 },
+                { id: 'dep', value: '=REF(COLUMN("value"),ROW("src"))*2' },
+            ]);
+        } else {
+            api.getRowNode('src')!.setData({ id: 'src', value: 4 });
+        }
+
+        expect(api.getCellValue({ rowNode: api.getRowNode('dep')!, colKey: 'value' })).toBe(8);
+        await asyncSetTimeout(0);
+        expect(depCell().textContent).toBe('8');
+        expect(depCell().matches('.ag-cell-data-changed, .ag-cell-data-changed-animation')).toBe(true);
+    });
+
+    test('a formula reading two rows updated by row id is evaluated once', async () => {
+        const spy = createSpy('TRACE');
+        const dependent = '=TRACE(REF(COLUMN("value"),ROW("a"))+REF(COLUMN("value"),ROW("b")))';
+        const gridOptions: GridOptions = {
+            defaultColDef: { allowFormula: true },
+            rowData: [
+                { id: 'a', value: 1 },
+                { id: 'b', value: 2 },
+                { id: 'dep', value: dependent },
+            ],
+            getRowId: (params) => params.data?.id,
+            columnDefs: [{ field: 'value' }],
+            formulaFuncs: { TRACE: { func: spy } },
+        };
+        const api = gridsManager.createGrid('formulas-cache-update-evaluations', gridOptions);
+        await asyncSetTimeout(rowNumberRefreshBufferMs);
+        spy.mockClear();
+
+        api.setGridOption('rowData', [
+            { id: 'a', value: 10 },
+            { id: 'b', value: 20 },
+            { id: 'dep', value: dependent },
+        ]);
+
+        expect(api.getCellValue({ rowNode: api.getRowNode('dep')!, colKey: 'value' })).toBe(30);
+        expect(spy).toHaveBeenCalledTimes(1);
     });
 
     test('introducing a cycle after successful caching is detected', async () => {
@@ -509,4 +585,159 @@ describe('ag-grid formulas cache behaviour', () => {
             └── LEAF id:r3 row-number:"3" value:77
         `);
     });
+
+    test('a valueGetter column in a formula grid asks its getter twice per row at grid load, as 36.3 does', async () => {
+        const reads: string[] = [];
+        const api = gridsManager.createGrid('formulas-cache-value-getter-load', {
+            defaultColDef: { allowFormula: true },
+            rowData: [
+                { id: 'x', a: 1 },
+                { id: 'y', a: 2 },
+                { id: 'z', a: 3 },
+            ],
+            getRowId: (params) => params.data?.id,
+            columnDefs: [
+                { field: 'a' },
+                {
+                    colId: 'g',
+                    valueGetter: (params) => {
+                        const data = params.data;
+                        if (!data) {
+                            return undefined;
+                        }
+                        reads.push(data.id);
+                        return data.a * 10;
+                    },
+                },
+            ],
+        });
+        await asyncSetTimeout(rowNumberRefreshBufferMs);
+
+        // one read draws the cell, one checks it for a formula error
+        expect(reads.sort()).toEqual(['x', 'x', 'y', 'y', 'z', 'z']);
+        const cells = Array.from(getGridElement(api)!.querySelectorAll('.ag-cell[col-id="g"]'));
+        expect(cells.map((cell) => cell.textContent)).toEqual(['10', '20', '30']);
+        await new GridRows(api, 'loaded', gridRowsOpts).check(`
+            ROOT id:ROOT_NODE_ID
+            ├── LEAF id:x row-number:"1" a:1 g:10
+            ├── LEAF id:y row-number:"2" a:2 g:20
+            └── LEAF id:z row-number:"3" a:3 g:30
+        `);
+    });
+    test.each(['row data by id', 'a transaction'] as const)(
+        'updating rows through %s refreshes each drawn cell once',
+        async (via) => {
+            const reads: string[] = [];
+            const api = gridsManager.createGrid('formulas-cache-reads-per-update', {
+                rowData: [
+                    { id: 'x', product: 'A', price: 1 },
+                    { id: 'y', product: 'B', price: 2 },
+                ],
+                getRowId: (params) => params.data?.id,
+                columnDefs: [
+                    {
+                        colId: 'product',
+                        valueGetter: (params) => {
+                            const data = params.data;
+                            if (!data) {
+                                return undefined;
+                            }
+                            reads.push(data.id);
+                            return data.product;
+                        },
+                    },
+                    { field: 'price', allowFormula: true },
+                ],
+            });
+            await asyncSetTimeout(rowNumberRefreshBufferMs);
+            reads.length = 0;
+
+            if (via === 'row data by id') {
+                api.setGridOption('rowData', [
+                    { id: 'x', product: 'A2', price: 1 },
+                    { id: 'y', product: 'B', price: 2 },
+                ]);
+            } else {
+                applyTransactionChecked(api, { update: [{ id: 'x', product: 'A2', price: 1 }] });
+            }
+            await asyncSetTimeout(0);
+
+            // a formula can read any row, so every drawn row is checked once
+            expect(reads.sort()).toEqual(['x', 'y']);
+            const cells = Array.from(getGridElement(api)!.querySelectorAll('.ag-cell[col-id="product"]'));
+            expect(cells.map((cell) => cell.textContent)).toEqual(['A2', 'B']);
+        }
+    );
+
+    test('setting a pinned row through its node refreshes each drawn cell once for the formulas, the row and its copy once more for their data', async () => {
+        const reads: string[] = [];
+        const api = gridsManager.createGrid('formulas-cache-reads-pinned-set-data', {
+            rowData: [
+                { id: 'x', product: 'A', price: 1 },
+                { id: 'y', product: 'B', price: 2 },
+            ],
+            getRowId: (params) => params.data?.id,
+            enableRowPinning: true,
+            isRowPinned: (node) => (node.data?.id === 'x' ? 'top' : null),
+            columnDefs: [
+                {
+                    colId: 'product',
+                    valueGetter: (params) => {
+                        const data = params.data;
+                        if (!data) {
+                            return undefined;
+                        }
+                        reads.push(`${params.node!.rowPinned ?? 'body'}:${data.id}`);
+                        return data.product;
+                    },
+                },
+                { field: 'price', allowFormula: true },
+            ],
+        });
+        await asyncSetTimeout(rowNumberRefreshBufferMs);
+        reads.length = 0;
+
+        api.getRowNode('x')!.setData({ id: 'x', product: 'A2', price: 1 });
+
+        // read in the call: each data change refreshes its row, then one formula refresh checks every drawn row
+        expect(reads.sort()).toEqual(['body:x', 'body:x', 'body:y', 'top:x', 'top:x']);
+    });
+
+    test.each(['row data by id', 'a transaction'] as const)(
+        'updating rows through %s flashes only the cells whose value changed',
+        async (via) => {
+            const api = gridsManager.createGrid('formulas-cache-flash-changed', {
+                defaultColDef: { allowFormula: true, enableCellChangeFlash: true },
+                rowData: [
+                    { id: 'src', value: 1 },
+                    { id: 'dep', value: '=REF(COLUMN("value"),ROW("src"))*2' },
+                    { id: 'other', value: 5 },
+                ],
+                getRowId: (params) => params.data?.id,
+                columnDefs: [{ field: 'value' }],
+            });
+            await asyncSetTimeout(rowNumberRefreshBufferMs);
+
+            if (via === 'row data by id') {
+                api.setGridOption('rowData', [
+                    { id: 'src', value: 4 },
+                    { id: 'dep', value: '=REF(COLUMN("value"),ROW("src"))*2' },
+                    { id: 'other', value: 5 },
+                ]);
+            } else {
+                applyTransactionChecked(api, { update: [{ id: 'src', value: 4 }] });
+            }
+            await asyncSetTimeout(0);
+
+            const cells = Array.from(getGridElement(api)!.querySelectorAll('.ag-cell[col-id="value"]'));
+            expect(cells.map((cell) => cell.textContent)).toEqual(['4', '8', '5']);
+            const flashed = Array.from(
+                getGridElement(api)!.querySelectorAll(
+                    '.ag-cell[col-id="value"]:is(.ag-cell-data-changed, .ag-cell-data-changed-animation)'
+                ),
+                (cell) => cell.closest('[row-id]')!.getAttribute('row-id')
+            );
+            expect(flashed.sort()).toEqual(['dep', 'src']);
+        }
+    );
 });

@@ -88,7 +88,7 @@ function isAutocompleteOpen(): boolean {
     return document.querySelector('.ag-autocomplete-list-popup') !== null;
 }
 
-/** Asserts which row the autocomplete list advertises as active; `null` for none. */
+/** Asserts which entry, by its position in the full unfiltered list, the autocomplete advertises as active; `null` for none. */
 function expectActiveOption(index: number | null): void {
     const list = document.querySelector('.ag-autocomplete-list-popup .ag-virtual-list-container');
     if (!list) {
@@ -887,9 +887,9 @@ describe('Advanced Filter - Autocomplete Interaction', () => {
             await asyncSetTimeout(0);
             expectActiveOption(1);
 
-            // The trailing space matches no column, so the list keeps the last selection as its only row.
+            // The trailing space matches no column, so the list keeps the last selection, under its entry's own id.
             typeInto(input, '[Athlete ');
-            await waitFor(() => expectActiveOption(0));
+            await waitFor(() => expectActiveOption(1));
 
             selectAutocomplete(input);
             await asyncSetTimeout(0);

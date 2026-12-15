@@ -1,4 +1,5 @@
 import { ALL_SEVERITIES, TestGridsManager, asyncSetTimeout, waitForEvent } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import type { GridApi, GridOptions, ICellRendererComp, ICellRendererParams } from 'ag-grid-community';
 import {
@@ -9,6 +10,18 @@ import {
     getGridElement,
 } from 'ag-grid-community';
 import { RowNumbersModule } from 'ag-grid-enterprise';
+
+/** Silences `console.warn` for the running test, restored after it; reads each warning printed, as one line. */
+function captureWarnings(): () => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return () => warnSpy.mock.calls.map((args) => args.join(' '));
+}
+
+/** Warning #276: the row numbers row resizer is off while a column has `autoHeight`. */
+const ROW_RESIZER_OFF_FOR_AUTO_HEIGHT = expect.stringMatching(
+    /warning #276 Row Numbers Row Resizer cannot be used when Grid Columns have `autoHeight` enabled/
+);
 
 class RowNumberRenderer implements ICellRendererComp {
     private readonly eGui = document.createElement('span');
@@ -60,6 +73,7 @@ describe('Row numbers row resizer', () => {
 
     test('an auto-height column in the grid takes the row resizer away from the row numbers', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [276] });
+        const warnings = captureWarnings();
         const rowData = [{ sport: 'tennis' }, { sport: 'golf' }];
         const withResizer = await createGrid({ rowNumbers: { enableRowResizer: true } });
         expect(rowNumberCell(withResizer).querySelector('.ag-row-numbers-resizer')).not.toBeNull();
@@ -77,5 +91,6 @@ describe('Row numbers row resizer', () => {
         )!;
         expect(cell).not.toBeNull();
         expect(cell.querySelector('.ag-row-numbers-resizer')).toBeNull();
+        expect(warnings()).toEqual([ROW_RESIZER_OFF_FOR_AUTO_HEIGHT]);
     });
 });

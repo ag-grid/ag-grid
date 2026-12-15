@@ -4,7 +4,7 @@
 # implemented yet (they must fail; an unexpected pass fails the run so the row gets promoted).
 
 # Every row here is unique coverage: raise this with each added row, lower it only with a reviewed deletion.
-# @min-rows 300
+# @min-rows 301
 # @category host-canonical-one-hop
 # Every non-www host that reaches the docroot lands on the final www URL in ONE hop - for grid,
 # charts and studio pages, and for archives (whose path must be kept).
@@ -252,6 +252,8 @@ www	/favicon.ico	200		cc=public, max-age=86400
 www	/sitemap-index.xml	200		cc=public, max-age=86400
 www	/sitemap-0.xml	200		cc=public, max-age=86400
 www	/llms.txt	200		cc=public, max-age=86400	ct~^text/plain
+# The docs' IndexNow key file: served as-is at the root, so it covers every docs URL.
+www	/eae84c47af781ceb751554fced526091.txt	200		cc=public, max-age=86400	ct~^text/plain
 www	/.well-known/mcp/server-card.json	200		cc=public, max-age=86400
 www	/fonts/pdf-export/IBMPlexSansJP-Bold.ttf	200		cc=public, max-age=86400
 www	/charts/sitemap-0.xml	200		cc=public, max-age=86400

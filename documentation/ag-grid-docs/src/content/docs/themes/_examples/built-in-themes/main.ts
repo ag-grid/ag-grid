@@ -3,9 +3,8 @@ import {
     ModuleRegistry,
     createGrid,
     enableDevValidations,
-    themeAlpine,
-    themeBalham,
     themeMaterial,
+    themeOpal,
     themeQuartz,
 } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
@@ -19,9 +18,8 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
 
 const themes: Record<string, Theme> = {
     quartz: themeQuartz,
+    opal: themeOpal,
     material: themeMaterial,
-    balham: themeBalham,
-    alpine: themeAlpine,
 };
 const theme = themeQuartz;
 
@@ -49,6 +47,7 @@ const defaultColDef = {
 
 const gridOptions: GridOptions<IOlympicData> = {
     theme: theme,
+    loadThemeGoogleFonts: true,
     columnDefs,
     rowData,
     defaultColDef,

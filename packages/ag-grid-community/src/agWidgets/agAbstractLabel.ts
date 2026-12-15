@@ -9,6 +9,7 @@ import type {
 } from 'ag-stack';
 import {
     AgAbstractComponent,
+    _setAriaHidden,
     _setAriaRole,
     _setContentWithSimulatedInnerText,
     _setDisabled,
@@ -46,6 +47,7 @@ export abstract class AgAbstractLabel<
     protected labelAlignment: LabelAlignment = 'left';
     protected disabled: boolean = false;
     private label: HTMLElement | string = '';
+    private labelAriaHidden = false;
 
     constructor(
         config?: TConfig,
@@ -99,6 +101,10 @@ export abstract class AgAbstractLabel<
             _setDisplayed(eLabel, true);
             _setAriaRole(eLabel, null);
         }
+
+        if (this.labelAriaHidden) {
+            _setAriaHidden(eLabel, true);
+        }
     }
 
     public setLabelSeparator(labelSeparator: string): this {
@@ -134,6 +140,14 @@ export abstract class AgAbstractLabel<
         this.label = label;
 
         this.refreshLabel();
+
+        return this;
+    }
+
+    /** Hides the label from assistive technology, across label refreshes, for when its text is announced elsewhere. */
+    public setLabelAriaHidden(hidden: boolean): this {
+        this.labelAriaHidden = hidden;
+        _setAriaHidden(this.eLabel, hidden || this.label === '');
 
         return this;
     }

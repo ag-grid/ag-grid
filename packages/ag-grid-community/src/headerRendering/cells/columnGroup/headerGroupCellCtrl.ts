@@ -1,17 +1,18 @@
-import { KeyCode, _getActiveDomElement, _last, _setAriaColSpan } from 'ag-stack';
+import { KeyCode, _addOrRemoveAttribute, _getActiveDomElement, _last } from 'ag-stack';
 
 import type { GroupResizeFeature } from '../../../columnResize/groupResizeFeature';
 import { _setColGroupOpen } from '../../../columns/columnGroups/columnGroupState';
-import { setupCompBean } from '../../../components/emptyBean';
+import { EmptyBean, setupCompBean } from '../../../components/emptyBean';
 import { ComponentInstanceGuard } from '../../../components/framework/componentInstanceGuard';
 import { _getHeaderGroupCompDetails } from '../../../components/framework/userCompUtils';
 import type { BeanStub } from '../../../context/beanStub';
 import type { AgColumn } from '../../../entities/agColumn';
 import type { AgColumnGroup } from '../../../entities/agColumnGroup';
-import { edgeLeafColumn } from '../../../entities/agColumnGroup';
 import type { HeaderClassParams } from '../../../entities/colDef';
 import type { ColumnEventType } from '../../../events';
+import type { HeaderChanges } from '../../../gridChanges';
 import { _addGridCommonParams, _getEnableColumnSelection } from '../../../gridOptionsUtils';
+import type { IRangeHighlightFeature } from '../../../interfaces/IRangeService';
 import { ColumnHighlightPosition } from '../../../interfaces/iColumn';
 import type { UserCompDetails } from '../../../interfaces/iUserCompDetails';
 import { CSS_COLUMN_HEADER_EDIT_HIGHLIGHTED } from '../../../styling/columnHeaderEditCss';
@@ -66,11 +67,14 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
     /** Tooltip supplied by a custom header component via `setTooltip`. */
     private componentTooltip: ComponentTooltip = {};
     private readonly headerCompGuard = new ComponentInstanceGuard();
+    /** The features {@link wireLeafFeatures} wired for the leaves at `leavesVersion`, with their resize decision. */
+    private leafBean: EmptyBean | undefined;
+    private leavesVersion = 0;
+    private leafResizable = false;
+    private eResize: HTMLElement | null = null;
     private ariaAnnouncement?: string;
-    /** Where `aria-colspan` goes: a header comp's own column header, else the cell. */
-    private ariaEl: HTMLElement | null = null;
-    /** The colspan last written to `ariaEl`; null for a new one. */
-    private drawnAriaColSpan: number | null = null;
+    private hiddenFromAt = false;
+    private rangeHighlight?: IRangeHighlightFeature;
 
     public override wireComp(
         comp: IHeaderGroupCellComp,
@@ -80,21 +84,18 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         compBean: BeanStub<any> | undefined
     ): void {
         const { column, beans } = this;
-        const { colNames, colHover, rangeSvc, colResize } = beans;
+        const { colNames, rangeSvc } = beans;
         this.comp = comp;
         compBean = setupCompBean(this, compBean);
-        // ahead of `setGui`, whose displayed-columns refresh writes `aria-colspan`
-        this.ariaEl = eGui.querySelector<HTMLElement>('[role=columnheader]') ?? eGui;
-        this.drawnAriaColSpan = null;
         this.setGui(eGui, compBean);
+        _addOrRemoveAttribute(eGui, 'aria-hidden', this.hiddenFromAt ? 'true' : null);
         this.setupPosition();
 
         this.displayName = colNames.getDisplayNameForColumnGroup(column, 'header');
+        this.rowCtrl.onGroupDisplayNameChanged(column, this.displayName);
 
-        this.refreshHeaderStyles();
         this.addClasses();
-        this.setupMovingCss(compBean);
-        this.setupExpandable(compBean);
+        this.setupExpandable(compBean); // draws the header styles, which follow the expanded state
         this.setupTooltip();
         this.refreshAnnouncement();
 
@@ -106,20 +107,11 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         this.setupUserComp(_getHeaderGroupCompDetails(this.beans.userCompFactory, this.createUserCompParams()));
         this.addHeaderMouseListeners(compBean, eHeaderCompWrapper);
 
-        compBean.addManagedPropertyListener('groupHeaderHeight', this.refreshMaxHeaderHeight.bind(this));
         this.refreshMaxHeaderHeight();
 
-        const leafCols = column.getProvidedColumnGroup().getLeafColumns();
-
-        this.addLeafColumnListeners(compBean, leafCols);
-
-        colHover?.createHoverFeature(compBean, leafCols, eGui);
-        rangeSvc?.createRangeHighlightFeature(compBean, column, comp);
-        if (colResize) {
-            this.resizeFeature = compBean.createManagedBean(colResize.createGroupResizeFeature(comp, eResize, column));
-        } else {
-            comp.setResizableDisplayed(false);
-        }
+        this.rangeHighlight = rangeSvc?.createRangeHighlightFeature(compBean, column, comp);
+        this.eResize = eResize;
+        this.wireLeafFeatures();
 
         compBean.createManagedBean(
             new ManagedFocusFeature(eGui, {
@@ -130,21 +122,65 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
             })
         );
 
-        this.addHighlightListeners(compBean, leafCols);
-
-        compBean.addManagedPropertyListener('cellSelection', () => {
-            this.refreshSelectableCss();
-            this.refreshAnnouncement();
-        });
-        compBean.addManagedPropertyListener('suppressMovableColumns', this.onSuppressColMoveChange);
         this.addResizeAndMoveKeyboardListeners(compBean);
-        // Make sure this is the last destroy func as it clears the gui and comp
-        compBean.addDestroyFunc(() => {
-            this.headerCompGuard.invalidate();
-            this.clearComponentTooltip();
-            this.userCompDetails = undefined;
-            this.clearComponent();
-        });
+    }
+
+    protected override releaseComp(): void {
+        this.leafBean = this.destroyBean(this.leafBean);
+        this.headerCompGuard.invalidate();
+        this.clearComponentTooltip();
+        this.userCompDetails = undefined;
+        super.releaseComp();
+    }
+
+    /** Wires what follows the group's leaf columns: their moving and highlight listeners, hover and resize. */
+    private wireLeafFeatures(): void {
+        const { column, comp, eGui, eResize, beans } = this;
+        const { colHover, colResize, gos } = beans;
+        const providedGroup = column.getProvidedColumnGroup();
+        const leafCols = providedGroup.getLeafColumns();
+        const leafBean = this.createBean(new EmptyBean());
+        this.leafBean = leafBean;
+        this.leavesVersion = providedGroup.leavesVersion;
+        this.leafResizable = column.isResizable();
+
+        // the header goes dark while its whole group is dragged
+        const onMovingChanged = () => comp.toggleCss('ag-header-cell-moving', column.isMoving());
+        const highlighted = gos.get('suppressMoveWhenColumnDragging');
+        for (let i = 0, len = leafCols.length; i < len; ++i) {
+            const col = leafCols[i];
+            leafBean.addManagedListeners(
+                col,
+                highlighted
+                    ? {
+                          movingChanged: onMovingChanged,
+                          headerHighlightChanged: this.onLeafColumnHighlightChanged.bind(this, col),
+                      }
+                    : { movingChanged: onMovingChanged }
+            );
+        }
+        onMovingChanged();
+        colHover?.createHoverFeature(leafBean, leafCols, eGui);
+        if (colResize) {
+            this.resizeFeature = leafBean.createManagedBean(colResize.createGroupResizeFeature(comp, eResize!, column));
+        } else {
+            comp.setResizableDisplayed(false);
+        }
+    }
+
+    /** Wires the leaf features again once a rebuild changed the group's leaf columns or whether they resize it. */
+    private refreshLeafFeatures(): void {
+        const { column, leafBean } = this;
+        if (
+            leafBean === undefined ||
+            (column.getProvidedColumnGroup().leavesVersion === this.leavesVersion &&
+                column.isResizable() === this.leafResizable)
+        ) {
+            return;
+        }
+        this.destroyBean(leafBean);
+        this.wireLeafFeatures();
+        this.onSuppressColMoveChange();
     }
 
     protected getHeaderClassParams(): HeaderClassParams {
@@ -156,6 +192,26 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
             columnGroup: column,
             floatingFilter: false,
         });
+    }
+
+    public override onGridChanges(changes: HeaderChanges): void {
+        if (changes.groupCellOptions) {
+            this.rangeHighlight?.refreshActive();
+            this.refreshMaxHeaderHeight();
+            this.refreshSelectableCss();
+            this.refreshAnnouncement();
+            this.onSuppressColMoveChange();
+        } else if (changes.colDefs) {
+            this.onSuppressColMoveChange(); // a redefined leaf can make the group unmovable
+        }
+        if (
+            changes.headerNameOverride ||
+            // a headerValueGetter may read pivot mode, the row groups or the values
+            (changes.displayNames &&
+                this.displayName !== this.beans.colNames.getDisplayNameForColumnGroup(this.column, 'header'))
+        ) {
+            this.refreshDisplayName();
+        }
     }
 
     private refreshMaxHeaderHeight(): void {
@@ -175,27 +231,9 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         }
     }
 
-    private addLeafColumnListeners(compBean: BeanStub, leafCols: AgColumn[]): void {
-        compBean.addManagedEventListeners({
-            columnPinned: ({ columns }) => {
-                // All fragments can be reused for different pinned sections when the group splits or merges.
-                if (columns && leafCols.some((col) => columns.includes(col))) {
-                    this.refreshHeaderStyles();
-                }
-            },
-        });
-    }
-
-    private addHighlightListeners(compBean: BeanStub, columns: AgColumn[]): void {
-        if (!this.beans.gos.get('suppressMoveWhenColumnDragging')) {
-            return;
-        }
-
-        for (const column of columns) {
-            compBean.addManagedListeners(column, {
-                headerHighlightChanged: this.onLeafColumnHighlightChanged.bind(this, column),
-            });
-        }
+    /** All fragments can be reused for different pinned sections when the group splits or merges. */
+    protected override refreshPinnedStyles(): void {
+        this.refreshHeaderStyles();
     }
 
     private onLeafColumnHighlightChanged(column: AgColumn): void {
@@ -241,19 +279,25 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         this.comp.toggleCss('ag-header-highlight-after', afterOn);
     }
 
-    protected override onDisplayedColumnsChanged(): void {
-        super.onDisplayedColumnsChanged();
-        const ariaEl = this.ariaEl;
-        if (ariaEl === null) {
-            return;
+    public override onDisplayedColumnsChanged(): boolean {
+        if (!super.onDisplayedColumnsChanged()) {
+            return false;
         }
-        // hidden columns keep their aria slots, so the group spans from its first leaf's slot to its last's
-        const column = this.column;
-        const last = edgeLeafColumn(column, false, true);
-        const colSpan = last ? last.ariaColIndex - column.ariaColIndex + 1 : 1;
-        if (colSpan !== this.drawnAriaColSpan) {
-            this.drawnAriaColSpan = colSpan;
-            _setAriaColSpan(ariaEl, colSpan > 1 ? colSpan : undefined);
+        this.refreshLeafFeatures();
+        return true;
+    }
+
+    public getDisplayName(): string | null {
+        return this.displayName;
+    }
+
+    /** Hides the cell from assistive technology while the row draws it above no column. */
+    public setHiddenFromAt(hidden: boolean): void {
+        if (hidden !== this.hiddenFromAt) {
+            this.hiddenFromAt = hidden;
+            if (this.eGui) {
+                _addOrRemoveAttribute(this.eGui, 'aria-hidden', hidden ? 'true' : null);
+            }
         }
     }
 
@@ -398,32 +442,10 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
             expandableChanged: listener,
             headerNameChanged: () => this.refreshDisplayName(),
         });
-        const groupId = providedColGroup.groupId;
-        compBean.addManagedEventListeners({
-            // A group's headerValueGetter may read its columns' names, so column renames refresh it too.
-            columnHeaderNameChanged: (event) => {
-                if (event.column) {
-                    this.refreshDisplayName();
-                }
-            },
-            // a headerValueGetter may read pivot mode
-            columnPivotModeChanged: () => {
-                if (this.displayName === this.beans.colNames.getDisplayNameForColumnGroup(this.column, 'header')) {
-                    return;
-                }
-                this.refreshDisplayName();
-            },
-            // Toggle the edit highlight in place (no header component recreation).
-            columnHeaderEditHighlightChanged: (event) => {
-                if (!event.groupId || event.groupId === groupId) {
-                    this.refreshEditHighlight();
-                }
-            },
-        });
         this.refreshEditHighlight();
     }
 
-    private refreshEditHighlight(): void {
+    public refreshEditHighlight(): void {
         this.comp.toggleCss(
             CSS_COLUMN_HEADER_EDIT_HIGHLIGHTED,
             !!this.beans.colHeaderEditSvc?.isHighlightedGroup(this.column.getProvidedColumnGroup())
@@ -431,7 +453,13 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
     }
 
     private refreshDisplayName(): void {
-        this.displayName = this.beans.colNames.getDisplayNameForColumnGroup(this.column, 'header');
+        const displayName = this.beans.colNames.getDisplayNameForColumnGroup(this.column, 'header');
+        this.displayName = displayName;
+        this.rowCtrl.onGroupDisplayNameChanged(this.column, displayName);
+        const dragSource = this.dragSource;
+        if (dragSource) {
+            dragSource.dragItemName = displayName;
+        }
         const compDetails = _getHeaderGroupCompDetails(this.beans.userCompFactory, this.createUserCompParams());
         // refresh in place with the params init got; recreate only if it cannot
         if (!compDetails || !this.comp.getUserCompInstance()?.refresh?.(compDetails.params)) {
@@ -480,23 +508,6 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         for (const c of classes) {
             this.comp.toggleCss(c, true);
         }
-    }
-
-    private setupMovingCss(compBean: BeanStub): void {
-        const { column } = this;
-        const providedColumnGroup = column.getProvidedColumnGroup();
-        const leafColumns = providedColumnGroup.getLeafColumns();
-
-        // function adds or removes the moving css, based on if the col is moving.
-        // this is what makes the header go dark when it is been moved (gives impression to
-        // user that the column was picked up).
-        const listener = () => this.comp.toggleCss('ag-header-cell-moving', column.isMoving());
-
-        for (const col of leafColumns) {
-            compBean.addManagedListeners(col, { movingChanged: listener });
-        }
-
-        listener();
     }
 
     private readonly onSuppressColMoveChange = () => {
@@ -582,8 +593,7 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         beans.ariaAnnounce?.announceValue(ariaAnnouncement, 'columnHeader');
     }
 
-    // unlike columns, this will only get called once, as we don't react on props on column groups
-    // (we will always destroy and recreate this comp if something changes)
+    // a kept header follows its leaves' movability through onSuppressColMoveChange, and its name in refreshDisplayName
     public setDragSource(eHeaderGroup: HTMLElement): void {
         if (!this.isAlive() || this.isSuppressMoving()) {
             return;

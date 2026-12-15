@@ -269,13 +269,18 @@
     margin-right: $spacing-size-2;
 }
 
-.enterpriseIcon:global(.icon),
+.enterpriseIcon,
 .externalIcon:global(.icon) {
     width: $spacing-size-5;
     height: $spacing-size-5;
     margin-left: $spacing-size-1;
 }
 
-.enterpriseIcon:global(.icon) {
-    fill: var(--color-enterprise-icon);
+// A CSS mask rather than an inline SVG: the icon repeats on every enterprise item in the nav, so
+// inlining it put well over 100KB of identical markup into every docs page.
+.enterpriseIcon {
+    display: inline-block;
+    vertical-align: middle;
+    background-color: var(--color-enterprise-icon);
+    mask: url('../../images/inline-svgs/enterprise.svg') center / contain no-repeat;
 }

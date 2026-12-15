@@ -133,7 +133,8 @@ Set the grid option `functionsReadOnly=true` to prevent users changing grouping,
 The example below starts with `functionsReadOnly=true`. Note the following:
 
 - The grid is in pivot mode, grouped by country and sport, pivoted by year, with silver and bronze aggregated.
-- Columns cannot be dragged into or removed from the Row Groups, Values and Column Labels sections.
+- Columns cannot be dragged into or removed from the Row Groups, Values and Column Labels sections. The Remove Field and Move items in the pill menu are disabled, and pressing {% kbd "Delete" /%} on a pill does nothing.
+- Clicking a pill, or pressing {% kbd "↵ Enter" /%} on it, still sorts the column.
 - Untick **Functions Read Only** to allow changes again.
 
 {% gridExampleRunner title="Read Only Example" name="read-only"  exampleHeight=670 /%}

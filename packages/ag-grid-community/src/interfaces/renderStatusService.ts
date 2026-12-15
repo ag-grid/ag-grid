@@ -9,4 +9,7 @@ export interface IRenderStatusService {
      * Can only be false under some circumstances when using React.
      */
     areCellsRendered(): boolean;
+
+    /** Called once rows' data changed, so the auto-sizes asked for next wait for their cells to be drawn. */
+    onRowsDataChanged(): void;
 }

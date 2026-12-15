@@ -38,6 +38,7 @@ export interface AgSelectParams<TComponentSelectorType extends string, TValue = 
     pickerAriaLabelValue?: string;
     placeholder?: string;
     readOnly?: boolean;
+    listVariant?: string;
 }
 type AgSelectEvent = 'selectedItem' | 'activeItemChanged';
 export interface AgSelectSelectedItemEvent extends AgEvent<'selectedItem'> {
@@ -159,7 +160,7 @@ export class AgSelect<
                 TComponentSelectorType,
                 AgSelectEvent,
                 TValue
-            >('select')
+            >('select', this.config.listVariant)
         );
         this.listComponent = listComponent;
         listComponent.setParentComponent(this);
@@ -305,6 +306,13 @@ export class AgSelect<
         super.showPicker();
 
         listComponent.refreshHighlighted();
+    }
+
+    protected override getPickerWidthAdjustment(): number {
+        if (this.config.fitDropdownToContent || this.maxPickerWidth != null) {
+            return 0;
+        }
+        return this.listComponent?.getTickWidthAdjustment() ?? 0;
     }
 
     public addOptions(options: ListOption<TValue>[]): this {

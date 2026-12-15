@@ -16,10 +16,12 @@ test.agExample(import.meta, () => {
     const rowGroupPanel = (page: Page) => page.locator('.ag-toolbar .ag-column-drop-rowgroup');
     const pivotPanel = (page: Page) => page.locator('.ag-toolbar .ag-column-drop-pivot');
     const chips = (panel: Locator) => panel.locator('.ag-column-drop-cell');
-    const removeChip = (page: Page, panel: Locator, label: string) =>
-        chips(panel)
-            .filter({ has: page.locator('.ag-column-drop-cell-text', { hasText: label }) })
-            .locator('.ag-column-drop-cell-button');
+    const chip = (page: Page, panel: Locator, label: string) =>
+        chips(panel).filter({ has: page.locator('.ag-column-drop-cell-text', { hasText: label }) });
+    const removeChip = async (page: Page, panel: Locator, label: string) => {
+        await chip(page, panel, label).locator('.ag-column-drop-cell-menu-button').click();
+        await page.locator('.ag-menu-option', { hasText: 'Remove Field' }).click();
+    };
 
     test.eachFramework('Row group and pivot panels render in toolbar', async ({ page }) => {
         await waitForGridContent(page);
@@ -58,7 +60,7 @@ test.agExample(import.meta, () => {
         await ensureGridReady(page);
         await waitForGridContent(page);
 
-        await removeChip(page, pivotPanel(page), 'Year').click();
+        await removeChip(page, pivotPanel(page), 'Year');
         await waitForRowAnimations(page);
 
         // The pivot panel is empty and the pivot result columns are gone.
@@ -75,7 +77,7 @@ test.agExample(import.meta, () => {
 
         await expect(agIdFor.autoGroupCell('row-group-country-United States')).toBeVisible();
 
-        await removeChip(page, rowGroupPanel(page), 'Country').click();
+        await removeChip(page, rowGroupPanel(page), 'Country');
         await waitForRowAnimations(page);
 
         await expect(chips(rowGroupPanel(page))).toHaveCount(0);
@@ -86,9 +88,9 @@ test.agExample(import.meta, () => {
         await ensureGridReady(page);
         await waitForGridContent(page);
 
-        await removeChip(page, pivotPanel(page), 'Year').click();
+        await removeChip(page, pivotPanel(page), 'Year');
         await waitForRowAnimations(page);
-        await removeChip(page, rowGroupPanel(page), 'Country').click();
+        await removeChip(page, rowGroupPanel(page), 'Country');
         await waitForRowAnimations(page);
         await expect(chips(pivotPanel(page))).toHaveCount(0);
         await expect(chips(rowGroupPanel(page))).toHaveCount(0);

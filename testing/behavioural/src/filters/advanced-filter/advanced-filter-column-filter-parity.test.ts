@@ -22,6 +22,15 @@ import { AdvancedFilterModule } from 'ag-grid-enterprise';
 
 import { MinimalFilter, PARITY_MODULES, getDisplayedIds } from './advanced-filter-parity-test-utils';
 
+const LEGACY_FILTER_COMPONENT = 'A custom filter component is used without `enableFilterHandlers` set';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
+
 interface TestRow {
     id: number;
     athlete: string | null;
@@ -841,6 +850,7 @@ describe('Advanced Filter matches the column filter', () => {
         // ordinary `(a, b)` sort shape is the inverse of `IDateComparatorFunc`, so reading it flips every option.
         test('a custom filter component column ignores its own `comparator`', async () => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+            const warned = captureWarnings();
             const columnDefs = timedDefs({ comparator: (a: any, b: any) => (a > b ? 1 : -1) }, MinimalFilter);
 
             expect(
@@ -849,6 +859,7 @@ describe('Advanced Filter matches the column filter', () => {
                     columnDefs
                 )
             ).toEqual([2, 3]);
+            expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
         });
 
         // A Multi Filter carries the Date Filter as a child, so its comparator lives a level down.

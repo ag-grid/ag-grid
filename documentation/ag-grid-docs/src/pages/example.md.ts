@@ -1,4 +1,7 @@
+import { demoContent } from '@components/demos/demoContent';
 import { DISABLE_MARKDOWN_DOCS, SITE_URL } from '@constants';
+import { getDecisionPageCollections } from '@utils/decisionPageCollections';
+import { solutionLinksForDemo } from '@utils/decisionPages';
 import { buildExampleMarkdown } from '@utils/markdown-pages/buildExampleMarkdown';
 
 // Served at /example.md — a markdown twin of the /example (demo) page for LLMs. The page is a
@@ -10,7 +13,10 @@ export async function GET() {
         return new Response(null, { status: 404 });
     }
 
-    const output = buildExampleMarkdown({ siteRoot: SITE_URL });
+    const output = buildExampleMarkdown({
+        solutions: solutionLinksForDemo(await getDecisionPageCollections(), demoContent('performance').href),
+        siteRoot: SITE_URL,
+    });
 
     return new Response(output, {
         status: 200,

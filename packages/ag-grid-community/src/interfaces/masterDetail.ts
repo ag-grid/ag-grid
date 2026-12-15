@@ -4,6 +4,7 @@ import type { GridApi } from '../api/gridApi';
 import type { Bean } from '../context/bean';
 import type { GridOptions } from '../entities/gridOptions';
 import type { RowNode } from '../entities/rowNode';
+import type { ReactionSlot } from '../reactions';
 import type { ICellRendererParams } from '../rendering/cellRenderers/iCellRenderer';
 import type { RowCtrl } from '../rendering/row/rowCtrl';
 import type { RefreshModelParams } from './iClientSideRowModel';
@@ -53,6 +54,7 @@ export interface IDetailCellRendererCtrl extends Bean {
 }
 
 export interface IMasterDetailService extends IEventEmitter<'masterChanged'> {
+    readonly optionReactions: ReactionSlot;
     store: { [id: string]: DetailGridInfo | undefined };
 
     setupDetailRowAutoHeight(rowCtrl: RowCtrl, eDetailGui: HTMLElement): void;
@@ -61,6 +63,10 @@ export interface IMasterDetailService extends IEventEmitter<'masterChanged'> {
     /** Used by flatten stage to get or create a detail node from a master node */
     getDetail(masterNode: RowNode): RowNode | null;
     refreshModel(params: RefreshModelParams): void;
+    /** Takes an options call: a `masterDetail` change makes every row a master or not again. */
+    applyOptions(): void;
+    /** Called as a row's data is set outside a model update: a server-side row is asked `isRowMaster` again. */
+    onRowDataChanged(rowNode: RowNode): void;
 }
 
 export interface DetailGridInfo {

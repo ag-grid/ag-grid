@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { GridColumns, GridRows, TestGridsManager } from 'ag-test-utils';
 
 import type { Column, GridApi, IRowNode } from 'ag-grid-community';
-import { ClientSideRowModelModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, GridStateModule } from 'ag-grid-community';
 import { CalculatedColumnsModule, PivotModule, RowGroupingModule, ShowValuesAsModule } from 'ag-grid-enterprise';
 
 interface SaleRow {
@@ -36,6 +36,7 @@ describe('showValuesAs transform', () => {
     const gridsManager = new TestGridsManager({
         modules: [
             ClientSideRowModelModule,
+            GridStateModule,
             RowGroupingModule,
             PivotModule,
             ShowValuesAsModule,
@@ -333,6 +334,38 @@ describe('showValuesAs transform', () => {
         expect(api.getCellValue({ rowNode: leaf(api, '1'), colKey: 'amount', transformValues: true })).toBeCloseTo(
             0.25
         );
+    });
+
+    test('adding a calculated column leaves a column taken out of the value columns out, whatever its total mode', async () => {
+        const api = gridsManager.createGrid('sva-rebuild-keeps-role', {
+            calculatedColumns: false,
+            columnDefs: [{ field: 'country' }, { field: 'amount' }],
+            initialState: {
+                userColumns: [
+                    {
+                        colId: 'double',
+                        created: true,
+                        properties: [{ property: 'calculatedExpression', value: '[amount] * 2' }],
+                    },
+                ],
+            },
+            getRowId: ({ data }) => data.id,
+            rowData: [
+                { id: '1', country: 'A', amount: 25 },
+                { id: '2', country: 'B', amount: 75 },
+            ] satisfies SaleRow[],
+        });
+        api.applyColumnState({ state: [{ colId: 'amount', showValuesAs: 'percentOfGrandTotal' }] });
+        api.setValueColumns([]);
+
+        api.setGridOption('calculatedColumns', true);
+
+        expect(api.getColumn('double')).not.toBeNull();
+        expect(api.getColumn('amount')!.isValueActive()).toBe(false);
+        expect(api.getColumnState().find((s) => s.colId === 'amount')).toMatchObject({
+            aggFunc: null,
+            showValuesAs: 'percentOfGrandTotal',
+        });
     });
 
     test('mode round-trips through column state and clears via applyColumnState', async () => {

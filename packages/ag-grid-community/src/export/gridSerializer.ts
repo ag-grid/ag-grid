@@ -68,7 +68,8 @@ export class GridSerializer extends BeanStub implements NamedBean {
         // similarly, if specific rowNodes are provided we do the same. (the clipboard service uses rowNodes to define which rows to export)
         const isClipboardExport = params.rowPositions != null;
         const isExplicitExportSelection = isClipboardExport || !!params.onlySelected;
-        const hideOpenParents = this.gos.get('groupHideOpenParents') && !isExplicitExportSelection;
+        const hideOpenParents =
+            this.gos.get('groupHideOpenParents') && !isExplicitExportSelection && this.hasExportedChildren(node);
         const isLeafNode = this.colModel.pivotMode ? node.leafGroup : !node.group;
         const isFooter = !!node.footer;
         const shouldSkipCurrentGroup = _isHiddenSingleChildGroup(this.gos, node);
@@ -200,6 +201,17 @@ export class GridSerializer extends BeanStub implements NamedBean {
         };
     }
 
+    /**
+     * SSRM exports a group's cached rows whether or not the group is expanded, and skips rows not yet loaded,
+     * so a group stands in for its children only while none of them is loaded.
+     */
+    private hasExportedChildren(node: RowNode): boolean {
+        if (!_isServerSideRowModel(this.gos)) {
+            return true;
+        }
+        return !!node.childStore?.hasLoadedNodes();
+    }
+
     private processRows<T>(
         params: ExportParams<T>,
         columnsToExport: AgColumn[]
@@ -288,9 +300,6 @@ export class GridSerializer extends BeanStub implements NamedBean {
 
     private replicateSortedOrder(rows: RowNode[]) {
         const { sortSvc, rowNodeSorter } = this.beans;
-        if (!sortSvc || !rowNodeSorter) {
-            return;
-        }
         const sortOptions = sortSvc.getSortOptions();
         const compareNodes = (rowA: RowNode, rowB: RowNode): number => {
             if (rowA.rowIndex != null && rowB.rowIndex != null) {

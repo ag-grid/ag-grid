@@ -45,6 +45,7 @@ describe('Automatic truncated-text tooltips', () => {
 
     const createGrid = async (options: GridOptions = {}) => {
         const api = await grids.createGridAndWait('automatic-tooltip', {
+            tooltipShowMode: 'auto',
             columnDefs: [{ field: 'value' }],
             rowData: [{ value: 'Displayed value' }],
             tooltipShowDelay: 0,
@@ -99,7 +100,10 @@ describe('Automatic truncated-text tooltips', () => {
         { name: 'null callback suppresses automatic content', tooltip: () => null, truncated: true },
         { name: 'undefined callback suppresses automatic content', tooltip: () => undefined, truncated: true },
     ])('$name', async ({ tooltip, mode, truncated, expected }) => {
-        const { grid } = await createGrid({ columnDefs: [{ field: 'value', tooltip }], tooltipShowMode: mode });
+        const { grid } = await createGrid({
+            columnDefs: [{ field: 'value', tooltip }],
+            tooltipShowMode: mode ?? 'auto',
+        });
         const cell = grid.querySelector<HTMLElement>('.ag-cell')!;
         setTruncated(cell, truncated);
         await hover(cell);
@@ -206,7 +210,7 @@ describe('Automatic truncated-text tooltips', () => {
                 await hover(source);
                 expect(getVisibleTooltips()[0]).toHaveTextContent(expected);
                 const tooltip = getVisibleTooltips()[0];
-                api.setGridOption('suppressBuiltInTooltips', true);
+                api.setGridOption('enableControlTooltips', false);
                 await vi.advanceTimersByTimeAsync(1);
                 expect(getVisibleTooltips()).toEqual([tooltip]);
                 fireEvent.mouseLeave(source);
@@ -336,15 +340,15 @@ describe('Automatic truncated-text tooltips', () => {
 
     test.each([false, true])(
         'control-hint suppression leaves automatic native titles unchanged (initial=%s)',
-        async (suppressBuiltInTooltips) => {
-            const { api, grid } = await createGrid({ enableBrowserTooltips: true, suppressBuiltInTooltips });
+        async (enableControlTooltips) => {
+            const { api, grid } = await createGrid({ enableBrowserTooltips: true, enableControlTooltips });
             const cell = grid.querySelector<HTMLElement>('.ag-cell')!;
             setTruncated(cell, true);
             await hover(cell);
             expect(cell).toHaveAttribute('title', 'Displayed value');
-            api.setGridOption('suppressBuiltInTooltips', !suppressBuiltInTooltips);
+            api.setGridOption('enableControlTooltips', !enableControlTooltips);
             expect(cell).toHaveAttribute('title', 'Displayed value');
-            api.setGridOption('suppressBuiltInTooltips', suppressBuiltInTooltips);
+            api.setGridOption('enableControlTooltips', enableControlTooltips);
             expect(cell).toHaveAttribute('title', 'Displayed value');
         }
     );
@@ -352,17 +356,107 @@ describe('Automatic truncated-text tooltips', () => {
     test('native control hints stay suppressed on hover', async () => {
         const { api, grid } = await createGrid({
             enableBrowserTooltips: true,
-            suppressBuiltInTooltips: true,
+            enableControlTooltips: false,
         });
         const menu = grid.querySelector<HTMLElement>('.ag-header-cell-menu-button')!;
         await hover(menu);
         expect(menu).not.toHaveAttribute('title');
-        api.setGridOption('suppressBuiltInTooltips', false);
+        api.setGridOption('enableControlTooltips', true);
         await hover(menu);
         expect(menu).toHaveAttribute('title', 'Open column menu');
-        api.setGridOption('suppressBuiltInTooltips', true);
+        api.setGridOption('enableControlTooltips', false);
         await hover(menu);
         expect(menu).not.toHaveAttribute('title');
+    });
+
+    test('a group column whose source column sets tooltip false shows no truncated-text tooltip, also after equal columnDefs are set again', async () => {
+        const makeDefs = (): ColDef[] => [
+            { field: 'value', rowGroup: true, hide: true, tooltip: false },
+            { field: 'other' },
+        ];
+        const { api, grid } = await createGrid({
+            columnDefs: makeDefs(),
+            rowData: [{ value: 'Displayed value', other: 'Other value' }],
+        });
+        const shownOnHover = async () => {
+            const groupLabel = grid.querySelector<HTMLElement>('.ag-row-level-0 .ag-group-value')!;
+            // a leaf cell's truncated text shows its tooltip: the hover reaches the tooltip feature
+            const otherCell = grid.querySelector<HTMLElement>('.ag-row-level-1 [col-id="other"]')!;
+            const shown: string[][] = [];
+            for (const [element, source] of [
+                [groupLabel, groupLabel.closest<HTMLElement>('.ag-cell')!],
+                [otherCell, otherCell],
+            ] as const) {
+                setTruncated(element, true);
+                await hover(source);
+                shown.push(getVisibleTooltips().map((tooltip) => tooltip.textContent ?? ''));
+                fireEvent.mouseLeave(source);
+                await vi.advanceTimersByTimeAsync(1000);
+            }
+            return shown;
+        };
+        api.expandAll();
+        await vi.runAllTimersAsync();
+        const before = await shownOnHover();
+
+        api.setGridOption('columnDefs', makeDefs());
+        await vi.runAllTimersAsync();
+
+        expect({ before, after: await shownOnHover() }).toEqual({
+            before: [[], ['Other value']],
+            after: [[], ['Other value']],
+        });
+    });
+
+    test('a multi-column group column keeps its tooltip on the group row of a level whose column sets tooltip false', async () => {
+        const grid = (
+            await createGrid({
+                columnDefs: [
+                    { field: 'value', rowGroup: true, hide: true, tooltip: 'Value tip' },
+                    { field: 'other', rowGroup: true, hide: true, tooltip: false },
+                ],
+                rowData: [{ value: 'Displayed value', other: 'Other value' }],
+                groupDisplayType: 'multipleColumns',
+                showOpenedGroup: true,
+                groupDefaultExpanded: -1,
+            })
+        ).grid;
+        const shown: string[][] = [];
+        for (const colId of ['ag-Grid-AutoColumn-value', 'ag-Grid-AutoColumn-other']) {
+            const cell = grid.querySelector<HTMLElement>(`.ag-row-level-1 [col-id="${colId}"]`)!;
+            await hover(cell);
+            shown.push(getVisibleTooltips().map((tooltip) => tooltip.textContent ?? ''));
+            fireEvent.mouseLeave(cell);
+            await vi.advanceTimersByTimeAsync(1000);
+        }
+        expect(shown).toEqual([['Value tip'], []]);
+    });
+
+    test('a single group column whose leaf tooltip is removed shows the truncated leaf text instead', async () => {
+        const { api, grid } = await createGrid({
+            columnDefs: [{ field: 'value', rowGroup: true, hide: true }, { field: 'other' }],
+            rowData: [{ value: 'Displayed value', other: 'Other value' }],
+            autoGroupColumnDef: { field: 'other', tooltip: 'Leaf tip' },
+            groupDefaultExpanded: -1,
+        });
+        const shownOnLeafHover = async () => {
+            const cell = grid.querySelector<HTMLElement>('.ag-row-level-1 [col-id="ag-Grid-AutoColumn"]')!;
+            setTruncated(cell.querySelector<HTMLElement>('.ag-group-value')!, true);
+            await hover(cell);
+            const shown = getVisibleTooltips().map((tooltip) => tooltip.textContent ?? '');
+            fireEvent.mouseLeave(cell);
+            await vi.advanceTimersByTimeAsync(1000);
+            return shown;
+        };
+        const withLeafTooltip = await shownOnLeafHover();
+
+        api.setGridOption('autoGroupColumnDef', { field: 'other' });
+        await vi.runAllTimersAsync();
+
+        expect({ withLeafTooltip, removed: await shownOnLeafHover() }).toEqual({
+            withLeafTooltip: ['Leaf tip'],
+            removed: ['Other value'],
+        });
     });
 
     test.each(

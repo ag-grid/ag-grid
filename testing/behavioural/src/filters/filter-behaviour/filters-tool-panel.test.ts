@@ -491,10 +491,33 @@ describe('Filters Tool Panel', () => {
         await panel.collapseGroup('Person');
         expect(titleBar?.getAttribute('aria-expanded')).toBe('false');
 
-        // Space re-expands it, as button semantics promise.
-        titleBar?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+        // Space re-expands it on release, as button semantics promise.
+        titleBar?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+        expect(titleBar?.getAttribute('aria-expanded')).toBe('false');
+        titleBar?.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true }));
         expect(titleBar?.getAttribute('aria-expanded')).toBe('true');
         expect(panel.isGroupExpandedByTitle('Person')).toBe(true);
+    });
+
+    test('holding Space on a column header expands its filter once, when Space is released', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [{ field: 'name', filter: 'agTextColumnFilter' }],
+            rowData: [{ name: 'Alice' }],
+            sideBar: FILTERS_SIDEBAR,
+        });
+        await openFiltersPanel(api);
+        const header = document.querySelector<HTMLElement>('.ag-filter-toolpanel-instance-header')!;
+        const dispatchSpace = (type: 'keydown' | 'keyup', repeat = false) =>
+            header.dispatchEvent(new KeyboardEvent(type, { key: ' ', repeat, bubbles: true, cancelable: true }));
+        expect(header.getAttribute('aria-expanded')).toBe('false');
+
+        dispatchSpace('keydown');
+        dispatchSpace('keydown', true);
+        dispatchSpace('keydown', true);
+        expect(header.getAttribute('aria-expanded')).toBe('false');
+
+        dispatchSpace('keyup');
+        expect(header.getAttribute('aria-expanded')).toBe('true');
     });
 
     test('column suppressFiltersToolPanel hides the column from the panel but keeps it filterable', async () => {

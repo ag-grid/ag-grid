@@ -51,6 +51,30 @@ describe('CSV export header layout', () => {
         expect(csv).toBe('Athlete Details,,Padded Group\r\nAthlete,Country,Age');
     });
 
+    test('columnGroup.getDisplayName() resolves the group name inside processGroupHeaderCallback', () => {
+        const api = gridsManager.createGrid('csv-grouped-header-display-name', {
+            columnDefs: [
+                {
+                    headerName: 'Athlete Details',
+                    children: [{ field: 'athlete' }, { field: 'country' }],
+                },
+                {
+                    groupId: 'scores',
+                    headerValueGetter: () => 'Scores Group',
+                    children: [{ field: 'age' }],
+                },
+            ],
+            rowData: [],
+        });
+
+        const csv = api.getDataAsCsv({
+            suppressQuotes: true,
+            processGroupHeaderCallback: ({ columnGroup }) => `[${columnGroup.getDisplayName('header')}]`,
+        });
+
+        expect(csv).toBe('[Athlete Details],,[Scores Group]\r\nAthlete,Country,Age');
+    });
+
     test('removing, adding and removing a listener on the group passed to processGroupHeaderCallback leaves the export intact', () => {
         const api = gridsManager.createGrid('csv-grouped-header-listener', {
             columnDefs: [{ headerName: 'Athlete Details', children: [{ field: 'athlete' }] }],

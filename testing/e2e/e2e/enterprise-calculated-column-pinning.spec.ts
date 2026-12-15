@@ -32,7 +32,7 @@ for (const enableRtl of [false, true]) {
         expect(await withApi((api) => api.getGridOption('enableRtl'))).toBe(enableRtl);
         await headerCell('leftSource').hover();
         await headerCell('leftSource').locator('.ag-header-cell-menu-button').click();
-        await page.locator('.ag-menu-option-text', { hasText: 'Add Calculated Column' }).click();
+        await page.locator('.ag-menu-option-text', { hasText: 'Create Calculated Column' }).click();
         await page.keyboard.press('Escape');
         await withApi((api) => api.openAddCalculatedColumnDialog('centerSource'));
         await page.keyboard.press('Escape');

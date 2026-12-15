@@ -4,11 +4,6 @@ import type { SchemaBuilder } from '../schemaBuilder';
 import { s } from '../schemaBuilder';
 
 export const buildSortFeatureSchema = (beans: BeanCollection): SchemaBuilder | undefined => {
-    const { sortSvc } = beans;
-    if (!sortSvc) {
-        return;
-    }
-
     const columns = beans.colModel.getCols();
     const sortableColumns = columns.filter((col) => col.isSortable());
 

@@ -10,10 +10,9 @@ test.agExample(import.meta, () => {
     test.eachFramework('Per-column loading renderer displays on the country column', async ({ page }) => {
         await ensureGridReady(page);
 
-        // The country column renders a custom loading image while its block loads.
-        const loadingImg = page.locator('.ag-cell[col-id="country"] img');
-        await expect(loadingImg.first()).toBeVisible();
-        await expect(loadingImg.first()).toHaveAttribute('src', /loading\.gif/);
+        // The country column renders the grid's loading icon while its block loads.
+        const loadingIcon = page.locator('.ag-cell[col-id="country"] .ag-icon-loading');
+        await expect(loadingIcon.first()).toBeVisible();
     });
 
     test.eachFramework('Loaded data replaces the per-column loading renderer', async ({ agIdFor, page }) => {
@@ -23,7 +22,7 @@ test.agExample(import.meta, () => {
         await expect(agIdFor.cell('0', 'country')).toContainText('United States', { timeout: 15000 });
         await expect(agIdFor.cell('0', 'sport')).toContainText('Swimming');
         await expect(agIdFor.cell('0', 'gold')).toContainText('8');
-        await expect(page.locator('.ag-cell[col-id="country"] img')).toHaveCount(0);
+        await expect(page.locator('.ag-cell[col-id="country"] .ag-icon-loading')).toHaveCount(0);
     });
 
     test.eachFramework('Scrolling reloads blocks and shows the loading renderer again', async ({ agIdFor, page }) => {
@@ -34,6 +33,8 @@ test.agExample(import.meta, () => {
         // With maxBlocksInCache: 0, scrolling forces fresh block requests and re-displays the loader.
         await scrollGridRelative('element', page, { y: 2000 });
 
-        await expect(page.locator('.ag-cell[col-id="country"] img').first()).toBeVisible({ timeout: 15000 });
+        await expect(page.locator('.ag-cell[col-id="country"] .ag-icon-loading').first()).toBeVisible({
+            timeout: 15000,
+        });
     });
 });

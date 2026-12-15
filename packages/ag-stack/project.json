@@ -207,7 +207,7 @@
       }
     },
     "lint": {
-      "inputs": ["default", "^default", "eslintConfig", "stylelintConfig"],
+      "inputs": ["...", "stylelintConfig"],
       "dependsOn": ["lint:knip"],
       "options": {
         "command": "eslint && stylelint './src/**/*css'"

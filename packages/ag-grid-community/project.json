@@ -206,7 +206,7 @@
     },
     "lint:depcruise": {},
     "lint": {
-      "inputs": ["default", "^default", "eslintConfig", "stylelintConfig"],
+      "inputs": ["...", "stylelintConfig"],
       "dependsOn": ["lint:knip", "lint:depcruise"],
       "options": {
         "command": "eslint && stylelint './src/**/*css'"

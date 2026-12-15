@@ -11,6 +11,7 @@ import {
 } from 'ag-test-utils';
 
 import type {
+    ColDef,
     DoesFilterPassParams,
     FilterDisplayComp,
     FilterDisplayParams,
@@ -40,6 +41,16 @@ import {
 
 import { AGE_LT_20, BASE_COLS, ROWS, RecordingFilter, timeline } from './filterModelsBeforeRowsHarness';
 
+const LEGACY_MODE_DEPRECATED = '`enableFilterHandlers: false` is deprecated';
+const LEGACY_FILTER_COMPONENT = 'A custom filter component is used without `enableFilterHandlers` set';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
+
 describe('filter models set before rows load, applied once they do', () => {
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, TextFilterModule, NumberFilterModule, CustomFilterModule, GridStateModule],
@@ -62,6 +73,7 @@ describe('filter models set before rows load, applied once they do', () => {
         'a custom filter whose init fires filterChangedCallback takes a model set %s (enableFilterHandlers %s), as with rows',
         async (when, enableFilterHandlers) => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warned = captureWarnings();
             class CallbackInInitFilter implements IFilterComp {
                 private model: { value: string } | null = null;
                 public init(params: IFilterParams): void {
@@ -111,11 +123,13 @@ describe('filter models set before rows load, applied once they do', () => {
                 model: { athlete: { value: 'Ian' } },
                 rows: 1,
             });
+            expect(warned(348)).toEqual(enableFilterHandlers ? [] : [expect.stringContaining(LEGACY_MODE_DEPRECATED)]);
         }
     );
 
     test('a custom filter cleared by its own UI after a column model is set for it ends unfiltered', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         class ClearableFilter implements IFilterComp {
             private params!: IFilterParams;
             private model: { value: string } | null = null;
@@ -157,6 +171,7 @@ describe('filter models set before rows load, applied once they do', () => {
             model: {},
             rows: ROWS.length,
         });
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
     });
 
     test.each(['before rows load', 'with rows'])(
@@ -276,6 +291,7 @@ describe('filter models set before rows load, applied once they do', () => {
 
     test('a grid destroyed while a custom filter takes a model set before rows as they load fires no filterChanged', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         timeline.customSetModelSeen = [];
         let finishSetModel: () => void = () => {};
         class SlowFilter extends RecordingFilter {
@@ -305,6 +321,7 @@ describe('filter models set before rows load, applied once they do', () => {
         finishSetModel();
         await asyncSetTimeout(0);
         expect(onFilterChanged).toHaveBeenCalledTimes(firedBeforeDestroy);
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
     });
 
     test('a filterChanged listener setting a model while the models set before rows load apply has the last word, as with rows', async () => {
@@ -416,6 +433,7 @@ describe('filter models set before rows load are not lost before they apply', ()
         'with enableFilterHandlers %s, removing a column whose filter is not built before rows load fires nothing, and the model set for it is kept for the column coming back',
         async (enableFilterHandlers) => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warned = captureWarnings();
             const events: string[] = [];
             const api: GridApi = gridsManager.createGrid('grid1', {
                 columnDefs: BASE_COLS,
@@ -439,6 +457,7 @@ describe('filter models set before rows load are not lost before they apply', ()
             await asyncSetTimeout(0);
             expect(events).toEqual([`after:age:${JSON.stringify({ age: AGE_LT_20 })}`]);
             expect(api.getDisplayedRowCount()).toBe(2);
+            expect(warned(348)).toEqual(enableFilterHandlers ? [] : [expect.stringContaining(LEGACY_MODE_DEPRECATED)]);
         }
     );
 
@@ -465,27 +484,6 @@ describe('filter models set before rows load are not lost before they apply', ()
         await asyncSetTimeout(0);
         expect(api.getDisplayedRowCount()).toBe(1);
         expect(api.isAnyFilterPresent()).toBe(true);
-    });
-
-    test('a model held until the rows load tells filterChanged before rowDataUpdated', async () => {
-        const events: string[] = [];
-        const api: GridApi = gridsManager.createGrid('grid1', {
-            columnDefs: [
-                { field: 'country', cellDataType: 'text', filter: 'agTextColumnFilter' },
-                { field: 'notes', filter: 'agTextColumnFilter' },
-            ],
-            onFilterChanged: () => events.push('filterChanged'),
-            onRowDataUpdated: () => events.push('rowDataUpdated'),
-        });
-        await asyncSetTimeout(0);
-        api.setFilterModel({ country: { filterType: 'text', type: 'equals', filter: 'Ireland' } });
-        await asyncSetTimeout(0);
-        events.length = 0;
-
-        api.setGridOption('rowData', [{ country: 'Ireland' }, { country: 'Spain' }]);
-        await asyncSetTimeout(0);
-
-        expect(events).toEqual(['filterChanged', 'rowDataUpdated']);
     });
 
     test('with filter handlers, a model set before rows load on a handler refusing the definition its inferred type gives applies once they load', async () => {
@@ -559,6 +557,7 @@ describe('a Multi Filter whose children the rows decide, built before they load'
         'with enableFilterHandlers %s, a Selectable Filter choosing one applies a model set before rows load',
         async (enableFilterHandlers) => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warned = captureWarnings();
             const api: GridApi = gridsManager.createGrid('grid1', {
                 columnDefs: [
                     {
@@ -589,6 +588,7 @@ describe('a Multi Filter whose children the rows decide, built before they load'
             await asyncSetTimeout(0);
             expect(api.getFilterModel()).toEqual({ age, height });
             expect(api.getDisplayedRowCount()).toBe(1);
+            expect(warned(348)).toEqual(enableFilterHandlers ? [] : [expect.stringContaining(LEGACY_MODE_DEPRECATED)]);
         }
     );
 });
@@ -679,6 +679,7 @@ describe('a change before rows load to a filter that has not taken the model set
         'a floating filter shows an edit made in its popup before rows load, with filter handlers %s',
         async (enableFilterHandlers) => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warned = captureWarnings();
             const api: GridApi = gridsManager.createGrid('grid1', {
                 columnDefs: [{ field: 'athlete', filter: true, floatingFilter: true, filterParams: { debounceMs: 0 } }],
                 enableFilterHandlers,
@@ -690,6 +691,7 @@ describe('a change before rows load to a filter that has not taken the model set
             expect(api.getFilterModel()).toEqual({
                 athlete: { filterType: 'text', type: 'contains', filter: 'Thorpe' },
             });
+            expect(warned(348)).toEqual(enableFilterHandlers ? [] : [expect.stringContaining(LEGACY_MODE_DEPRECATED)]);
         }
     );
 
@@ -718,4 +720,60 @@ describe('a change before rows load to a filter that has not taken the model set
             expect(api.getState().filter).toEqual(filter);
         }
     );
+});
+
+describe('a model held until the rows load tells rowDataUpdated, then filterChanged and one modelUpdated', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [ClientSideRowModelModule, TextFilterModule, NumberFilterModule, AdvancedFilterModule],
+    });
+    const COLUMNS: ColDef[] = [
+        { field: 'country', cellDataType: 'text', filter: 'agTextColumnFilter' },
+        { field: 'age', filter: 'agNumberColumnFilter' },
+    ];
+    const ROWS_BY_AGE = [
+        { country: 'Ireland', age: 10 },
+        { country: 'Spain', age: 30 },
+    ];
+    const columnModel = (api: GridApi) =>
+        api.setFilterModel({ age: { filterType: 'number', type: 'greaterThan', filter: 20 } });
+    const advancedModel = (api: GridApi) =>
+        api.setAdvancedFilterModel({ filterType: 'number', colId: 'age', type: 'greaterThan', filter: 20 });
+    // the columns given again: one update loading them and the rows
+    const loads = {
+        'rows set': (api: GridApi) => api.updateGridOptions({ rowData: ROWS_BY_AGE }),
+        'columns and rows set in one call': (api: GridApi) =>
+            api.updateGridOptions({ columnDefs: [...COLUMNS], rowData: ROWS_BY_AGE }),
+        'rows added by a transaction': (api: GridApi) => api.applyTransaction({ add: ROWS_BY_AGE }),
+        'rows added by an async transaction': (api: GridApi) => {
+            api.applyTransactionAsync({ add: ROWS_BY_AGE });
+            api.flushAsyncTransactions();
+        },
+    };
+
+    afterEach(() => gridsManager.reset());
+
+    test.each<[string, string, (api: GridApi) => void, (api: GridApi) => void]>(
+        Object.entries(loads).flatMap(([name, load]) => [
+            ['column model', name, columnModel, load],
+            ['advanced model', name, advancedModel, load],
+        ])
+    )('%s, %s', async (model, _load, setModel, load) => {
+        const events: string[] = [];
+        const api: GridApi = gridsManager.createGrid('grid1', {
+            columnDefs: COLUMNS,
+            enableAdvancedFilter: model === 'advanced model',
+            onFilterChanged: () => events.push('filterChanged'),
+            onRowDataUpdated: () => events.push('rowDataUpdated'),
+            onModelUpdated: () => events.push('modelUpdated'),
+        });
+        await asyncSetTimeout(0);
+        setModel(api);
+        await asyncSetTimeout(0);
+        events.length = 0;
+
+        load(api);
+        await asyncSetTimeout(0);
+
+        expect([events, api.getDisplayedRowCount()]).toEqual([['rowDataUpdated', 'filterChanged', 'modelUpdated'], 1]);
+    });
 });

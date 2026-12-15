@@ -6,7 +6,7 @@
     },
     "analyticsPrefix": "alternative-handsontable",
     "technicalReviewer": "james",
-    "lastUpdated": "2026-11-23",
+    "lastUpdated": "2026-11-30",
     "competitor": {
         "name": "Handsontable",
         "slug": "handsontable",
@@ -22,13 +22,14 @@
         "reasons": [
             "Handsontable's free licence key covers non-commercial use and evaluation only.",
             "Commercial production use needs a paid licence, priced by Handsontable's sales team.",
-            "Handsontable's documentation does not list pivoting or built-in charts."
+            "Handsontable lacks native React support and sits outside React's component tree.",
+            "Handsontable lacks customisation depth, and provides only basic filtering, hierarchical and server-side data support."
         ]
     },
     "whyProduct": [
         {
             "title": "One grid for every framework",
-            "body": "Official packages for React, Angular and Vue, plus plain JavaScript, with the same grid features in each."
+            "body": "Native React rendering, with packages for Angular, Vue and plain JavaScript, with the same grid features in each."
         },
         {
             "title": "Large datasets in the free version",
@@ -51,7 +52,11 @@
         "Pivoting",
         "Master / detail",
         "Integrated charts",
-        "Excel (.xlsx) export"
+        "Excel (.xlsx) export",
+        "Advanced Filter",
+        "Tree data",
+        "Calculated columns",
+        "PDF export"
     ],
     "faq": [
         {
@@ -83,9 +88,24 @@
             "checkedOn": "2026-11-11"
         },
         {
-            "claim": "Handsontable's documentation does not list pivoting or built-in charts.",
-            "sourceUrl": "https://handsontable.com/docs/llms-full.txt",
-            "checkedOn": "2026-11-11"
+            "claim": "Handsontable's React grid sits outside React's component tree: each re-render re-applies its settings and data, and user edits bypass React state.",
+            "sourceUrl": "https://handsontable.com/docs/react-data-grid/binding-to-data/#understand-binding-as-a-reference",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Handsontable's filtering is per column, with at most two conditions each in the menu and no cross-column builder or nesting.",
+            "sourceUrl": "https://handsontable.com/docs/javascript-data-grid/column-filter/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Handsontable's nested rows are built from children in the data, and column filtering and row sorting don't work with them.",
+            "sourceUrl": "https://handsontable.com/docs/javascript-data-grid/row-parent-child/",
+            "checkedOn": "2026-11-30"
+        },
+        {
+            "claim": "Handsontable's server-side data is paged only, with basic sorting and filtering.",
+            "sourceUrl": "https://handsontable.com/docs/javascript-data-grid/server-side-data/",
+            "checkedOn": "2026-11-30"
         }
     ]
 }

@@ -42,6 +42,56 @@ describe('React autoHeaderHeight toggle', () => {
         });
     });
 
+    it('keeps a group header row at its measured auto height when the header is refreshed', async () => {
+        // the outer group's header wraps to 90px; every other header keeps its default height
+        mockGridLayout.init();
+        mockGridLayout.useRealOffsetDimensions = true;
+        mockGridLayout.elementHeightOverride = (el) =>
+            el.classList.contains('ag-header-cell-comp-wrapper') &&
+            el.closest('.ag-header-group-cell')?.getAttribute('col-id')?.startsWith('tall')
+                ? 90
+                : undefined;
+        onTestFinished(() => {
+            mockGridLayout.useRealOffsetDimensions = false;
+            mockGridLayout.elementHeightOverride = undefined;
+        });
+        const apiRef: { current?: GridApi } = {};
+        const { container } = render(
+            <AgGridReact
+                rowData={rowData}
+                columnDefs={[
+                    {
+                        groupId: 'tall',
+                        headerName: 'Tall',
+                        autoHeaderHeight: true,
+                        children: [{ groupId: 'inner', headerName: 'Inner', children: [{ colId: 'auto' }] }],
+                    },
+                    { colId: 'normal' },
+                ]}
+                headerHeight={30}
+                groupHeaderHeight={40}
+                modules={[AllCommunityModule]}
+                onGridReady={(e: GridReadyEvent) => {
+                    apiRef.current = e.api;
+                }}
+            />
+        );
+        const rows = () => Array.from(container.querySelectorAll<HTMLElement>('.ag-header-row'));
+        const placed = () =>
+            rows().map((row) => `${row.getAttribute('aria-rowindex')}:${row.style.top}/${row.style.height}`);
+        const measured = ['1:0px/90px', '2:90px/40px', '3:130px/30px'];
+        await waitFor(() => expect(placed()).toEqual(measured));
+        const rowsBefore = rows();
+
+        act(() => {
+            apiRef.current!.refreshHeader();
+        });
+
+        // every row is drawn anew
+        expect(rows().map((row) => rowsBefore.includes(row))).toEqual([false, false, false]);
+        expect(placed()).toEqual(measured);
+    });
+
     it('measures an auto-height header again after a sort that only pads its cell', async () => {
         // application CSS pads a sorted header cell: its wrapper keeps its size, so no resize is reported
         mockGridLayout.init();

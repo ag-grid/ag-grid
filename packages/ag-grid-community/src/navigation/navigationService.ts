@@ -446,7 +446,9 @@ export class NavigationService extends BeanStub implements NamedBean {
             const firstRow = rowPinned ? rowIndex === 0 : rowIndex === pageBounds.getFirstRow();
             if (firstRow) {
                 if (gos.get('headerHeight') === 0 || _isHeaderFocusSuppressed(beans)) {
-                    _focusNextGridCoreContainer(beans, true, 'force');
+                    if (_focusNextGridCoreContainer(beans, true, 'force')) {
+                        keyboardEvent.preventDefault();
+                    }
                 } else {
                     keyboardEvent.preventDefault();
                     focusSvc.focusPreviousFromFirstCell(keyboardEvent);

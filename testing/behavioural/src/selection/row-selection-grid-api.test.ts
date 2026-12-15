@@ -12,11 +12,13 @@ import {
 } from 'ag-test-utils';
 import type { MockInstance } from 'vitest';
 
-import type { GetRowIdParams, GridApi, GridOptions } from 'ag-grid-community';
+import type { GetRowIdParams, GridApi, GridOptions, IDatasource, IServerSideDatasource } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
+    InfiniteRowModelModule,
     PaginationModule,
     QuickFilterModule,
+    ROOT_NODE_ID,
     RowSelectionModule,
     enableDevValidations,
 } from 'ag-grid-community';
@@ -75,6 +77,12 @@ describe('Row Selection Grid API', () => {
         { id: '6', sport: 'swimming' },
         { id: '7', sport: 'rowing' },
     ];
+
+    const selectedIds = (api: GridApi) =>
+        api
+            .getSelectedNodes()
+            .map((node) => node.id)
+            .sort();
 
     describe('Single Row Selection', () => {
         describe('CSRM', () => {
@@ -262,7 +270,7 @@ describe('Row Selection Grid API', () => {
                         },
                     });
                     await new GridRows(api, `Prevented from selecting all rows via the API setup`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         └── filler id:rowIndex:0
                     `);
 
@@ -273,7 +281,7 @@ describe('Row Selection Grid API', () => {
 
                     assertSelectedRowNodes([], api);
                     await new GridRows(api, `Prevented from selecting all rows via the API final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── LEAF id:football sport:"football"
                         ├── LEAF id:rugby sport:"rugby"
                         ├── LEAF id:tennis sport:"tennis"
@@ -308,7 +316,7 @@ describe('Row Selection Grid API', () => {
 
                     assertSelectedRowNodes(toSelect, api);
                     await new GridRows(api, `Select single row final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── LEAF id:football sport:"football"
                         ├── LEAF id:rugby sport:"rugby"
                         ├── LEAF id:tennis sport:"tennis"
@@ -343,7 +351,7 @@ describe('Row Selection Grid API', () => {
 
                     assertSelectedRowNodes([], api);
                     await new GridRows(api, `Cannot select multiple rows final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── LEAF id:football sport:"football"
                         ├── LEAF id:rugby sport:"rugby"
                         ├── LEAF id:tennis sport:"tennis"
@@ -421,6 +429,16 @@ describe('Row Selection Grid API', () => {
                             └── LEAF id:6 sport:"rowing"
                         `);
                 });
+
+                test('API-selecting the root leaves the range anchored on the previous row', () => {
+                    const [api, actions] = createGrid({ columnDefs, rowData, rowSelection: { mode: 'multiRow' } });
+
+                    api.setNodesSelected({ nodes: [api.getDisplayedRowAtIndex(4)!], newValue: true });
+                    api.setNodesSelected({ nodes: [api.getRowNode(ROOT_NODE_ID)!], newValue: true });
+                    actions.toggleCheckboxByIndex(2, { shiftKey: true });
+
+                    expect(selectedIds(api)).toEqual(['2', '3', '4', ROOT_NODE_ID]);
+                });
             });
 
             describe('selectAll', () => {
@@ -471,7 +489,7 @@ describe('Row Selection Grid API', () => {
 
                     assertSelectedRowNodes(toSelect, api);
                     await new GridRows(api, `Select single row final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── LEAF id:football sport:"football"
                         ├── LEAF id:rugby sport:"rugby"
                         ├── LEAF id:tennis sport:"tennis"
@@ -504,7 +522,7 @@ describe('Row Selection Grid API', () => {
 
                     assertSelectedRowNodes(toSelect, api);
                     await new GridRows(api, `Can select multiple rows final state`).check(`
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         ├── LEAF id:football sport:"football"
                         ├── LEAF id:rugby sport:"rugby"
                         ├── LEAF selected id:tennis sport:"tennis"
@@ -539,7 +557,7 @@ describe('Row Selection Grid API', () => {
                     assertSelectedRowsByIndex([3, 4, 5], api);
                     await new GridRows(api, `API calls will update selection context for bulk selection final state`)
                         .check(`
-                            ROOT id:<no-id>
+                            ROOT id:ROOT_NODE_ID
                             ├── LEAF id:football sport:"football"
                             ├── LEAF id:rugby sport:"rugby"
                             ├── LEAF id:tennis sport:"tennis"
@@ -548,6 +566,158 @@ describe('Row Selection Grid API', () => {
                             ├── LEAF selected id:swimming sport:"swimming"
                             └── LEAF id:rowing sport:"rowing"
                         `);
+                });
+
+                test('API-selecting the root leaves the range anchored on the previous row', async () => {
+                    const [api, actions] = createGrid({
+                        columnDefs,
+                        rowModelType: 'serverSide',
+                        serverSideDatasource: {
+                            getRows(params) {
+                                params.success({ rowData });
+                            },
+                        },
+                        getRowId(params) {
+                            return params.data.sport;
+                        },
+                        rowSelection: { mode: 'multiRow' },
+                    });
+
+                    await waitForEvent('firstDataRendered', api);
+                    api.setNodesSelected({ nodes: [api.getDisplayedRowAtIndex(4)!], newValue: true });
+                    api.setNodesSelected({ nodes: [api.getRowNode(ROOT_NODE_ID)!], newValue: true });
+                    actions.toggleCheckboxByIndex(2, { shiftKey: true });
+
+                    expect(selectedIds(api)).toEqual([ROOT_NODE_ID, 'cricket', 'golf', 'tennis']);
+                });
+
+                test('API-selecting a root from before a new datasource leaves the range anchored on the previous row', async () => {
+                    const datasource: IServerSideDatasource = { getRows: (params) => params.success({ rowData }) };
+                    const [api, actions] = createGrid({
+                        columnDefs,
+                        rowModelType: 'serverSide',
+                        serverSideDatasource: datasource,
+                        getRowId(params) {
+                            return params.data.sport;
+                        },
+                        rowSelection: { mode: 'multiRow' },
+                    });
+
+                    await waitForEvent('firstDataRendered', api);
+                    const staleRoot = api.getRowNode(ROOT_NODE_ID)!;
+                    api.setGridOption('serverSideDatasource', { ...datasource });
+                    await waitFor(() => expect(api.getDisplayedRowAtIndex(4)?.id).toBe('golf'));
+                    expect(api.getRowNode(ROOT_NODE_ID)).not.toBe(staleRoot);
+                    api.setNodesSelected({ nodes: [api.getDisplayedRowAtIndex(4)!], newValue: true });
+                    api.setNodesSelected({ nodes: [staleRoot], newValue: true });
+                    actions.toggleCheckboxByIndex(2, { shiftKey: true });
+
+                    expect(selectedIds(api)).toEqual([ROOT_NODE_ID, 'cricket', 'golf', 'tennis']);
+                });
+
+                test('selecting a row alone through the API anchors the next range on it', async () => {
+                    const datasource: IServerSideDatasource = { getRows: (params) => params.success({ rowData }) };
+                    const [api, actions] = createGrid({
+                        columnDefs,
+                        rowModelType: 'serverSide',
+                        serverSideDatasource: datasource,
+                        getRowId(params) {
+                            return params.data.sport;
+                        },
+                        rowSelection: { mode: 'multiRow' },
+                    });
+
+                    await waitForEvent('firstDataRendered', api);
+                    api.getDisplayedRowAtIndex(4)!.setSelected(true, true);
+                    actions.toggleCheckboxByIndex(2, { shiftKey: true });
+
+                    expect(selectedIds(api)).toEqual(['cricket', 'golf', 'tennis']);
+                });
+
+                test('API-deselecting the root with groupSelects descendants leaves the range anchored on the previous row', async () => {
+                    const [api, actions] = createGrid({
+                        columnDefs,
+                        rowModelType: 'serverSide',
+                        serverSideDatasource: {
+                            getRows(params) {
+                                params.success({ rowData });
+                            },
+                        },
+                        getRowId(params) {
+                            return params.data.sport;
+                        },
+                        rowSelection: { mode: 'multiRow', groupSelects: 'descendants' },
+                    });
+
+                    await waitForEvent('firstDataRendered', api);
+                    api.setNodesSelected({ nodes: [api.getDisplayedRowAtIndex(4)!], newValue: true });
+                    api.setNodesSelected({ nodes: [api.getRowNode(ROOT_NODE_ID)!], newValue: false });
+                    actions.toggleCheckboxByIndex(2, { shiftKey: true });
+
+                    // groupSelects descendants has no selected nodes list on the server side, so the rows are read
+                    const selectedRows = api.getRenderedNodes().filter((node) => node.isSelected());
+                    expect(selectedRows.map((node) => node.id)).toEqual(['tennis', 'cricket', 'golf']);
+                });
+            });
+        });
+
+        describe('Infinite', () => {
+            describe('setNodesSelected', () => {
+                test('API-selecting the root leaves the range anchored on the previous row', async () => {
+                    const datasource: IDatasource = {
+                        getRows: (params) =>
+                            params.successCallback(rowData.slice(params.startRow, params.endRow), rowData.length),
+                    };
+                    const [api, actions] = createGrid(
+                        {
+                            columnDefs,
+                            rowModelType: 'infinite',
+                            cacheBlockSize: 5,
+                            datasource,
+                            rowSelection: { mode: 'multiRow', headerCheckbox: false },
+                        },
+                        { modules: [InfiniteRowModelModule] }
+                    );
+
+                    await waitFor(() => expect(api.getDisplayedRowAtIndex(4)?.id).toBe('4'));
+                    api.setNodesSelected({ nodes: [api.getDisplayedRowAtIndex(4)!], newValue: true });
+                    api.setNodesSelected({ nodes: [api.getRowNode(ROOT_NODE_ID)!], newValue: true });
+                    actions.toggleCheckboxByIndex(2, { shiftKey: true });
+
+                    expect(selectedIds(api)).toEqual(['2', '3', '4', ROOT_NODE_ID]);
+                });
+
+                test('selecting a loading row leaves the range anchored on the previous row', async () => {
+                    // the first block loads with the row count unknown, so the row after it stays loading
+                    const datasource: IDatasource = {
+                        getRows: (params) => {
+                            if (params.startRow === 0) {
+                                params.successCallback(rowData.slice(0, 5));
+                            }
+                        },
+                    };
+                    const [api, actions] = createGrid(
+                        {
+                            columnDefs,
+                            rowModelType: 'infinite',
+                            cacheBlockSize: 5,
+                            datasource,
+                            rowSelection: { mode: 'multiRow', headerCheckbox: false },
+                        },
+                        { modules: [InfiniteRowModelModule] }
+                    );
+
+                    await waitFor(() => expect(api.getDisplayedRowAtIndex(4)?.id).toBe('4'));
+                    const loadingRow = api.getDisplayedRowAtIndex(5)!;
+                    expect(loadingRow.id).toBeUndefined();
+                    api.setNodesSelected({ nodes: [api.getDisplayedRowAtIndex(4)!], newValue: true });
+                    // warning 60: a loading row cannot be selected
+                    enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [60] });
+                    loadingRow.setSelected(true);
+                    expect(loadingRow.isSelected()).toBe(false);
+                    actions.toggleCheckboxByIndex(2, { shiftKey: true });
+
+                    expect(selectedIds(api)).toEqual(['2', '3', '4']);
                 });
             });
         });
@@ -895,7 +1065,7 @@ describe('Row Selection Grid API', () => {
                     api,
                     `selection state maintained after add transaction after applyServerSideTransaction`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:1 sport:"football"
                     ├── LEAF id:2 sport:"rugby"
                     ├── LEAF selected id:3 sport:"tennis"
@@ -932,7 +1102,7 @@ describe('Row Selection Grid API', () => {
 
                 assertSelectedRowsByIndex([2, 4, 6], api);
                 await new GridRows(api, `selection state maintained after update transaction final state`).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:1 sport:"football"
                     ├── LEAF id:2 sport:"rugby"
                     ├── LEAF selected id:3 sport:"tennis"
@@ -967,7 +1137,7 @@ describe('Row Selection Grid API', () => {
                     api,
                     `selection state updated after remove transaction after applyServerSideTransaction`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├── LEAF id:1 sport:"football"
                     ├── LEAF id:2 sport:"rugby"
                     ├── LEAF selected id:3 sport:"tennis"
@@ -1025,7 +1195,7 @@ describe('Row Selection Grid API', () => {
                     `);
                 await new GridRows(api, `group selection state updated after add and remove transaction setup`).check(
                     `
-                        ROOT id:<no-id>
+                        ROOT id:ROOT_NODE_ID
                         └── LEAF_GROUP collapsed id:rowIndex:0
                     `
                 );
@@ -1064,7 +1234,7 @@ describe('Row Selection Grid API', () => {
                     api,
                     `group selection state updated after add and remove transaction after applyServerSideTransaction`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├─┬ GROUP-leafGroup selected id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                     │ ├── LEAF selected id:'United States:{"athlete":"Michael Phelps","age":23,"country":"United States","year":2008,"date":"24/08/2008","sport":"Swimming","gold":8,"silver":0,"bronze":0,"total":8}' ag-Grid-AutoColumn:"Michael Phelps" country:"United States" sport:"Swimming" age:23 year:2008 date:"24/08/2008"
                     │ ├── LEAF selected id:'United States:{"athlete":"Michael Phelps","age":19,"country":"United States","year":2004,"date":"29/08/2004","sport":"Swimming","gold":6,"silver":0,"bronze":2,"total":8}' ag-Grid-AutoColumn:"Michael Phelps" country:"United States" sport:"Swimming" age:19 year:2004 date:"29/08/2004"
@@ -1103,7 +1273,7 @@ describe('Row Selection Grid API', () => {
                     api,
                     `group selection state updated after add and remove transaction after applyServerSideTransaction #2`
                 ).check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├─┬ GROUP-leafGroup selected id:':{"country":"United States"}' ag-Grid-AutoColumn:"United States" country:"United States"
                     │ ├── LEAF selected id:'United States:{"athlete":"Michael Phelps","age":23,"country":"United States","year":2008,"date":"24/08/2008","sport":"Swimming","gold":8,"silver":0,"bronze":0,"total":8}' ag-Grid-AutoColumn:"Michael Phelps" country:"United States" sport:"Swimming" age:23 year:2008 date:"24/08/2008"
                     │ ├── LEAF selected id:'United States:{"athlete":"Michael Phelps","age":19,"country":"United States","year":2004,"date":"29/08/2004","sport":"Swimming","gold":6,"silver":0,"bronze":2,"total":8}' ag-Grid-AutoColumn:"Michael Phelps" country:"United States" sport:"Swimming" age:19 year:2004 date:"29/08/2004"

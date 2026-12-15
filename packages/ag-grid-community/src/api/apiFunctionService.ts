@@ -18,6 +18,16 @@ const defaultFns = {
 
 const dispatchEvent = (beans: BeanCollection, event: AllEvents): void => beans.eventSvc.dispatchEvent(event);
 
+/** API functions that return a Promise, so they still return one when their module is missing or the grid is destroyed. */
+const asyncApiFunctions = new Set<ApiFunctionName>([
+    'getColumnFilterInstance',
+    'setColumnFilterModel',
+    'exportDataAsCsv',
+    'exportDataAsExcel',
+    'exportMultipleSheetsAsExcel',
+    'exportDataAsPdf',
+]);
+
 // We use a class for AGGridApi so in stack traces calling grid.api.xxx() if an error is thrown it will print "GridApi.xxx"
 class GridApiClass {}
 Reflect.defineProperty(GridApiClass, 'name', { value: 'GridApi' });
@@ -80,7 +90,12 @@ export class ApiFunctionService extends BeanStub implements NamedBean {
         };
     }
 
-    private apiNotFound(fnName: ApiFunctionName): void {
+    private apiNotFound(fnName: ApiFunctionName): Promise<undefined> | undefined {
+        this.warnApiNotFound(fnName);
+        return asyncApiFunctions.has(fnName) ? Promise.resolve(undefined) : undefined;
+    }
+
+    private warnApiNotFound(fnName: ApiFunctionName): void {
         const { beans, gos, preDestroyLink } = this;
         if (!beans) {
             // No grid context (grid destroyed) — genuinely unattributed.

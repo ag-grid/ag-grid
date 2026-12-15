@@ -77,8 +77,7 @@ export class ServerSideExpansionService
             this.setStrategy(isExpandAllState ? new ExpandAllStrategy() : new ExpandStrategy());
         }
         this.strategy.setExpandedState(state as any); // cast to any, as we know the type is correct due to the previous assertion
-        // Flags first: the listeners on `dispatchStateUpdatedEvent` create the child stores and
-        // recompute the display indexes, so dispatching first reads a still-collapsed model.
+        // flags first: `dispatchStateUpdatedEvent` opens the child stores from them
         this.updateAllNodes();
         this.dispatchStateUpdatedEvent();
     }
@@ -114,7 +113,7 @@ export class ServerSideExpansionService
     }
 
     public isNodeExpanded(node: RowNode): boolean {
-        return this.strategy.isRowExpanded(node) && node.isExpandable();
+        return node.id !== undefined && this.strategy.isRowExpanded(node) && node.isExpandable();
     }
 
     public override setExpanded(node: RowNode, expanded: boolean, e?: MouseEvent | KeyboardEvent, _?: boolean): void {
@@ -123,6 +122,10 @@ export class ServerSideExpansionService
         // No-op for nodes that can never open (footer / detail / pivot leaf-group / pivot master), keeping state clean.
         // A group whose children haven't loaded yet still counts, via the structural group flag.
         if (!expandable && !this.checkExpandable(node, !!node.group)) {
+            return;
+        }
+        // the state is keyed by row id, which a row still loading lacks
+        if (node.id === undefined) {
             return;
         }
 
@@ -160,6 +163,13 @@ export class ServerSideExpansionService
             type: 'expandOrCollapseAll',
             source: expanded ? 'expandAll' : 'collapseAll',
         });
+    }
+
+    /** Each node's child store and detail node follow its expanded state before the readers are told. */
+    protected override dispatchStateUpdatedEvent(): void {
+        this.serverSideRowModel.forEachNode((node) => this.updateExpandedState(node));
+        this.serverSideRowModel.onStoreUpdated();
+        super.dispatchStateUpdatedEvent();
     }
 
     private isExpandAllStrategy(

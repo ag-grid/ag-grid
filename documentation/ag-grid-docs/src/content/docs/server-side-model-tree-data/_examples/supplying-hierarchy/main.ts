@@ -100,6 +100,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         };
                         console.log('getRows: result = ', result);
                         setTimeout(() => {
+                            if (params.api.isDestroyed()) {
+                                return;
+                            }
                             params.success(result);
 
                             const recursivelyPopulateHierarchy = (route: string[], node: any) => {

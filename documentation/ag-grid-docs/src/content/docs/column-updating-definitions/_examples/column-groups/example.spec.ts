@@ -20,14 +20,14 @@ test.agExample(import.meta, () => {
         await expect(agIdFor.headerCell('country')).toHaveCount(1);
     });
 
-    test.eachFramework('Group C child columns are updated by the new set', async ({ agIdFor, page }) => {
+    test.eachFramework('Group B child columns are updated by the new set', async ({ agIdFor, page }) => {
         await ensureGridReady(page);
         await waitForGridContent(page);
 
         // extraA does not exist in the first set.
         await expect(agIdFor.headerCell('extraA')).toHaveCount(0);
 
-        // The second set adds extraA to Group C.
+        // The second set adds extraA to Group B.
         await page.getByRole('button', { name: 'Second Column Set' }).click();
         await expect(agIdFor.headerCell('extraA')).toHaveCount(1);
 

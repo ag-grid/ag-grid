@@ -1,7 +1,5 @@
 import type { AgChartThemeOverrides, AgHierarchyChartOptions, AgHierarchySeriesOptions } from 'ag-charts-types';
 
-import { GROUP_AUTO_COLUMN_ID } from 'ag-grid-community';
-
 import type { ChartValueWrapper } from '../../datasource/chartDatasource';
 import type { FieldDefinition, UpdateParams } from '../chartProxy';
 import { ChartProxy } from '../chartProxy';
@@ -51,7 +49,7 @@ export class HierarchicalChartProxy<TSeries extends 'sunburst' | 'treemap'> exte
     }
 
     private getData(params: UpdateParams, sizeField?: FieldDefinition, colorField?: FieldDefinition): any[] {
-        const { categories, data, groupData, grouping: isGrouped } = params;
+        const { categories, data, groupData, grouping: isGrouped, autoGroupColId } = params;
         if (isGrouped) {
             const processedData = colorField
                 ? data.concat(
@@ -64,7 +62,11 @@ export class HierarchicalChartProxy<TSeries extends 'sunburst' | 'treemap'> exte
                 : data;
             return createAutoGroupHierarchy(
                 processedData,
-                (item) => (item[GROUP_AUTO_COLUMN_ID] as ChartValueWrapper<string[]> | undefined)?.value ?? null
+                (item) =>
+                    (autoGroupColId === undefined
+                        ? undefined
+                        : (item[autoGroupColId] as ChartValueWrapper<string[]> | undefined)
+                    )?.value ?? null
             );
         } else {
             const categoryKeys = categories.map(({ id }) => id);

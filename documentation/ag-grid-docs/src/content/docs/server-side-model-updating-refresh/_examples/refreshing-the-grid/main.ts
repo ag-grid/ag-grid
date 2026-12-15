@@ -73,8 +73,12 @@ const updateChangeIndicator = () => {
     el.textContent = `${versionCounter}`;
 };
 
-const beginPeriodicallyModifyingData = () => {
-    setInterval(() => {
+const beginPeriodicallyModifyingData = (api: GridApi) => {
+    const interval = setInterval(() => {
+        if (api.isDestroyed()) {
+            clearInterval(interval);
+            return;
+        }
         versionCounter += 1;
         allData = allData.map((data) => ({
             ...data,
@@ -155,6 +159,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // register the datasource with the grid
             gridApi!.setGridOption('serverSideDatasource', datasource);
-            beginPeriodicallyModifyingData();
+            beginPeriodicallyModifyingData(gridApi!);
         });
 });

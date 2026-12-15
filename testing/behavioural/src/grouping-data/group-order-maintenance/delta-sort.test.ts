@@ -562,7 +562,7 @@ describe('group order maintenance / delta sort', () => {
             └── sales "Sales" width:200 sort:desc sortIndex:1 aggFunc:sum
         `);
 
-        // Toggle to true → refreshProps triggers a refresh; root level narrows to ONLY the
+        // Toggle to true → the sort stage's refresh reaction triggers a refresh; root level narrows to ONLY the
         // country comparator (no sales tie-break). Then add an Italy row via transaction —
         // delta sort runs at the root level against the post-toggle baseline. Adding sales=20
         // changes Italy's aggregate from 15 → 35.
@@ -614,7 +614,7 @@ describe('group order maintenance / delta sort', () => {
         // Reverse direction of the test above. Under maintainOrder=true with a leaf-only sort,
         // the country level holds a STRUCTURAL baseline (no per-level options route there) — its
         // children are in data-insertion order, NOT in sort order. Toggling maintainOrder=false
-        // re-runs the sort stage (refreshProps reactivity) which rebuilds the country baseline
+        // re-runs the sort stage (its refresh reaction) which rebuilds the country baseline
         // under the new fallback routing BEFORE any transaction can use it. A subsequent
         // transaction then deltaSorts against a correctly-sorted baseline.
         const rowData = [
@@ -660,7 +660,7 @@ describe('group order maintenance / delta sort', () => {
             · └── LEAF id:8 country:"Delta" sales:40
         `);
 
-        // Toggle to false. `groupMaintainOrder` is in `refreshProps`, so this triggers a sort
+        // Toggle to false. `groupMaintainOrder` fires the sort stage's refresh, so this triggers a sort
         // refresh. The refresh has no `changedRowNodes` (not a transaction), so deltaSort is
         // bypassed and the country level is full-sorted by [sales desc] using aggregated values:
         // Delta(90), Bravo(60), Audi(40), Charlie(10).

@@ -1,4 +1,5 @@
-import { waitFor } from '@testing-library/dom';
+import { findByRole, fireEvent, getByRole, waitFor } from '@testing-library/dom';
+import userEvent from '@testing-library/user-event';
 import { TestGridsManager } from 'ag-test-utils';
 
 import type { GridApi, GridOptions } from 'ag-grid-community';
@@ -55,13 +56,15 @@ describe('removing a groupHierarchy pill in deferred (apply-button) mode', () =>
     const pillTexts = (panel: any): (string | null)[] =>
         Array.from(dropZoneGui(panel).querySelectorAll('.ag-column-drop-cell-text')).map((el) => el.textContent);
 
-    const clickRemove = (panel: any, index: number): void => {
-        const buttons = dropZoneGui(panel).querySelectorAll('.ag-column-drop-cell-button');
-        const button = buttons[index] as HTMLElement | undefined;
-        if (!button) {
-            throw new Error(`no remove button at index ${index} (found ${buttons.length})`);
+    const removeViaChipMenu = async (api: GridApi, panel: any, index: number): Promise<void> => {
+        const chip = dropZoneGui(panel).querySelectorAll<HTMLElement>('.ag-column-drop-cell')[index];
+        if (!chip) {
+            throw new Error(`no chip at index ${index}`);
         }
-        button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        chip.focus();
+        fireEvent.contextMenu(chip);
+        const menu = await findByRole(getGridElement(api) as HTMLElement, 'menu');
+        await userEvent.click(getByRole(menu, 'menuitem', { name: 'Remove Field' }));
     };
 
     const clickApply = (api: GridApi): void => {
@@ -86,7 +89,7 @@ describe('removing a groupHierarchy pill in deferred (apply-button) mode', () =>
         const rowGroupPanel = toolPanel.rowGroupDropZonePanel;
         await waitFor(() => expect(pillTexts(rowGroupPanel)).toEqual(['Date (Year)', 'Date (Month)', 'Date']));
 
-        clickRemove(rowGroupPanel, 0);
+        await removeViaChipMenu(api, rowGroupPanel, 0);
 
         // Drafted only: the pill goes, the live model is untouched until Apply.
         await waitFor(() => expect(pillTexts(rowGroupPanel)).toEqual(['Date (Month)', 'Date']));
@@ -106,9 +109,9 @@ describe('removing a groupHierarchy pill in deferred (apply-button) mode', () =>
         const rowGroupPanel = toolPanel.rowGroupDropZonePanel;
         await waitFor(() => expect(pillTexts(rowGroupPanel)).toEqual(['Date (Year)', 'Date (Month)', 'Date']));
 
-        clickRemove(rowGroupPanel, 0);
+        await removeViaChipMenu(api, rowGroupPanel, 0);
         await waitFor(() => expect(pillTexts(rowGroupPanel)).toEqual(['Date (Month)', 'Date']));
-        clickRemove(rowGroupPanel, 0);
+        await removeViaChipMenu(api, rowGroupPanel, 0);
         await waitFor(() => expect(pillTexts(rowGroupPanel)).toEqual(['Date']));
 
         clickApply(api);
@@ -124,7 +127,7 @@ describe('removing a groupHierarchy pill in deferred (apply-button) mode', () =>
         const rowGroupPanel = toolPanel.rowGroupDropZonePanel;
         await waitFor(() => expect(pillTexts(rowGroupPanel)).toEqual(['Date (Year)', 'Date (Month)', 'Date']));
 
-        clickRemove(rowGroupPanel, 0);
+        await removeViaChipMenu(api, rowGroupPanel, 0);
         await waitFor(() => expect(pillTexts(rowGroupPanel)).toEqual(['Date (Month)', 'Date']));
 
         // A full-list set is a pure function of its list, exactly as in immediate mode — it re-seats the
@@ -147,7 +150,7 @@ describe('removing a groupHierarchy pill in deferred (apply-button) mode', () =>
         const pivotPanel = toolPanel.pivotDropZonePanel;
         await waitFor(() => expect(pillTexts(pivotPanel)).toEqual(['Date (Year)', 'Date (Month)', 'Date']));
 
-        clickRemove(pivotPanel, 0);
+        await removeViaChipMenu(api, pivotPanel, 0);
 
         await waitFor(() => expect(pillTexts(pivotPanel)).toEqual(['Date (Month)', 'Date']));
         expect(pivotColIds(api)).toEqual([YEAR, MONTH, 'date']);

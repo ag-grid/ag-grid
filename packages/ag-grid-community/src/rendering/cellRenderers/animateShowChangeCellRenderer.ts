@@ -87,8 +87,7 @@ export class AnimateShowChangeCellRenderer extends Component implements ICellRen
             _clearElement(eValue);
         }
 
-        // we don't show the delta if we are in the middle of a filter. see comment on FilterManager
-        // with regards processingFilterChange
+        // no delta for the cells a filter change redraws
         if (beans.filterManager?.isSuppressFlashingCellsBecauseFiltering()) {
             return false;
         }

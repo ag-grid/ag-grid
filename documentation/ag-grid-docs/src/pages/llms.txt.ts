@@ -13,6 +13,8 @@ import {
     agGridVersion,
 } from '@constants';
 import { archiveRoot, buildLlmsTxt } from '@utils/agentReadinessFiles';
+import { getDecisionPageCollections } from '@utils/decisionPageCollections';
+import { decisionPageTitles } from '@utils/decisionPages';
 import { navPageNames, navSectionsToIndex } from '@utils/docsNavIndex';
 import { getIsArchive } from '@utils/env';
 import { buildSitePageIndex } from '@utils/sitePageIndex';
@@ -55,6 +57,7 @@ export async function GET() {
         parsedSitemap: parseSitemap(xmlSitemap),
         navPages: new Set([...navPageNames(docsNavData.sections), ...navPageNames(apiNavData.sections)]),
         canonicalFramework: CANONICAL_FRAMEWORK,
+        pageTitles: decisionPageTitles(await getDecisionPageCollections()),
     });
 
     const output = buildLlmsTxt({

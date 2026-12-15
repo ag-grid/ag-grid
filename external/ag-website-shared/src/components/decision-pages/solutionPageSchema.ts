@@ -14,6 +14,10 @@ export function createSolutionPageSchema(options: DecisionPageSchemaOptions) {
         .object({
             ...core,
             topic: z.object({ name: z.string(), mark: z.string() }),
+            demoUrl: z
+                .string()
+                .regex(/^\/[a-z0-9-]+\/$/)
+                .optional(),
             shortAnswer: z.string(),
             example: z.object({
                 id: z.string().regex(/^[a-z0-9-]+$/),

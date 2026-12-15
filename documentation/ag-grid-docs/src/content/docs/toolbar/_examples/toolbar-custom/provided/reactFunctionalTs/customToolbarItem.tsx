@@ -20,7 +20,11 @@ export const WinnersToggle = (props: IToolbarItemParams) => {
             setChecked(next);
         };
         api.addEventListener('filterChanged', handler);
-        return () => api.removeEventListener('filterChanged', handler);
+        return () => {
+            if (!api.isDestroyed()) {
+                api.removeEventListener('filterChanged', handler);
+            }
+        };
     }, [api]);
 
     const onChange = (column: string, event: React.ChangeEvent<HTMLInputElement>) => {

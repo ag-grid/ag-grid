@@ -1,10 +1,6 @@
 import { GridColumns, GridRows, assertSelectedRowsById, assertSelectedRowsByIndex } from 'ag-test-utils';
 
-import { _createInternalFeatureFlagsModule } from 'ag-grid-community';
-
 import { createGridAndWait, groupGridOptions, setupRowSelectionSuite } from './rowSelectionHarness';
-
-const clickToggleSelection = { modules: [_createInternalFeatureFlagsModule({ clickToggleSelection: true })] };
 
 describe('Row Selection Grid Options', () => {
     describe('Basic Interactions', () => {
@@ -371,18 +367,15 @@ describe('Row Selection Grid Options', () => {
                 `);
             });
 
-            test('with click toggle, clicking a group row whose subtree is the whole selection deselects it', async () => {
-                const [api, actions] = await createGridAndWait(
-                    {
-                        ...groupGridOptions,
-                        rowSelection: {
-                            mode: 'multiRow',
-                            groupSelects: 'descendants',
-                            enableClickSelection: true,
-                        },
+            test('clicking a group row whose subtree is the whole selection deselects it', async () => {
+                const [api, actions] = await createGridAndWait({
+                    ...groupGridOptions,
+                    rowSelection: {
+                        mode: 'multiRow',
+                        groupSelects: 'descendants',
+                        enableClickSelection: true,
                     },
-                    clickToggleSelection
-                );
+                });
 
                 actions.clickRowByIndex(0);
                 assertSelectedRowsByIndex([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14], api);
@@ -391,18 +384,15 @@ describe('Row Selection Grid Options', () => {
                 assertSelectedRowsByIndex([], api);
             });
 
-            test('with click toggle, clicking a group row does not deselect it while another branch is selected', async () => {
-                const [api, actions] = await createGridAndWait(
-                    {
-                        ...groupGridOptions,
-                        rowSelection: {
-                            mode: 'multiRow',
-                            groupSelects: 'descendants',
-                            enableClickSelection: true,
-                        },
+            test('clicking a group row does not deselect it while another branch is selected', async () => {
+                const [api, actions] = await createGridAndWait({
+                    ...groupGridOptions,
+                    rowSelection: {
+                        mode: 'multiRow',
+                        groupSelects: 'descendants',
+                        enableClickSelection: true,
                     },
-                    clickToggleSelection
-                );
+                });
 
                 actions.clickRowByIndex(0);
                 actions.clickRowByIndex(15, { ctrlKey: true });

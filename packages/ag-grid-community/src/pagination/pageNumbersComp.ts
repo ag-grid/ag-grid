@@ -56,11 +56,11 @@ export class PageNumbersComp extends Component {
             tag: 'div',
             cls: 'ag-paging-page-numbers-panel',
             children: [
-                navButton('btFirst', 'firstPage', 'First Page'),
-                navButton('btPrevious', 'previousPage', 'Previous Page'),
+                navButton('btFirst', 'firstPage', 'Go to first page'),
+                navButton('btPrevious', 'previousPage', 'Go to previous page'),
                 { tag: 'div', ref: 'eNumbers', cls: 'ag-paging-page-numbers' },
-                navButton('btNext', 'nextPage', 'Next Page'),
-                navButton('btLast', 'lastPage', 'Last Page'),
+                navButton('btNext', 'nextPage', 'Go to next page'),
+                navButton('btLast', 'lastPage', 'Go to last page'),
             ],
         });
 

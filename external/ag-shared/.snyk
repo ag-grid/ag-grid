@@ -145,4 +145,22 @@ ignore:
         reason: Build/dev/test tooling dependency - not shipped in AG product runtime bundles (which have zero third-party runtime dependencies)
         expires: '2027-03-02T00:00:00.000Z'
         created: '2026-07-23T00:00:00.000Z'
+  SNYK-JS-CROSSSPAWN-23184491:
+    - glob@11.1.0 > foreground-child@3.3.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: 2027-03-02T00:00:00.000Z
+        created: 2026-12-06T01:37:38.152Z
+  SNYK-JS-CROSSSPAWN-23184495:
+    - glob@11.1.0 > foreground-child@3.3.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: 2027-03-02T00:00:00.000Z
+        created: 2026-12-06T01:37:38.153Z
+  SNYK-JS-CROSSSPAWN-23184493:
+    - glob@11.1.0 > foreground-child@3.3.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: 2027-03-02T00:00:00.000Z
+        created: 2026-12-06T01:37:38.154Z
 patch: {}

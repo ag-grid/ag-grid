@@ -9,7 +9,7 @@ ol#{$selector-exclude-grid} {
     }
 }
 
-li:where(:not(:last-child)) {
+li#{$selector-exclude-grid}:where(:not(:last-child)) {
     margin-bottom: $spacing-size-2;
 }
 

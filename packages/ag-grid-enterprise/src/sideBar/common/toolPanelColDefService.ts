@@ -1,5 +1,5 @@
 import type { AbstractColDef, AgColumn, BeanCollection, ColDef, ColumnModel } from 'ag-grid-community';
-import { AgProvidedColumnGroup, isProvidedColumnGroup } from 'ag-grid-community';
+import { AgProvidedColumnGroup, _toColumnId, isProvidedColumnGroup } from 'ag-grid-community';
 
 import { isColGroupDef, mergeLeafPathTrees } from './sideBarUtils';
 
@@ -14,8 +14,8 @@ export function toolPanelCreateColumnTree(
         if (isColGroupDef(abstractColDef)) {
             // creating 'dummy' group which is not associated with grid column group
             const groupDef = abstractColDef;
-            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a user-supplied null groupId is kept, not replaced
-            const groupId = groupDef.groupId !== undefined ? groupDef.groupId : groupDef.headerName;
+            // a number groupId becomes its string, as grid groups' ids do; a user-supplied null is kept, not replaced
+            const groupId = groupDef.groupId !== undefined ? _toColumnId(groupDef.groupId) : groupDef.headerName;
             const group = new AgProvidedColumnGroup(groupDef, groupId!, false, depth);
             const children: (AgColumn | AgProvidedColumnGroup)[] = [];
             for (const def of groupDef.children) {
@@ -25,7 +25,7 @@ export function toolPanelCreateColumnTree(
                     children.push(child);
                 }
             }
-            group.children = children;
+            group.setChildren(children);
 
             return group;
         } else {

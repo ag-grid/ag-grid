@@ -5,6 +5,11 @@
     border-top: var(--ag-footer-row-border);
     overflow: auto hidden;
     scrollbar-width: var(--ag-scrollbar-width, thin);
+    font-size: var(--ag-pagination-panel-font-size);
+}
+
+.ag-paging-page-size-select-list {
+    font-size: var(--ag-pagination-panel-font-size);
 }
 
 .ag-paging-panel-content {
@@ -48,6 +53,7 @@
 .ag-paging-number,
 .ag-paging-row-summary-panel-number {
     font-weight: 500;
+    font-family: var(--ag-numeric-font-family);
     font-variant-numeric: tabular-nums;
 }
 
@@ -68,6 +74,7 @@
     grid-area: 1/1;
     visibility: hidden;
     font-weight: 500;
+    font-family: var(--ag-numeric-font-family);
     font-variant-numeric: tabular-nums;
 }
 

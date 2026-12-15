@@ -12,16 +12,20 @@ import {
     waitForInput,
 } from 'ag-test-utils';
 
+import type { GridApi } from 'ag-grid-community';
 import {
+    ClientSideRowModelModule,
     HighlightChangesModule,
     NumberEditorModule,
+    NumberFilterModule,
+    QuickFilterModule,
     TextEditorModule,
     UndoRedoEditModule,
     agTestIdFor,
     getGridElement,
     setupAgTestIds,
 } from 'ag-grid-community';
-import { BatchEditModule, CellSelectionModule, ClipboardModule } from 'ag-grid-enterprise';
+import { BatchEditModule, CellSelectionModule, ClipboardModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 const FLASH_CSS_CLASS = 'ag-cell-data-changed';
 
@@ -527,5 +531,67 @@ describe('Cell change flashing after bulk edit (Ctrl+Enter)', () => {
             ├── LEAF id:ROW_0 make:"BulkValue" model:"Celica"
             └── LEAF id:ROW_1 make:"BulkValue" model:"Mondeo"
         `);
+    });
+});
+
+describe('Cell change flashing when filtering', () => {
+    const gridMgr = new TestGridsManager({
+        modules: [
+            ClientSideRowModelModule,
+            HighlightChangesModule,
+            RowGroupingModule,
+            NumberFilterModule,
+            QuickFilterModule,
+        ],
+    });
+
+    afterEach(() => {
+        gridMgr.reset();
+    });
+
+    /** The group total and the flashing cells, as row id and column, after `change`. */
+    const flashedByFilter = async (allowShowChangeAfterFilter: boolean, change: (api: GridApi) => void) => {
+        const api = await gridMgr.createGridAndWait('flashWhenFiltering', {
+            allowShowChangeAfterFilter,
+            columnDefs: [
+                { field: 'g', rowGroup: true, hide: true },
+                { field: 'v', aggFunc: 'sum', filter: 'agNumberColumnFilter', enableCellChangeFlash: true },
+            ],
+            groupDefaultExpanded: -1,
+            rowData: [
+                { g: 'a', v: 1 },
+                { g: 'a', v: 10 },
+                { g: 'b', v: 5 },
+            ],
+        });
+        change(api);
+        await asyncSetTimeout(0);
+        const flashed = Array.from(getGridElement(api)?.querySelectorAll(`.${FLASH_CSS_CLASS}`) ?? []);
+        const result = {
+            total: api.getRowNode('row-group-g-a')?.aggData?.v,
+            flashed: flashed.map(
+                (cell) => `${cell.closest('[row-id]')?.getAttribute('row-id')}:${cell.getAttribute('col-id')}`
+            ),
+        };
+        gridMgr.reset();
+        return result;
+    };
+    const columnFilter = (api: GridApi) =>
+        api.setFilterModel({ v: { filterType: 'number', type: 'greaterThan', filter: 2 } });
+    const quickFilter = (api: GridApi) => api.setGridOption('quickFilterText', '10');
+    const dataChange = (api: GridApi) => api.getRowNode('0')?.setDataValue('v', 2);
+
+    test('a group total a filter changes does not flash, unless allowShowChangeAfterFilter is set; a data change does', async () => {
+        expect({
+            columnFilter: await flashedByFilter(false, columnFilter),
+            quickFilter: await flashedByFilter(false, quickFilter),
+            allowed: await flashedByFilter(true, columnFilter),
+            dataChange: await flashedByFilter(false, dataChange),
+        }).toEqual({
+            columnFilter: { total: 10, flashed: [] },
+            quickFilter: { total: 10, flashed: [] },
+            allowed: { total: 10, flashed: ['row-group-g-a:v'] },
+            dataChange: { total: 12, flashed: ['row-group-g-a:v', '0:v'] },
+        });
     });
 });

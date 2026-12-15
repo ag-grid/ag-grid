@@ -15,6 +15,7 @@ export function onRowHeightChanged(beans: BeanCollection) {
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function resetRowHeights(beans: BeanCollection) {
+    beans.pinnedRowModel?.resetRowHeights(); // first: the rows' refresh then lays the body out against the new sections
     beans.rowModel?.resetRowHeights();
 }
 

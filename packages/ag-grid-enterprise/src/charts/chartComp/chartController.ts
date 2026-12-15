@@ -7,6 +7,7 @@ import type {
     ChartModel,
     ChartModelType,
     ChartType,
+    GridOptionsService,
     IAggFunc,
     IRangeService,
     PartialCellRange,
@@ -20,9 +21,10 @@ import { BeanStub } from 'ag-grid-community';
 
 import type { AgChartsExports } from '../agChartsExports';
 import type { ChartProxy, FieldDefinition, UpdateParams } from './chartProxies/chartProxy';
-import { isStockTheme } from './chartProxies/chartTheme';
+import { isStockTheme, migrateThemeName } from './chartProxies/chartTheme';
 import type { ChartDataModel, ChartModelParams, ColState } from './model/chartDataModel';
 import { DEFAULT_CHART_CATEGORY } from './model/chartDataModel';
+import { getGroupCol } from './services/chartColumnService';
 import { validateUpdateParams } from './utils/chartParamsValidator';
 import type { ChartSeriesType } from './utils/seriesTypeMapper';
 import {
@@ -32,7 +34,13 @@ import {
     supportsInvertedCategorySeries,
 } from './utils/seriesTypeMapper';
 
-export const DEFAULT_THEMES = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid'];
+const DEFAULT_THEMES = ['ag-default', 'ag-material', 'ag-sheets', 'ag-polychroma', 'ag-vivid'];
+
+/** The `chartThemes` grid option, with renamed stock themes mapped to their current names. */
+export function getChartThemeNames(gos: GridOptionsService): string[] {
+    const customChartThemes = gos.get('customChartThemes');
+    return (gos.get('chartThemes') ?? DEFAULT_THEMES).map((name) => migrateThemeName(name, customChartThemes));
+}
 
 type ChartControllerEvent =
     | 'chartUpdated'
@@ -211,6 +219,7 @@ export class ChartController extends BeanStub<ChartControllerEvent> {
             data,
             groupData: model.groupChartData,
             grouping: this.isGrouping(),
+            autoGroupColId: getGroupCol(this.beans)?.colId,
             categories: selectedDimensions.map(({ colId, displayName }) => {
                 const chartDataType = model.categoryAxisType ?? model.getChartDataType(colId);
                 return {
@@ -420,7 +429,7 @@ export class ChartController extends BeanStub<ChartControllerEvent> {
     }
 
     public getThemeNames(): string[] {
-        return this.gos.get('chartThemes') ?? DEFAULT_THEMES;
+        return getChartThemeNames(this.gos);
     }
 
     public getPalettes(): AgChartThemePalette[] {

@@ -65,3 +65,16 @@ root.render(
         <GridExample />
     </StrictMode>
 );
+/** TEAR DOWN START **/
+// The Destroy button removes the timer APIs, which React needs to unmount, so restore them first.
+const timerApis = {
+    setTimeout: window.setTimeout,
+    clearTimeout: window.clearTimeout,
+    setInterval: window.setInterval,
+    clearInterval: window.clearInterval,
+};
+(window as any).tearDownExample = () => {
+    Object.assign(window, timerApis);
+    root.unmount();
+};
+/** TEAR DOWN END **/

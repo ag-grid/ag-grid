@@ -9,6 +9,7 @@
     "analyticsPrefix": "solution-project-management",
     "technicalReviewer": "james",
     "lastUpdated": "2026-11-24",
+    "demoUrl": "/example-hr/",
     "topic": {
         "name": "Project management",
         "mark": "Project tables"

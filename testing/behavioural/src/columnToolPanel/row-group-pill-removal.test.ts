@@ -1,11 +1,12 @@
-import { waitFor } from '@testing-library/dom';
+import { findByRole, fireEvent, getByRole, waitFor } from '@testing-library/dom';
+import userEvent from '@testing-library/user-event';
 import { TestGridsManager } from 'ag-test-utils';
 
 import type { GridApi } from 'ag-grid-community';
 import { getGridElement } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
-describe('removing a row group via the drop-zone pill remove button', () => {
+describe('removing a row group from the drop-zone pill', () => {
     const gridMgr = new TestGridsManager({ modules: [AllEnterpriseModule] });
 
     afterEach(() => gridMgr.reset());
@@ -15,18 +16,20 @@ describe('removing a row group via the drop-zone pill remove button', () => {
             getGridElement(api)!.querySelectorAll('.ag-column-drop-horizontal-rowgroup .ag-column-drop-cell-text')
         ).map((el) => el.textContent);
 
-    const clickRemove = (api: GridApi, index: number): void => {
-        const buttons = getGridElement(api)!.querySelectorAll(
-            '.ag-column-drop-horizontal-rowgroup .ag-column-drop-cell-button'
-        );
-        const button = buttons[index] as HTMLElement | undefined;
-        if (!button) {
-            throw new Error(`no remove button at index ${index} (found ${buttons.length})`);
+    const removeViaChipMenu = async (api: GridApi, index: number): Promise<void> => {
+        const chip = getGridElement(api)!.querySelectorAll<HTMLElement>(
+            '.ag-column-drop-horizontal-rowgroup .ag-column-drop-cell'
+        )[index];
+        if (!chip) {
+            throw new Error(`no chip at index ${index}`);
         }
-        button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        chip.focus();
+        fireEvent.contextMenu(chip);
+        const menu = await findByRole(getGridElement(api) as HTMLElement, 'menu');
+        await userEvent.click(getByRole(menu, 'menuitem', { name: 'Remove Field' }));
     };
 
-    test('a groupHierarchy date part is removed by its own remove button', async () => {
+    test('a groupHierarchy date part is removed by Remove Field in its chip menu', async () => {
         const api = await gridMgr.createGridAndWait('hierarchy-pill-removal', {
             columnDefs: [
                 { field: 'date', rowGroup: true, enableRowGroup: true, groupHierarchy: ['year', 'month'] },
@@ -42,7 +45,7 @@ describe('removing a row group via the drop-zone pill remove button', () => {
         });
         await waitFor(() => expect(pillTexts(api)).toEqual(['Date (Year)', 'Date (Month)', 'Date']));
 
-        clickRemove(api, 0);
+        await removeViaChipMenu(api, 0);
 
         await waitFor(() => expect(pillTexts(api)).toEqual(['Date (Month)', 'Date']));
         expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual([
@@ -51,7 +54,30 @@ describe('removing a row group via the drop-zone pill remove button', () => {
         ]);
     });
 
-    test('a remove button click never falls through to a sort, even when a column callback throws', async () => {
+    test('DELETE on a chip removes it without sorting', async () => {
+        const api = await gridMgr.createGridAndWait('delete-pill-removal', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, enableRowGroup: true },
+                { field: 'year', rowGroup: true, enableRowGroup: true },
+                { field: 'total', aggFunc: 'sum' },
+            ],
+            rowGroupPanelShow: 'always',
+            rowData: [{ country: 'United States', year: 2008, total: 8 }],
+        });
+        await waitFor(() => expect(pillTexts(api)).toEqual(['Country', 'Year']));
+
+        const chip = getGridElement(api)!.querySelector<HTMLElement>(
+            '.ag-column-drop-horizontal-rowgroup .ag-column-drop-cell'
+        )!;
+        chip.focus();
+        await userEvent.keyboard('{Delete}');
+
+        await waitFor(() => expect(pillTexts(api)).toEqual(['Year']));
+        expect(api.getRowGroupColumns().map((col) => col.getColId())).toEqual(['year']);
+        expect(api.getColumnState().find((state) => state.colId === 'country')?.sort ?? null).toBeNull();
+    });
+
+    test('Remove Field never falls through to a sort, even when a column callback throws', async () => {
         // The removed group column becomes visible again; its valueFormatter throws when it is drawn.
         const errors: (string | undefined)[] = [];
         let formatterThrows = false;
@@ -89,7 +115,7 @@ describe('removing a row group via the drop-zone pill remove button', () => {
 
             formatterThrows = true;
             try {
-                clickRemove(api, 0);
+                await removeViaChipMenu(api, 0);
             } catch (error) {
                 // happy-dom rethrows a listener's exception straight out of dispatchEvent, where jsdom
                 // reports it as a window 'error' event instead. Record it the same way either way.

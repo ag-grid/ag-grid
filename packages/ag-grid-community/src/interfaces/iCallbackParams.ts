@@ -59,7 +59,11 @@ export interface GetColumnDropZoneMenuItemsParams<TData = any, TContext = any> e
     column: Column;
     /** The function of the drop zone, regardless of its orientation or location. */
     source: 'rowGroup' | 'pivot' | 'aggregation';
-    /** Default movement tokens, including disabled directions: up/down for vertical panels, left/right for horizontal panels. */
+    /**
+     * The built-in items that apply to this pill, in default order: sort, Value Aggregation and Show Values As
+     * (Values pills only; Show Values As not in pivot mode), Move to, move (up/down for vertical panels, left/right
+     * for horizontal panels, disabled when the pill cannot move) and Remove Field, with separators between groups.
+     */
     defaultItems: DefaultColumnDropZoneMenuItem[];
 }
 
@@ -92,7 +96,7 @@ export interface PostProcessPopupParams<TData = any, TContext = any> extends AgG
     ePopup: HTMLElement;
     /**
      * The different types are:
-     * 'contextMenu', 'columnMenu', 'aggFuncSelect', 'popupCellEditor', 'chart',
+     * 'contextMenu', 'columnMenu', 'popupCellEditor', 'chart',
      * 'advancedFilterBuilder', 'advancedFilterBuilderSet', 'colorPicker', 'columnChooser', 'subMenu', 'tooltip'
      */
     type: string;

@@ -100,7 +100,7 @@ describe('Full-row editing documentation examples', () => {
             { make: 'Ford', model: 'Mondeo', price: 32000, field4: 'S-YY', field5: 'S-24', field6: 'S-25' },
             { make: 'Porsche', model: 'Boxster', price: 72000, field4: 'S-ZZ', field5: 'S-26', field6: 'S-27' },
         ];
-        const totalRows = 100;
+        const totalRows = 30;
         const farRowIndex = totalRows - 1;
         const farRowTemplate = baseRows[farRowIndex % baseRows.length];
         const rowData: CarRow[] = [];

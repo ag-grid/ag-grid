@@ -9,8 +9,9 @@ import {
     cachedJSONObjects,
 } from 'ag-test-utils';
 
-import { ClientSideRowModelModule, RowDragModule, RowSelectionModule } from 'ag-grid-community';
-import type { GridOptions } from 'ag-grid-community';
+import { ClientSideRowModelModule, RowDragModule, RowSelectionModule, TextFilterModule } from 'ag-grid-community';
+import type { GridApi, GridOptions } from 'ag-grid-community';
+import { PivotModule, RowGroupingModule, RowNumbersModule, SetFilterModule } from 'ag-grid-enterprise';
 
 describe.each(DRAG_NO_MOVE_INTERACTION_CASES)('managed drag noMove=%s evt=%s', (noMove, eventType) => {
     const gridsManager = new TestGridsManager({
@@ -617,5 +618,101 @@ describe.each(DRAG_INTERACTION_TYPES)('managed drag cancellation %s', (eventType
             ├── LEAF id:row-1 value:1
             └── LEAF id:row-2 value:2
         `);
+    });
+});
+
+describe('managed drag handles and the filters', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [ClientSideRowModelModule, RowDragModule, SetFilterModule, RowNumbersModule],
+    });
+
+    afterEach(() => {
+        gridsManager.reset();
+    });
+
+    test('rows that leave a set filter selecting all its values enable the drag handles in the call loading them, with a column option', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'v', rowDrag: true, filter: 'agSetColumnFilter' }],
+            rowData: [{ v: 'A' }, { v: 'B' }],
+            rowDragManaged: true,
+        });
+        await api.setColumnFilterModel('v', { values: ['A'] });
+        api.onFilterChanged();
+        const disabledHandles = () =>
+            Array.from(document.querySelectorAll('.ag-row-drag')).map((el) =>
+                el.classList.contains('ag-drag-handle-disabled')
+            );
+        expect({ model: api.getFilterModel(), disabled: disabledHandles() }).toEqual({
+            model: { v: { filterType: 'set', values: ['A'] } },
+            disabled: [true],
+        });
+
+        // the only value left is selected: the filter clears, so dragging is allowed again
+        api.updateGridOptions({ rowData: [{ v: 'A' }], rowNumbers: true });
+
+        expect({ model: api.getFilterModel(), disabled: disabledHandles() }).toEqual({ model: {}, disabled: [false] });
+    });
+});
+
+describe('managed drag handles follow the call that changes them', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [ClientSideRowModelModule, RowDragModule, TextFilterModule, RowGroupingModule, PivotModule],
+    });
+
+    afterEach(() => {
+        gridsManager.reset();
+    });
+
+    const disabledHandles = () =>
+        Array.from(document.querySelectorAll('.ag-row-drag')).map((el) =>
+            el.classList.contains('ag-drag-handle-disabled')
+        );
+
+    test.each([
+        ['a sort', (api: GridApi) => api.applyColumnState({ state: [{ colId: 'v', sort: 'asc' }] })],
+        [
+            'column definitions with a sort',
+            (api: GridApi) =>
+                api.updateGridOptions({
+                    columnDefs: [
+                        { field: 'v', rowDrag: true, filter: 'agTextColumnFilter', sort: 'asc' },
+                        { field: 'g' },
+                    ],
+                }),
+        ],
+        ['a filter', (api: GridApi) => api.setFilterModel({ v: { filterType: 'text', type: 'equals', filter: 'A' } })],
+        ['a row grouping', (api: GridApi) => api.setRowGroupColumns(['g'])],
+    ] as const)('%s disables the drag handles within the call', (_name, change) => {
+        const api = gridsManager.createGrid('dragHandles', {
+            columnDefs: [{ field: 'v', rowDrag: true, filter: 'agTextColumnFilter' }, { field: 'g' }],
+            rowData: [
+                { v: 'A', g: 'x' },
+                { v: 'B', g: 'y' },
+            ],
+            rowDragManaged: true,
+            groupDisplayType: 'custom',
+        });
+        const before = disabledHandles();
+        change(api);
+        const after = disabledHandles();
+        expect({ before, after: after.length > 0 && after.every(Boolean) }).toEqual({
+            before: [false, false],
+            after: true,
+        });
+    });
+
+    test('leaving pivot mode draws enabled drag handles within the call', () => {
+        const api = gridsManager.createGrid('dragHandles', {
+            columnDefs: [{ field: 'v', rowDrag: true }, { field: 'g' }],
+            rowData: [
+                { v: 'A', g: 'x' },
+                { v: 'B', g: 'y' },
+            ],
+            rowDragManaged: true,
+            pivotMode: true,
+        });
+        const before = disabledHandles();
+        api.setGridOption('pivotMode', false);
+        expect({ before, after: disabledHandles() }).toEqual({ before: [], after: [false, false] });
     });
 });

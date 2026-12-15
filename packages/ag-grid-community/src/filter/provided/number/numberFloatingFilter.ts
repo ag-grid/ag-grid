@@ -6,7 +6,10 @@ import { BeanStub } from '../../../context/beanStub';
 import type { Column } from '../../../interfaces/iColumn';
 import type { GridInputNumberField, GridInputTextField } from '../../../widgets/gridWidgetTypes';
 import { FloatingFilterTextInputService } from '../../floating/provided/floatingFilterTextInputService';
-import type { FloatingFilterInputService } from '../../floating/provided/iFloatingFilterInputService';
+import type {
+    FloatingFilterInputParams,
+    FloatingFilterInputService,
+} from '../../floating/provided/iFloatingFilterInputService';
 import { TextInputFloatingFilter } from '../../floating/provided/textInputFloatingFilter';
 import { installAllowedCharPattern } from '../allowedCharPattern';
 import type { OptionsFactory } from '../optionsFactory';
@@ -43,22 +46,24 @@ class FloatingFilterNumberInputService extends BeanStub implements FloatingFilte
         );
         this.eTextInput = textField;
         // Never typed into: it stands in for the number input while the filter is not editable.
-        textField.setDisabled(true);
+        textField.setReadOnly(true);
 
         const eNumberInput = numberField.getGui();
-        const eTextInput = textField.getGui();
 
         parentElement.appendChild(eNumberInput);
-        parentElement.appendChild(eTextInput);
+        parentElement.appendChild(textField.getGui());
 
         this.setupListeners(eNumberInput, (e) => this.onValueChanged(e));
-        this.setupListeners(eTextInput, (e) => this.onValueChanged(e));
     }
 
     public setEditable(editable: boolean): void {
+        const hadFocus = this.isFocused();
         this.numberInputActive = editable;
         this.eNumberInput.setDisplayed(this.numberInputActive);
         this.eTextInput.setDisplayed(!this.numberInputActive);
+        if (hadFocus) {
+            this.getInputElement().focus();
+        }
     }
 
     public setAutoComplete(autoComplete?: boolean | string): void {
@@ -105,16 +110,10 @@ class FloatingFilterNumberInputService extends BeanStub implements FloatingFilte
         });
     }
 
-    public setParams({
-        ariaLabel,
-        autoComplete,
-        placeholder,
-    }: {
-        ariaLabel: string;
-        autoComplete?: boolean | string;
-        placeholder?: string;
-    }): void {
+    public setParams({ ariaLabel, autoComplete, placeholder, clearButton }: FloatingFilterInputParams): void {
         this.setAriaLabel(ariaLabel);
+        this.eNumberInput.setClearButtonEnabled(clearButton);
+        this.eTextInput.setClearButtonEnabled(clearButton);
 
         this.setAutoComplete(autoComplete);
 

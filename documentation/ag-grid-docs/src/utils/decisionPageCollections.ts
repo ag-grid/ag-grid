@@ -11,4 +11,5 @@ export const getDecisionPageCollections = async (): Promise<DecisionPageCollecti
     alternativePages: await getCollection('alternativePages'),
     productAlternativePages: await getCollection('productAlternativePages'),
     solutionPages: await getCollection('solutionPages'),
+    migrationPages: await getCollection('migrationPages'),
 });

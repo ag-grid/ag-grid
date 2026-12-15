@@ -10,6 +10,7 @@ import type {
     LengthValue,
     ShadowValue,
     ShadowValueParams,
+    TextDecorationValue,
 } from './themeTypes';
 import { clamp, memoize, paramToVariableExpression } from './themeUtils';
 
@@ -24,9 +25,11 @@ const paramTypes = [
     'image',
     'fontFamily',
     'fontWeight',
+    'fontStyle',
     'duration',
     'scrollbarWidth',
     'backdropFilter',
+    'textDecoration',
 ] as const;
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
@@ -102,7 +105,7 @@ const borderValueToCss = (value: BorderValue, param: string): string => {
         return borderValueToCss({}, param);
     }
     if (value === false) {
-        return param === 'columnBorder' ? borderValueToCss({ color: 'transparent' }, param) : 'none';
+        return 'none';
     }
     if (typeof value === 'object' && value && 'ref' in value) {
         return paramToVariableExpression(value.ref);
@@ -145,6 +148,30 @@ const shadowValueToCss = (value: ShadowValue): string | false => {
 
 const borderStyleValueToCss = literalToCSS;
 
+const textDecorationValueToCss = (value: TextDecorationValue): string | false => {
+    if (typeof value === 'string') {
+        return value;
+    }
+    if (value === true) {
+        return textDecorationValueToCss({});
+    }
+    if (value === false) {
+        return 'none';
+    }
+    if (typeof value !== 'object' || !value) {
+        return false;
+    }
+    if ('ref' in value) {
+        return paramToVariableExpression(value.ref);
+    }
+    const thickness = value.thickness == null ? '' : lengthValueToCss(value.thickness);
+    const color = value.color == null ? '' : colorValueToCss(value.color);
+    if (thickness === false || color === false) {
+        return false;
+    }
+    return [value.line ?? 'underline', value.style ?? 'solid', thickness, color].filter(Boolean).join(' ');
+};
+
 const scrollbarWidthValueToCss = literalToCSS;
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
@@ -185,6 +212,8 @@ const quoteUnsafeChars = (font: string) =>
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const fontWeightValueToCss = literalToCSS;
+
+const fontStyleValueToCss = literalToCSS;
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const imageValueToCss = (value: ImageValue): string | false => {
@@ -275,9 +304,11 @@ const paramValidators: Record<
     image: imageValueToCss,
     fontFamily: fontFamilyValueToCss,
     fontWeight: fontWeightValueToCss,
+    fontStyle: fontStyleValueToCss,
     duration: durationValueToCss,
     scrollbarWidth: scrollbarWidthValueToCss,
     backdropFilter: backdropFilterValueToCss,
+    textDecoration: textDecorationValueToCss,
 };
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */

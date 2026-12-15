@@ -56,13 +56,7 @@
         transition: background-color 0.5s;
     }
 
-    .ag-row-last:not(.ag-row-first) .ag-cell-inline-editing {
-        bottom: 0;
-    }
-
     .ag-cell-inline-editing {
-        padding: var(--ag-grid-size);
-        height: calc(var(--ag-row-height) + var(--ag-grid-size) * 3);
         border-color: var(--ag-border-color) !important;
     }
 
@@ -70,6 +64,11 @@
         .ag-cell-inline-editing {
             border-color: var(--ag-input-focus-border-color) !important;
         }
+    }
+
+    // underline inline editors like a focused input
+    .ag-cell.ag-cell-inline-editing::before {
+        border-bottom-width: 2px;
     }
 
     .ag-column-drop-vertical {
@@ -173,6 +172,19 @@
         }
     }
 
+    :where(.ag-floating-filter-input) {
+        @include ag.text-input {
+            &[readonly] {
+                color: var(--ag-input-read-only-text-color);
+                background-color: var(--ag-input-read-only-background-color);
+
+                &:not(:focus) {
+                    border-bottom-color: var(--ag-input-read-only-border-color);
+                }
+            }
+        }
+    }
+
     // `ag.text-input` above raises Material's input text off the baseline with a `padding-bottom`
     // and a 2px bottom border, but the search glyph is absolutely positioned and so centres on the
     // input's full height — leaving it ~4px below the text. Pin it to the band the text occupies.
@@ -249,6 +261,12 @@
     .ag-dnd-ghost {
         font-size: calc(var(--ag-font-size) - 1px);
         font-weight: 600;
+    }
+
+    @media (forced-colors: none) {
+        .ag-tool-panel-horizontal-resize::after {
+            background-color: var(--ag-material-accent-color);
+        }
     }
 
     .ag-filter-toolpanel-header {

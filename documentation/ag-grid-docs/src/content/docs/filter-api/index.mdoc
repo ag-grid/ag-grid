@@ -173,7 +173,7 @@ The following example demonstrates all of the Provided Filters with `readOnly: t
     - `country`, `gold`, `silver` and `bronze` columns demonstrate [Set Filter](./filter-set/).
 - [Multi Filter](./filter-multi/) has no direct behaviour change, sub-filters need to be individually made read-only. `readOnly: true` is needed to affect any associated [Floating Filters](./floating-filters/).
     - `sport` column demonstrates [Multi Filter](./filter-multi/).
-- [Floating Filters](./floating-filters/) are enabled and inherit `readOnly: true` from their parent, disabling any UI input.
+- [Floating Filters](./floating-filters/) are enabled and inherit `readOnly: true` from their parent. Their inputs are [read-only](./floating-filters/#read-only-floating-filters) and have no clear button, and clicking one opens the read-only filter popup.
 - Buttons above the grid provide API interactions to configure the filters.
 - `Print Country` button prints the country model to the developer console.
 

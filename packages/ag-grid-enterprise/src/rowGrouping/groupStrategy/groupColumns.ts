@@ -3,6 +3,8 @@ import type { AgColumn, ColDef } from 'ag-grid-community';
 export interface GroupColumn {
     col: AgColumn;
     field: ColDef['field'];
+    /** Whether `field` is read as a dotted path, as `suppressFieldDotNotation` decides. */
+    fieldIsPath: boolean;
     type: ColDef['type'];
     keyCreator: ColDef['keyCreator'];
     valueGetter: ColDef['valueGetter'];
@@ -22,6 +24,7 @@ export const makeGroupColumns = (columns: AgColumn[] | null | undefined, result:
         result[i] = {
             col,
             field: colDef.field,
+            fieldIsPath: col.fieldPath !== null,
             type: colDef.type,
             keyCreator: colDef.keyCreator,
             valueGetter: colDef.valueGetter,
@@ -44,6 +47,7 @@ export const groupColumnsChanged = (groupColumns: GroupColumn[], columns: AgColu
         const bColDef = b.colDef;
         if (
             a.field !== bColDef.field ||
+            a.fieldIsPath !== (b.fieldPath !== null) ||
             a.type !== bColDef.type ||
             a.valueGetter !== bColDef.valueGetter ||
             a.keyCreator !== bColDef.keyCreator ||

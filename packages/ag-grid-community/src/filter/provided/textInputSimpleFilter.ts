@@ -4,6 +4,7 @@ import { AgInputTextField } from '../../agWidgets/agInputTextField';
 import { _createElement } from '../../utils/element';
 import type { GridInputNumberField, GridInputTextField } from '../../widgets/gridWidgetTypes';
 import { installAllowedCharPattern } from './allowedCharPattern';
+import { FilterValidationTooltip } from './filterValidationTooltip';
 import type { ISimpleFilterModel, SimpleFilterDisplayParams, Tuple } from './iSimpleFilter';
 import { SimpleFilter } from './simpleFilter';
 
@@ -40,6 +41,7 @@ export abstract class TextInputSimpleFilter<
     private readonly renderedValues = new WeakMap<E, RenderedValue<V>>();
     /** The parameters the mounted inputs were filled through; their text is only readable through these. */
     private renderedWith: P | undefined;
+    private readonly validationTooltips = new WeakMap<E, FilterValidationTooltip>();
 
     /** The widget itself; the pair's shared decoration is the base's. */
     protected abstract createInputWidget(): E;
@@ -66,6 +68,48 @@ export abstract class TextInputSimpleFilter<
         if (from && to) {
             this.refreshInputPairValidation(from, to, isFrom, this.conditionNumberOfInputs(position));
         }
+    }
+
+    protected setInputValidity(element: E, message: string): void {
+        this.getValidation(element).setMessage(message);
+    }
+
+    private getValidation(element: E): FilterValidationTooltip {
+        const existing = this.validationTooltips.get(element);
+        if (existing) {
+            return existing;
+        }
+        const validation = new FilterValidationTooltip(
+            this.beans,
+            element.getInputElement(),
+            () => element.getGui().parentElement ?? undefined
+        );
+        element.addDestroyFunc(() => validation.hide());
+        this.validationTooltips.set(element, validation);
+        return validation;
+    }
+
+    private hideValidationTooltip(element: E): void {
+        this.validationTooltips.get(element)?.hide();
+    }
+
+    protected override setElementDisplayed(element: E, displayed: boolean): void {
+        if (!displayed) {
+            this.hideValidationTooltip(element);
+        }
+        super.setElementDisplayed(element, displayed);
+    }
+
+    protected override setElementDisabled(element: E, disabled: boolean): void {
+        if (disabled) {
+            this.hideValidationTooltip(element);
+        }
+        super.setElementDisabled(element, disabled);
+    }
+
+    public override afterGuiDetached(): void {
+        super.afterGuiDetached();
+        this.forEachInput((element) => this.hideValidationTooltip(element));
     }
 
     protected createTextInput(): GridInputTextField {
@@ -179,7 +223,7 @@ export abstract class TextInputSimpleFilter<
         }
         // An empty condition carries no validity, whatever a formatter chose to render null as.
         if (modelValue === null || valueToSet === null) {
-            element.setCustomValidity('');
+            this.setInputValidity(element, '');
         }
     }
 

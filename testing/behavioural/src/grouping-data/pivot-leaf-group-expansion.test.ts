@@ -119,7 +119,7 @@ describe('pivot leaf group expansion', () => {
 
                 // country groups expanded, year leaf groups collapsed with no children loaded.
                 await new GridRows(api, 'SSRM pivot expandAll').check(`
-                    ROOT id:<no-id>
+                    ROOT id:ROOT_NODE_ID
                     ├─┬ GROUP id:Russia ag-Grid-AutoColumn:"Russia" country:"Russia" gold:7
                     │ ├── GROUP-leafGroup collapsed id:Russia-2000 ag-Grid-AutoColumn:"2000" year:"2000" gold:3
                     │ └── GROUP-leafGroup collapsed id:Russia-2004 ag-Grid-AutoColumn:"2004" year:"2004" gold:4
@@ -162,7 +162,7 @@ describe('pivot leaf group expansion', () => {
 
             // USA expanded, its year leaf groups collapsed; Russia still collapsed.
             await new GridRows(api, 'SSRM pivot setExpanded on leaf group').check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 ├── GROUP collapsed id:Russia ag-Grid-AutoColumn:"Russia" country:"Russia" gold:7
                 └─┬ GROUP id:USA ag-Grid-AutoColumn:"USA" country:"USA" gold:3
                 · ├── GROUP-leafGroup collapsed id:USA-2000 ag-Grid-AutoColumn:"2000" year:"2000" gold:1

@@ -1,9 +1,11 @@
+import { waitFor } from '@testing-library/dom';
 import { GridColumns, GridRows, TestGridsManager } from 'ag-test-utils';
 import { ALL_SEVERITIES } from 'ag-test-utils/dev-validations';
+import { mockGridLayout } from 'ag-test-utils/polyfills/mockGridLayout';
 import type { MockInstance } from 'vitest';
 
 import type { GridOptions } from 'ag-grid-community';
-import { ClientSideRowModelModule, PaginationModule, enableDevValidations } from 'ag-grid-community';
+import { ClientSideRowModelModule, GridStateModule, PaginationModule, enableDevValidations } from 'ag-grid-community';
 
 const COLUMN_DEFS = [{ field: 'name' }];
 const ROW_DATA = Array.from({ length: 50 }, (_, i) => ({ id: String(i), name: `Row ${i}` }));
@@ -1214,6 +1216,40 @@ describe('Pagination Page Size', () => {
                 api.setGridOption('pagination', true);
                 expect(hasSelectorWarning()).toBe(true);
             });
+        });
+    });
+
+    describe('page bounds after a page size change outside a rows refresh', () => {
+        const stateGridsManager = new TestGridsManager({
+            modules: [ClientSideRowModelModule, PaginationModule, GridStateModule],
+        });
+        const firstIds = (count: number) => Array.from({ length: count }, (_, i) => String(i));
+
+        afterEach(() => {
+            stateGridsManager.reset();
+            mockGridLayout.resetOptions();
+        });
+
+        test('a page size set through the state draws the new page', () => {
+            const api = createGrid(stateGridsManager, { paginationPageSize: 10 });
+            expect(api.getRenderedNodes().map((node) => node.id)).toEqual(firstIds(10));
+
+            api.setState({ pagination: { page: 0, pageSize: 25 } });
+
+            expect(api.paginationGetPageSize()).toBe(25);
+            expect(api.getRenderedNodes().map((node) => node.id)).toEqual(firstIds(25));
+        });
+
+        test('turning paginationAutoPageSize off draws the page of the explicit page size', async () => {
+            // the auto page size needs a measured body height
+            mockGridLayout.useRealOffsetDimensions = true;
+            const api = createGrid(gridsManager, { paginationAutoPageSize: true, paginationPageSize: 10 });
+            await waitFor(() => expect(api.paginationGetPageSize()).not.toBe(10));
+
+            api.setGridOption('paginationAutoPageSize', false);
+
+            expect(api.paginationGetPageSize()).toBe(10);
+            expect(api.getRenderedNodes().map((node) => node.id)).toEqual(firstIds(10));
         });
     });
 });

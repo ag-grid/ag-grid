@@ -16,11 +16,31 @@
         margin: 0 var(--ag-grid-size);
     }
 
+    :where(.ag-column-drop-cell) .ag-column-indicator-label {
+        margin: 0 var(--ag-grid-size);
+    }
+
+    :where(.ag-column-drop-cell) .ag-column-indicator-name {
+        margin: 0;
+    }
+
     .ag-column-drop-cell-button {
         min-width: calc(var(--ag-grid-size) * 4);
 
         margin: 0 calc(var(--ag-grid-size) * 0.5);
         color: var(--ag-secondary-foreground-color);
+    }
+
+    .ag-column-drop-cell-menu-button {
+        display: flex;
+        align-items: center;
+        color: var(--ag-secondary-foreground-color);
+        @include ag.unthemed-rtl(
+            (
+                margin-left: var(--ag-grid-size),
+                margin-right: calc(var(--ag-grid-size) * 0.5),
+            )
+        );
     }
 
     .ag-column-drop-cell-drag-handle {
@@ -97,39 +117,17 @@
         margin-right: var(--ag-grid-size);
     }
 
+    .ag-column-drop-vertical.ag-column-drop-empty-message-shown {
+        min-height: auto;
+        overflow: visible;
+    }
+
     .ag-column-drop-vertical-empty-message {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        right: 0;
         overflow: hidden;
         color: var(--ag-disabled-foreground-color);
-        margin-top: var(--ag-grid-size);
+        // the negative margins cancel the list's side padding so the text wraps at the same width as the zone
+        margin: var(--ag-grid-size) calc(var(--ag-grid-size) * -1) 0;
     }
-
-    .ag-select-agg-func-popup {
-        @include ag.card();
-
-        background: var(--ag-background-color);
-        height: calc(var(--ag-grid-size) * 5 * 3.5);
-        padding: 0;
-    }
-
-    .ag-select-agg-func-virtual-list-item {
-        cursor: default;
-        @include ag.unthemed-rtl(
-            (
-                padding-left: calc(var(--ag-grid-size) * 2),
-            )
-        );
-
-        &:hover {
-            background-color: var(--ag-selected-row-background-color);
-        }
-    }
-
-    @include ag.keyboard-focus((ag-select-agg-func-virtual-list-item), 1px);
 
     // column sort direction indicator
     .ag-sort-indicator-container {

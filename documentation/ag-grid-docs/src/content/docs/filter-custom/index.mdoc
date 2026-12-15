@@ -1,0 +1,23 @@
+---
+title: "Custom Filters"
+description: "Add your own filters to the $framework Data Grid when the Provided Filters do not meet your requirements."
+---
+
+When the grid's [Provided Filters](./filtering/) do not meet your requirements, you can add your own filters to the grid. Custom filters work alongside Provided Filters and use the same [Filter API](./filter-api/).
+
+## Custom Filter Pages
+
+- **[Filter Component](./component-filter/)** - create a custom filter for a column, with the filter logic provided by a filter handler.
+- **[Floating Filter Component](./component-floating-filter/)** - create a custom floating filter to work alongside a Provided Filter or a Custom Filter.
+
+## Enable Filter Handlers
+
+Set the grid option `enableFilterHandlers` to `true` when using custom filters. Filter handlers are the recommended approach, and `enableFilterHandlers` will default to `true` in a future version.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    enableFilterHandlers: true,
+}
+```
+
+Legacy filter mode, which applies when `enableFilterHandlers` is not set or is `false`, is deprecated in AG Grid 37. If your grid has existing custom filters, floating filters, `filterModified` listeners or Multi Filter features that rely on legacy filter mode, see [Migrating to Filter Handlers](./enable-filter-handlers-migration/) before enabling it.

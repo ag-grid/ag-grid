@@ -5,12 +5,14 @@ export type {
     ColorValue,
     DurationValue,
     FontFamilyValue,
+    FontStyleValue,
     FontWeightValue,
     ImageValue,
     LengthValue,
     ScaleValue,
     ScrollbarWidthValue,
     ShadowValue,
+    TextDecorationValue,
 } from 'ag-stack';
 export { getParamType, paramValueToCss } from 'ag-stack';
 
@@ -26,6 +28,8 @@ export type ParamType =
     | 'image'
     | 'fontFamily'
     | 'fontWeight'
+    | 'fontStyle'
     | 'duration'
     | 'scrollbarWidth'
-    | 'backdropFilter';
+    | 'backdropFilter'
+    | 'textDecoration';

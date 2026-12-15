@@ -37,9 +37,8 @@ interface ToolbarProps {
 
 const options: Record<string, string> = {
     quartz: 'Quartz',
-    balham: 'Balham',
     material: 'Material',
-    alpine: 'Alpine',
+    opal: 'Opal',
 };
 
 export const Toolbar = ({

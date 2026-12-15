@@ -84,8 +84,8 @@ export class NumberFilter extends TextInputSimpleFilter<
             const localeKey = getValidityMessageKey(fromValue, toValue, isFrom, this.params.inRangeInclusive);
             validityMessage = localeKey ? this.translate(localeKey, [String(isFrom ? toValue : fromValue)]) : '';
         }
-        (isFrom ? from : to).setCustomValidity(validityMessage); // Set validity error state for target input
-        (isFrom ? to : from).setCustomValidity(''); // Reset validity error state for other input
+        this.setInputValidity(isFrom ? from : to, validityMessage);
+        this.setInputValidity(isFrom ? to : from, '');
         if (validityMessage.length > 0) {
             this.beans.ariaAnnounce.announceValue(validityMessage, 'filterValidation');
         }

@@ -38,6 +38,8 @@ const MENU_ITEM_MODULES: Record<DefaultMenuItem, _ValidationModuleName | _Valida
     calculatedColumn: 'CalculatedColumns',
     editCalculatedColumn: 'CalculatedColumns',
     removeCalculatedColumn: 'CalculatedColumns',
+    duplicateColumn: 'DuplicateColumns',
+    removeColumn: ['CalculatedColumns', 'DuplicateColumns'],
     editColumnName: 'ColumnHeaderEdit',
     sortAscending: 'Sort',
     sortDescending: 'Sort',

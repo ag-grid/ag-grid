@@ -61,8 +61,20 @@ export function translateColumnFilterLabel(
     translate: LocaleTextFunc,
     label: ColumnFilterLabelId
 ): string {
+    return translateFilterLabelForName(
+        beans.colNames.getDisplayNameForColumn(column, 'header', true),
+        translate,
+        label
+    );
+}
+
+/** {@link translateColumnFilterLabel} for a column display name already read. */
+export function translateFilterLabelForName(
+    columnName: string | null,
+    translate: LocaleTextFunc,
+    label: ColumnFilterLabelId
+): string {
     const [key, defaultValue, unnamedKey, unnamedDefaultValue] = COLUMN_FILTER_LABELS[label];
-    const columnName = beans.colNames.getDisplayNameForColumn(column, 'header', true);
     return columnName
         ? translate(key, defaultValue(columnName), [columnName])
         : translate(unnamedKey, unnamedDefaultValue);

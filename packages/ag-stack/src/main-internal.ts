@@ -82,6 +82,7 @@ export {
     isTooltipPosition as _isTooltipPosition,
     TOOLTIP_POSITIONS as _TOOLTIP_POSITIONS,
 } from './popup/tooltipPositionUtils';
+export type { TooltipSidePlacement } from './popup/tooltipPositionUtils';
 export { AgPositionableFeature } from './rendering/agPositionableFeature';
 export type { PositionableOptions, ResizableSides, ResizableStructure } from './rendering/agPositionableFeature';
 export { AutoScrollService } from './rendering/autoScrollService';
@@ -100,7 +101,12 @@ export { _isStaticCssTheme } from './theming/staticCssThemeTypes';
 export type { StaticCssThemePart } from './theming/staticCssThemeTypes';
 export { _setStyleInjectionEnabledForTesting } from './theming/inject';
 export { PartImpl } from './theming/partImpl';
-export { defaultFontFamily, defaultLightColorSchemeParams, sharedDefaults } from './theming/shared/shared-css';
+export {
+    defaultFontFamily,
+    defaultLightColorSchemeParams,
+    defaultMonospaceFontFamily,
+    sharedDefaults,
+} from './theming/shared/shared-css';
 export type { SharedThemeParams } from './theming/shared/shared-css';
 export {
     _createStyledRootElements,
@@ -108,7 +114,7 @@ export {
     _initStyledRoot,
     _initStyledRootFromInnerOfThreeElements,
 } from './theming/styledRoot';
-export type { _ThemeHooks } from './theming/themeHooks';
+export type { _ThemeHooks, _ThemeType } from './theming/themeHooks';
 export { _asThemeImpl, createSharedTheme, ThemeImpl } from './theming/themeImpl';
 export type { ThemeLogger } from './theming/themeLogger';
 export {
@@ -280,6 +286,7 @@ export {
     _findTabbableParent,
     _focusInto,
     _focusIntoTabbableFirst,
+    _getTabOrderedElements,
     _isKeyboardMode,
     _registerKeyboardFocusEvents,
     _resetKeyboardMode,
@@ -289,6 +296,7 @@ export { _debounce } from './utils/debounce';
 export { _throwErrors } from './utils/error';
 export { _batchCall, _doOnce, _throttle } from './utils/function';
 export { _fuzzySuggestions } from './utils/fuzzyMatch';
+export { AgTypeAhead } from './utils/typeAhead';
 export {
     _defaultComparator,
     _exists,
@@ -300,7 +308,7 @@ export {
     _toStringOrNull,
 } from './utils/generic';
 export type { StringComparator } from './utils/generic';
-export { _isEventFromPrintableCharacter } from './utils/keyboard';
+export { _SpaceKeyAction, _addSpaceKeyAction, _isEventFromPrintableCharacter } from './utils/keyboard';
 export {
     _fillLocaleTokens,
     _getLocaleTextFromFunc,

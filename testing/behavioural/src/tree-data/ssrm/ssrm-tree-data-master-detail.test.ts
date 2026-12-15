@@ -88,7 +88,7 @@ describe('ag-grid SSRM treeData with master detail', () => {
 
         const gridRows = new GridRows(api, '');
         await gridRows.check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ A GROUP id:A ag-Grid-AutoColumn:"A" id:"A"
             │ ├─┬ master id:B ag-Grid-AutoColumn:"B" id:"B"
             │ │ └─┬ detail id:detail_B ag-Grid-AutoColumn:"B" id:"B"

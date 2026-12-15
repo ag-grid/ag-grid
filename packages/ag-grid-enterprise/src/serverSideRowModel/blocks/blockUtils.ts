@@ -154,7 +154,7 @@ export class BlockUtils extends BeanStub implements NamedBean {
         const wasRefreshingData = serverSideRowModel.refreshingData; // restored, so a nested update keeps the outer's
         serverSideRowModel.refreshingData = true;
         try {
-            rowNode.updateData(data);
+            rowNode._writeData(data, 'update');
         } finally {
             serverSideRowModel.refreshingData = wasRefreshingData;
         }

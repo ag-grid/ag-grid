@@ -41,7 +41,7 @@
     }
 }
 
-.ag-autocomplete-virtual-list-item:hover {
+.ag-autocomplete-virtual-list-item:where(:not(:has(.ag-autocomplete-row-selected))):hover {
     background-color: var(--ag-row-hover-color);
 }
 
@@ -61,6 +61,7 @@
 
 .ag-autocomplete-row-selected {
     background-color: var(--ag-selected-row-background-color);
+    box-shadow: inset var(--ag-list-item-focus-shadow);
 
     @media (forced-colors: active) {
         background-color: SelectedItem;

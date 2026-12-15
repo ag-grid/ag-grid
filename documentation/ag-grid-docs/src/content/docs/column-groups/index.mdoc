@@ -37,7 +37,7 @@ Set the attribute `columnGroupShow` on the group's children to set the expand an
 - **`'closed'`:** The child is only shown when the group is closed.
 - **`null`, `undefined`:** The child is always shown.
 
-See [Group Column Properties](./column-properties/#reference-columnGroups) for all available properties.
+See [Group Column Properties](./col-group-def/) for all available properties.
 
 ## Group Defaults
 
@@ -208,7 +208,7 @@ Tooltips can be added to the Column Group Headers by using the `headerTooltip` p
 
 ## Inner Header Group Component
 
-When using the Header Group Component, the `agColumnHeaderGroup` component will display the header group name,
+When using the Header Group Component, the `agColumnGroupHeader` component will display the header group name,
 adjacent to the expand / collapse button.
 
 This text value can be overridden with a [Custom Component](./components/) by setting the `innerHeaderGroupComponent` and `innerHeaderGroupComponentParams` properties
@@ -248,7 +248,7 @@ colDef = {
 {% /if %}
 
 {% if not(isFramework("react")) %}
-When the group's header name changes without a column definition update, such as by header editing or a column renamed through column state, the grid calls the inner header group component's `refresh` method; if it returns `false`, or the component has no `refresh` method, the grid destroys and recreates it. A column definition update renaming the group creates a new group header and inner header group component.
+When the group's header name changes, such as by header editing, a column renamed through column state, or a column definition update changing only the group's `headerName`, the grid calls the inner header group component's `refresh` method; if it returns `false`, or the component has no `refresh` method, the grid destroys and recreates it.
 {% /if %}
 
 {% gridExampleRunner title="Custom Inner Header Group Component" name="inner-header-group-component" /%}
@@ -333,7 +333,7 @@ As with Column Headers, the grid will always handle resize and column moving. Th
 {% partial file="./_open-close-react.mdoc" /%}
 {% partial file="./_open-close-vue.mdoc" /%}
 
-### Tooltips
+### Custom Group Component Tooltips
 
 When using Custom Header Group Components, call the `setTooltip` method instead of using the `headerTooltip` config to control when a tooltip shows. See [Tooltips for Custom Components](./tooltips-columns/#tooltips-for-custom-components) for how this interacts with column tooltip options.
 {% if isFramework("javascript", "angular", "vue") %}

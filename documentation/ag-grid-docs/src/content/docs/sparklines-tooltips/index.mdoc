@@ -124,13 +124,15 @@ Instead of having the [Tooltip Renderer](./sparklines-tooltips/#tooltip-renderer
 We could use the following tooltip renderer to return custom HTML for the sparkline tooltip:
 
 ```js
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
 const tooltipRenderer = (params) => {
   const { yValue, context } = params;
   return `<div class='my-custom-tooltip my-custom-tooltip-arrow'>
-              <div class='tooltip-title'>${context.data.symbol}</div>
+              <div class='tooltip-title'>${escapeHtml(context.data.symbol)}</div>
               <div class='tooltip-content'>
-                <div>Change: ${yValue}</div>
-                <div>Volume: ${context.data.volume}</div>
+                <div>Change: ${escapeHtml(yValue)}</div>
+                <div>Volume: ${escapeHtml(context.data.volume)}</div>
               </div>
           </div>`;
 }
@@ -138,7 +140,7 @@ const tooltipRenderer = (params) => {
 
 The tooltip renderer function receives the `params` object as a single parameter. The `xValue` and `yValue` for the highlighted data point as well as the reference to the raw `datum` element from the sparkline data array is provided in the `params` object.
 
-Other row data is provided in the `context.data` object inside the `params` object. You can process the raw values in the `params` object however you like before using them as a part of the returned HTML string.
+Other row data is provided in the `context.data` object inside the `params` object. You can process the raw values in the `params` object however you like before using them as a part of the returned HTML string. Escape any value taken from the data, as the returned string is inserted as HTML.
 
 The effect of applying the tooltip renderer from the snippet above can be seen in the example below.
 

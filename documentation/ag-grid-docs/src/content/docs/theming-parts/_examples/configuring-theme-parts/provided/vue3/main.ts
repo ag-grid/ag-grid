@@ -9,16 +9,19 @@ import {
     colorSchemeLight,
     colorSchemeLightCold,
     colorSchemeLightWarm,
+    colorSchemeOpalDark,
+    colorSchemeOpalDarkBlue,
+    colorSchemeOpalLight,
+    colorSchemeOpalVariable,
     colorSchemeVariable,
     enableDevValidations,
-    iconSetAlpine,
     iconSetMaterial,
+    iconSetOpal,
     iconSetQuartzBold,
     iconSetQuartzLight,
     iconSetQuartzRegular,
-    themeAlpine,
-    themeBalham,
     themeMaterial,
+    themeOpal,
     themeQuartz,
 } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
@@ -33,8 +36,7 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
 
 const baseThemes = [
     { id: 'themeQuartz', theme: themeQuartz },
-    { id: 'themeBalham', theme: themeBalham },
-    { id: 'themeAlpine', theme: themeAlpine },
+    { id: 'themeOpal', theme: themeOpal },
     { id: 'themeMaterial', theme: themeMaterial },
 ];
 
@@ -47,6 +49,10 @@ const colorSchemes = [
     { id: 'colorSchemeDarkWarm', part: colorSchemeDarkWarm },
     { id: 'colorSchemeDarkBlue', part: colorSchemeDarkBlue },
     { id: 'colorSchemeVariable', part: colorSchemeVariable },
+    { id: 'colorSchemeOpalLight', part: colorSchemeOpalLight },
+    { id: 'colorSchemeOpalDark', part: colorSchemeOpalDark },
+    { id: 'colorSchemeOpalDarkBlue', part: colorSchemeOpalDarkBlue },
+    { id: 'colorSchemeOpalVariable', part: colorSchemeOpalVariable },
 ];
 
 const iconSets = [
@@ -54,7 +60,7 @@ const iconSets = [
     { id: 'iconSetQuartzLight', part: iconSetQuartzLight },
     { id: 'iconSetQuartzRegular', part: iconSetQuartzRegular },
     { id: 'iconSetQuartzBold', part: iconSetQuartzBold },
-    { id: 'iconSetAlpine', part: iconSetAlpine },
+    { id: 'iconSetOpal', part: iconSetOpal },
     { id: 'iconSetMaterial', part: iconSetMaterial },
 ];
 
@@ -64,11 +70,11 @@ const VueExample = defineComponent({
             <div class="example-controls">
                 <div class="controls-row">
                     Theme:
-                    <select class="gap-right" v-model="baseTheme">
+                    <select v-model="baseTheme">
                         <option v-for="t in baseThemes" :value="t">{{ t.id }}</option>
                     </select>
                     Icons:
-                    <select class="gap-right" v-model="iconSet">
+                    <select v-model="iconSet">
                         <option v-for="iconSet in iconSets" :value="iconSet">{{ iconSet.id }}</option>
                     </select>
                     Color scheme:
@@ -81,6 +87,7 @@ const VueExample = defineComponent({
                 <ag-grid-vue
                     style="height: 100%;"
                     :theme="theme"
+                    :loadThemeGoogleFonts="true"
                     :columnDefs="columnDefs"
                     :defaultColDef="defaultColDef"
                     :rowData="rowData"
@@ -123,6 +130,9 @@ const VueExample = defineComponent({
                 flex: 1,
                 minWidth: 100,
                 filter: true,
+                enableRowGroup: true,
+                enablePivot: true,
+                enableValue: true,
             },
             rowData: (() => {
                 const rowData = [];

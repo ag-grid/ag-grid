@@ -1,10 +1,12 @@
 import type { GridApi, GridOptions, PdfExportParams } from 'ag-grid-community';
 import {
+    CellStyleModule,
     ClientSideRowModelModule,
     ModuleRegistry,
     ROW_NUMBERS_COLUMN_ID,
     createGrid,
     enableDevValidations,
+    themeQuartz,
 } from 'ag-grid-community';
 import { ContextMenuModule, PdfExportModule, RowNumbersModule } from 'ag-grid-enterprise';
 
@@ -13,7 +15,13 @@ if (process.env.NODE_ENV !== 'production') {
     enableDevValidations();
 }
 
-ModuleRegistry.registerModules([ClientSideRowModelModule, ContextMenuModule, RowNumbersModule, PdfExportModule]);
+ModuleRegistry.registerModules([
+    CellStyleModule,
+    ClientSideRowModelModule,
+    ContextMenuModule,
+    RowNumbersModule,
+    PdfExportModule,
+]);
 
 interface ProductData {
     sku: string;
@@ -55,10 +63,20 @@ const gridOptions: GridOptions<ProductData> = {
         { field: 'product', width: 180 },
         { field: 'description', minWidth: 260 },
         { field: 'units', width: 100 },
-        { field: 'unitPrice', headerName: 'Unit Price', width: 120, valueFormatter: (p) => `$${p.value}` },
+        {
+            field: 'unitPrice',
+            headerName: 'Unit Price',
+            width: 120,
+            valueFormatter: (p) => `$${p.value}`,
+            cellStyle: { backgroundColor: '#fff3cd', color: '#332701' },
+        },
     ],
     defaultColDef: { resizable: true },
     rowNumbers: true,
+    theme: themeQuartz
+        .withParams({ oddRowBackgroundColor: '#eef4fb' })
+        .withParams({ oddRowBackgroundColor: '#283748' }, 'dark')
+        .withParams({ oddRowBackgroundColor: '#283748' }, 'dark-blue'),
     rowData,
     defaultPdfExportParams: {
         exportRowNumbers: true,

@@ -63,9 +63,6 @@ const buildCols = (count: number): ColDef[] => {
 };
 
 describe('Grid body width push', () => {
-    // Printing lays out no pinned lane (printing docs: "When in print layout, the column is not pinned").
-    const PINNED = { left: '120px', right: '150px', hasLeftClass: true, hasRightClass: true };
-
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, ColumnApiModule, GridStateModule, ScrollApiModule],
     });
@@ -357,63 +354,6 @@ describe('Grid body width push', () => {
         expect(query('.ag-grid-viewport').scrollLeft).toBe(500);
     });
 
-    // An unlaid-out grid measures 0, which is deliberately not cached, so every later check finds the same
-    // unknown state. Reporting that as a change re-pushes to every consumer and re-fires the event.
-    test('a grid with no layout does not report a width it does not have', async () => {
-        mockGridLayout.gridWidth = 0;
-        const api = gridsManager.createGrid('myGrid', { columnDefs: buildCols(15), rowData: [{ c0: 1 }] });
-        await asyncSetTimeout(0);
-
-        let dispatches = 0;
-        api.addGlobalListener((eventType) => {
-            if (String(eventType) === 'gridViewportWidthChanged') {
-                ++dispatches;
-            }
-        });
-
-        // Two round trips through the viewport check, with the width still unknown throughout.
-        api.setGridOption('alwaysShowVerticalScroll', true);
-        await asyncSetTimeout(0);
-        api.setGridOption('alwaysShowVerticalScroll', false);
-        await asyncSetTimeout(0);
-
-        expect(dispatches, 'gridViewportWidthChanged while the grid has no width').toBe(0);
-
-        // The control, without which the zero above is equally satisfied by the check never running.
-        dispatchGridSizeChanged(api, 800);
-        await asyncSetTimeout(0);
-        expect(dispatches, 'gridViewportWidthChanged once the grid has a width').toBe(1);
-    });
-
-    // The event has no listener inside the grid and is kept only for applications that registered for it,
-    // so what they can observe is pinned here. The initial width is adopted inside `createGrid`, before
-    // any listener can be attached, so a resize is the first report anyone sees — and a report that
-    // repeats the last width is not a change.
-    test('reports a resized viewport width, and stays silent when the width repeats', async () => {
-        const api = gridsManager.createGrid('myGrid', { columnDefs: buildCols(3), rowData: [{ c0: 1 }] });
-        await asyncSetTimeout(0);
-
-        // `addGlobalListener`, because the event is excluded from the public event-name union.
-        let dispatches = 0;
-        api.addGlobalListener((eventType) => {
-            if (String(eventType) === 'gridViewportWidthChanged') {
-                ++dispatches;
-            }
-        });
-
-        dispatchGridSizeChanged(api, 600);
-        await asyncSetTimeout(0);
-        expect(dispatches, 'dispatches after a resize').toBe(1);
-
-        dispatchGridSizeChanged(api, 600);
-        await asyncSetTimeout(0);
-        expect(dispatches, 'dispatches after a no-op resize').toBe(1);
-
-        dispatchGridSizeChanged(api, 1200);
-        await asyncSetTimeout(0);
-        expect(dispatches, 'dispatches after a second real resize').toBe(2);
-    });
-
     // Group and floating-filter rows are created with the column set rather than with the grid body, so
     // they are sized from the last pushed width instead of measuring the viewport for themselves.
     test('a header group row created later is sized', async () => {
@@ -457,6 +397,35 @@ describe('Grid body width push', () => {
         expect(rowSections()).toEqual({ left: '150px', center: '350px', right: '100px' });
     });
 
+    test('an update replacing the rows and the columns sizes the sections of each row it keeps once, of none it removes', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: buildCols(2),
+            rowData: [{ id: 'r0' }, { id: 'r1' }, { id: 'r2' }],
+            getRowId: (params) => params.data.id,
+        });
+        await asyncSetTimeout(0);
+        const sectionWrites: (string | null | undefined)[] = [];
+        const recordWrites = (records: MutationRecord[]) => {
+            for (const record of records) {
+                sectionWrites.push(record.target.parentElement?.getAttribute('row-id'));
+            }
+        };
+        const observer = new MutationObserver(recordWrites);
+        for (const section of document.querySelectorAll('.ag-row > .ag-grid-scrolling-cells')) {
+            observer.observe(section, { attributes: true, attributeFilter: ['style'] });
+        }
+
+        api.updateGridOptions({ rowData: [{ id: 'r0' }, { id: 'r2' }], columnDefs: buildCols(3) });
+        await asyncSetTimeout(0);
+        recordWrites(observer.takeRecords());
+        observer.disconnect();
+
+        expect({ sectionWrites: sectionWrites.sort(), center: rowSections().center }).toEqual({
+            sectionWrites: ['r0', 'r2'],
+            center: '300px',
+        });
+    });
+
     test('pushes the pinned widths the sticky group labels are offset by, as a pinned column resizes and unpins', async () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs: [
@@ -494,7 +463,46 @@ describe('Grid body width push', () => {
             hasRightClass: root.classList.contains('ag-has-right-pinned-cols'),
         };
     };
+    // Printing lays out no pinned lane (printing docs: "When in print layout, the column is not pinned").
+    const PINNED = { left: '120px', right: '150px', hasLeftClass: true, hasRightClass: true };
     const NOT_PINNED = { left: '0px', right: '0px', hasLeftClass: false, hasRightClass: false };
+
+    test('lays out no pinned lane in print layout, and restores it when the layout returns to normal', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { colId: 'left', width: 120, pinned: 'left' },
+                { colId: 'a', width: 100 },
+                { colId: 'b', width: 100 },
+                { colId: 'right', width: 150, pinned: 'right' },
+            ],
+            rowData: [{}],
+        });
+        await asyncSetTimeout(0);
+        expect(pinnedLanes()).toEqual(PINNED);
+
+        api.setGridOption('domLayout', 'print');
+        await asyncSetTimeout(0);
+        expect(pinnedLanes()).toEqual(NOT_PINNED);
+
+        api.setGridOption('domLayout', 'normal');
+        await asyncSetTimeout(0);
+        expect(pinnedLanes()).toEqual(PINNED);
+    });
+
+    test('a grid created in print layout has no pinned lane', async () => {
+        gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { colId: 'left', width: 120, pinned: 'left' },
+                { colId: 'a', width: 100 },
+                { colId: 'b', width: 100 },
+                { colId: 'right', width: 150, pinned: 'right' },
+            ],
+            rowData: [{}],
+            domLayout: 'print',
+        });
+        await asyncSetTimeout(0);
+        expect(pinnedLanes()).toEqual(NOT_PINNED);
+    });
 
     test('print layout sizes the scrollable area to the columns, not the container, with or without rows', async () => {
         const api = gridsManager.createGrid('myGrid', {

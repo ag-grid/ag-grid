@@ -203,7 +203,7 @@ test.agExample(import.meta, () => {
     });
 
     test.eachFramework('Enter on floating filter focuses filter input, Escape exits', async ({ agIdFor, page }) => {
-        // Use year (agNumberColumnFilter) — its floating filter input is enabled. Text filters (athlete) are disabled.
+        // Use year (agNumberColumnFilter) — its floating filter input is editable.
         await agIdFor.cell('0', 'year').click();
         await page.keyboard.press('ArrowUp');
         await expect(agIdFor.floatingFilter('year')).toBeFocused();

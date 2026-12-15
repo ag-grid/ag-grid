@@ -65,6 +65,21 @@ describe('ag-grid validation warnings', () => {
         );
     });
 
+    test.each([
+        { offset: { vertical: -1, horizontal: 2 }, property: 'tooltipOffset.vertical' },
+        { offset: { vertical: 2, horizontal: Infinity }, property: 'tooltipOffset.horizontal' },
+        { offset: { horizontal: 2 }, property: 'tooltipOffset.vertical' },
+    ])('validates axis offsets: $property', ({ offset, property }) => {
+        const options: GridOptions = { columnDefs: [], rowData: [] };
+        Object.assign(options, { tooltipOffset: offset });
+        gridsManager.createGrid('tooltip-offset', options);
+        expect(consoleWarnSpy).toHaveBeenCalledWith(
+            expect.any(String),
+            expect.stringContaining(property),
+            expect.any(String)
+        );
+    });
+
     test.each([true, false, () => true, () => false])('accepts tooltipInteraction: %s', (tooltipInteraction) => {
         gridsManager.createGrid('tooltip-interaction', { columnDefs: [], rowData: [], tooltipInteraction });
         expect(consoleWarnSpy).not.toHaveBeenCalled();
@@ -79,6 +94,7 @@ describe('ag-grid validation warnings', () => {
             tooltipOffset: 0,
         });
         api.setGridOption('tooltipPosition', () => undefined);
+        api.setGridOption('tooltipOffset', { vertical: 0, horizontal: 12 });
         expect(consoleWarnSpy).not.toHaveBeenCalled();
     });
 

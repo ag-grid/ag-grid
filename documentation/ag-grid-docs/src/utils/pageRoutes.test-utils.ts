@@ -18,6 +18,7 @@ const CAMPAIGN_CONTENT_DIR = join(__dirname, '../content/campaigns/bryntum-produ
 const COMPARE_CONTENT_DIR = join(__dirname, '../content/compare');
 const ALTERNATIVES_CONTENT_DIR = join(__dirname, '../content/alternatives');
 const SOLUTIONS_CONTENT_DIR = join(__dirname, '../content/solutions');
+const MIGRATE_CONTENT_DIR = join(__dirname, '../content/migrate');
 
 type Params = Record<string, string>;
 
@@ -46,6 +47,7 @@ const isComparePage = (comparePage: string) => existsSync(join(COMPARE_CONTENT_D
 const isAlternativePage = (alternativePage: string) =>
     existsSync(join(ALTERNATIVES_CONTENT_DIR, `${alternativePage}.json`));
 const isSolutionPage = (solutionPage: string) => existsSync(join(SOLUTIONS_CONTENT_DIR, `${solutionPage}.json`));
+const isMigrationPage = (migrationPage: string) => existsSync(join(MIGRATE_CONTENT_DIR, `${migrationPage}.json`));
 const isRecordedSession = (slug: string) =>
     SESSIONS.some((session) => session.youtubeUrl && sessionSlug(session.title) === slug);
 
@@ -66,6 +68,8 @@ const DYNAMIC_ROUTE_PARAMS: Record<string, (params: Params) => boolean> = {
     'alternatives/[alternativePage].md.ts': ({ alternativePage }) => isAlternativePage(alternativePage),
     'solutions/[solutionPage].astro': ({ solutionPage }) => isSolutionPage(solutionPage),
     'solutions/[solutionPage].md.ts': ({ solutionPage }) => isSolutionPage(solutionPage),
+    'migrate/[migrationPage].astro': ({ migrationPage }) => isMigrationPage(migrationPage),
+    'migrate/[migrationPage].md.ts': ({ migrationPage }) => isMigrationPage(migrationPage),
     'session/[slug].astro': ({ slug }) => isRecordedSession(slug),
     'session/[slug].md.ts': ({ slug }) => isRecordedSession(slug),
 };

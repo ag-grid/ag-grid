@@ -32,7 +32,7 @@ export async function getColumnEntry(toolPanel: any, gridDiv: HTMLElement, label
     const focusWrapper = document.createElement('div');
     focusWrapper.classList.add('ag-virtual-list-item');
     gridDiv.appendChild(focusWrapper);
-    const comp = listPanel['createComponentFromItem'](displayedColsList[rowIndex], focusWrapper);
+    const comp = listPanel['createComponentFromItem'](displayedColsList[rowIndex], focusWrapper, rowIndex);
     focusWrapper.appendChild(comp.getGui());
     return focusWrapper;
 }

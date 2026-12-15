@@ -1,6 +1,5 @@
-import { _getAriaLabel, _setDisplayed } from 'ag-stack';
+import { _setDisplayed } from 'ag-stack';
 
-import { _cancelColumnWidthAnimation } from '../columns/columnWidthAnimation';
 import { BeanStub } from '../context/beanStub';
 import type { AgColumn } from '../entities/agColumn';
 import { getDragSign } from '../entities/agColumn';
@@ -22,20 +21,6 @@ export class ResizeFeature extends BeanStub implements IHeaderResizeFeature {
     }
 
     public postConstruct(): void {
-        const tooltip = this.createOptionalManagedBean(
-            this.beans.tooltipSvc?.createTooltip({
-                control: 'resizeColumn',
-                getGui: () => this.eResize,
-                getTooltipAccessibleName: () => _getAriaLabel(this.eResize),
-                getLocation: () => 'header',
-                getTooltip: () => ({
-                    value: this.column.isResizable()
-                        ? this.getLocaleTextFunc()('tooltipResizeColumn', 'Resize column')
-                        : undefined,
-                    params: { column: this.column },
-                }),
-            })
-        );
         const destroyResizeFuncs: (() => void)[] = [];
 
         let canResize: boolean;
@@ -74,17 +59,13 @@ export class ResizeFeature extends BeanStub implements IHeaderResizeFeature {
         const refresh = () => {
             const resize = this.column.isResizable();
             const autoSize = !this.gos.get('suppressAutoSize') && !this.column.colDef.suppressAutoSize;
-            const resizeChanged = canResize !== undefined && resize !== canResize;
+
             const propertyChange = resize !== canResize || autoSize !== canAutosize;
             if (propertyChange) {
                 canResize = resize;
                 canAutosize = autoSize;
                 removeResize();
                 addResize();
-            }
-            if (resizeChanged) {
-                tooltip?.attemptToHideTooltip();
-                tooltip?.refreshTooltip();
             }
         };
 
@@ -111,7 +92,7 @@ export class ResizeFeature extends BeanStub implements IHeaderResizeFeature {
         this.takeFromAdjacent = beans.colResize!.takesFromAdjacent(shiftKey);
         this.dragSign = getDragSign(this.gos.get('enableRtl'), column.pinnedLane);
 
-        _cancelColumnWidthAnimation(beans);
+        beans.colAnimation?.cancelWidthAnimation();
         this.toggleColumnResizing(true);
     }
 

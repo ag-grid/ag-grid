@@ -1,9 +1,7 @@
 import type {
     BeanCollection,
     ChangedPath,
-    ClientSideRowModelStage,
     FilterManager,
-    GridOptions,
     NamedBean,
     RowNode,
     _IRowNodeFilterAggregateStage,
@@ -12,9 +10,6 @@ import { BeanStub, _forEachChangedGroupDepthFirst, _getGroupAggFiltering } from 
 
 export class FilterAggregatesStage extends BeanStub implements NamedBean, _IRowNodeFilterAggregateStage {
     beanName = 'filterAggStage' as const;
-
-    public readonly step: ClientSideRowModelStage = 'filter_aggregates';
-    public readonly refreshProps: (keyof GridOptions<any>)[] = [];
 
     private filterManager?: FilterManager;
 
@@ -70,21 +65,20 @@ export class FilterAggregatesStage extends BeanStub implements NamedBean, _IRowN
             }
         };
 
+        const passesOwnFilter = (node: RowNode): boolean => {
+            if (applyFilterToNode({ node }) && filterManager!.doesRowPassAggregateFilters({ rowNode: node })) {
+                // Node has passed, so preserve children
+                preserveChildren(node, true);
+                return true;
+            }
+            return false;
+        };
+
         const filterChildren = (node: RowNode) => {
             node.childrenAfterAggFilter =
-                node.childrenAfterFilter?.filter((child: RowNode) => {
-                    const shouldFilterRow = applyFilterToNode({ node: child });
-                    if (shouldFilterRow) {
-                        const doesNodePassFilter = filterManager!.doesRowPassAggregateFilters({ rowNode: child });
-                        if (doesNodePassFilter) {
-                            // Node has passed, so preserve children
-                            preserveChildren(child, true);
-                            return true;
-                        }
-                    }
-                    const hasChildPassed = child.childrenAfterAggFilter?.length;
-                    return hasChildPassed;
-                }) ?? null;
+                node.childrenAfterFilter?.filter(
+                    (child: RowNode) => passesOwnFilter(child) || !!child.childrenAfterAggFilter?.length
+                ) ?? null;
 
             if (node.hasChildren()) {
                 setAllChildrenCount(node);
@@ -97,8 +91,17 @@ export class FilterAggregatesStage extends BeanStub implements NamedBean, _IRowN
             }
         };
 
+        const rootNode = rowModel.rootNode;
+        if (isAggFilterActive && isPivotMode && rootNode?.leafGroup) {
+            // pivot without row groups displays the root, the only group, as a leaf group row
+            if (!passesOwnFilter(rootNode)) {
+                filterChildren(rootNode);
+            }
+            return;
+        }
+
         _forEachChangedGroupDepthFirst(
-            rowModel.rootNode,
+            rootNode,
             rowModel.hierarchical,
             changedPath,
             isAggFilterActive ? filterChildren : preserveChildren

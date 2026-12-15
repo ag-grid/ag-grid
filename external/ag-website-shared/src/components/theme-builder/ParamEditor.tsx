@@ -13,6 +13,7 @@ import { ColorValueEditor } from './ColorValueEditor';
 import { CssValueEditor } from './CssValueEditor';
 import { withErrorBoundary } from './ErrorBoundary';
 import { FontFamilyValueEditor } from './FontFamilyValueEditor';
+import { FontStyleValueEditor } from './FontStyleValueEditor';
 import { FontWeightValueEditor } from './FontWeightValueEditor';
 import { FormField } from './FormField';
 import { ImageValueEditor } from './ImageValueEditor';
@@ -113,9 +114,11 @@ const valueEditors: Record<ParamType, FC<ValueEditorProps<any>>> = {
     image: ImageValueEditor,
     fontFamily: FontFamilyValueEditor,
     fontWeight: FontWeightValueEditor,
+    fontStyle: FontStyleValueEditor,
     duration: LengthValueEditor,
     scrollbarWidth: ScrollbarWidthValueEditor,
     backdropFilter: CssValueEditor,
+    textDecoration: CssValueEditor,
 };
 
 const labelControls: Partial<Record<ParamType, FC<ValueEditorProps<any>>>> = {

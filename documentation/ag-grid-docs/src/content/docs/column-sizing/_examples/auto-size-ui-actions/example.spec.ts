@@ -5,9 +5,17 @@ async function width(locator: Locator): Promise<number> {
     return (await locator.boundingBox())?.width ?? 0;
 }
 
-/** The centre header section hugs its cells, so this is the space the columns occupy. */
+/** The space the columns occupy: the centre header section can grow wider than its cells to fill the row. */
 function columnsWidth(page: Page): Promise<number> {
-    return width(page.locator('.ag-header-row .ag-grid-scrolling-cells').first());
+    return page
+        .locator('.ag-header-row .ag-grid-scrolling-cells')
+        .first()
+        .evaluate((section) =>
+            Array.from(
+                section.querySelectorAll('.ag-header-cell'),
+                (cell) => cell.getBoundingClientRect().width
+            ).reduce((total, cellWidth) => total + cellWidth, 0)
+        );
 }
 
 function gridWidth(page: Page): Promise<number> {

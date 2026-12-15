@@ -35,7 +35,7 @@ describe('chart format panel shadow colour picker', () => {
         fillOpacity?: number;
     }
 
-    /** Theme overrides for the bar series shadow. `fill` and `fillOpacity` are not in the 14.3.0 option types yet. */
+    /** Theme overrides for the bar series shadow. The cast lets the suite pass the removed `color` option. */
     const barShadow = (shadow: ShadowOptions): AgChartThemeOverrides => ({
         bar: { series: { shadow: shadow as any } },
     });
@@ -130,11 +130,13 @@ describe('chart format panel shadow colour picker', () => {
         expect(label.textContent).toBe('#336699');
     });
 
-    test('keeps the colour of a shadow set through the legacy colour option', async () => {
+    test('ignores a shadow colour set through the removed colour option, with a warning', async () => {
         const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        const label = (await openShadowPicker(barShadow({ color: 'rgba(255, 0, 0, 0.5)' }))).label;
+        const { label, drawnShadow } = await openShadowPicker(barShadow({ color: 'rgba(255, 0, 0, 0.5)' }));
 
-        expect(label.textContent).toBe('#FF000080');
+        // AG Charts does not read `color`, so the theme default shadow is drawn and shown.
+        expect(drawnShadow().fill).toBe('#000');
+        expect(label.textContent).toBe('#00000080');
         expect(warnSpy.mock.calls.flat().join(' ')).toContain('shadow.color');
     });
 
@@ -161,7 +163,7 @@ describe('chart format panel shadow colour picker', () => {
         expect(label.textContent).toBe('#008000');
     });
 
-    test('a pick on a chart that already has a legacy shadow colour changes the shadow it draws', async () => {
+    test('a pick on a chart that still has a removed shadow colour changes the shadow it draws', async () => {
         const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const { label, writtenShadow, drawnShadow, pick } = await openShadowPicker(
             barShadow({ enabled: true, color: 'rgba(255, 0, 0, 0.5)' })

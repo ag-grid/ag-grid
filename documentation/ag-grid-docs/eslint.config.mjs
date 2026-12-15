@@ -52,7 +52,7 @@ export default [
     },
     // Public files
     {
-        files: ['public/**/*[.js|.ts]'],
+        files: ['public/**/*.{js,mjs,ts}'],
         rules: {
             '@typescript-eslint/no-unused-vars': 'off',
             'no-console': 'off',

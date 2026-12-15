@@ -15,7 +15,8 @@ import type { AgColumn } from '../../../entities/agColumn';
 import type { HeaderClassParams } from '../../../entities/colDef';
 import type { ColumnEvent, FilterChangedEvent } from '../../../events';
 import { _getFilterModel } from '../../../filter/columnFilterUtils';
-import { translateColumnFilterLabel } from '../../../filter/filterAriaLabels';
+import { translateFilterLabelForName } from '../../../filter/filterAriaLabels';
+import type { HeaderChanges } from '../../../gridChanges';
 import { _addGridCommonParams, _isLegacyMenuEnabled } from '../../../gridOptionsUtils';
 import type { UserCompDetails } from '../../../interfaces/iUserCompDetails';
 import type { PopupToggleResult } from '../../../misc/menu/menuService';
@@ -56,6 +57,12 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
     private destroySyncListener: () => null;
     private destroyFilterChangedListener: () => null;
     private userHeaderClasses: Set<string> | undefined;
+    /** The column display name the button was last labelled with. */
+    private labelName: string | null | undefined;
+    /** The column display name at the floating filter component's last creation, redefinition or name pass. */
+    private builtName: string | null | undefined;
+    /** That name's part a rename changes, without the aggregation function. */
+    private builtHeaderName: string | null = null;
 
     public override wireComp(
         comp: IHeaderFilterCellComp,
@@ -78,7 +85,8 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
         this.setupPosition();
         this.setupHover(compBean);
         this.setupFocus(compBean);
-        this.setupAria(compBean);
+        this.builtHeaderName = this.refreshButtonLabel();
+        this.builtName = this.labelName;
         this.setupFilterButton();
         this.setupUserComp();
         this.setupSyncWithFilter(compBean);
@@ -86,29 +94,14 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
 
         _addPopupToggleButtonListeners(compBean, this.eButtonShowMainFilter, () => this.toggleParentFilter());
         this.setupFilterChangedListener(compBean);
-        const colDefChanged = () => this.onColDefChanged(compBean);
-        compBean.addManagedListeners(this.column, { colDefChanged });
-        compBean.addManagedEventListeners({
-            columnPinned: ({ columns }) => {
-                if (columns?.includes(this.column)) {
-                    this.refreshHeaderStyles();
-                    this.refreshHeaderClasses();
-                }
-            },
-            filterSwitched: ({ column }) => {
-                if (column === this.column) {
-                    colDefChanged();
-                }
-            },
-        });
-        // Make sure this is the last destroy func as it clears the gui and comp
-        compBean.addDestroyFunc(() => {
-            (this.eButtonShowMainFilter as any) = null;
-            (this.eFloatingFilterBody as any) = null;
-            (this.userCompDetails as any) = null;
-            this.userHeaderClasses?.clear();
-            this.clearComponent();
-        });
+    }
+
+    protected override releaseComp(): void {
+        (this.eButtonShowMainFilter as any) = null;
+        (this.eFloatingFilterBody as any) = null;
+        (this.userCompDetails as any) = null;
+        this.userHeaderClasses?.clear();
+        super.releaseComp();
     }
 
     protected resizeHeader(): void {
@@ -179,21 +172,52 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
         );
     }
 
-    private setupAria(compBean: BeanStub): void {
-        const refreshButtonLabel = () => {
+    /** Names the button after the column's display name; returns that name without the aggregation function. */
+    private refreshButtonLabel(): string | null {
+        const headerName = this.beans.colNames.getDisplayNameForColumn(this.column, 'header');
+        const name = this.decorated(headerName);
+        _setAriaLabel(
+            this.eButtonShowMainFilter,
+            translateFilterLabelForName(name, this.getLocaleTextFunc(), 'filterMenuOpen')
+        );
+        this.labelName = name;
+        return headerName;
+    }
+
+    protected override refreshPinnedStyles(): void {
+        this.refreshHeaderStyles();
+        this.refreshHeaderClasses();
+    }
+
+    public refresh(redefined: boolean): void {
+        const headerName = this.refreshButtonLabel();
+        if (redefined) {
+            this.builtHeaderName = headerName;
+            this.builtName = this.labelName;
+            this.onColDefChanged(this.compBean ?? this);
+        }
+    }
+
+    public override onGridChanges(changes: HeaderChanges): void {
+        if (!changes.columnCellOptions && !changes.displayNames) {
+            return;
+        }
+        const headerName = this.refreshButtonLabel();
+        const { builtName, builtHeaderName, labelName } = this;
+        this.builtName = labelName;
+        this.builtHeaderName = headerName;
+        // `headerNameChanged` tells a rename, nothing a new aggregation part: built again then, as a new cell's is
+        if (this.active && labelName !== builtName && this.decorated(builtHeaderName) !== builtName) {
             const { beans, column } = this;
-            _setAriaLabel(
-                this.eButtonShowMainFilter,
-                translateColumnFilterLabel(beans, column, this.getLocaleTextFunc(), 'filterMenuOpen')
-            );
-        };
-        refreshButtonLabel();
-        compBean.addManagedListeners(this.column, {
-            headerNameChanged: refreshButtonLabel,
-            colDefChanged: refreshButtonLabel,
-        });
-        // a headerValueGetter may read pivot mode
-        compBean.addManagedEventListeners({ columnPivotModeChanged: refreshButtonLabel });
+            const compDetails = beans.colFilter?.getFloatingFilterCompDetails(column, () => this.showParentFilter());
+            this.updateCompDetails(this.compBean ?? this, compDetails, false);
+        }
+    }
+
+    /** The display name `headerName` gets with the column's aggregation part as it is now. */
+    private decorated(headerName: string | null): string | null {
+        const aggColNameSvc = this.beans.aggColNameSvc;
+        return aggColNameSvc ? aggColNameSvc.getHeaderName(this.column, headerName) : headerName;
     }
 
     private onTabKeyDown(e: KeyboardEvent) {
@@ -334,7 +358,7 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
         }
     }
 
-    private refreshHeaderClasses(): void {
+    public refreshHeaderClasses(): void {
         const { column, beans } = this;
         const classes = _getHeaderClassesFromColDef(column.colDef, beans, column, null, true);
 
@@ -449,6 +473,14 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
                 this.eButtonShowMainFilter.classList.toggle('ag-filter-active', this.column.isFilterActive());
             }
         }
+    }
+
+    /** Called through the header container as the filters tool panel switches or removes the column's filter. */
+    public onFilterSwitched(): void {
+        if (!this.eGui) {
+            return;
+        }
+        this.onColDefChanged(this.compBean ?? this);
     }
 
     private onColDefChanged(compBean: BeanStub): void {

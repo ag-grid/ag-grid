@@ -26,14 +26,14 @@ const ErrorOverlayElement: ElementParams = {
                 {
                     tag: 'button',
                     ref: 'eCopy',
-                    cls: 'ag-overlay-error-button ag-overlay-error-copy',
+                    cls: 'ag-button ag-overlay-error-button ag-overlay-error-copy',
                     attrs: { type: 'button', title: 'Copy diagnostics to the clipboard' },
                     children: COPY_LABEL,
                 },
                 {
                     tag: 'button',
                     ref: 'eDismiss',
-                    cls: 'ag-overlay-error-button ag-overlay-error-dismiss',
+                    cls: 'ag-button ag-overlay-error-button ag-overlay-error-dismiss',
                     attrs: { type: 'button', title: 'Dismiss', 'aria-label': 'Dismiss' },
                 },
             ],

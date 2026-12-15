@@ -19,7 +19,7 @@ test.agExample(import.meta, () => {
         await expect(agIdFor.paginationSummaryPanelCurrentPage('1')).toBeVisible();
 
         // Paging asks the datasource for a new viewport range, so the top stock is no longer ECV.L.
-        await agIdFor.paginationSummaryPanelButton('next page').click();
+        await agIdFor.paginationSummaryPanelButton('go to next page').click();
         await expect(agIdFor.paginationSummaryPanelCurrentPage('2')).toBeVisible();
 
         const firstCode = page.locator('.ag-grid-scrolling-container .ag-row [col-id="code"]').first();

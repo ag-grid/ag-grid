@@ -202,7 +202,9 @@ const cssPropertyForParamType = {
     image: 'backgroundImage',
     fontFamily: 'fontFamily',
     fontWeight: 'fontWeight',
+    fontStyle: 'fontStyle',
     duration: 'transitionDuration',
     scrollbarWidth: 'scrollbarWidth',
     backdropFilter: 'backdropFilter',
+    textDecoration: 'textDecoration',
 } satisfies Record<ParamType, keyof CSSStyleDeclaration>;

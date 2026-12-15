@@ -1,4 +1,4 @@
-import { GridColumns, GridRows, TestGridsManager, getRowsSnapshot } from 'ag-test-utils';
+import { GridColumns, GridRows, TestGridsManager, asyncSetTimeout, getRowsSnapshot } from 'ag-test-utils';
 
 import { ClientSideRowModelModule } from 'ag-grid-community';
 import type { GridOptions } from 'ag-grid-community';
@@ -283,6 +283,52 @@ describe('ag-grid grouping treeData is reactive', () => {
             api.setGridOption('treeData', false);
 
             expect(displayedIds(api)).toEqual(['a', 'b', 'c', 'd']);
+        });
+    });
+
+    test('toggling treeData regroups the rows it holds, each row node kept, with no rowDataUpdated', async () => {
+        let rowDataUpdated = 0;
+        const api = gridsManager.createGrid('toggled', {
+            columnDefs: [{ field: 'g', rowGroup: true }],
+            treeData: true,
+            groupDefaultExpanded: -1,
+            rowData: [
+                { id: 'a', path: ['A'], g: 0 },
+                { id: 'b', path: ['A', 'B'], g: 1 },
+            ],
+            getDataPath: (data) => data.path,
+            getRowId: (params) => params.data.id,
+            onRowDataUpdated: () => ++rowDataUpdated,
+        });
+        await asyncSetTimeout(0);
+        const nodeB = api.getRowNode('b');
+        const shown = () => {
+            const keys: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) =>
+                keys.push(node.group && !node.data ? 'G:' + node.key : node.id!)
+            );
+            return keys;
+        };
+        const counted = rowDataUpdated;
+
+        api.setGridOption('treeData', false);
+        await asyncSetTimeout(0);
+        const grouped = shown();
+        api.setGridOption('treeData', true);
+        await asyncSetTimeout(0);
+        const tree = shown();
+        const kept = api.getRowNode('b') === nodeB;
+        const toggled = rowDataUpdated - counted;
+        // the same listener sees a load
+        api.setGridOption('rowData', [{ id: 'a', path: ['A'], g: 0 }]);
+        await asyncSetTimeout(0);
+
+        expect({ grouped, tree, kept, toggled, loaded: rowDataUpdated - counted }).toEqual({
+            grouped: ['G:0', 'a', 'G:1', 'b'],
+            tree: ['a', 'b'],
+            kept: true,
+            toggled: 0,
+            loaded: 1,
         });
     });
 });

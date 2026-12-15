@@ -91,9 +91,6 @@ describe('React header cell positions', () => {
     });
 
     describe('column moves within a pinned section', () => {
-        const lefts = (elements: HTMLElement[]) =>
-            Object.fromEntries(elements.map((el) => [el.getAttribute('col-id'), el.style.left]));
-
         const fourColumns: ColDef[] = [0, 1, 2, 3].map((i) => ({ colId: `c${i}`, field: `c${i}`, width: 100 }));
         const rowData = [{ c0: 1, c1: 2, c2: 3, c3: 4 }];
 
@@ -118,6 +115,27 @@ describe('React header cell positions', () => {
             );
         const centre = () => lane('.ag-grid-scrolling-cells');
         const ids = (elements: HTMLElement[]) => elements.map((el) => el.getAttribute('col-id'));
+        const lefts = (elements: HTMLElement[]) =>
+            Object.fromEntries(elements.map((el) => [el.getAttribute('col-id'), el.style.left]));
+
+        it('header cells keep their elements and DOM order when columns move within the centre section, each following its new position', async () => {
+            const apiRef = mountFourColumns();
+            await waitFor(() => expect(lefts(centre())).toEqual({ c0: '0px', c1: '100px', c2: '200px', c3: '300px' }));
+            const before = centre();
+            expect(ids(before)).toEqual(['c0', 'c1', 'c2', 'c3']);
+
+            // order becomes c1, c2, c0, c3
+            act(() => apiRef.current!.moveColumns(['c0'], 2));
+            await waitFor(() => expect(lefts(centre())).toEqual({ c0: '200px', c1: '0px', c2: '100px', c3: '300px' }));
+            expect(ids(centre())).toEqual(['c0', 'c1', 'c2', 'c3']);
+            expect(centre().map((el, i) => el === before[i])).toEqual([true, true, true, true]);
+
+            // order becomes c0, c3, c1, c2
+            act(() => apiRef.current!.moveColumns(['c1', 'c2'], 2));
+            await waitFor(() => expect(lefts(centre())).toEqual({ c0: '0px', c1: '200px', c2: '300px', c3: '100px' }));
+            expect(ids(centre())).toEqual(['c0', 'c1', 'c2', 'c3']);
+            expect(centre().map((el, i) => el === before[i])).toEqual([true, true, true, true]);
+        });
 
         it('ensureDomOrder keeps the header cells in column order when columns move', async () => {
             const apiRef = mountFourColumns(true);
@@ -130,24 +148,26 @@ describe('React header cell positions', () => {
             await waitFor(() => expect(ids(centre())).toEqual(['c0', 'c3', 'c1', 'c2']));
         });
 
-        it('header cells follow their new positions when columns move within the centre section', async () => {
+        it('a column pinned in front of the pinned ones is drawn first in the pinned section', async () => {
             const apiRef = mountFourColumns();
-            await waitFor(() => expect(lefts(centre())).toEqual({ c0: '0px', c1: '100px', c2: '200px', c3: '300px' }));
-            const before = centre();
-            expect(ids(before)).toEqual(['c0', 'c1', 'c2', 'c3']);
+            await waitFor(() => expect(ids(centre())).toEqual(['c0', 'c1', 'c2', 'c3']));
+            act(() => apiRef.current!.setColumnsPinned(['c0', 'c1'], 'left'));
+            await waitFor(() => expect(ids(lane('.ag-grid-pinned-left-cells'))).toEqual(['c0', 'c1']));
 
-            // order becomes c1, c2, c0, c3
-            act(() => apiRef.current!.moveColumns(['c0'], 2));
-            await waitFor(() => expect(lefts(centre())).toEqual({ c0: '200px', c1: '0px', c2: '100px', c3: '300px' }));
-
-            // order becomes c0, c3, c1, c2
-            act(() => apiRef.current!.moveColumns(['c1', 'c2'], 2));
-            await waitFor(() => expect(lefts(centre())).toEqual({ c0: '0px', c1: '200px', c2: '300px', c3: '100px' }));
+            act(() => {
+                apiRef.current!.applyColumnState({
+                    state: [{ colId: 'c3', pinned: 'left' }, { colId: 'c0' }, { colId: 'c1' }, { colId: 'c2' }],
+                    applyOrder: true,
+                });
+            });
+            await waitFor(() => expect(ids(centre())).toEqual(['c2']));
+            expect(ids(lane('.ag-grid-pinned-left-cells'))).toEqual(['c3', 'c0', 'c1']);
         });
 
-        it('a column re-ordered and pinned in one call moves to the pinned section and the other header cells take their new positions', async () => {
+        it('a column re-ordered and pinned in one call moves to the pinned section while the other header cells keep their DOM order', async () => {
             const apiRef = mountFourColumns();
             await waitFor(() => expect(lefts(centre())).toEqual({ c0: '0px', c1: '100px', c2: '200px', c3: '300px' }));
+            const [c0, c1, , c3] = centre();
 
             // order becomes c2 (pinned), c3, c1, c0
             act(() => {
@@ -158,6 +178,8 @@ describe('React header cell positions', () => {
             });
             await waitFor(() => expect(ids(lane('.ag-grid-pinned-left-cells'))).toEqual(['c2']));
             await waitFor(() => expect(lefts(centre())).toEqual({ c0: '200px', c1: '100px', c3: '0px' }));
+            expect(ids(centre())).toEqual(['c0', 'c1', 'c3']);
+            expect(centre().map((el, i) => el === [c0, c1, c3][i])).toEqual([true, true, true]);
         });
     });
 });

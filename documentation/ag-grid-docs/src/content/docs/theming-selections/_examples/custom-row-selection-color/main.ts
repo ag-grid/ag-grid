@@ -12,6 +12,9 @@ const myTheme = themeQuartz.withParams({
     // bright green, 10% opacity
     selectedRowBackgroundColor: 'rgba(0, 255, 0, 0.1)',
 
+    // dark green, 30% opacity
+    selectedRowBorder: { color: 'rgba(0, 128, 0, 0.3)' },
+
     // alternating row colors will be visible through the semi-transparent
     // selection background color
     oddRowBackgroundColor: '#8881',

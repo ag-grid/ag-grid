@@ -108,8 +108,13 @@ $product-bar-width: 3px;
         margin-top: $spacing-size-3;
     }
 
-    p + p {
-        margin-top: $spacing-size-3;
+    // A comparison's short answer is a lead sentence followed by bullets
+    ul {
+        margin: $spacing-size-3 0 0;
+    }
+
+    li + li {
+        margin-top: $spacing-size-2;
     }
 }
 
@@ -413,6 +418,33 @@ $product-bar-width: 3px;
     margin-top: $spacing-size-1;
     font-size: var(--text-fs-sm);
     color: var(--color-fg-secondary);
+}
+
+// The competitor's licence and frameworks under a migration page's short answer
+.competitorFacts {
+    font-size: var(--text-fs-sm);
+}
+
+// A comma after each link but the last, so the markup's whitespace cannot land before it
+.seeAlso span:not(:last-child)::after {
+    content: ',';
+}
+
+// The listing headings in a migration page's before-and-after section
+.codeHeading {
+    margin: $spacing-size-6 0 $spacing-size-3;
+    font-size: var(--text-fs-lg);
+    font-weight: var(--text-semibold);
+
+    // The first follows the section heading, which holds the gap above it
+    &:first-of-type {
+        margin-top: 0;
+    }
+}
+
+// Long inline API names wrap rather than run off a phone screen
+.sectionInner :not(pre) > code {
+    overflow-wrap: anywhere;
 }
 
 .pricingPlanColumn {

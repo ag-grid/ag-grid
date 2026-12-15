@@ -6,7 +6,7 @@ import type {
     ColumnNameService,
     RowNode,
 } from 'ag-grid-community';
-import { BeanStub, _getRowNode } from 'ag-grid-community';
+import { BeanStub, GROUP_AUTO_COLUMN_ID, _getRowNode } from 'ag-grid-community';
 
 export class ChartColumnService extends BeanStub {
     private colModel: ColumnModel;
@@ -64,6 +64,7 @@ export class ChartColumnService extends BeanStub {
 
         const dimensionCols = new Set<AgColumn>();
         const valueCols = new Set<AgColumn>();
+        const groupCol = getGroupCol(this.beans);
 
         for (const col of gridCols) {
             const colDef = col.colDef;
@@ -87,7 +88,7 @@ export class ChartColumnService extends BeanStub {
                 }
             }
 
-            if (colDef.colId === 'ag-Grid-AutoColumn') {
+            if (col === groupCol) {
                 dimensionCols.add(col);
                 continue;
             }
@@ -106,10 +107,6 @@ export class ChartColumnService extends BeanStub {
 
     private isInferredValueCol(col: AgColumn): boolean {
         const colId = col.colId;
-        if (colId === 'ag-Grid-AutoColumn') {
-            return false;
-        }
-
         const row = _getRowNode(this.beans, { rowIndex: 0, rowPinned: null });
 
         if (!row) {
@@ -165,4 +162,11 @@ export class ChartColumnService extends BeanStub {
         this.valueColsWithoutSeriesType.clear();
         super.destroy();
     }
+}
+
+/** The single-column or tree data auto group column, else a defined column with the id `ag-Grid-AutoColumn`. */
+export function getGroupCol(beans: BeanCollection): AgColumn | undefined {
+    const autoCols = beans.autoColSvc?.columns;
+    const col = autoCols?.length === 1 ? autoCols[0] : undefined;
+    return col?.derivedFromCol === null ? col : beans.colModel.getCol(GROUP_AUTO_COLUMN_ID);
 }

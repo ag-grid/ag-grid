@@ -63,7 +63,7 @@ test.agExample(import.meta, () => {
                 const pill = pills.filter({ hasText: name });
                 await expect(async () => {
                     if ((await pill.count()) > 0) {
-                        await pill.locator('.ag-column-drop-cell-button').click({ timeout: 1000 });
+                        await pill.press('Delete', { timeout: 1000 });
                     }
                     await expect(pill).toHaveCount(0, { timeout: 1000 });
                 }).toPass();

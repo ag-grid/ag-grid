@@ -73,7 +73,7 @@ function Item({ itemData, framework, pageName }: { itemData?: any; framework?: F
                         {titleLead && `${titleLead} `}
                         <span className={styles.titleTail}>
                             {titleTail}
-                            {itemData.isEnterprise && <Icon name="enterprise" svgClasses={styles.enterpriseIcon} />}
+                            {itemData.isEnterprise && <span className={styles.enterpriseIcon} aria-hidden="true" />}
                             {isExternalURL && <Icon name="newTab" svgClasses={styles.externalIcon} />}
                         </span>
                     </span>

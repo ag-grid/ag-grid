@@ -1,5 +1,5 @@
 import type { CtrlsService } from '../ctrlsService';
-import type { ColumnPinnedType } from '../interfaces/iColumn';
+import type { ColumnPinnedSide } from '../interfaces/iColumn';
 import { clientXToSectionX, normaliseDirection, normaliseX } from './internalColumnMoveUtils';
 
 function createSectionElements(layout: { left: number; pinnedLeftWidth: number; scrollingWidth: number }) {
@@ -98,7 +98,7 @@ describe('clientXToSectionX', () => {
     test('pinned-left section uses pinned-left element left offset', () => {
         const viewport = createSectionElements({ left: 100, pinnedLeftWidth: 50, scrollingWidth: 900 });
 
-        const pinned: ColumnPinnedType = 'left';
+        const pinned: ColumnPinnedSide = 'left';
         const result = clientXToSectionX(130, pinned, createCtrlsSvc(viewport));
 
         // 130 - pinnedLeftCells.left(100) = 30
@@ -108,7 +108,7 @@ describe('clientXToSectionX', () => {
     test('pinned-right section uses pinned-right element left offset', () => {
         const viewport = createSectionElements({ left: 100, pinnedLeftWidth: 50, scrollingWidth: 900 });
 
-        const pinned: ColumnPinnedType = 'right';
+        const pinned: ColumnPinnedSide = 'right';
         const result = clientXToSectionX(1080, pinned, createCtrlsSvc(viewport));
 
         // 1080 - pinnedRightCells.left(1050) = 30

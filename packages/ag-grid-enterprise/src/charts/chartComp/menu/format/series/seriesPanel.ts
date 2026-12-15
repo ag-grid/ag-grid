@@ -281,11 +281,15 @@ export class SeriesPanel extends Component {
                     { value: 'inside', text: this.translate('inside') },
                     { value: 'outside', text: this.translate('outside') },
                 ];
-                const placementSelect = labelPanelComp.createManagedBean<GridSelect>(
-                    new AgSelect(
-                        this.chartMenuUtils.getDefaultSelectParams('label.placement', 'labelPlacement', options)
-                    )
+                const placementParams = this.chartMenuUtils.getDefaultSelectParams(
+                    'label.placement',
+                    'labelPlacement',
+                    options
                 );
+                const placement = placementParams.value;
+                // A placement list is in preference order, so the select shows its first preference.
+                placementParams.value = Array.isArray(placement) ? placement[0] : placement;
+                const placementSelect = labelPanelComp.createManagedBean<GridSelect>(new AgSelect(placementParams));
 
                 labelPanelComp.addItem(placementSelect);
                 this.activePanels.push(placementSelect);

@@ -8,6 +8,7 @@ import {
     GridRows,
     TestGridsManager,
     asyncSetTimeout,
+    getVisibleTooltips,
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
@@ -231,6 +232,67 @@ describe('Number Range Filter', () => {
             input [1]: "1"
             model: null
         `);
+    });
+
+    test('the message shows in a validation tooltip that follows the touched input, not a native bubble', async () => {
+        const reportSpy = vi.spyOn(HTMLInputElement.prototype, 'reportValidity');
+        try {
+            const api = await gridsManager.createGridAndWait('grid1', {
+                columnDefs: [
+                    {
+                        field: 'gold',
+                        filter: 'agNumberColumnFilter',
+                        filterParams: { filterOptions: ['inRange', 'equals'] },
+                    },
+                ],
+                rowData: [{ gold: 2 }, { gold: 8 }, { gold: 3 }],
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            });
+
+            const filter = await ColumnFilterHarness.open(api, 'gold');
+            await filter.setNumber(6, 0);
+            await filter.setNumber(1, 1);
+            const from = filter.input('number', 0);
+            const to = filter.input('number', 1);
+            to.focus();
+
+            await waitFor(() =>
+                expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Must be greater than 6'])
+            );
+            const tooltip = getVisibleTooltips()[0];
+            expect(tooltip.getAttribute('role')).toBe('tooltip');
+            expect(tooltip.classList).toContain('ag-filter-validation-tooltip');
+            expect(to.getAttribute('aria-invalid')).toBe('true');
+
+            await filter.setNumber(7, 0);
+            from.focus();
+            await waitFor(() =>
+                expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Must be less than 1'])
+            );
+            expect(to.getAttribute('aria-invalid')).toBe('false');
+
+            await filter.setNumber(0, 0);
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(0));
+            expect(from.getAttribute('aria-invalid')).toBe('false');
+
+            await filter.setNumber(9, 0);
+            from.focus();
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(1));
+            await filter.selectOperator('Equals');
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(0));
+
+            await filter.selectOperator('Between');
+            await filter.setNumber(9, 0);
+            filter.input('number', 0).focus();
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(1));
+            api.hideColumnFilter();
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(0));
+
+            expect(reportSpy).not.toHaveBeenCalled();
+        } finally {
+            reportSpy.mockRestore();
+        }
     });
 
     test('a from value equal to the to value is invalid', async () => {

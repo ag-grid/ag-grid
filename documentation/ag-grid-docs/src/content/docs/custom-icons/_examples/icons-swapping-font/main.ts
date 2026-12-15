@@ -7,7 +7,7 @@ import {
     TextEditorModule,
     createGrid,
     enableDevValidations,
-    iconSetMaterial,
+    iconSetOpal,
     themeQuartz,
 } from 'ag-grid-community';
 import {
@@ -39,12 +39,7 @@ ModuleRegistry.registerModules([
     PivotModule,
 ]);
 
-const myTheme = themeQuartz
-    .withPart(iconSetMaterial)
-    // Material icons are designed to look best at 18, 24, 36 or 48px
-    .withParams({
-        iconSize: 18,
-    });
+const myTheme = themeQuartz.withPart(iconSetOpal);
 
 const columnDefs: ColDef[] = [
     { field: 'athlete', minWidth: 170 },

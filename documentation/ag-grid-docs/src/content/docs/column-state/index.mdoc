@@ -2,15 +2,7 @@
 title: "Column State"
 ---
 
-{% if isFramework("javascript", "angular", "vue") %}
 Column Definitions contain both stateful and non-stateful attributes. Stateful attributes can have their values changed by the grid (e.g. Column sort can be changed by the user clicking on the column header). Non-stateful attributes do not change from what is set in the Column Definition (e.g. once the Field is set as part of a Column Definition, it does not change).
-{% /if %}
-
-{% if isFramework("react") %}
-{% videoSection id="d9Kohpbt42M" title="React Column State" showHeader=true %}
-Column Definitions contain both stateful and non-stateful attributes. Stateful attributes can have their values changed by the grid (e.g. Column sort can be changed by the user clicking on the column header). Non-stateful attributes do not change from what is set in the Column Definition (e.g. once the Field is set as part of a Column Definition, it does not change).
-{% /videoSection %}
-{% /if %}
 
 {% note %}
 The DOM also has stateful vs non-stateful attributes. For example consider a DOM element and setting
@@ -142,7 +134,7 @@ There are a few items to note on specific state attributes. They are as follows:
 
 ### Column IDs
 
-Column state is keyed by [Column ID](./column-updating-definitions/#matching-columns), so give every column a `colId` or a `field` if you intend to save and re-apply its state. A column with neither is identified by its position in `columnDefs`, which means state saved before a reorder is re-applied to a different column. See [Grid State](./grid-state/#column-and-group-ids) for details.
+Column state is keyed by [Column ID](./column-updating-definitions/#matching-columns), so give every column a `colId` or a `field` if you intend to save and re-apply its state. A column with neither is given a generated ID, which can change when such columns are added, removed or reordered, or when the grid is recreated, so saved state can be re-applied to a different column. See [Grid State](./grid-state/#column-and-group-ids) for details.
 
 ### null vs undefined
 
