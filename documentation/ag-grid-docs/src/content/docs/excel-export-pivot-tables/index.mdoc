@@ -162,12 +162,13 @@ const gridOptions = {
 
 - **Data:** Filters applied before aggregation restrict the records. Collapsing groups does not. `exportedRows: 'all'` includes filtered-out records. Use `columnKeys` instead of `allColumns`.
 - **Aggregations:** Use Sum, Average, Min, Max or Count. Count includes blanks. Excel uses one empty-cell setting for all measures.
-- **Percentages:** Set `transformValues: false` to export raw aggregates instead.
+- **Percentages:** Each measure must use the same calculation across all pivot results. Set `transformValues: false` to export raw aggregates instead.
+- **Column labels:** Repeated items in a pivot field must have the same caption under every parent.
 - **Formatting:** Excel cannot re-run JavaScript rules or getters on refresh. Shared number formats apply to the field; mixed formats stay on individual cells. For custom `valueFormatter` functions, use `useValueFormatterForExport: false` and an Excel `numberFormat` only if recipients may see the raw values.
 - **Images:** `addImageToCell` counts rows from 1 on each sheet and cannot replace cell values.
 - **Multiple sheets:** Use `exportDataAsExcel()` or `getDataAsExcel()`. The [multiple sheet API](./excel-export-multiple-sheets/) only supports snapshots.
 
-Unsupported exports warn and produce no file. Set `fallback: 'snapshot'` for unsupported calculations, layouts or data types. Fallback is disabled for incomplete data, `columnKeys`, `onlySelected` and `onlySelectedAllPages`.
+Unsupported exports warn and produce no file. Set `fallback: 'snapshot'` for conflicting captions or unsupported calculations, layouts or data types. Fallback is disabled for incomplete data, `columnKeys`, `onlySelected` and `onlySelectedAllPages`.
 
 ## API
 

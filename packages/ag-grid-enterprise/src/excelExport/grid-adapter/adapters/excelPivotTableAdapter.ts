@@ -442,7 +442,7 @@ function getAxes(
     if (persistentSubtotals && valueCols.length > 1 && typeof config.showColumnSubtotals !== 'boolean') {
         throw new UnsupportedPivot('pivotColumnGroupTotals', true);
     }
-    const colMembers = getColumnMembers(beans, pivotCols, config);
+    const colMembers = getColumnMembers(beans, pivotCols, config, params.transformValues !== false);
     const columns: PivotAxisField[] = pivotCols.map((column, depth) => {
         const sort = column.pivotSort === undefined ? 'asc' : column.pivotSort;
         const manual = !sort || column.colDef.pivotComparator;
@@ -496,7 +496,12 @@ function getRowMembers(beans: BeanCollection, root: RowNode, columns: AgColumn[]
     return { members, rowOrder };
 }
 
-function getColumnMembers(beans: BeanCollection, columns: AgColumn[], config: ExcelPivotTableConfig): Members[] {
+function getColumnMembers(
+    beans: BeanCollection,
+    columns: AgColumn[],
+    config: ExcelPivotTableConfig,
+    transformValues: boolean
+): Members[] {
     const members: Members[] = columns.map(() => new Map());
     const { colModel, gos } = beans;
     const fixed = gos.get('suppressExpandablePivotGroups');
@@ -516,7 +521,8 @@ function getColumnMembers(beans: BeanCollection, columns: AgColumn[], config: Ex
         ) {
             throw new UnsupportedPivot('pivot result valueFormatter', true);
         }
-        if (result.showValuesAs?.type !== pivotValueColumn.getShowValuesAs()?.type && result.showValuesAs) {
+        // a native measure has one calculation across all pivot results.
+        if (transformValues && result.showValuesAs?.type !== pivotValueColumn.getShowValuesAs()?.type) {
             throw new UnsupportedPivot('per-item showValuesAs', true);
         }
         let group = result.originalParent;
@@ -531,16 +537,22 @@ function getColumnMembers(beans: BeanCollection, columns: AgColumn[], config: Ex
             }
             const groupDefinition = group?.getColGroupDef();
             const match = groupDefinition?.pivotKeys?.length === i + 1;
-            const caption = match ? groupDefinition?.headerName : columns[i].colDef.refData?.[key];
+            const label = match ? groupDefinition?.headerName : columns[i].colDef.refData?.[key];
+            const caption = label == null || label === key ? undefined : label;
+            const previous = items.get(key);
+            // a native field item has a single caption across all parent groups.
+            if (previous && previous.caption !== caption) {
+                throw new UnsupportedPivot('conflicting pivot column captions', true);
+            }
             let expanded = fixed || !match || !group?.isExpandable() || group.isExpanded();
             if (config.columnGroupExpandState && config.columnGroupExpandState !== 'match') {
                 expanded = config.columnGroupExpandState === 'expanded';
             }
-            if (items.has(key) && items.get(key)?.expanded !== expanded) {
+            if (previous && previous.expanded !== expanded) {
                 expanded = true;
                 beans.log.warn(368, { option: 'columnGroupExpandState' });
             }
-            items.set(key, { caption: caption !== key ? caption : undefined, expanded });
+            items.set(key, { caption, expanded });
             if (match && group) {
                 group = group.originalParent;
             }

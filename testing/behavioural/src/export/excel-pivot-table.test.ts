@@ -64,6 +64,17 @@ describe('Excel native PivotTable', () => {
         return { names: book.SheetNames, rows, readXml, zip };
     };
 
+    const expectSnapshotFallback = async (api: ReturnType<typeof create>, reason: string) => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(api.getDataAsExcel(pivot)).toBeUndefined();
+        const snapshot = await read(api.getDataAsExcel({ exportAsExcelPivotTable: { fallback: 'snapshot' } }));
+        expect(snapshot.names).toHaveLength(1);
+        expect(snapshot.rows(0)).toEqual((await read(api.getDataAsExcel())).rows(0));
+        expect(snapshot.zip.FullPaths.some((path: string) => path.includes('/pivot'))).toBe(false);
+        expect(warn.mock.calls[1][0]).toBe('AG Grid: warning #367');
+        expect(warn.mock.calls[1][1]).toContain(`(${reason}). Exporting a static snapshot.`);
+    };
+
     test('creates an editable report with a named Table, a complete local cache and no unrelated data', async () => {
         const api = create({
             pivotRowTotals: 'before',
@@ -359,6 +370,41 @@ describe('Excel native PivotTable', () => {
         ]);
     });
 
+    test.each(['shared', 'conflicting', 'default and custom'])(
+        'handles %s captions for the same quarter under different years',
+        async (captions) => {
+            enableDevValidations({ suppress: [367] });
+            const api = create({
+                pivotDefaultExpanded: -1,
+                columnDefs: [
+                    { field: 'country', rowGroup: true },
+                    { field: 'year', pivot: true },
+                    { field: 'quarter', pivot: true },
+                    { field: 'gold', aggFunc: 'sum' },
+                ],
+                rowData: [
+                    { country: 'Canada', year: 2024, quarter: 'Q1', gold: 2 },
+                    { country: 'Canada', year: 2025, quarter: 'Q1', gold: 3 },
+                ],
+                processPivotResultColGroupDef: (group) => {
+                    const [year, quarter] = group.pivotKeys ?? [];
+                    if (!quarter || (captions === 'default and custom' && year === '2024')) {
+                        return;
+                    }
+                    group.headerName = captions === 'shared' ? 'First quarter' : `${year} ${quarter}`;
+                },
+            });
+            if (captions !== 'shared') {
+                await expectSnapshotFallback(api, 'conflicting pivot column captions');
+                return;
+            }
+            const { rows, readXml } = await read(api.getDataAsExcel(pivot));
+            expect(rows(0)[2]).toEqual(['Country', 'First quarter', 'First quarter']);
+            const items = readXml(table).querySelectorAll('pivotField[axis="axisCol"] item[n]');
+            expect(Array.from(items, (item) => item.getAttribute('n'))).toEqual(['First quarter']);
+        }
+    );
+
     test('keeps the blank pivot group when groupAllowUnbalanced is enabled', async () => {
         const api = create({
             groupAllowUnbalanced: true,
@@ -630,6 +676,26 @@ describe('Excel native PivotTable', () => {
         }
     });
 
+    test.each([true, false])('rejects a per-year calculation mismatch (cleared: %s)', async (cleared) => {
+        enableDevValidations({ suppress: [367] });
+        const api = create({
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true },
+                { field: 'gold', aggFunc: 'sum', showValuesAs: cleared ? 'percentOfGrandTotal' : null },
+            ],
+            processPivotResultColDef: (column) => {
+                if (column.pivotKeys?.[0] === '2024') {
+                    column.showValuesAs = cleared ? null : 'percentOfGrandTotal';
+                }
+            },
+        });
+        await expectSnapshotFallback(api, 'per-item showValuesAs');
+        const { rows, readXml } = await read(api.getDataAsExcel({ ...pivot, transformValues: false }));
+        expect(rows(0)[2]).toEqual(['A & B', 2, 7]);
+        expect(readXml(table).querySelector('dataField')!.hasAttribute('showDataAs')).toBe(false);
+    });
+
     test('caches raw inputs rather than the Show Values As percentages', async () => {
         const api = create({
             columnDefs: [
@@ -823,15 +889,8 @@ describe('Excel native PivotTable', () => {
             ],
             rowSelection: { mode: 'multiRow' },
         });
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        expect(api.getDataAsExcel(pivot)).toBeUndefined();
+        await expectSnapshotFallback(api, reason);
         const fallback = { exportAsExcelPivotTable: { fallback: 'snapshot' } } as const;
-        const snapshot = await read(api.getDataAsExcel(fallback));
-        expect(snapshot.names).toHaveLength(1);
-        expect(snapshot.rows(0)).toEqual((await read(api.getDataAsExcel())).rows(0));
-        expect(snapshot.zip.FullPaths.some((path: string) => path.includes('/pivot'))).toBe(false);
-        expect(warn.mock.calls[1][0]).toBe('AG Grid: warning #367');
-        expect(warn.mock.calls[1][1]).toContain(`(${reason}). Exporting a static snapshot.`);
         expect(api.getDataAsExcel({ ...fallback, columnKeys: ['country', 'year', 'gold'] })).toBeUndefined();
         api.getRowNode('0')!.setSelected(true);
         api.getRowNode('1')!.setSelected(true);
