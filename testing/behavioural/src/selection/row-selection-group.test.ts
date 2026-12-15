@@ -228,6 +228,30 @@ describe('Row Selection Grid Options', () => {
                 expect(rowsWithCheckbox()).toEqual([0, 1, 2]);
             });
 
+            test('changing `checkboxes` updates the rendered full-width group rows and leaf rows', async () => {
+                const rowSelection = { mode: 'multiRow', checkboxLocation: 'autoGroupColumn' } as const;
+                const [api, actions] = await createGridAndWait({
+                    ...groupGridOptions,
+                    groupDisplayType: 'groupRows',
+                    rowSelection,
+                });
+                // the rows, group rows 0 and 1 and leaf row 2, showing an enabled checkbox
+                const rowsWithCheckbox = () =>
+                    [0, 1, 2].filter((index) => {
+                        const input = actions
+                            .getRowByIndex(index)
+                            ?.querySelector<HTMLInputElement>('.ag-selection-checkbox:not(.ag-hidden) input');
+                        return !!input && !input.disabled;
+                    });
+                expect(rowsWithCheckbox()).toEqual([0, 1, 2]);
+
+                api.setGridOption('rowSelection', { ...rowSelection, checkboxes: false });
+                expect(rowsWithCheckbox()).toEqual([]);
+
+                api.setGridOption('rowSelection', { ...rowSelection, checkboxes: true });
+                expect(rowsWithCheckbox()).toEqual([0, 1, 2]);
+            });
+
             test('clicking checkbox does nothing if row selection not enabled', async () => {
                 const [api, actions] = await createGridAndWait(groupGridOptions);
                 await new GridColumns(api, `clicking checkbox does nothing if row selection not enabled setup`)
