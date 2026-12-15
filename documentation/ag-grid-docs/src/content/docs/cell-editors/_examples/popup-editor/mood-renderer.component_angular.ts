@@ -6,7 +6,6 @@ import type { ICellRendererParams } from 'ag-grid-community';
 @Component({
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    // the alt text is what screen readers announce for the cell
     template: `<div class="mood-renderer"><img width="20px" [src]="imgForMood()" [alt]="mood()" /></div>`,
 })
 export class MoodRenderer implements ICellRendererAngularComp {

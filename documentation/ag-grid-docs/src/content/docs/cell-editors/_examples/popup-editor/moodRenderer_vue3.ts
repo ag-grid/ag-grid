@@ -10,7 +10,6 @@ export default defineComponent({
             required: true,
         },
     },
-    // the alt text is what screen readers announce for the cell
     template: '<div class="mood-renderer"><img style="width: 20px;" :src="imgForMood" :alt="mood" /></div>',
     data() {
         return {

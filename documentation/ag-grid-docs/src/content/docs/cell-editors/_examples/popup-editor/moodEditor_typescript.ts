@@ -26,7 +26,6 @@ export class MoodEditor implements ICellEditorComp {
     init(params: ICellEditorParams) {
         this.container = document.createElement('div');
         this.container.className = 'mood';
-        // a radio group, so screen readers announce the faces as a choice of mood
         this.container.setAttribute('role', 'radiogroup');
         this.container.setAttribute('aria-label', 'Mood');
 
@@ -69,7 +68,7 @@ export class MoodEditor implements ICellEditorComp {
     setSelected(img: HTMLImageElement, selected: boolean) {
         img.className = selected ? 'selected' : 'default';
         img.setAttribute('aria-checked', String(selected));
-        // only the chosen face is in the tab order, the arrow keys move between the faces
+        // focus follows the chosen face, so screen readers announce each change
         img.tabIndex = selected ? 0 : -1;
     }
 

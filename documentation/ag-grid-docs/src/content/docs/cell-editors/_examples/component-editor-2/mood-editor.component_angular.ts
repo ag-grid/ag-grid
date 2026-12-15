@@ -8,9 +8,8 @@ import type { ICellEditorAngularComp } from 'ag-grid-angular';
     standalone: true,
     imports: [NgClass],
     template: `
-        <!-- a radio group, so screen readers announce the faces as a choice of mood -->
         <div class="mood" role="radiogroup" aria-label="Mood" (keydown)="onKeyDown($event)">
-            <!-- only the chosen face is in the tab order, the arrow keys move between the faces -->
+            <!-- focus follows the chosen face, so screen readers announce each change -->
             <img
                 #happyImg
                 src="https://www.ag-grid.com/example-assets/smileys/happy.png"

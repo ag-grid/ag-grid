@@ -10,10 +10,9 @@ export default defineComponent({
             required: true,
         },
     },
-    // a radio group, so screen readers announce the faces as a choice of mood
     template: `
       <div class="mood" role="radiogroup" aria-label="Mood" @keydown="onKeyDown">
-      <!-- only the chosen face is in the tab order, the arrow keys move between the faces -->
+      <!-- focus follows the chosen face, so screen readers announce each change -->
       <img ref="happyImg" src="https://www.ag-grid.com/example-assets/smileys/happy.png" alt="Happy" role="radio" :aria-checked="happy" :tabindex="happy ? 0 : -1" @click="onClick(true)" :class="{ selected: happy, default: !happy }">
       <img ref="sadImg" src="https://www.ag-grid.com/example-assets/smileys/sad.png" alt="Sad" role="radio" :aria-checked="!happy" :tabindex="happy ? -1 : 0" @click="onClick(false)" :class="{ selected: !happy, default: happy }">
       </div>

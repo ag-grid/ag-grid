@@ -95,14 +95,12 @@ test.agExample(import.meta, () => {
         await expect(cell.locator('img')).toHaveAttribute('src', /sad\.png/);
     });
 
-    // Screen readers announce the renderer's alt text as the cell's value. Row 1 mood is 'Sad'.
+    // Row 1 mood is 'Sad'.
     test.eachFramework('each mood cell has a text alternative', async ({ agIdFor }) => {
         await expect(agIdFor.cell('0', 'mood').getByRole('img', { name: 'Happy' })).toBeVisible();
         await expect(agIdFor.cell('1', 'mood').getByRole('img', { name: 'Sad' })).toBeVisible();
     });
 
-    // The editor is a radio group, focused on the chosen mood, so screen readers announce it as a control
-    // with its current value; the arrow keys move both the choice and the focus, so each change is announced.
     test.eachFramework(
         'the popup mood editor is a radio group operated with the keyboard',
         async ({ agIdFor, page }) => {
@@ -123,7 +121,6 @@ test.agExample(import.meta, () => {
         }
     );
 
-    // Clicking a face commits that mood, with or without a screen reader.
     test.eachFramework('clicking a mood radio commits that mood', async ({ agIdFor, page }) => {
         const cell = agIdFor.cell('0', 'mood');
         await cell.dblclick();

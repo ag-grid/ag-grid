@@ -25,7 +25,6 @@ export class MoodRenderer implements ICellRendererComp {
         if (this.mood !== '' || this.mood !== undefined) {
             const isHappy = params.value === 'Happy';
             const imgUrl = 'https://www.ag-grid.com/example-assets/smileys/' + (isHappy ? 'happy.png' : 'sad.png');
-            // the alt text is what screen readers announce for the cell
             this.eGui.innerHTML = `<img width="20px" src="${imgUrl}" alt="${isHappy ? 'Happy' : 'Sad'}" />`;
             return true;
         }

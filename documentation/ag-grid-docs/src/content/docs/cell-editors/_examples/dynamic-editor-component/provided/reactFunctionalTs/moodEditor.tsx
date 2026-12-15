@@ -44,9 +44,7 @@ export default memo(({ value, onValueChange, stopEditing }: CustomCellEditorProp
     const sadClass = !isHappy(value) ? 'selected' : 'default';
 
     return (
-        // a radio group, so screen readers announce the faces as a choice of mood
         <div className="mood" role="radiogroup" aria-label="Mood">
-            {/* only the chosen face is in the tab order, the arrow keys move between the faces */}
             <img
                 ref={refHappy}
                 src="https://www.ag-grid.com/example-assets/smileys/happy.png"

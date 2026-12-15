@@ -112,8 +112,6 @@ test.agExample(import.meta, () => {
     rejectsDoubleOhSeven(test.typescript);
     rejectsDoubleOhSeven(test.vanilla);
 
-    // The editor is a radio group, focused on the chosen mood, so screen readers announce it as a control
-    // with its current value; the arrow keys move both the choice and the focus, so each change is announced.
     test.eachFramework('the mood popup is a radio group operated with the keyboard', async ({ agIdFor, page }) => {
         const cell = agIdFor.cell('2', 'value');
         await cell.click();
@@ -130,7 +128,6 @@ test.agExample(import.meta, () => {
         await expect(cell).toHaveText('Sad');
     });
 
-    // Clicking a face commits that mood, with or without a screen reader.
     test.eachFramework('clicking a mood radio commits that mood', async ({ agIdFor, page }) => {
         const cell = agIdFor.cell('2', 'value');
         await cell.dblclick();
