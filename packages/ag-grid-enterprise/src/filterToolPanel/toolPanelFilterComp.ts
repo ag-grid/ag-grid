@@ -108,8 +108,7 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
     }
 
     private refreshFilterName(): void {
-        // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
-        this.eFilterName.innerText = this.getColumnFilterName() || '';
+        this.eFilterName.textContent = this.getColumnFilterName() || '';
         this.tooltipFeature?.refreshTooltip();
     }
 

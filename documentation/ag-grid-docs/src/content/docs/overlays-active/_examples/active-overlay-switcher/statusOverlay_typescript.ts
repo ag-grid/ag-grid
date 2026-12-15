@@ -27,7 +27,7 @@ export class StatusOverlay implements IOverlayComp {
     }
 
     public refresh(params: StatusOverlayParams): void {
-        this.eBody.innerText = `custom: ${params.myCounter}`;
+        this.eBody.textContent = `custom: ${params.myCounter}`;
     }
 
     public destroy(): void {

@@ -51,7 +51,7 @@ class FileCellRenderer {
 
         const eFilename = document.createElement('span');
         eFilename.className = 'filename';
-        eFilename.innerText = params.value;
+        eFilename.textContent = params.value;
 
         eGui.appendChild(eIcon);
         eGui.appendChild(eFilename);

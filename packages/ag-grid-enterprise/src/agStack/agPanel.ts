@@ -311,8 +311,7 @@ export class AgPanel<
     }
 
     public setTitle(title: string) {
-        // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
-        this.eTitle.innerText = title;
+        this.eTitle.textContent = title;
     }
 
     // called when user hits the 'x' in the top right
