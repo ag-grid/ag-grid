@@ -111,4 +111,22 @@ test.agExample(import.meta, () => {
 
     rejectsDoubleOhSeven(test.typescript);
     rejectsDoubleOhSeven(test.vanilla);
+
+    // The editor is a radio group, focused on the chosen mood, so screen readers announce it as a control
+    // with its current value; the arrow keys move both the choice and the focus, so each change is announced.
+    test.eachFramework('the mood popup is a radio group operated with the keyboard', async ({ agIdFor, page }) => {
+        const cell = agIdFor.cell('2', 'value');
+        await cell.click();
+        await page.keyboard.press('Enter');
+
+        const moodGroup = page.locator('.ag-popup').getByRole('radiogroup', { name: 'Mood' });
+        await expect(moodGroup.getByRole('radio', { name: 'Happy', checked: true })).toBeFocused();
+
+        await page.keyboard.press('ArrowRight');
+        await expect(moodGroup.getByRole('radio', { name: 'Sad', checked: true })).toBeFocused();
+
+        await page.keyboard.press('Enter');
+        await expect(moodGroup).toHaveCount(0);
+        await expect(cell).toHaveText('Sad');
+    });
 });

@@ -1,6 +1,6 @@
 import { NgClass } from '@angular/common';
-import type { AfterViewInit } from '@angular/core';
-import { Component, ViewChild, ViewContainerRef } from '@angular/core';
+import type { AfterViewInit, ElementRef } from '@angular/core';
+import { Component, ViewChild } from '@angular/core';
 
 import type { ICellEditorAngularComp } from 'ag-grid-angular';
 
@@ -8,14 +8,26 @@ import type { ICellEditorAngularComp } from 'ag-grid-angular';
     standalone: true,
     imports: [NgClass],
     template: `
-        <div #container class="mood" tabindex="0" (keydown)="onKeyDown($event)">
+        <!-- a radio group, so screen readers announce the faces as a choice of mood -->
+        <div class="mood" role="radiogroup" aria-label="Mood" (keydown)="onKeyDown($event)">
+            <!-- only the chosen face is in the tab order, the arrow keys move between the faces -->
             <img
+                #happyImg
                 src="https://www.ag-grid.com/example-assets/smileys/happy.png"
+                alt="Happy"
+                role="radio"
+                [attr.aria-checked]="happy"
+                [tabIndex]="happy ? 0 : -1"
                 (click)="onClick(true)"
                 [ngClass]="{ selected: happy, default: !happy }"
             />
             <img
+                #sadImg
                 src="https://www.ag-grid.com/example-assets/smileys/sad.png"
+                alt="Sad"
+                role="radio"
+                [attr.aria-checked]="!happy"
+                [tabIndex]="happy ? -1 : 0"
                 (click)="onClick(false)"
                 [ngClass]="{ selected: !happy, default: happy }"
             />
@@ -52,13 +64,14 @@ import type { ICellEditorAngularComp } from 'ag-grid-angular';
 export class MoodEditor implements ICellEditorAngularComp, AfterViewInit {
     private params: any;
 
-    @ViewChild('container', { read: ViewContainerRef }) public container!: ViewContainerRef;
+    @ViewChild('happyImg') public happyImg!: ElementRef<HTMLImageElement>;
+    @ViewChild('sadImg') public sadImg!: ElementRef<HTMLImageElement>;
     public happy = false;
 
     // dont use afterGuiAttached for post gui events - hook into ngAfterViewInit instead for this
     ngAfterViewInit() {
         window.setTimeout(() => {
-            this.container.element.nativeElement.focus();
+            this.focusSelected();
         });
     }
 
@@ -81,6 +94,11 @@ export class MoodEditor implements ICellEditorAngularComp, AfterViewInit {
 
     toggleMood(): void {
         this.setHappy(!this.happy);
+        this.focusSelected();
+    }
+
+    focusSelected(): void {
+        (this.happy ? this.happyImg : this.sadImg).nativeElement.focus();
     }
 
     onClick(happy: boolean) {

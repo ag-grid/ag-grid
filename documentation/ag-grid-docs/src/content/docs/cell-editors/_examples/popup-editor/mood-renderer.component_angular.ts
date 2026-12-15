@@ -6,10 +6,12 @@ import type { ICellRendererParams } from 'ag-grid-community';
 @Component({
     standalone: true,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    template: `<div class="mood-renderer"><img width="20px" [src]="imgForMood()" /></div>`,
+    // the alt text is what screen readers announce for the cell
+    template: `<div class="mood-renderer"><img width="20px" [src]="imgForMood()" [alt]="mood()" /></div>`,
 })
 export class MoodRenderer implements ICellRendererAngularComp {
     imgForMood = signal<string>('');
+    mood = signal<string>('');
 
     agInit(params: ICellRendererParams): void {
         this.setMood(params);
@@ -21,8 +23,9 @@ export class MoodRenderer implements ICellRendererAngularComp {
     }
 
     private setMood(params: ICellRendererParams) {
-        const imgUrl =
-            'https://www.ag-grid.com/example-assets/smileys/' + (params.value === 'Happy' ? 'happy.png' : 'sad.png');
+        const isHappy = params.value === 'Happy';
+        const imgUrl = 'https://www.ag-grid.com/example-assets/smileys/' + (isHappy ? 'happy.png' : 'sad.png');
         this.imgForMood.set(imgUrl);
+        this.mood.set(isHappy ? 'Happy' : 'Sad');
     }
 }

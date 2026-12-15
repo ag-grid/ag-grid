@@ -8,9 +8,10 @@ export default (props: CustomCellRendererProps) => {
 
     const mood = useMemo(() => imageForMood(props.value), [props.value]);
 
+    // the alt text is what screen readers announce for the cell
     return (
         <div className="mood-renderer">
-            <img width="20px" src={mood} />
+            <img width="20px" src={mood} alt={props.value === 'Happy' ? 'Happy' : 'Sad'} />
         </div>
     );
 };

@@ -10,10 +10,12 @@ export default defineComponent({
             required: true,
         },
     },
+    // a radio group, so screen readers announce the faces as a choice of mood
     template: `
-      <div :ref="'container'" class="mood" tabindex="0" @keydown="onKeyDown">
-      <img src="https://www.ag-grid.com/example-assets/smileys/happy.png" @click="onClick(true)" :class="{ selected: happy, default: !happy }">
-      <img src="https://www.ag-grid.com/example-assets/smileys/sad.png" @click="onClick(false)" :class="{ selected: !happy, default: happy }">
+      <div class="mood" role="radiogroup" aria-label="Mood" @keydown="onKeyDown">
+      <!-- only the chosen face is in the tab order, the arrow keys move between the faces -->
+      <img ref="happyImg" src="https://www.ag-grid.com/example-assets/smileys/happy.png" alt="Happy" role="radio" :aria-checked="happy" :tabindex="happy ? 0 : -1" @click="onClick(true)" :class="{ selected: happy, default: !happy }">
+      <img ref="sadImg" src="https://www.ag-grid.com/example-assets/smileys/sad.png" alt="Sad" role="radio" :aria-checked="!happy" :tabindex="happy ? -1 : 0" @click="onClick(false)" :class="{ selected: !happy, default: happy }">
       </div>
     `,
     data() {
@@ -37,6 +39,11 @@ export default defineComponent({
 
         toggleMood() {
             this.setHappy(!this.happy);
+            this.focusSelected();
+        },
+
+        focusSelected() {
+            (this.$refs[this.happy ? 'happyImg' : 'sadImg'] as HTMLElement).focus();
         },
 
         onClick(happy: boolean) {
@@ -61,7 +68,7 @@ export default defineComponent({
     },
     mounted() {
         nextTick(() => {
-            (this.$refs.container as HTMLElement).focus();
+            this.focusSelected();
         });
     },
 });
