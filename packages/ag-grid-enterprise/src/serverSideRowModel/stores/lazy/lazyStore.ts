@@ -23,6 +23,7 @@ import {
     _getGroupTotalRowCallback,
     _getRowHeightAsNumber,
     _getRowIdCallback,
+    _isProtoPollutionKey,
 } from 'ag-grid-community';
 
 import { _createRowNodeFooter, _destroyRowNodeFooter } from '../../../aggregation/footerUtils';
@@ -852,8 +853,15 @@ export class LazyStore extends BeanStub implements IServerSideStore {
     }
 
     public setStoreInfo(info: any) {
-        if (info) {
-            Object.assign(this.info, info);
+        if (!info) {
+            return;
+        }
+        const target = this.info;
+        for (const key of Object.keys(info)) {
+            if (_isProtoPollutionKey(key)) {
+                continue;
+            }
+            target[key] = info[key];
         }
     }
 
