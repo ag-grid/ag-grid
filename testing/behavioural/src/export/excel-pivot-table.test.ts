@@ -453,6 +453,21 @@ describe('Excel native PivotTable', () => {
         await expectSnapshotFallback(api, 'duplicate pivot captions');
     });
 
+    test('rejects explicit captions that differ only by case within a pivot field', async () => {
+        enableDevValidations({ suppress: [367] });
+        const api = create({
+            columnDefs: [
+                { field: 'country', rowGroup: true, refData: { US: 'USA', 'United States': 'usa' } },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            rowData: [
+                { country: 'US', gold: 1 },
+                { country: 'United States', gold: 2 },
+            ],
+        });
+        await expectSnapshotFallback(api, 'duplicate pivot captions');
+    });
+
     test('uses compact pivot result headers as member captions', async () => {
         const api = create({
             removePivotHeaderRowWhenSingleValueColumn: true,

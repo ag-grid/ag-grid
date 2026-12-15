@@ -391,10 +391,11 @@ function sortCacheFields(
         for (const [key, item] of field.axis.items ?? []) {
             order.set(key, order.size);
             if (item.caption && dictionary.has(key)) {
-                if (captions.has(item.caption)) {
+                const captionKey = item.caption.toLowerCase();
+                if (captions.has(captionKey)) {
                     unsupportedData('duplicate pivot captions');
                 }
-                captions.add(item.caption);
+                captions.add(captionKey);
             }
         }
         const direction = field.axis.sort === 'descending' ? -1 : 1;
