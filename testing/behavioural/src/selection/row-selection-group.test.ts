@@ -205,6 +205,29 @@ describe('Row Selection Grid Options', () => {
                 expect(colState3[0].colId.startsWith('ag-Grid-SelectionColumn')).toBeTruthy();
             });
 
+            test('changing `checkboxes` updates the rendered group column checkboxes', async () => {
+                const rowSelection = { mode: 'multiRow', checkboxLocation: 'autoGroupColumn' } as const;
+                const [api, actions] = await createGridAndWait({ ...groupGridOptions, rowSelection });
+                // the rows whose group cell shows an enabled checkbox
+                const rowsWithCheckbox = () =>
+                    [0, 1, 2].filter((index) => {
+                        const input = actions
+                            .getCellByPosition(index, 'ag-Grid-AutoColumn')
+                            ?.querySelector<HTMLInputElement>('.ag-selection-checkbox:not(.ag-hidden) input');
+                        return !!input && !input.disabled;
+                    });
+                expect(rowsWithCheckbox()).toEqual([0, 1, 2]);
+
+                api.setGridOption('rowSelection', { ...rowSelection, checkboxes: false });
+                expect(rowsWithCheckbox()).toEqual([]);
+
+                api.setGridOption('rowSelection', { ...rowSelection, checkboxes: ({ node }) => !node.group });
+                expect(rowsWithCheckbox()).toEqual([2]);
+
+                api.setGridOption('rowSelection', { ...rowSelection, checkboxes: true });
+                expect(rowsWithCheckbox()).toEqual([0, 1, 2]);
+            });
+
             test('clicking checkbox does nothing if row selection not enabled', async () => {
                 const [api, actions] = await createGridAndWait(groupGridOptions);
                 await new GridColumns(api, `clicking checkbox does nothing if row selection not enabled setup`)
