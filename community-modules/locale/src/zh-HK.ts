@@ -140,7 +140,7 @@ export const AG_GRID_LOCALE_ZH_HK = {
     filterSummaryTextNotEqualCondition: '不等於 ${value}',
     filterSummaryStartsWithCondition: '開始於 ${value}',
     filterSummaryEndsWithCondition: '結束於 ${value}',
-    filterSummaryInRangeCondition: '介於 ${from} 和 ${to}',
+    filterSummaryInRangeCondition: '介於 ${from} 和 ${to} 之間',
     filterSummaryFloatingRange: '${from}-${to}',
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: '是 (${variable})',
