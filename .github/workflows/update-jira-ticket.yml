@@ -36,6 +36,7 @@ jobs:
           sparse-checkout: |
             external/ag-shared/github/actions/github-jira-user-mapping
             external/ag-shared/github/actions/update-jira-ticket
+            external/ag-shared/scripts/ci
             external/ag-shared/scripts/jira
             external/ag-shared/scripts/slack
       - name: Update JIRA tickets

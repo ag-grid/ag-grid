@@ -221,7 +221,15 @@ export class ShowRowGroupColsService extends BeanStub implements NamedBean, ISho
                 // the group column shows the ordinal of the sorts it ranks, sorted itself or not
                 map.set(groupCol, colIdx);
             }
-            map.set(sortedCols[i], colIdx);
+            const col = sortedCols[i];
+            map.set(col, colIdx);
+            // every other group column showing it shows the same sort, so the same ordinal
+            const groupCols = this.groupColsBySource.get(col);
+            for (let j = 0, gLen = groupCols?.length ?? 0; j < gLen; ++j) {
+                if (!map.has(groupCols![j])) {
+                    map.set(groupCols![j], colIdx);
+                }
+            }
         }
         return idx;
     }

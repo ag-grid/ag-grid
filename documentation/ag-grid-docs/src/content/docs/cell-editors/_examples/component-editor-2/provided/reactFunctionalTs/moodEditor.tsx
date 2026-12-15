@@ -1,26 +1,19 @@
-import React, { memo, useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 
 import type { CustomCellEditorProps } from 'ag-grid-react';
 
 export default memo(({ value, onValueChange, stopEditing }: CustomCellEditorProps) => {
     const isHappy = (value: string) => value === 'Happy';
 
-    const [ready, setReady] = useState(false);
     const refHappy = useRef<HTMLImageElement>(null);
     const refSad = useRef<HTMLImageElement>(null);
 
     const checkAndToggleMoodIfLeftRight = (event: any) => {
-        if (ready) {
-            if (['ArrowLeft', 'ArrowRight'].indexOf(event.key) > -1) {
-                onValueChange(isHappy(value) ? 'Sad' : 'Happy');
-                event.stopPropagation();
-            }
+        if (['ArrowLeft', 'ArrowRight'].indexOf(event.key) > -1) {
+            onValueChange(isHappy(value) ? 'Sad' : 'Happy');
+            event.stopPropagation();
         }
     };
-
-    useEffect(() => {
-        setReady(true);
-    }, []);
 
     // keep focus on the chosen face, so screen readers announce each change of mood
     useEffect(() => {
@@ -33,7 +26,7 @@ export default memo(({ value, onValueChange, stopEditing }: CustomCellEditorProp
         return () => {
             window.removeEventListener('keydown', checkAndToggleMoodIfLeftRight);
         };
-    }, [checkAndToggleMoodIfLeftRight, ready]);
+    }, [checkAndToggleMoodIfLeftRight]);
 
     const onClick = (happy: boolean) => {
         onValueChange(happy ? 'Happy' : 'Sad');
