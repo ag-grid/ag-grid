@@ -207,6 +207,15 @@
     }
 }
 
+/* The column pill's search input, shown while its picker is open, starts where the pill text did. */
+:where(.ag-advanced-filter-builder-pill) .ag-rich-select-field-input {
+    --ag-input-padding-start: 0;
+
+    :where(.ag-input-field-input) {
+        font-weight: 500;
+    }
+}
+
 .ag-advanced-filter-builder-pill-display {
     overflow: hidden;
     text-overflow: ellipsis;

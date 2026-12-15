@@ -121,7 +121,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     private hasPagedAsyncSource = false;
 
     private searchStringCreator: ((values: TValue[]) => string[]) | null = null;
-    private readonly eInput: GridInputTextField = RefPlaceholder;
+    protected readonly eInput: GridInputTextField = RefPlaceholder;
     private readonly eDeselect: HTMLSpanElement = RefPlaceholder;
 
     private ariaToggleSelection: string;
@@ -317,6 +317,9 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
             this.eInput.setValue(inputValue, !!fromPicker && !!onSearch);
 
             if (!isTypingMultiSelect) {
+                if (this.keepsDisplayFieldWhenTyping()) {
+                    this.renderDisplayField(valueFormatted);
+                }
                 return;
             }
 
@@ -375,23 +378,33 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
                 return true;
             });
         } else {
-            if (value != null) {
-                // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
-                eDisplayField.innerText = valueFormatted;
-                eDisplayField.classList.remove('ag-display-as-placeholder');
-            } else {
-                const { placeholder } = config;
-                if (_exists(placeholder)) {
-                    eDisplayField.textContent = placeholder;
-                    eDisplayField.classList.add('ag-display-as-placeholder');
-                } else {
-                    _clearElement(eDisplayField);
-                }
-            }
-
-            this.shouldDisplayTooltip = _isElementOverflowingCallback(() => this.eDisplayField);
-            this.tooltipFeature?.setTooltipAndRefresh(valueFormatted ?? null);
+            this.renderDisplayField(valueFormatted);
         }
+    }
+
+    /** Single-select typing mode hides the display field; a subclass that shows it while the picker is closed opts in here. */
+    protected keepsDisplayFieldWhenTyping(): boolean {
+        return false;
+    }
+
+    private renderDisplayField(valueFormatted: string): void {
+        const { value, eDisplayField, config } = this;
+        if (value != null) {
+            // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
+            eDisplayField.innerText = valueFormatted;
+            eDisplayField.classList.remove('ag-display-as-placeholder');
+        } else {
+            const { placeholder } = config;
+            if (_exists(placeholder)) {
+                eDisplayField.textContent = placeholder;
+                eDisplayField.classList.add('ag-display-as-placeholder');
+            } else {
+                _clearElement(eDisplayField);
+            }
+        }
+
+        this.shouldDisplayTooltip = _isElementOverflowingCallback(() => this.eDisplayField);
+        this.tooltipFeature?.setTooltipAndRefresh(valueFormatted ?? null);
     }
 
     private destroySelectedValueRenderer(): void {
@@ -699,7 +712,8 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         const { eInput, config } = this;
         const { allowTyping, multiSelect, suppressDeselectAll } = config;
 
-        if (allowTyping) {
+        // A subclass may hide the input while its picker is closed; focus then stays on the wrapper.
+        if (allowTyping && eInput.isDisplayed()) {
             const focusableEl = eInput.getFocusableElement() as HTMLInputElement;
             focusableEl.focus();
             focusableEl.select();

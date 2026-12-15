@@ -100,6 +100,7 @@ export class ConditionPillWrapperComp extends Component<AdvancedFilterBuilderEve
             update: (key) => this.setColumnKey(key),
             pickerAriaLabelKey: 'ariaLabelAdvancedFilterBuilderColumnSelectField',
             pickerAriaLabelValue: 'Advanced Filter Builder Column Select Field',
+            searchable: true,
             ariaLabel: this.advFilterExpSvc.translate('ariaAdvancedFilterBuilderColumn'),
         });
         this.getGui().appendChild(this.eColumnPill.getGui());

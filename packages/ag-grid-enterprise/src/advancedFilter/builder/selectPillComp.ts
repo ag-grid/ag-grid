@@ -1,4 +1,11 @@
-import { _getInnerWidth, _setAriaLabel, _setAriaLabelledBy } from 'ag-stack';
+import {
+    _getActiveDomElement,
+    _getInnerWidth,
+    _isEventFromPrintableCharacter,
+    _setAriaLabel,
+    _setAriaLabelledBy,
+    _setDisplayed,
+} from 'ag-stack';
 
 import type { ElementParams, RichSelectParams } from 'ag-grid-community';
 import { AgInputTextFieldSelector, _stopPropagationForAgGrid } from 'ag-grid-community';
@@ -44,6 +51,9 @@ const SelectPillElement: ElementParams = {
     ],
 };
 export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
+    /** Characters typed on the closed pill, which start the search once the deferred picker opens. */
+    private pendingSearch = '';
+
     constructor(private readonly params: SelectPillParams) {
         super({
             ...params,
@@ -59,7 +69,18 @@ export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
 
     public override showPicker(): void {
         // avoid focus handling issues with multiple rich selects
-        setTimeout(() => super.showPicker());
+        setTimeout(() => {
+            const searchable = !!this.params.allowTyping && this.isAlive();
+            if (searchable) {
+                // Focus entering the builder dialog brings the dialog to the front, so the input takes focus
+                // before the list opens rather than after, when the dialog would cover it.
+                this.setSearchInputShown(true);
+            }
+            super.showPicker();
+            if (searchable && !this.isPickerDisplayed) {
+                this.setSearchInputShown(false);
+            }
+        });
     }
 
     public override hidePicker(): void {
@@ -70,11 +91,75 @@ export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
     public override postConstruct(): void {
         super.postConstruct();
 
-        const { wrapperClassName, ariaLabel } = this.params;
+        const { wrapperClassName, ariaLabel, allowTyping } = this.params;
 
         this.eWrapper.classList.add(wrapperClassName);
         _setAriaLabelledBy(this.eWrapper, '');
         _setAriaLabel(this.eWrapper, ariaLabel);
+
+        if (allowTyping) {
+            // A closed pill reads as a pill: the search input only replaces it while the picker is open.
+            this.eWrapper.classList.remove('ag-rich-select-typing-single');
+            this.setSearchInputShown(false);
+        }
+    }
+
+    protected override keepsDisplayFieldWhenTyping(): boolean {
+        return true;
+    }
+
+    protected override toggleExpandedStyles(expanded: boolean): void {
+        super.toggleExpandedStyles(expanded);
+        if (this.params.allowTyping && this.isAlive()) {
+            if (expanded) {
+                this.startSearch();
+            }
+            this.setSearchInputShown(expanded);
+        }
+    }
+
+    protected override onKeyDown(event: KeyboardEvent): void {
+        // Typing on the closed pill opens it and searches, as a combobox does.
+        if (this.params.allowTyping && !this.isPickerDisplayed && _isEventFromPrintableCharacter(event)) {
+            event.preventDefault();
+            _stopPropagationForAgGrid(event);
+            const opening = this.pendingSearch !== '';
+            this.pendingSearch += event.key;
+            if (!opening) {
+                this.showPicker();
+            }
+            return;
+        }
+        super.onKeyDown(event);
+    }
+
+    /** Each search starts from the full list, with the current column as the hint, plus any keys typed to open it. */
+    private startSearch(): void {
+        const { eInput, eDisplayField, pendingSearch } = this;
+        eInput.setValue('', true).setInputPlaceholder(eDisplayField.textContent ?? '');
+        this.searchTextFromString('');
+        if (pendingSearch) {
+            this.pendingSearch = '';
+            eInput.setValue(pendingSearch);
+        }
+    }
+
+    private setSearchInputShown(shown: boolean): void {
+        const { eInput, eDisplayField, eWrapper } = this;
+        const eInputEl = eInput.getInputElement();
+        const inputHadFocus = _getActiveDomElement(this.beans) === eInputEl;
+        _setDisplayed(eDisplayField, !shown);
+        eInput.setDisplayed(shown);
+        if (shown) {
+            if (!inputHadFocus) {
+                eInputEl.focus();
+            }
+        } else {
+            this.pendingSearch = '';
+            if (inputHadFocus) {
+                eWrapper.focus();
+            }
+        }
     }
 
     protected override createPickerComponent() {
