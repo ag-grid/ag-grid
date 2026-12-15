@@ -89,7 +89,7 @@ export class SelectionColService extends BaseSingleColService implements NamedBe
         if (Boolean(prevCheckbox) !== Boolean(currCheckbox)) {
             // its cells decide whether to draw a checkbox from `checkboxes`, which its definition leaves out;
             // the checkbox itself follows a new callback
-            this.column?.cellsChanged();
+            this.column?.markCellsRedefined();
         }
 
         const prevHeaderCheckbox = prev && typeof prev !== 'string' ? _getHeaderCheckbox(prev) : undefined;
