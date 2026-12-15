@@ -129,4 +129,16 @@ test.agExample(import.meta, () => {
         await expect(moodGroup).toHaveCount(0);
         await expect(cell).toHaveText('Sad');
     });
+
+    // Clicking a face commits that mood, with or without a screen reader.
+    test.eachFramework('clicking a mood radio commits that mood', async ({ agIdFor, page }) => {
+        const cell = agIdFor.cell('2', 'value');
+        await cell.dblclick();
+
+        const moodGroup = page.locator('.ag-popup').getByRole('radiogroup', { name: 'Mood' });
+        await moodGroup.getByRole('radio', { name: 'Sad' }).click();
+
+        await expect(moodGroup).toHaveCount(0);
+        await expect(cell).toHaveText('Sad');
+    });
 });

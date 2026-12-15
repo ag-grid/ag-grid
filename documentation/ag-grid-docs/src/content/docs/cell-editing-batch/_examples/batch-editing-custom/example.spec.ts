@@ -210,4 +210,18 @@ test.agExample(import.meta, () => {
             await expect(moodCell).toHaveClass(/ag-cell-batch-edit/);
         }
     );
+
+    // Clicking a face commits that mood, with or without a screen reader.
+    test.eachFramework('clicking a mood radio commits that mood to the batch', async ({ agIdFor, page }) => {
+        const moodCell = agIdFor.cell('0', 'mood');
+        await page.locator('button', { hasText: 'Start Batch' }).click();
+        await moodCell.dblclick();
+
+        const moodGroup = page.locator('.ag-popup-editor').getByRole('radiogroup', { name: 'Mood' });
+        await moodGroup.getByRole('radio', { name: 'Sad' }).click();
+
+        await expect(moodGroup).toHaveCount(0);
+        await expect(moodCell.getByRole('img', { name: 'Sad' })).toBeVisible();
+        await expect(moodCell).toHaveClass(/ag-cell-batch-edit/);
+    });
 });
