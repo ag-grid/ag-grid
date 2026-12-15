@@ -28,6 +28,7 @@ export default defineConfig({
     ],
     resolve: {
         alias: {
+            'ag-stack/core': path.join(agGridRoot, 'packages/ag-stack/src/main-core.ts'),
             'ag-stack': path.join(agGridRoot, 'packages/ag-stack/src/main.ts'),
             'ag-grid-community': path.join(agGridRoot, 'packages/ag-grid-community/src/main.ts'),
             'ag-grid-community/styles': path.join(agGridRoot, 'packages/ag-grid-community/styles'),
