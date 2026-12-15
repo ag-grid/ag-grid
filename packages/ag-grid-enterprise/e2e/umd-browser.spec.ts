@@ -55,3 +55,30 @@ for (const [, filename] of Object.entries(UMD_FILES)) {
         await expect(rows).not.toHaveCount(0);
     });
 }
+
+for (const [, filename] of Object.entries(UMD_FILES)) {
+    test(`${filename} — exports an Excel workbook`, async ({ page }) => {
+        await page.setContent('<!DOCTYPE html><html><head></head><body><div id="myGrid"></div></body></html>');
+        await page.addScriptTag({ path: path.join(distDir, filename) });
+
+        const workbook = await page.evaluate(async () => {
+            const api = (window as any).agGrid.createGrid(document.querySelector<HTMLElement>('#myGrid')!, {
+                columnDefs: [{ field: 'name' }, { field: 'age' }],
+                rowData: [
+                    { name: 'Alice', age: 30 },
+                    { name: 'Bob', age: 25 },
+                ],
+            });
+            const blob = api.getDataAsExcel() as Blob;
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            return {
+                size: bytes.length,
+                signature: String.fromCharCode(bytes[0], bytes[1]),
+                entries: new TextDecoder('latin1').decode(bytes).match(/xl\/[\w/.]+/g),
+            };
+        });
+
+        expect(workbook.signature).toBe('PK');
+        expect(workbook.entries).toContain('xl/worksheets/sheet1.xml');
+    });
+}
