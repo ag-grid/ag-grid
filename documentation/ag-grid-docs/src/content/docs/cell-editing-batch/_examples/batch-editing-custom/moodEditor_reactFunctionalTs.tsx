@@ -1,27 +1,22 @@
-import React, { memo, useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 
 import type { CustomCellEditorProps } from 'ag-grid-react';
 
 export default memo(({ value, onValueChange, stopEditing }: CustomCellEditorProps) => {
     const isHappy = (value: string) => value === 'Happy';
 
-    const [ready, setReady] = useState(false);
     const refContainer = useRef<HTMLDivElement>(null);
 
     const checkAndToggleMoodIfLeftRight = (event: any) => {
-        if (ready) {
-            if (['ArrowLeft', 'ArrowRight'].indexOf(event.key) > -1) {
-                // left and right
-                const isLeft = event.key === 'ArrowLeft';
-                onValueChange(isLeft ? 'Happy' : 'Sad');
-                event.stopPropagation();
-            }
+        if (['ArrowLeft', 'ArrowRight'].indexOf(event.key) > -1) {
+            const isLeft = event.key === 'ArrowLeft';
+            onValueChange(isLeft ? 'Happy' : 'Sad');
+            event.stopPropagation();
         }
     };
 
     useEffect(() => {
         refContainer.current?.focus();
-        setReady(true);
     }, []);
 
     useEffect(() => {
@@ -30,7 +25,7 @@ export default memo(({ value, onValueChange, stopEditing }: CustomCellEditorProp
         return () => {
             window.removeEventListener('keydown', checkAndToggleMoodIfLeftRight);
         };
-    }, [checkAndToggleMoodIfLeftRight, ready]);
+    }, [checkAndToggleMoodIfLeftRight]);
 
     const onClick = (happy: boolean) => {
         onValueChange(happy ? 'Happy' : 'Sad');
