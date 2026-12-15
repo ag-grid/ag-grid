@@ -4,7 +4,7 @@ import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import type { ColDef, GridApi, GridOptions, IServerSideGetRowsRequest } from 'ag-grid-community';
 import { ClientSideRowModelModule, getGridElement } from 'ag-grid-community';
-import { RowGroupingModule, RowGroupingPanelModule, ServerSideRowModelModule } from 'ag-grid-enterprise';
+import { PivotModule, RowGroupingModule, RowGroupingPanelModule, ServerSideRowModelModule } from 'ag-grid-enterprise';
 
 import { open } from '../columnToolPanel/dropZoneMoveMenuHarness';
 
@@ -25,7 +25,7 @@ const rowData = [
  */
 describe('sort numbers shown in headers and the sortIndex column state reports', () => {
     const gridMgr = new TestGridsManager({
-        modules: [ClientSideRowModelModule, RowGroupingModule, RowGroupingPanelModule],
+        modules: [ClientSideRowModelModule, RowGroupingModule, RowGroupingPanelModule, PivotModule],
     });
 
     afterEach(() => {
@@ -336,6 +336,57 @@ describe('sort numbers shown in headers and the sortIndex column state reports',
         expect(headers(api)).toEqual(['Group↓']);
         expect(state(api)).toEqual(['country:desc:0', 'year:desc:1', `${AUTO}:desc:2`]);
         expect(groupKeys(api)).toEqual(['Spain', 'Ireland']);
+    });
+
+    test('pivot mode: a pivot result column sorted after the group column ranks after it', async () => {
+        const api = await create({
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'sport', pivot: true },
+                { field: 'total', aggFunc: 'sum' },
+            ],
+            pivotMode: true,
+            rowGroupPanelShow: undefined,
+        });
+        const rowing = api.getPivotResultColumns()!.find((col) => col.getColDef().pivotKeys?.[0] === 'Rowing')!;
+        await click(api, AUTO);
+        await click(api, rowing.getColId(), true);
+        expect(headers(api)).toEqual(['Group↑1', 'sum(Total)↑2']);
+        expect(groupKeys(api)).toEqual(['Ireland', 'Spain']);
+        expectSameOrder(api);
+    });
+
+    describe('custom group columns showing the same row grouped column', () => {
+        const customCols = (): ColDef[] => [
+            {
+                colId: 'countryA',
+                headerName: 'Country A',
+                showRowGroup: 'country',
+                cellRenderer: 'agGroupCellRenderer',
+            },
+            {
+                colId: 'countryB',
+                headerName: 'Country B',
+                showRowGroup: 'country',
+                cellRenderer: 'agGroupCellRenderer',
+            },
+            { field: 'country', rowGroup: true, hide: true, sort: 'asc', sortIndex: 0 },
+            { field: 'sport', sort: 'asc', sortIndex: 1 },
+            { field: 'athlete' },
+        ];
+
+        test('each shows the sort number of the sort they show', async () => {
+            const api = await create({ columnDefs: customCols(), groupDisplayType: 'custom' });
+            expect(headers(api)).toEqual(['Country A↑1', 'Country B↑1', 'Sport↑2']);
+            expect(state(api)).toEqual(['country:asc:0', 'sport:asc:1']);
+        });
+
+        test('one hidden, the other still shows the sort number', async () => {
+            const api = await create({ columnDefs: customCols(), groupDisplayType: 'custom' });
+            api.setColumnsVisible(['countryA'], false);
+            await asyncSetTimeout(0);
+            expect(headers(api)).toEqual(['Country B↑1', 'Sport↑2']);
+        });
     });
 });
 
