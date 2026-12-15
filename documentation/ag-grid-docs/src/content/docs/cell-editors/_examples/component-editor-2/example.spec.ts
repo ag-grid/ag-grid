@@ -113,7 +113,7 @@ test.agExample(import.meta, () => {
             const moodGroup = page.locator('.ag-popup').getByRole('radiogroup', { name: 'Mood' });
             await expect(moodGroup.getByRole('radio', { name: 'Happy', checked: true })).toBeFocused();
 
-            await page.keyboard.press('ArrowRight');
+            await page.keyboard.press('ArrowLeft');
             await expect(moodGroup.getByRole('radio', { name: 'Sad', checked: true })).toBeFocused();
 
             await page.keyboard.press('Escape');

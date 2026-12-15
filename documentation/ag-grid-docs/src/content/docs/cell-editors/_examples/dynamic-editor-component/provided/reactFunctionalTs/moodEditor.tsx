@@ -12,9 +12,7 @@ export default memo(({ value, onValueChange, stopEditing }: CustomCellEditorProp
     const checkAndToggleMoodIfLeftRight = (event: any) => {
         if (ready) {
             if (['ArrowLeft', 'ArrowRight'].indexOf(event.key) > -1) {
-                // left and right
-                const isLeft = event.key === 'ArrowLeft';
-                onValueChange(isLeft ? 'Happy' : 'Sad');
+                onValueChange(isHappy(value) ? 'Sad' : 'Happy');
                 event.stopPropagation();
             }
         }

@@ -130,7 +130,7 @@ test.agExample(import.meta, () => {
         await expect(happy).toBeChecked();
         await expect(happy).toBeFocused();
 
-        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('ArrowLeft');
         await expect(sad).toBeChecked();
         await expect(sad).toBeFocused();
         await expect(happy).not.toBeChecked();
@@ -164,7 +164,7 @@ test.agExample(import.meta, () => {
         const moodGroup = cell.getByRole('radiogroup', { name: 'Mood' });
         await expect(moodGroup.getByRole('radio', { name: 'Happy', checked: true })).toBeFocused();
 
-        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('ArrowLeft');
         await expect(moodGroup.getByRole('radio', { name: 'Sad', checked: true })).toBeFocused();
 
         await page.keyboard.press('Enter');
