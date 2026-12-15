@@ -59,8 +59,8 @@ export const AG_GRID_LOCALE_SK_SK = {
     // Text Filter
     contains: 'Obsahuje',
     notContains: 'Neobsahuje',
-    startsWith: 'Začína s',
-    endsWith: 'Končí s',
+    startsWith: 'Začína na',
+    endsWith: 'Končí na',
 
     // Date Filter
     dateFormatOoo: 'yyyy-mm-dd',
@@ -118,8 +118,8 @@ export const AG_GRID_LOCALE_SK_SK = {
     filterSummaryNotContains: 'neobsahuje',
     filterSummaryTextEquals: 'rovná sa',
     filterSummaryTextNotEqual: 'nerovná sa',
-    filterSummaryStartsWith: 'začína s',
-    filterSummaryEndsWith: 'končí s',
+    filterSummaryStartsWith: 'začína na',
+    filterSummaryEndsWith: 'končí na',
     filterSummaryBlank: 'je prázdne',
     filterSummaryNotBlank: 'nie je prázdne',
     filterSummaryEquals: '=',
@@ -138,8 +138,8 @@ export const AG_GRID_LOCALE_SK_SK = {
     filterSummaryNotContainsCondition: 'neobsahuje ${value}',
     filterSummaryTextEqualsCondition: 'rovná sa ${value}',
     filterSummaryTextNotEqualCondition: 'nerovná sa ${value}',
-    filterSummaryStartsWithCondition: 'začína s ${value}',
-    filterSummaryEndsWithCondition: 'končí s ${value}',
+    filterSummaryStartsWithCondition: 'začína na ${value}',
+    filterSummaryEndsWithCondition: 'končí na ${value}',
     filterSummaryInRangeCondition: 'medzi (${from}, ${to})',
     filterSummaryFloatingRange: '${from}-${to}',
     filterSummaryJoin: '${left} ${operator} ${right}',
