@@ -1,6 +1,6 @@
 import { WorkbookError } from '../../core/workbookError';
 import type { WorksheetHandle, WorksheetSelection } from '../../core/workbookTypes';
-import type { ExcelAdapter } from './excelAdapter';
+import type { ExcelAdapter } from '../gridAdapterTypes';
 
 interface WorksheetSelectionInput {
     sheets: readonly WorksheetHandle[];

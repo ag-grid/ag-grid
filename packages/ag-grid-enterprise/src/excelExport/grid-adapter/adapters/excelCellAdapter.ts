@@ -8,7 +8,7 @@ import type {
     GridSerializingParams,
 } from 'ag-grid-community';
 
-import type { ExcelAdapter } from './excelAdapter';
+import type { ExcelAdapter } from '../gridAdapterTypes';
 
 type ExcelCellConfig = Pick<ExcelExportParams, 'autoConvertFormulas'> & Pick<GridSerializingParams, 'log'>;
 

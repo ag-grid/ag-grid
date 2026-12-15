@@ -1,7 +1,7 @@
 import type { AgColumn, AgColumnGroup, BeanCollection, ExcelStyle, RowNode } from 'ag-grid-community';
 import { _addGridCommonParams, _getHeaderClassesFromColDef } from 'ag-grid-community';
 
-import type { ExcelAdapter } from './excelAdapter';
+import type { ExcelAdapter } from '../gridAdapterTypes';
 
 type ExcelStyleInput =
     | { rowType: 'HEADER'; column: AgColumn }

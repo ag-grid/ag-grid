@@ -5,6 +5,7 @@ import * as ts from 'typescript';
 
 // TypeScript and the virtual module fixtures use forward slashes on every platform.
 const EXCEL_EXPORT = __dirname.replaceAll('\\', '/');
+const GRID_ADAPTER_TYPES = path.join(EXCEL_EXPORT, 'grid-adapter/gridAdapterTypes');
 const COMMUNITY = path.join(EXCEL_EXPORT, '../../../ag-grid-community/src');
 const ENTERPRISE = path.join(EXCEL_EXPORT, '..');
 const PUBLIC_TYPES = path.join(COMMUNITY, 'interfaces/iExcelCreator.ts');
@@ -259,17 +260,26 @@ describe('Excel type boundaries', () => {
         expect(duplicateDeclarations([...exporterSources, ...contracts])).toEqual([]);
     });
 
+    it('keeps gridAdapterTypes.ts limited to interfaces and type aliases', () => {
+        const contracts = exporterSources.find((source) => source.fileName === GRID_ADAPTER_TYPES + '.ts')!;
+        const unexpected = contracts.statements.filter(
+            (statement) => !ts.isInterfaceDeclaration(statement) && !ts.isTypeAliasDeclaration(statement)
+        );
+        expect(unexpected.map((statement) => statement.getText())).toEqual([]);
+    });
+
     it('keeps the core headless and worksheet preparation independent of workbook ownership', () => {
         const core = path.join(EXCEL_EXPORT, 'core') + '/';
         const grid = path.join(EXCEL_EXPORT, 'grid-adapter');
         const adapters = path.join(grid, 'adapters') + '/';
         const sessions = path.join(grid, 'sessions') + '/';
+        const sharedSession = sessions + 'sharedWorkbookSession';
         const violations: string[] = [];
         for (const source of exporterSources) {
             const inCore = source.fileName.startsWith(core);
             const inAdapter = source.fileName.startsWith(adapters);
-            const inSession =
-                source.fileName.startsWith(sessions) && source.fileName !== sessions + 'sharedWorkbookSession.ts';
+            const inSession = source.fileName.startsWith(sessions);
+            const inSharedSession = source.fileName === sharedSession + '.ts';
             if (!inCore && !inAdapter && !inSession) {
                 continue;
             }
@@ -298,9 +308,12 @@ describe('Excel type boundaries', () => {
                         : name === 'ag-grid-community' ||
                           name === 'ag-stack' ||
                           name === 'ag-stack/core' ||
+                          (target === GRID_ADAPTER_TYPES &&
+                              ts.isImportDeclaration(node) &&
+                              node.importClause?.isTypeOnly) ||
                           target.startsWith(adapters) ||
-                          (target.startsWith(core) && target !== core + 'workbook') ||
-                          (inSession && target.startsWith(sessions) && target !== sessions + 'sharedWorkbookSession');
+                          (target.startsWith(core) && (inSharedSession || target !== core + 'workbook')) ||
+                          (inSession && target.startsWith(sessions) && target !== sharedSession);
                     if (!allowed) {
                         violations.push(source.fileName + ': ' + specifier.getText());
                     }

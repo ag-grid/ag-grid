@@ -2,7 +2,7 @@ import type { AgColumn, ExcelImage } from 'ag-grid-community';
 
 import type { ImageMarker, WorksheetImage } from '../../core/drawingTypes';
 import type { WorksheetRow } from '../../core/workbookTypes';
-import type { ExcelAdapter } from './excelAdapter';
+import type { ExcelAdapter } from '../gridAdapterTypes';
 
 interface GridImageInput {
     image: ExcelImage;

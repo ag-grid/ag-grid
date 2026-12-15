@@ -1,7 +1,7 @@
 import type { ExcelFactoryMode } from 'ag-grid-community';
 
 import { Workbook } from '../../core/workbook';
-import type { ExcelSession } from './excelSession';
+import type { ExcelSession } from '../gridAdapterTypes';
 
 class SharedWorkbookSession implements ExcelSession<void, void, Workbook> {
     private workbook: Workbook | undefined;

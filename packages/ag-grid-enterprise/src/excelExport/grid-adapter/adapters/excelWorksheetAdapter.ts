@@ -10,7 +10,7 @@ import { _addGridCommonParams } from 'ag-grid-community';
 
 import type { ResolvedWorksheet, WorksheetColumn, WorksheetOptions, WorksheetRow } from '../../core/workbookTypes';
 import type { WorksheetStyle } from '../../core/worksheetStyle';
-import type { ExcelAdapter } from './excelAdapter';
+import type { ExcelAdapter } from '../gridAdapterTypes';
 import { excelImageSpanAdapter } from './excelImageAdapter';
 
 export interface GridExportColumn extends WorksheetColumn {

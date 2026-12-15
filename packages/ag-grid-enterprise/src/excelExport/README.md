@@ -13,11 +13,10 @@ The feature root wires the module and Grid APIs. Dependencies run from `grid-ada
 | Location                                                                  | Responsibility                                                                                |
 | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `grid-adapter/excelCreator.ts`                                            | Export defaults, worksheet registration, diagnostics, events and browser downloads.           |
+| `grid-adapter/gridAdapterTypes.ts`                                        | Shared conversion and lifecycle contracts for adapters and sessions.                          |
 | `grid-adapter/sessions/excelSerializingSession.ts`                        | One Grid traversal: headers, rows, grouping, notes and frozen panes.                          |
-| `grid-adapter/sessions/excelSession.ts`                                   | Lifecycle contract for stateful export work.                                                  |
 | `grid-adapter/sessions/utils/excelSheetStyles.ts`                         | Generated style IDs and mixed-style cache for one worksheet.                                  |
 | `grid-adapter/sessions/sharedWorkbookSession.ts`                          | Shared workbook ownership and export mode for the multi-sheet APIs.                           |
-| `grid-adapter/adapters/excelAdapter.ts`                                   | Conversion contract for Grid inputs.                                                          |
 | `grid-adapter/adapters/worksheetSelectionAdapter.ts`                      | Match caller-supplied worksheet XML to prepared sheet handles.                                |
 | `grid-adapter/adapters/excelWorksheetAdapter.ts`                          | Grid columns, sheet options, table and filter policy.                                         |
 | `grid-adapter/adapters/excelCellAdapter.ts`                               | Value types, conversions, escaping and formula text.                                          |
@@ -30,6 +29,8 @@ The feature root wires the module and Grid APIs. Dependencies run from `grid-ada
 | `core/zipContainer/`                                                      | ZIP encoding, compression and Blob output.                                                    |
 
 ## Grid Worksheet Preparation
+
+Import `ExcelAdapter` and `ExcelSession` with `import type` from `grid-adapter/gridAdapterTypes.ts`. Reserve this file for shared contracts. Keep implementation-specific types alongside the code that uses them.
 
 An **adapter** implements `ExcelAdapter<TInput, TOutput>` with one operation: `adapt(input)`. Use a typed object for a standalone conversion, or a class when configuration is shared across calls. For example, `excelColumnAdapter.adapt(input)` converts one column, while `ExcelStyleAdapter` builds its style order once per sheet. Adapters do not accumulate traversal state, depend on sessions or register workbook resources.
 
