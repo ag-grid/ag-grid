@@ -98,6 +98,15 @@ describe('SSRM export with groupHideOpenParents', () => {
         ]);
     });
 
+    test('exports the cached children of a collapsed group in place of the group row', async () => {
+        const api = await createGrid('ssrm-export-hide-open-parents-collapsed-cached');
+        await expand(api, 'Ireland');
+        api.getRowNode('Ireland')!.setExpanded(false);
+        await waitForNoLoadingRows(api);
+
+        await expectExport(api, [header, ['Ireland', '2000', ''], ['', '2001', ''], ['Spain', '', '']]);
+    });
+
     test('exports an expanded group row while its children are loading', async () => {
         const api = await createGrid('ssrm-export-hide-open-parents-loading', ['Spain']);
         await expand(api, 'Ireland');

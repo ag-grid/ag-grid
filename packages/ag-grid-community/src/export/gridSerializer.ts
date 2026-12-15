@@ -201,13 +201,15 @@ export class GridSerializer extends BeanStub implements NamedBean {
         };
     }
 
-    /** SSRM only exports a group's children once they are loaded, so a group stands in for them until then. */
+    /**
+     * SSRM exports a group's cached rows whether or not the group is expanded, and skips rows not yet loaded,
+     * so a group stands in for its children only while none of them is loaded.
+     */
     private hasExportedChildren(node: RowNode): boolean {
         if (!_isServerSideRowModel(this.gos)) {
             return true;
         }
-        const firstChild = node.expanded ? node.getFirstChild() : null;
-        return !!firstChild && !firstChild.stub;
+        return !!node.childStore?.hasLoadedNodes();
     }
 
     private processRows<T>(
