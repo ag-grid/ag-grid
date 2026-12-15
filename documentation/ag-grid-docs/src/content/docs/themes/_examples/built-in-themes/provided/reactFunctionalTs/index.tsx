@@ -2,11 +2,12 @@ import type { Dispatch, SetStateAction } from 'react';
 import React, { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { themeMaterial, themeOpal, themeQuartz } from 'ag-grid-community';
+import { themeMaterial, themeOpal, themeQuartz, themeQuartzAA } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 import { AgGridProvider, AgGridReact } from 'ag-grid-react';
 
 const themes = [
+    { id: 'themeQuartzAA', theme: themeQuartzAA },
     { id: 'themeQuartz', theme: themeQuartz },
     { id: 'themeMaterial', theme: themeMaterial },
     { id: 'themeOpal', theme: themeOpal },

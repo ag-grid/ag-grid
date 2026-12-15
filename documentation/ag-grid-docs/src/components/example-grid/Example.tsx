@@ -15,7 +15,7 @@ import type {
     Theme,
     Toolbar as ToolbarConfig,
 } from 'ag-grid-community';
-import { AllCommunityModule, themeMaterial, themeOpal, themeQuartz } from 'ag-grid-community';
+import { AllCommunityModule, themeMaterial, themeOpal, themeQuartz, themeQuartzAA } from 'ag-grid-community';
 import {
     CellSelectionModule,
     ClipboardModule,
@@ -73,6 +73,7 @@ const PDF_EXPORT_COLUMN_WIDTHS: Record<string, number> = {
 
 const themeMap: Record<string, Theme> = {
     material: themeMaterial,
+    quartzAA: themeQuartzAA,
     quartz: themeQuartz,
     opal: themeOpal,
 };
@@ -168,7 +169,7 @@ const ExampleInner = ({
     const loadInstance = useRef(0);
     const [gridThemeStr, setGridThemeStr] = useState(theme);
 
-    const gridTheme = themeMap[gridThemeStr] || themeQuartz;
+    const gridTheme = themeMap[gridThemeStr] || themeQuartzAA;
     const chartThemes = getDefaultChartThemes(darkMode);
     const themeClass = darkMode ? `ag-theme-${gridThemeStr}-dark` : `ag-theme-${gridThemeStr}`;
 
@@ -528,7 +529,7 @@ const ExampleInner = ({
 const Example = () => {
     const [darkMode] = useDarkmode();
     const [gridThemeStr] = useState<string>(() =>
-        IS_SSR ? 'quartz' : (new URLSearchParams(window.location.search).get('theme') ?? 'quartz')
+        IS_SSR ? 'quartzAA' : (new URLSearchParams(window.location.search).get('theme') ?? 'quartzAA')
     );
     const [dataSizeStr] = useState<string | undefined>(() =>
         IS_SSR ? undefined : (new URLSearchParams(window.location.search).get('dataSize') ?? undefined)

@@ -2321,7 +2321,7 @@ export interface GridOptions<TData = any> {
      * The string "legacy" is deprecated, and opts back into the v32 style of theming
      * using the CSS files in `ag-grid-community/styles`.
      *
-     * @default themeQuartz
+     * @default themeQuartzAA
      */
     theme?: Theme | StaticCssTheme | 'legacy';
 

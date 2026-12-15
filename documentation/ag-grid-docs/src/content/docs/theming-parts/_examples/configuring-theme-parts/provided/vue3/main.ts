@@ -23,6 +23,7 @@ import {
     themeMaterial,
     themeOpal,
     themeQuartz,
+    themeQuartzAA,
 } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 import { AgGridVue } from 'ag-grid-vue3';
@@ -35,6 +36,7 @@ if (process.env.NODE_ENV !== 'production') {
 ModuleRegistry.registerModules([AllEnterpriseModule]);
 
 const baseThemes = [
+    { id: 'themeQuartzAA', theme: themeQuartzAA },
     { id: 'themeQuartz', theme: themeQuartz },
     { id: 'themeOpal', theme: themeOpal },
     { id: 'themeMaterial', theme: themeMaterial },

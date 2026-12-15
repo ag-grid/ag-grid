@@ -22,6 +22,7 @@ import {
     themeMaterial,
     themeOpal,
     themeQuartz,
+    themeQuartzAA,
 } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
@@ -33,11 +34,12 @@ if (process.env.NODE_ENV !== 'production') {
 ModuleRegistry.registerModules([AllEnterpriseModule]);
 
 const baseThemes: Record<string, Theme> = {
+    quartzAA: themeQuartzAA,
     quartz: themeQuartz,
     opal: themeOpal,
     material: themeMaterial,
 };
-let baseTheme = themeQuartz;
+let baseTheme = themeQuartzAA;
 
 const colorSchemes: Record<string, Part> = {
     light: colorSchemeLight,

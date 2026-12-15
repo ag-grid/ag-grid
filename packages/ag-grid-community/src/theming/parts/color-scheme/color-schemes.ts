@@ -122,6 +122,50 @@ const makeColorSchemeVariableTreeShakeable = () =>
 
 export const colorSchemeVariable = /*#__PURE__*/ makeColorSchemeVariableTreeShakeable();
 
+// Quartz AA: the Quartz colour schemes with the smallest changes that meet WCAG 2.2 AA
+// contrast, with a small margin: 4.6:1 for text and 3.1:1 for UI components
+const quartzAALightParams = () =>
+    ({
+        ...defaultLightColorSchemeParams,
+        // white text on the accent, e.g. the tool panel apply buttons
+        accentColor: '#0b77cd',
+        invalidColor: '#cf1d1d',
+        valueChangeDeltaUpColor: '#327835',
+        valueChangeDeltaDownColor: '#cf1f1b',
+    }) as const;
+
+const quartzAADarkParams = () =>
+    ({
+        ...darkParams(),
+        // background-coloured text on the accent, e.g. the tool panel apply buttons
+        accentColor: '#2598f3',
+        filterPanelApplyButtonColor: backgroundColor,
+        columnPanelApplyButtonColor: backgroundColor,
+        invalidColor: '#f09595',
+        valueChangeDeltaUpColor: '#6ac16e',
+        valueChangeDeltaDownColor: '#f19593',
+        formulaToken2Color: '#f88f97',
+    }) as const;
+
+const quartzAADarkBlueParams = () =>
+    ({
+        ...quartzAADarkParams(),
+        backgroundColor: '#1f2836',
+    }) as const;
+
+const makeColorSchemeQuartzAAVariableTreeShakeable = () =>
+    createPart({
+        feature: 'colorScheme',
+        params: quartzAALightParams(),
+        modeParams: {
+            light: quartzAALightParams(),
+            dark: quartzAADarkParams(),
+            'dark-blue': quartzAADarkBlueParams(),
+        },
+    });
+
+export const colorSchemeQuartzAAVariable = /*#__PURE__*/ makeColorSchemeQuartzAAVariableTreeShakeable();
+
 // Applies to borders and dividers, primary should be 7:1 on every neutral background in both modes
 export const opalSeparatorColorPrimary = foregroundBackgroundMix(0.8);
 const opalSeparatorColorSecondary = foregroundBackgroundMix(0.5);

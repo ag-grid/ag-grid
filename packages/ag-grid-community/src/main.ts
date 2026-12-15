@@ -1309,6 +1309,7 @@ export {
     themeOpal,
     themeMaterial,
     themeQuartz,
+    themeQuartzAA,
 } from './theming/parts/theme/themes';
 export type { StyleMaterialParams, ThemeDefaultParams } from './theming/parts/theme/themes';
 export type { IconKey, IconName, Icons } from './utils/icon';
