@@ -18,6 +18,9 @@ export interface DemoTab {
 export const VIDEO_TOUR_URL = 'https://youtu.be/bcMvTUVbMvI';
 export const VIDEO_TOUR_TEXT = 'Video Tour';
 
+/** Labels the links from a demo page to the solution pages built on it, on the page and its `.md` twin. */
+export const DEMO_USE_CASES_LABEL = 'Use cases';
+
 export const demoTabs: DemoTab[] = [
     {
         key: 'complete',

@@ -16,6 +16,8 @@ interface Props {
     subHeading: string;
     lastUpdated: Date;
     analyticsPrefix: string;
+    /** Site-relative URL for the demo button, when the page has a closer demo than the site's own. */
+    demoUrl?: string;
     /**
      * Two logo URLs shown side by side above the heading, with a word between them (`vs` on a
      * comparison page). Shown only when both are known.
@@ -30,7 +32,8 @@ interface Props {
     fromMark?: { separator: string; label: string; logo?: string };
 }
 
-const { site, hub, pageName, heading, subHeading, lastUpdated, analyticsPrefix, logos, mark, fromMark } = Astro.props;
+const { site, hub, pageName, heading, subHeading, lastUpdated, analyticsPrefix, demoUrl, logos, mark, fromMark } =
+    Astro.props;
 const getStarted = ctaAttributes({ site, analyticsPrefix, action: 'get-started', placement: 'hero' });
 const demo = ctaAttributes({ site, analyticsPrefix, action: 'demo', placement: 'hero' });
 ---
@@ -82,7 +85,7 @@ const demo = ctaAttributes({ site, analyticsPrefix, action: 'demo', placement: '
         <a
             {...demo.attributes}
             class:list={['button-tertiary', demo.analyticsClass]}
-            href={site.resolveUrl(site.urls.demo)}
+            href={site.resolveUrl(demoUrl ?? site.urls.demo)}
         >
             {HERO_CTAS.demo}
         </a>

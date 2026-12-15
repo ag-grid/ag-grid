@@ -14,11 +14,13 @@ import gridFeaturesMatrix from '@ag-website-shared/content/license-features/grid
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+import demos from '../content/demos/demos.json';
 import {
     PRODUCT_ALTERNATIVE_SLUG,
     alternativePagePaths,
     decisionRelatedPages,
     migrationPagePaths,
+    solutionLinksForDemo,
 } from './decisionPages';
 import { TECHNICAL_REVIEWER_KEYS } from './technicalReviewers';
 
@@ -209,6 +211,12 @@ describe('solution page content', () => {
             expect(result.error?.issues ?? []).toEqual([]);
         });
 
+        test('points its demo button at a demo page that exists', () => {
+            if (content.demoUrl) {
+                expect(Object.values(demos).map(({ href }) => href)).toContain(content.demoUrl);
+            }
+        });
+
         test('links each capability to a docs page that exists', () => {
             const missing = content.capabilities.items
                 .map(({ docsUrl }) => docsUrl?.match(/^\.\/([^/#]+)\//)?.[1])
@@ -290,6 +298,31 @@ describe('migration page content', () => {
                 }
             }
         });
+    });
+});
+
+describe('solutionLinksForDemo', () => {
+    test('lists the solution pages built on the demo, by their short mark', () => {
+        const solutionPages = [
+            {
+                id: 'order-management',
+                data: { demoUrl: '/example-inventory/', topic: { name: 'Order management', mark: 'Order management' } },
+            },
+            { id: 'tree-grid', data: { demoUrl: '/example-hr/', topic: { name: 'Tree data', mark: 'Tree grid' } } },
+            {
+                id: 'inventory-management',
+                data: {
+                    demoUrl: '/example-inventory/',
+                    topic: { name: 'Inventory management and stock control', mark: 'Inventory management' },
+                },
+            },
+            { id: 'javascript-pivot-table', data: { topic: { name: 'Pivot tables', mark: 'Pivot tables' } } },
+        ] as Array<{ id: string; data: SolutionPageContent }>;
+
+        expect(solutionLinksForDemo({ solutionPages }, '/example-inventory/')).toEqual([
+            { title: 'Inventory management', url: '/solutions/inventory-management/' },
+            { title: 'Order management', url: '/solutions/order-management/' },
+        ]);
     });
 });
 

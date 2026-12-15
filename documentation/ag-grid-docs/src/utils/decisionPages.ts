@@ -102,7 +102,7 @@ export const ALTERNATIVES_HUB: DecisionHubContent = {
 export const SOLUTIONS_HUB: DecisionHubContent = {
     title: 'AG Grid Solutions: Data Grids for Every Use Case',
     description:
-        'How AG Grid fits trading dashboards, pivot tables, inventory, portfolio, project and order management, spreadsheet-style editing, tree data, large data sets and Excel export.',
+        'How AG Grid fits trading dashboards, pivot tables, inventory, portfolio and order management, tree data, large data sets, Excel export and more.',
     heading: 'AG Grid for every use case',
     subHeading:
         'How AG Grid fits the jobs teams build data grids for, each with a working example, the features it uses and how to build it.',
@@ -218,6 +218,20 @@ export const solutionsHubCards = ({
             description: data.meta.description,
             url: solutionPageUrl(id),
         }))
+    );
+
+/**
+ * The solution pages whose closest demo is `demoUrl`, by their short `mark`, for that demo page to link
+ * back to. The short label keeps the links inside the lines the demo intro reserves above the grid.
+ */
+export const solutionLinksForDemo = (
+    { solutionPages }: Pick<DecisionPageCollections, 'solutionPages'>,
+    demoUrl: string
+): RelatedPageLink[] =>
+    sortHubCards(
+        solutionPages
+            .filter(({ data }) => data.demoUrl === demoUrl)
+            .map(({ id, data }) => ({ title: data.topic.mark, url: solutionPageUrl(id) }))
     );
 
 /** The /alternatives/ hub's cards: AG Grid's own alternative page and every competitor's, by title. */

@@ -47,6 +47,7 @@ const { content, site, hub, related } = Astro.props;
     subHeading={content.hero.subHeading}
     lastUpdated={content.lastUpdated}
     analyticsPrefix={content.analyticsPrefix}
+    demoUrl={content.demoUrl}
     mark={{ separator: SOLUTION_MARK_SEPARATOR, label: content.topic.mark }}
 >
     <slot name="review-credit" slot="review-credit" />
