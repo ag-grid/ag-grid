@@ -1,0 +1,74 @@
+name: update-jira-ticket
+description: >-
+    On PR merge, moves the JIRA tickets the PR body names and comments on them. `Fix #KEY-123` moves a
+    ticket to its project's `fix` column, `Reverts #KEY-123` moves it back to the project's `revert`
+    column from any status, and a plain `KEY-123` only comments. Reverts wins over Fix, Fix over a
+    mention. Needs the PR body keywords documented in the ag-dev-prompts git-conventions skill to stay in
+    step with this action. Needs `external/ag-shared/github/actions/github-jira-user-mapping`,
+    `external/ag-shared/github/actions/update-jira-ticket`, `external/ag-shared/scripts/jira` and
+    `external/ag-shared/scripts/slack` in the checkout.
+inputs:
+    projects:
+        description: >-
+            JSON object of the JIRA projects to act on, e.g.
+            `{"AG": {"fix": ["QA", "REVIEWED"], "revert": "To Do"}}`. `fix` lists the columns a Fix may
+            move a ticket to; `revert` is the column a Revert moves it back to (omit it to only comment).
+        required: true
+    product-name:
+        description: Product name used in the PR comment, e.g. `AG Grid`.
+        required: true
+    skip-components:
+        description: Comma-separated JIRA components; a ticket whose components are all in this list is not moved.
+        required: false
+        default: ''
+    pr-number:
+        description: PR number to act on.
+        required: false
+        default: ''
+    debug-jira-ticket:
+        description: JIRA ticket to act on as if the PR fixed it (debugging only).
+        required: false
+        default: ''
+    debug-skip-merge-check:
+        description: Non-empty to act on an unmerged PR (debugging only).
+        required: false
+        default: ''
+    JIRA_API_AUTH:
+        description: Base64 `email:token` for the JIRA REST API.
+        required: true
+    NOTION_API_TOKEN:
+        description: Notion API token for the GitHub to JIRA user mapping.
+        required: true
+    NOTION_DATA_SOURCE_ID:
+        description: Notion data source id of the user directory.
+        required: true
+
+runs:
+    using: composite
+    steps:
+        - name: Read GitHub to JIRA user mapping
+          id: jira-users
+          uses: ./external/ag-shared/github/actions/github-jira-user-mapping
+          continue-on-error: true
+          with:
+              NOTION_API_TOKEN: ${{ inputs.NOTION_API_TOKEN }}
+              NOTION_DATA_SOURCE_ID: ${{ inputs.NOTION_DATA_SOURCE_ID }}
+        - name: Update JIRA tickets
+          uses: actions/github-script@v9
+          continue-on-error: true
+          env:
+              ACTION_PATH: ${{ github.action_path }}
+              JIRA_PROJECTS: ${{ inputs.projects }}
+              PRODUCT_NAME: ${{ inputs.product-name }}
+              SKIP_COMPONENTS: ${{ inputs.skip-components }}
+              PR_ID: ${{ inputs.pr-number }}
+              DEBUG_JIRA_TICKET: ${{ inputs.debug-jira-ticket }}
+              DEBUG_SKIP_MERGE_CHECK: ${{ inputs.debug-skip-merge-check }}
+              JIRA_API_AUTH: ${{ inputs.JIRA_API_AUTH }}
+              GH_USER_JIRA_MAPPING: ${{ steps.jira-users.outputs.mapping }}
+              JOB_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          with:
+              script: |
+                  const { pathToFileURL } = require('node:url');
+                  const { default: run } = await import(pathToFileURL(`${process.env.ACTION_PATH}/update-jira-ticket.mjs`).href);
+                  await run({ github, context });
