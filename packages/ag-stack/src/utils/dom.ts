@@ -223,6 +223,10 @@ const LINE_BREAK_REGEX = /\r\n|\r|\n/;
  */
 export function _simulatedSetInnerText(el: HTMLElement, text: string): void {
     const str = text === null ? '' : String(text);
+    if (!LINE_BREAK_REGEX.test(str)) {
+        el.textContent = str;
+        return;
+    }
     _clearElement(el);
     const doc = el.ownerDocument;
     const lines = str.split(LINE_BREAK_REGEX);
