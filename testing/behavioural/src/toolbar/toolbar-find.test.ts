@@ -399,14 +399,33 @@ describe('Toolbar find item', () => {
             expect(announcement.textContent).toBe('');
         });
 
-        test('announces the match count while the user types', async () => {
+        test('announces the match count in words while the user types', async () => {
             const { input, announcement } = await createFindGrid('find-announce-typing');
 
             input.focus();
             input.value = 'a';
             input.dispatchEvent(new Event('input'));
+            await expectAnnouncement(announcement, '3 matches');
 
-            await expectAnnouncement(announcement, '0/3');
+            input.value = 'bob';
+            input.dispatchEvent(new Event('input'));
+            await expectAnnouncement(announcement, '1 match');
+
+            input.value = 'zzz';
+            input.dispatchEvent(new Event('input'));
+            await expectAnnouncement(announcement, 'No matches');
+        });
+
+        test('a locale phrases the match count announcement', async () => {
+            const { input, announcement } = await createFindGrid('find-announce-locale', {
+                localeText: { ariaFindMatchCount: '${total} 件一致' },
+            });
+
+            input.focus();
+            input.value = 'a';
+            input.dispatchEvent(new Event('input'));
+
+            await expectAnnouncement(announcement, '3 件一致');
         });
 
         test('a silent update cancels a pending announcement with the same text', async () => {

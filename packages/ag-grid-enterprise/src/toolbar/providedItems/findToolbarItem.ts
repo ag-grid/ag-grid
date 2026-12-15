@@ -224,10 +224,9 @@ export class FindToolbarItem extends Component implements IToolbarItemComp {
         if (!findSearchValue?.length) {
             return '';
         }
-        const counterText = `${activeMatch?.numOverall ?? 0}/${totalMatches}`;
         const rowIndex = activeMatch?.node.rowIndex;
         if (!activeMatch || rowIndex == null) {
-            return counterText;
+            return this.getMatchTotalAnnouncement(totalMatches);
         }
         const { beans } = this;
         const row = _getAbsoluteRowIndex(beans, { rowIndex, rowPinned: activeMatch.node.rowPinned ?? null }) + 1;
@@ -252,5 +251,16 @@ export class FindToolbarItem extends Component implements IToolbarItemComp {
             'Match ${match} of ${total}, ${column}, row ${row}',
             { match: String(numOverall), total: String(totalMatches), column: columnName, row: String(row) }
         );
+    }
+
+    private getMatchTotalAnnouncement(totalMatches: number): string {
+        const localeTextFunc = this.getLocaleTextFunc();
+        if (totalMatches === 0) {
+            return localeTextFunc('ariaFindNoMatches', 'No matches');
+        }
+        const total = { total: String(totalMatches) };
+        return totalMatches === 1
+            ? _translateTokens(localeTextFunc, 'ariaFindSingleMatch', '${total} match', total)
+            : _translateTokens(localeTextFunc, 'ariaFindMatchCount', '${total} matches', total);
     }
 }

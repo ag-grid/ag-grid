@@ -8,7 +8,6 @@ import type { ColumnSuggestion } from './calculatedColumnFormTypes';
 
 // chevron between group-path segments. U+203A is bidi-mirrored,
 // so it flips automatically under `direction: rtl`.
-const PATH_SEPARATOR = '›';
 
 const CalculatedColumnAutocompleteRowElement: ElementParams = {
     tag: 'div',
@@ -74,7 +73,8 @@ export class CalculatedColumnAutocompleteRow extends Component<HighlightTooltipE
         }
 
         label.classList.add('ag-calculated-column-suggestion-path');
-        const accessibleLabel = displayPath.join(` ${PATH_SEPARATOR} `);
+        const pathSeparator = this.getLocaleTextFunc()('calculatedColumnPathSeparator', '›');
+        const accessibleLabel = displayPath.join(` ${pathSeparator} `);
         gui.setAttribute('aria-label', accessibleLabel);
         this.tooltipValue = accessibleLabel;
 
@@ -92,7 +92,7 @@ export class CalculatedColumnAutocompleteRow extends Component<HighlightTooltipE
             if (!isLeaf) {
                 const separator = doc.createElement('span');
                 separator.className = 'ag-calculated-column-suggestion-separator';
-                separator.textContent = PATH_SEPARATOR;
+                separator.textContent = pathSeparator;
                 label.appendChild(separator);
             }
         }

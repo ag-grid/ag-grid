@@ -165,6 +165,43 @@ describe('Floating filter editing', () => {
         expect(floatingInput(api, 'country').value).toBe('ita、またはice');
     });
 
+    test('number: a locale phrases the read-only range summary', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [{ field: 'age', filter: 'agNumberColumnFilter', floatingFilter: true }],
+            rowData: [{ age: 10 }, { age: 25 }],
+            localeText: { filterSummaryFloatingRange: '${from}～${to}' },
+        });
+
+        await api.setColumnFilterModel('age', { filterType: 'number', type: 'inRange', filter: 20, filterTo: 35 });
+        await api.onFilterChanged();
+        await asyncSetTimeout(0);
+
+        expect(floatingInput(api, 'age').value).toBe('20～35');
+    });
+
+    test('set: a locale phrases the read-only summary, with and without hidden values', async () => {
+        const countries = Array.from({ length: 12 }, (_, i) => `C${String(i).padStart(2, '0')}`);
+        const api = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [{ field: 'country', filter: 'agSetColumnFilter', floatingFilter: true }],
+            rowData: countries.map((country) => ({ country })),
+            localeText: {
+                filterSummaryFloatingListSeparator: '、',
+                filterSummaryFloatingList: '${values}（${count}件）',
+            },
+        });
+
+        await api.setColumnFilterModel('country', { filterType: 'set', values: ['C00', 'C01'] });
+        await api.onFilterChanged();
+        await asyncSetTimeout(0);
+        expect(floatingInput(api, 'country').value).toBe('C00、C01（2件）');
+
+        // Eleven of the twelve values, so the filter stays active and one more than the ten shown is hidden.
+        await api.setColumnFilterModel('country', { filterType: 'set', values: countries.slice(0, 11) });
+        await api.onFilterChanged();
+        await asyncSetTimeout(0);
+        expect(floatingInput(api, 'country').value).toBe(`${countries.slice(0, 10).join('、')}、...（11件）`);
+    });
+
     test('text: a combined (two-condition) model set via API renders read-only with a summary', async () => {
         const api = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [

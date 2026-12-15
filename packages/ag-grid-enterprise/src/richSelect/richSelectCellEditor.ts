@@ -224,7 +224,8 @@ export class RichSelectCellEditor<TData = any, TValue = any, TContext = any> ext
         const formatValueFn = formatValue ?? ((value: TValue | null | undefined) => String(value ?? ''));
         const valueFormatter = (value: TValue | TValue[]): string => {
             if (Array.isArray(value)) {
-                return value.map((currentValue) => formatValueFn(currentValue)).join(', ');
+                const separator = this.getLocaleTextFunc()('filterSummaryListSeparator', ', ');
+                return value.map((currentValue) => formatValueFn(currentValue)).join(separator);
             }
 
             return formatValueFn(value as TValue | null | undefined);

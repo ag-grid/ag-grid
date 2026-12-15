@@ -371,7 +371,12 @@ export class SetFilterHandler<TValue = string>
             }
         }
 
-        return `(${numValues}) ${formattedValues.join(',')}${numValues > numToDisplay ? ',...' : ''}`;
+        const separator = translateForSetFilter(this, 'filterSummaryFloatingListSeparator');
+        const valueList = formattedValues.join(separator);
+        return translateForSetFilter(this, 'filterSummaryFloatingList', {
+            count: String(numValues),
+            values: numValues > numToDisplay ? `${valueList}${separator}...` : valueList,
+        });
     }
 
     public onAnyFilterChanged(): void {

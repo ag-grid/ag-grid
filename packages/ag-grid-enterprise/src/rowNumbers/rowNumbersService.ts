@@ -233,7 +233,7 @@ export class RowNumbersService
         if (!isRowNumberCol(column)) {
             return;
         }
-        _setAriaLabel(eGridHeader, 'Row Number');
+        _setAriaLabel(eGridHeader, this.getLocaleTextFunc()('ariaLabelRowNumberColumn', 'Row Number'));
         // on the header comp, so a rebuilt header takes its listeners with it
         _addManagedElementListeners(comp, eGridHeader, {
             click: this.onHeaderClick.bind(this),

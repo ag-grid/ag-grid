@@ -1,5 +1,6 @@
 import { _parseBigIntOrNull } from 'ag-stack';
 
+import { translateFilterOptionKey } from '../../filterLocaleText';
 import { SCALAR_FILTER_TYPE_KEYS, SimpleFilterModelFormatter } from '../simpleFilterModelFormatter';
 import { _bindFilterCallback } from '../simpleFilterUtils';
 import type { BigIntFilterModel, IBigIntFilterParams } from './iBigIntFilter';
@@ -42,13 +43,13 @@ export class BigIntFilterModelFormatter extends SimpleFilterModelFormatter<
         }
 
         if (isRange) {
-            return `${format(parsedFrom)}-${format(parsedTo)}`;
+            return this.formatFloatingRange(format(parsedFrom), format(parsedTo));
         }
 
         if (filter != null) {
             return format(parsedFrom);
         }
 
-        return `${type}`;
+        return translateFilterOptionKey(this, type);
     }
 }
