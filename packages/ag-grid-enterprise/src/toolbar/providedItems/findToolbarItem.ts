@@ -226,7 +226,7 @@ export class FindToolbarItem extends Component implements IToolbarItemComp {
         }
         const rowIndex = activeMatch?.node.rowIndex;
         if (!activeMatch || rowIndex == null) {
-            return this.getMatchTotalAnnouncement(totalMatches);
+            return this.getMatchTotalAnnouncement(activeMatch?.numOverall ?? 0, totalMatches);
         }
         const { beans } = this;
         const row = _getAbsoluteRowIndex(beans, { rowIndex, rowPinned: activeMatch.node.rowPinned ?? null }) + 1;
@@ -253,14 +253,18 @@ export class FindToolbarItem extends Component implements IToolbarItemComp {
         );
     }
 
-    private getMatchTotalAnnouncement(totalMatches: number): string {
+    private getMatchTotalAnnouncement(matchIndex: number, totalMatches: number): string {
+        const { gos } = this;
         const localeTextFunc = this.getLocaleTextFunc();
+        // An app's own locale that predates these keys falls back to the language-neutral counter, not English.
+        const hasAppLocale = gos.get('localeText') != null || gos.getCallback('getLocaleText') != null;
+        const counter = hasAppLocale ? `${matchIndex}/${totalMatches}` : null;
         if (totalMatches === 0) {
-            return localeTextFunc('ariaFindNoMatches', 'No matches');
+            return localeTextFunc('ariaFindNoMatches', counter ?? 'No matches');
         }
         const total = { total: String(totalMatches) };
         return totalMatches === 1
-            ? _translateTokens(localeTextFunc, 'ariaFindSingleMatch', '${total} match', total)
-            : _translateTokens(localeTextFunc, 'ariaFindMatchCount', '${total} matches', total);
+            ? _translateTokens(localeTextFunc, 'ariaFindSingleMatch', counter ?? '${total} match', total)
+            : _translateTokens(localeTextFunc, 'ariaFindMatchCount', counter ?? '${total} matches', total);
     }
 }

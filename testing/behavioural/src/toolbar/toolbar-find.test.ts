@@ -428,6 +428,19 @@ describe('Toolbar find item', () => {
             await expectAnnouncement(announcement, '3 件一致');
         });
 
+        test.each<[string, Partial<GridOptions>]>([
+            ['localeText', { localeText: { contains: 'Enthält' } }],
+            ['getLocaleText', { getLocaleText: ({ defaultValue }) => defaultValue }],
+        ])('an app locale set through %s without the count keys announces the bare counter', async (_, options) => {
+            const { input, announcement } = await createFindGrid('find-announce-app-locale', options);
+
+            input.focus();
+            input.value = 'a';
+            input.dispatchEvent(new Event('input'));
+
+            await expectAnnouncement(announcement, '0/3');
+        });
+
         test('a silent update cancels a pending announcement with the same text', async () => {
             const { api, input, announcement } = await createFindGrid('find-announce-silent-cancel');
 
