@@ -132,7 +132,7 @@ export const AG_GRID_LOCALE_FA_IR = {
     filterSummaryInRangeValues: '(${from}، ${to})',
     filterSummaryTextQuote: '"${variable}"',
     filterSummaryListInactive: '(همه) است',
-    filterSummaryListSeparator: ', ',
+    filterSummaryListSeparator: '، ',
     filterSummaryCondition: '${operator} ${value}',
     filterSummaryContainsCondition: '${value} شامل می‌شود',
     filterSummaryNotContainsCondition: '${value} شامل نمی‌شود',

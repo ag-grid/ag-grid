@@ -132,7 +132,7 @@ export const AG_GRID_LOCALE_AR_EG = {
     filterSummaryInRangeValues: '(${from}، ${to})',
     filterSummaryTextQuote: '"${variable}"',
     filterSummaryListInactive: 'هو (الكل)',
-    filterSummaryListSeparator: ', ',
+    filterSummaryListSeparator: '، ',
     filterSummaryCondition: '${operator} ${value}',
     filterSummaryContainsCondition: 'يحتوي على ${value}',
     filterSummaryNotContainsCondition: 'لا يحتوي على ${value}',

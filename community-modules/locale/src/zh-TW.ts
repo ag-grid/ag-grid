@@ -132,7 +132,7 @@ export const AG_GRID_LOCALE_ZH_TW = {
     filterSummaryInRangeValues: '(${from}, ${to})',
     filterSummaryTextQuote: '"${variable}"',
     filterSummaryListInactive: '是 (全部)',
-    filterSummaryListSeparator: ', ',
+    filterSummaryListSeparator: '、',
     filterSummaryCondition: '${operator} ${value}',
     filterSummaryContainsCondition: '包含 ${value}',
     filterSummaryNotContainsCondition: '不包含 ${value}',

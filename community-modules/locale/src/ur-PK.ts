@@ -132,7 +132,7 @@ export const AG_GRID_LOCALE_UR_PK = {
     filterSummaryInRangeValues: '(${from}, ${to})',
     filterSummaryTextQuote: '"${variable}"',
     filterSummaryListInactive: 'ہے (سب)',
-    filterSummaryListSeparator: ', ',
+    filterSummaryListSeparator: '، ',
     filterSummaryCondition: '${operator} ${value}',
     filterSummaryContainsCondition: '${value} شامل ہے',
     filterSummaryNotContainsCondition: '${value} شامل نہیں ہے',
