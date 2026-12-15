@@ -27,6 +27,7 @@ export function applyPivotCells(
         callback && createImageCollector(callback, reportImages)
     );
     applySourceCells(
+        beans,
         prepared,
         sourceColumns,
         sourceNodes,
@@ -100,10 +101,10 @@ function applyReportCells(
             const resultIndex = col - headerCols;
             const measure = colItems[resultIndex].measure;
             const field = config.values[measure].field;
-            const value = cellValue(cell, fields[field]);
             const column = resultColumns[resultIndex] ?? beans.valueColsSvc!.columns[measure];
+            const value = cellValue(beans, column, cell, fields[field]);
             styles?.body(cell, column, node, row + 1, value, field, measure);
-            addImage?.(row, col, resultColumns[resultIndex], value);
+            addImage?.(row, col, column, value);
         }
     }
 }
@@ -148,6 +149,7 @@ function createGroupLookup() {
 }
 
 function applySourceCells(
+    beans: BeanCollection,
     { source, resource: { fields } }: PreparedPivot,
     sourceColumns: (AgColumn | undefined)[],
     sourceNodes: RowNode[] | undefined,
@@ -171,7 +173,7 @@ function applySourceCells(
             if (!column) {
                 continue;
             }
-            const value = cellValue(cells[j], fields[j]);
+            const value = cellValue(beans, column, cells[j], fields[j]);
             if (sourceNodes) {
                 styles?.body(cells[j], column, sourceNodes[i - 1], i + 1, value, j);
             }
@@ -180,12 +182,31 @@ function applySourceCells(
     }
 }
 
-function cellValue({ data }: WorksheetCell, field: CacheField): PivotScalar {
+function cellValue(
+    { dataTypeSvc }: BeanCollection,
+    column: AgColumn,
+    { data }: WorksheetCell,
+    field: CacheField
+): PivotScalar {
     if (data?.value == null) {
         return null;
     }
     if (field.kind === 'date') {
-        return dateFromExcelSerial(Number(data.value));
+        const date = dateFromExcelSerial(Number(data.value));
+        const localDate = new Date(
+            date.getUTCFullYear(),
+            date.getUTCMonth(),
+            date.getUTCDate(),
+            date.getUTCHours(),
+            date.getUTCMinutes(),
+            date.getUTCSeconds(),
+            date.getUTCMilliseconds()
+        );
+        const source = column.pivotValueColumn ?? column;
+        const type = dataTypeSvc?.getBaseDataType(source);
+        return type === 'dateString' || type === 'dateTimeString'
+            ? (dataTypeSvc!.getDateFormatterFunction(source)(localDate) ?? null)
+            : localDate;
     }
     if (data.type === 'b') {
         return data.value === '1';
@@ -195,10 +216,7 @@ function cellValue({ data }: WorksheetCell, field: CacheField): PivotScalar {
 
 function createImageCollector(callback: NonNullable<ExcelExportParams['addImageToCell']>, images: ExcelImage[]) {
     // only the drawing is taken from the callback. Replacing a cell would invalidate the cache or report.
-    return (row: number, col: number, column: AgColumn | undefined, value: PivotScalar) => {
-        if (!column) {
-            return;
-        }
+    return (row: number, col: number, column: AgColumn, value: PivotScalar) => {
         const added = callback(row + 1, column, value instanceof Date ? value.toISOString() : String(value ?? ''));
         if (!added) {
             return;
@@ -209,7 +227,7 @@ function createImageCollector(callback: NonNullable<ExcelExportParams['addImageT
 }
 
 function attachImages(
-    { report, source, resource: { config }, options }: PreparedPivot,
+    { report, source, options }: PreparedPivot,
     reportImages: ExcelImage[],
     sourceImages: ExcelImage[]
 ): void {
@@ -225,12 +243,6 @@ function attachImages(
     }
     if (sourceImages.length) {
         const { rows, columns } = source.table;
-        rows[0].height = config.headerHeight;
-        if (config.rowHeight != null) {
-            for (let i = 1; i < rows.length; i++) {
-                rows[i].height = config.rowHeight;
-            }
-        }
         options.source = {
             ...options.source,
             images: excelImageSpanAdapter.adapt({ images: sourceImages, rows, columns }),

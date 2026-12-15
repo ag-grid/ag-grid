@@ -6,6 +6,9 @@ import type { XmlTreeElement } from '../assets/xmlFactory';
 import { createXmlPart } from '../assets/xmlFactory';
 import type { PivotCalculation, PivotLine, PivotResource } from '../pivotTable';
 
+// Office uses this item index for a field with no visible member at this position (MS-OI29500, 18.10.1.44).
+const NO_ITEM = 1048832;
+
 /** Builds the native PivotTable definition for a report and its workbook cache ID. */
 export function createPivotTable(pivot: PivotResource, cacheId: number): string {
     const { config, width, height, headerRows, headerCols, rowItems, colItems } = pivot;
@@ -43,7 +46,7 @@ export function createPivotTable(pivot: PivotResource, cacheId: number): string 
     if (columnsXml.length) {
         children.push(collection('colFields', columnsXml));
     }
-    children.push(axisItems('colItems', colItems, values.length > 1), dataFields(pivot), {
+    children.push(axisItems('colItems', colItems, values.length > 1 ? columns.length : undefined), dataFields(pivot), {
         name: 'pivotTableStyleInfo',
         properties: {
             rawMap: {
@@ -134,13 +137,21 @@ function pivotFields({ config, fields }: PivotResource, compact: number, outline
     );
 }
 
-function axisItems(name: string, lines: PivotLine[], multiple = false): XmlTreeElement {
+function axisItems(name: string, lines: PivotLine[], valuesPosition?: number): XmlTreeElement {
     // each item's r attribute counts the leading indices inherited from the preceding item.
     let previous: number[] = [];
     return collection(
         name,
         lines.map(({ type, path, measure }) => {
-            const indices = multiple && !type ? [...path, measure] : path;
+            let indices = path;
+            if (valuesPosition != null && !type) {
+                // a collapsed group still puts the measure after every column field.
+                indices = path.slice();
+                while (indices.length < valuesPosition) {
+                    indices.push(NO_ITEM);
+                }
+                indices.push(measure);
+            }
             let inheritedCount = 0;
             while (inheritedCount < indices.length - 1 && previous[inheritedCount] === indices[inheritedCount]) {
                 inheritedCount++;

@@ -59,10 +59,10 @@ export class Workbook {
         );
         const sourceFormats = resource.config.fields.map(({ numberFormat }, fieldIndex) => {
             const { kind } = resource.fields[fieldIndex];
-            if (kind === 'date') {
-                return 14;
+            if (numberFormat && (kind === 'number' || kind === 'date')) {
+                return this.styles.registerNumberFmt(numberFormat);
             }
-            return kind === 'number' && numberFormat ? this.styles.registerNumberFmt(numberFormat) : 0;
+            return kind === 'date' ? 14 : 0;
         });
         this.sheets.get(reportHandle)!.pivot = {
             ...resource,

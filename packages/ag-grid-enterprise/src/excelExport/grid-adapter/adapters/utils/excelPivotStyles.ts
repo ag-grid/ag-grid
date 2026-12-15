@@ -75,7 +75,7 @@ export function createPivotStyles(beans: BeanCollection, { styles, resource }: P
         ) {
             const ids = adapter.adapt({ rowType: 'BODY', column, node, rowIndex, value });
             const format = apply(cell, ids, measure);
-            if (field != null && typeof value === 'number') {
+            if (field != null && cell.data?.type === 'n') {
                 observe(measure == null ? config.fields[field] : config.values[measure], format);
             }
         },

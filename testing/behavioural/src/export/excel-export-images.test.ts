@@ -102,6 +102,11 @@ describe.each([false, true])('Excel export images (compressed: %s)', (compressed
             { column: 1, row: 2, ...offsets },
         ]);
         const source = readXml('/xl/worksheets/sheet2.xml');
+        expect(Array.from(source.querySelectorAll('sheetData row'), (row) => row.getAttribute('ht'))).toEqual([
+            '22.5',
+            '22.5',
+            '22.5',
+        ]);
         const strings = readXml('/xl/sharedStrings.xml').querySelectorAll('si');
         const styles = readXml('/xl/styles.xml').querySelectorAll('cellXfs xf');
         for (const cell of [worksheet.querySelector('c[r="A3"]')!, source.querySelector('c[r="B2"]')!]) {
@@ -167,7 +172,36 @@ describe.each([false, true])('Excel export images (compressed: %s)', (compressed
         expect(worksheet.querySelector('c[r="C3"] v')?.textContent).toBe('4');
     });
 
+    test('uses the original measure for a grand total added only in Excel', async () => {
+        const api = gridsManager.createGrid('pivot-total', {
+            pivotMode: true,
+            columnDefs: [
+                { field: 'region', rowGroup: true },
+                { field: 'country', pivot: true },
+                { field: 'sales', aggFunc: 'sum' },
+            ],
+            rowData: [
+                { region: 'East', country: 'Canada', sales: 4 },
+                { region: 'East', country: 'Brazil', sales: 3 },
+            ],
+        });
+        const { anchors } = await exportImages(
+            api,
+            {
+                exportAsExcelPivotTable: { showRowGrandTotals: true },
+                addImageToCell: (_, column, value) => {
+                    if (column.getColId() === 'sales' && value === '7') {
+                        return { image: { ...png, id: 'total' } };
+                    }
+                },
+            },
+            compressed
+        );
+        expect(anchors.map((anchor) => marker(anchor, 'from'))).toMatchObject([{ column: 3, row: 2 }]);
+    });
+
     test('keeps drawings for extra source fields off the report and passes typed values as text', async () => {
+        const date = new Date(2025, 2, 15, 12);
         const api = gridsManager.createGrid('pivot-source-only', {
             pivotMode: true,
             columnDefs: [
@@ -176,7 +210,7 @@ describe.each([false, true])('Excel export images (compressed: %s)', (compressed
                 { field: 'approved' },
                 { field: 'date' },
             ],
-            rowData: [{ country: 'Brazil', sales: 0, approved: false, date: new Date('2025-03-15T12:00:00Z') }],
+            rowData: [{ country: 'Brazil', sales: 0, approved: false, date }],
         });
         const { anchors, worksheet, readXml } = await exportImages(
             api,
@@ -187,7 +221,7 @@ describe.each([false, true])('Excel export images (compressed: %s)', (compressed
                     if (
                         row === 2 &&
                         ((column.getColId() === 'approved' && value === 'false') ||
-                            (column.getColId() === 'date' && value === '2025-03-15T12:00:00.000Z'))
+                            (column.getColId() === 'date' && value === date.toISOString()))
                     ) {
                         return { image: { ...png, id: 'source' } };
                     }
@@ -203,6 +237,8 @@ describe.each([false, true])('Excel export images (compressed: %s)', (compressed
         ]);
         const record = readXml('/xl/pivotCache/pivotCacheRecords1.xml').querySelector('r')!;
         expect(record.querySelector('b')?.getAttribute('v')).toBe('0');
+        const booleans = readXml('/xl/pivotCache/pivotCacheDefinition1.xml').querySelectorAll('sharedItems')[2];
+        expect(booleans.getAttribute('containsString')).toBe('1');
         expect(record.querySelector('d')?.getAttribute('v')).toBe('2025-03-15T12:00:00.000');
     });
 

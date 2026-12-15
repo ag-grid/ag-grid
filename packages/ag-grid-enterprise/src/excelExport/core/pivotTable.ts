@@ -40,7 +40,7 @@ export interface PivotMeasure {
 }
 
 // cache items belong to a field, but the same items can be ordered differently under each parent.
-export type PivotRowOrder = Map<string, { index: number; children?: PivotRowOrder }>;
+export type PivotAxisOrder = Map<string, { index: number; children?: PivotAxisOrder }>;
 
 export interface PivotReportInput {
     name: string;
@@ -49,8 +49,9 @@ export interface PivotReportInput {
     tableName: string;
     fields: PivotField[];
     rows: PivotAxisField[];
-    rowOrder?: PivotRowOrder;
+    rowOrder?: PivotAxisOrder;
     columns: PivotAxisField[];
+    columnOrder?: PivotAxisOrder;
     values: PivotMeasure[];
     layout: 'compact' | 'outline' | 'tabular';
     rowGrandTotals: boolean;
@@ -386,7 +387,16 @@ function sortCacheFields(
             unsupportedData('case-sensitive keys');
         }
         const order = new Map<string, number>();
-        field.axis.items?.forEach((_, key) => order.set(key, order.size));
+        const captions = new Set<string>();
+        for (const [key, item] of field.axis.items ?? []) {
+            order.set(key, order.size);
+            if (item.caption && dictionary.has(key)) {
+                if (captions.has(item.caption)) {
+                    unsupportedData('duplicate pivot captions');
+                }
+                captions.add(item.caption);
+            }
+        }
         const direction = field.axis.sort === 'descending' ? -1 : 1;
         keys.sort((left, right) => {
             const orderDifference = (order.get(left) ?? order.size) - (order.get(right) ?? order.size);
@@ -436,13 +446,22 @@ function renderReport(config: PivotReportInput, fields: CacheField[], data: Pivo
     };
 }
 
-function getReportLayout(config: PivotReportInput, fields: CacheField[], { rowRoot, colRoot }: PivotData) {
+function getReportLayout(config: PivotReportInput, fields: CacheField[], { rowRoot, colRoot, aggregates }: PivotData) {
     const { rows, columns, values, layout, fieldHeaders } = config;
     const multipleMeasures = values.length > 1;
     const hasCount = values.some((measure) => config.fields[measure.field].recordCount);
     const missingAsZero = values.every((measure) => config.fields[measure.field].recordCount && !measure.calculation);
-    const rowAxis = axisLines(rowRoot, rows, fields, config.columnGrandTotals, 1, layout, config.rowOrder);
-    const columnAxis = axisLines(colRoot, columns, fields, config.rowGrandTotals, values.length);
+    // Excel has a single empty-cell caption for every measure, including groups expanded after export.
+    if (hasCount && !missingAsZero) {
+        const allColumns = aggregates.get(rowRoot)!.size;
+        for (const entries of aggregates.values()) {
+            if (entries.size !== allColumns) {
+                unsupportedData('sparse count');
+            }
+        }
+    }
+    const rowAxis = axisLines(rowRoot, rows, fields, config.columnGrandTotals, 1, config.rowOrder, layout);
+    const columnAxis = axisLines(colRoot, columns, fields, config.rowGrandTotals, values.length, config.columnOrder);
     const headerCols =
         !rows.length && !multipleMeasures ? 1 : layout === 'compact' ? Math.min(rows.length, 1) : rows.length;
     const fieldRow = Number(fieldHeaders && columns.length > 0);
@@ -462,7 +481,6 @@ function getReportLayout(config: PivotReportInput, fields: CacheField[], { rowRo
         fieldRow,
         combinedRows,
         multipleMeasures,
-        hasCount,
         dimensions: { width, height, headerRows, headerCols, rowHeaderCaption, colHeaderCaption, missingAsZero },
     };
 }
@@ -473,8 +491,8 @@ function axisLines(
     fields: CacheField[],
     grand: boolean,
     measures: number,
-    layout?: PivotReportInput['layout'],
-    rowOrder?: PivotRowOrder
+    axisOrder?: PivotAxisOrder,
+    layout?: PivotReportInput['layout']
 ) {
     const lines: PivotLine[] = [];
     const nodes: AxisNode[] = [];
@@ -487,7 +505,7 @@ function axisLines(
             nodes.push(node);
         }
     };
-    const visit = (parent: AxisNode, order?: PivotRowOrder) => {
+    const visit = (parent: AxisNode, order?: PivotAxisOrder) => {
         const depth = parent.path.length;
         const axisField = axis[depth];
         const items = fields[axisField.field].items;
@@ -521,7 +539,7 @@ function axisLines(
     if (!axis.length) {
         add(root);
     } else {
-        visit(root, rowOrder);
+        visit(root, axisOrder);
         if (grand) {
             add(root, 'grand');
         }
@@ -629,10 +647,7 @@ function appendReportRows(
 }
 
 // map populated intersections to sheet positions without allocating a dense matrix.
-function createColumnLookup(
-    { columnAxis, hasCount, dimensions: { missingAsZero } }: ReportLayout,
-    measureCount: number
-) {
+function createColumnLookup({ columnAxis, dimensions: { missingAsZero } }: ReportLayout, measureCount: number) {
     const positions = new Map<AxisNode, number>();
     let emptyCells = 0;
     const { nodes, lines } = columnAxis;
@@ -651,12 +666,8 @@ function createColumnLookup(
                 visible.push(start);
             }
         }
-        // the empty-cell caption in Excel applies to the whole report, not just one measure.
-        if (hasCount && visible.length !== positions.size) {
+        if (missingAsZero && visible.length !== positions.size) {
             emptyCells += (positions.size - visible.length) * measureCount;
-            if (!missingAsZero) {
-                unsupportedData('sparse count');
-            }
             if (emptyCells > 1048576) {
                 invalidPivot('sparse count');
             }
@@ -804,15 +815,19 @@ function createSourceSheet(
         return id;
     });
     const sourceRows = new Array<WorksheetRow>(sourceRecords.length + 1);
-    sourceRows[0] = { cells: cache.map((field) => cell(field.header)) };
+    sourceRows[0] = { cells: cache.map((field) => cell(field.header)), height: config.headerHeight };
     while (sourceRecords.length) {
         sourceRows[sourceRecords.length] = {
             cells: sourceRecords.pop()!.map((value, fieldIndex) => cell(value, sourceStyles[fieldIndex])),
+            height: config.rowHeight,
         };
     }
     return {
         name: config.sourceSheet,
-        table: { rows: sourceRows, columns: fields.map((field) => ({ width: field.width ?? 120 })) },
+        table: {
+            rows: sourceRows,
+            columns: fields.map((field) => ({ width: config.columnWidth ?? field.width ?? 120 })),
+        },
     };
 }
 

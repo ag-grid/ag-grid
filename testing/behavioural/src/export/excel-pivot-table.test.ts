@@ -105,6 +105,12 @@ describe('Excel native PivotTable', () => {
         expect(xml.querySelector('colFields field')?.getAttribute('x')).toBe('1');
         expect(xml.querySelector('dataField')?.getAttribute('fld')).toBe('2');
         expect(readXml(cache).querySelector('worksheetSource')?.getAttribute('name')).toBe('Results');
+        const [countries, years, gold] = readXml(cache).querySelectorAll('sharedItems');
+        expect(countries.hasAttribute('containsInteger')).toBe(false);
+        expect(years.getAttribute('minValue')).toBe('2020');
+        expect(years.getAttribute('maxValue')).toBe('2024');
+        expect(gold.hasAttribute('minValue')).toBe(false);
+        expect(gold.hasAttribute('maxValue')).toBe(false);
         expect(readXml('/xl/tables/table1.xml').documentElement.getAttribute('ref')).toBe('A1:C5');
         expect(readXml(records).querySelectorAll('r')).toHaveLength(4);
         expect(readXml(records).querySelectorAll('r')[0].children[1].getAttribute('v')).toBe('1');
@@ -126,6 +132,38 @@ describe('Excel native PivotTable', () => {
         }
         expect(api.isPivotMode()).toBe(true);
         expect(api.getColumnState()).toEqual(state);
+    });
+
+    test.each([
+        { headerRowHeight: 40, rowHeight: 24, expectedHeader: '30', expectedRow: '18' },
+        { headerRowHeight: undefined, rowHeight: 32, expectedHeader: '24', expectedRow: '24' },
+        { headerRowHeight: 44, rowHeight: undefined, expectedHeader: '33', expectedRow: null },
+    ])(
+        'sets row heights on both worksheets without images: %j',
+        async ({ headerRowHeight, rowHeight, expectedHeader, expectedRow }) => {
+            const { readXml } = await read(create().getDataAsExcel({ ...pivot, headerRowHeight, rowHeight }));
+            const heights = (sheet: number) =>
+                Array.from(readXml(`/xl/worksheets/sheet${sheet}.xml`).querySelectorAll('sheetData row'), (row) =>
+                    row.getAttribute('ht')
+                );
+            expect(heights(1)).toEqual([expectedHeader, expectedHeader, expectedRow, expectedRow]);
+            expect(heights(2)).toEqual([expectedHeader, expectedRow, expectedRow, expectedRow, expectedRow]);
+        }
+    );
+
+    test('uses the requested column width on both worksheets, including the record count field', async () => {
+        const api = create({
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true },
+                { field: 'athlete', aggFunc: 'count' },
+            ],
+        });
+        const { readXml } = await read(api.getDataAsExcel({ ...pivot, columnWidth: 110 }));
+        for (const sheet of [1, 2]) {
+            const columns = readXml(`/xl/worksheets/sheet${sheet}.xml`).querySelectorAll('cols col');
+            expect(Array.from(columns, (column) => column.getAttribute('width'))).toEqual(['15', '15', '15']);
+        }
     });
 
     test('does not change the default snapshot or force pivot mode', async () => {
@@ -405,6 +443,49 @@ describe('Excel native PivotTable', () => {
         }
     );
 
+    test('does not assign the same caption to two distinct items of a field', async () => {
+        enableDevValidations({ suppress: [367] });
+        const api = create({
+            processPivotResultColGroupDef: (group) => {
+                group.headerName = 'Recent';
+            },
+        });
+        await expectSnapshotFallback(api, 'duplicate pivot captions');
+    });
+
+    test('uses compact pivot result headers as member captions', async () => {
+        const api = create({
+            removePivotHeaderRowWhenSingleValueColumn: true,
+            processPivotResultColDef: (column) => {
+                column.headerName = 'FY ' + column.headerName;
+            },
+        });
+        const { rows, readXml } = await read(api.getDataAsExcel(pivot));
+        expect(rows(0)[1]).toEqual(['Country', 'FY 2020', 'FY 2024']);
+        const items = readXml(table).querySelectorAll('pivotField[axis="axisCol"] item');
+        expect(Array.from(items, (item) => item.getAttribute('n'))).toEqual(['FY 2020', 'FY 2024']);
+    });
+
+    test('orders quarters within each year even if the earliest year has missing quarters', async () => {
+        const api = create({
+            pivotDefaultExpanded: -1,
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true },
+                { field: 'quarter', pivot: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            rowData: [
+                { country: 'Canada', year: 2024, quarter: 'Q2', gold: 2 },
+                { country: 'Canada', year: 2025, quarter: 'Q2', gold: 4 },
+                { country: 'Canada', year: 2025, quarter: 'Q1', gold: 3 },
+            ],
+        });
+        const { rows } = await read(api.getDataAsExcel(pivot));
+        expect(rows(0)[2]).toEqual(['Country', 'Q2', 'Q1', 'Q2']);
+        expect(rows(0)[3]).toEqual(['Canada', 2, 3, 4]);
+    });
+
     test('keeps the blank pivot group when groupAllowUnbalanced is enabled', async () => {
         const api = create({
             groupAllowUnbalanced: true,
@@ -426,7 +507,12 @@ describe('Excel native PivotTable', () => {
     });
 
     test('filters records before caching and includes all leaves only on explicit request', async () => {
-        const api = create({ defaultColDef: { filter: 'agTextColumnFilter' } });
+        const api = create({
+            defaultColDef: { filter: 'agTextColumnFilter' },
+            processPivotResultColGroupDef: (group) => {
+                group.headerName = 'FY ' + group.headerName;
+            },
+        });
         await api.setColumnFilterModel('country', { filterType: 'text', type: 'equals', filter: 'Canada' });
         api.onFilterChanged();
         const filtered = await read(api.getDataAsExcel(pivot));
@@ -435,6 +521,7 @@ describe('Excel native PivotTable', () => {
             ['Canada', 2020, 1],
         ]);
         expect(filtered.readXml(cache).querySelectorAll('sharedItems s, sharedItems n')).toHaveLength(2);
+        expect(filtered.rows(0)[1]).toEqual(['Country', 'FY 2020']);
         expect((await read(api.getDataAsExcel({ ...pivot, exportedRows: 'all' }))).rows(1)).toHaveLength(5);
     });
 
@@ -449,11 +536,92 @@ describe('Excel native PivotTable', () => {
         expect(readXml(records).querySelectorAll('r')).toHaveLength(1);
     });
 
+    test('does not restore measures removed from generated pivot groups', async () => {
+        enableDevValidations({ suppress: [367] });
+        const api = create({
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true },
+                { field: 'gold', aggFunc: 'sum' },
+                { field: 'cost', aggFunc: 'sum' },
+            ],
+            rowData: [{ country: 'A', year: 2024, gold: 1, cost: 42 }],
+            processPivotResultColGroupDef: (group) => {
+                group.children = group.children.slice(0, 1);
+            },
+        });
+        expect(api.getPivotResultColumns()).toHaveLength(1);
+        await expectSnapshotFallback(api, 'incomplete pivot results');
+    });
+
+    test('does not restore an entire subgroup removed from a generated pivot', async () => {
+        enableDevValidations({ suppress: [367] });
+        const api = create({
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true },
+                { field: 'quarter', pivot: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            rowData: [
+                { country: 'A', year: 2024, quarter: 'Q1', gold: 10 },
+                { country: 'A', year: 2024, quarter: 'Q2', gold: 90 },
+                { country: 'B', year: 2025, quarter: 'Q2', gold: 15 },
+            ],
+            processPivotResultColGroupDef: (group) => {
+                if (group.pivotKeys?.[0] === '2024') {
+                    group.children = group.children.filter((column) => column.pivotKeys?.[1] !== 'Q2');
+                }
+            },
+        });
+        expect(api.getPivotResultColumn(['2024', 'Q2'], 'gold')).toBeNull();
+        await expectSnapshotFallback(api, 'incomplete pivot results');
+    });
+
+    test('does not recompute unfiltered group totals from a filtered subset', async () => {
+        enableDevValidations({ suppress: [367] });
+        const api = create({
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            groupAggFiltering: true,
+            isExternalFilterPresent: () => true,
+            doesExternalFilterPass: (node) => node.data?.gold === 3,
+        });
+        expect(api.getDisplayedRowAtIndex(0)?.aggData?.gold).toBe(9);
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(api.getDataAsExcel(pivot)).toBeUndefined();
+        const all = await read(api.getDataAsExcel({ ...pivot, exportedRows: 'all' }));
+        expect(all.rows(1)).toHaveLength(5);
+    });
+
     test('does not infer a record-level filter from a filtered result', () => {
         enableDevValidations({ suppress: [367] });
         const api = create({ quickFilterText: 'Canada' });
         vi.spyOn(console, 'warn').mockImplementation(() => {});
         expect(api.getDataAsExcel({ exportAsExcelPivotTable: { fallback: 'snapshot' } })).toBeUndefined();
+    });
+
+    test('keeps the measure index in the Values field when an intermediate column field is collapsed', async () => {
+        const api = create({
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true },
+                { field: 'quarter', pivot: true },
+                { field: 'gold', aggFunc: 'sum' },
+                { field: 'silver', aggFunc: 'sum' },
+            ],
+            rowData: [{ country: 'A', year: 2024, quarter: 'Q1', gold: 2, silver: 4 }],
+        });
+        const { readXml, rows } = await read(
+            api.getDataAsExcel({ exportAsExcelPivotTable: { columnGroupExpandState: 'collapsed' } })
+        );
+        expect(rows(0).at(-1)).toEqual(['A', 2, 4]);
+        const [first, second] = readXml(table).querySelectorAll('colItems i');
+        expect(Array.from(first.children, (field) => field.getAttribute('v'))).toEqual(['0', '1048832', '0']);
+        expect(second.getAttribute('r')).toBe('2');
+        expect(second.querySelector('x')?.getAttribute('v')).toBe('1');
     });
 
     test('derives nested column groups and resolves expansion without changing the source', async () => {
@@ -556,6 +724,81 @@ describe('Excel native PivotTable', () => {
         expect(cacheFields[2].getAttribute('numFmtId')).toBe(currencyId);
         const reportId = readXml(table).querySelector('dataField')!.getAttribute('numFmtId');
         expect(reportId).toBe(mode === 'sum' ? currencyId : mode === 'percentage' ? '10' : null);
+    });
+
+    test('uses local calendar dates in both sheets and cache, with grid values for style rules', async () => {
+        const format = 'dd mmmm yyyy';
+        const api = create({
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                {
+                    field: 'start',
+                    cellDataType: 'dateString',
+                    aggFunc: 'min',
+                    cellClassRules: { highlight: ({ value }) => typeof value === 'string' && value.startsWith('2024') },
+                },
+                { field: 'end', cellDataType: 'dateTime', aggFunc: 'max' },
+            ],
+            excelStyles: [
+                { id: 'highlight', interior: { pattern: 'Solid', color: '#FFC7CE' }, numberFormat: { format } },
+            ],
+            rowData: [{ country: 'A', start: '2024-01-01', end: new Date(2024, 6, 1, 12) }],
+        });
+        const imageValues: string[] = [];
+        const { data, readXml } = await readExcelWorkbook(
+            api.getDataAsExcel({
+                ...pivot,
+                addImageToCell: (_, column, value) => {
+                    if (column.getColId() === 'start') {
+                        imageValues.push(value);
+                    }
+                    return undefined;
+                },
+            })
+        );
+        expect(imageValues).toEqual(['2024-01-01', '2024-01-01']);
+        const book = XLSX.read(data, { type: 'array', cellStyles: true, cellNF: true });
+        for (const name of book.SheetNames) {
+            const sheet = book.Sheets[name];
+            expect(sheet.B2.v).toBe(45292);
+            expect(sheet.C2.v).toBe(45474.5);
+            expect(sheet.B2.s.fgColor?.rgb).toBe('FFC7CE');
+            expect(sheet.B2.z).toBe(format);
+        }
+        const formatId = readXml('/xl/styles.xml')
+            .querySelector(`numFmt[formatCode="${format}"]`)!
+            .getAttribute('numFmtId');
+        expect(readXml(cache).querySelectorAll('cacheField')[1].getAttribute('numFmtId')).toBe(formatId);
+        expect(readXml(table).querySelector('dataField')!.getAttribute('numFmtId')).toBe(formatId);
+        expect(readXml(cache).querySelector('[minDate], [maxDate]')).toBeNull();
+        const dates = readXml(records).querySelectorAll('r > d');
+        expect(Array.from(dates, (date) => date.getAttribute('v'))).toEqual([
+            '2024-01-01T00:00:00.000',
+            '2024-07-01T12:00:00.000',
+        ]);
+    });
+
+    test('does not reinstate a primary number format cleared on a pivot result', async () => {
+        const api = create({
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true },
+                { field: 'gold', aggFunc: 'sum', cellClass: 'money' },
+            ],
+            processPivotResultColDef: (column) => {
+                if (column.pivotKeys?.[0] === '2020') {
+                    column.cellClass = undefined;
+                }
+            },
+            excelStyles: [{ id: 'money', numberFormat: { format: currency } }],
+        });
+        const { data, readXml } = await readExcelWorkbook(api.getDataAsExcel(pivot));
+        const book = XLSX.read(data, { type: 'array', cellNF: true });
+        const report = book.Sheets[book.SheetNames[0]];
+        expect(report.C3.z).toBe(currency);
+        expect(report.B3.z).toBe('General');
+        expect(book.Sheets[book.SheetNames[1]].C2.z).toBe(currency);
+        expect(readXml(table).querySelector('dataField')!.hasAttribute('numFmtId')).toBe(false);
     });
 
     test('matches regular export styles on records and evaluates rules again on aggregated values', async () => {
@@ -696,6 +939,32 @@ describe('Excel native PivotTable', () => {
         expect(readXml(table).querySelector('dataField')!.hasAttribute('showDataAs')).toBe(false);
     });
 
+    test.each([
+        { name: 'custom transform', override: { transform: () => 0.25 } },
+        { name: 'disabled calculation', override: { applicability: () => false } },
+        { name: 'unready calculation', override: { ready: () => false } },
+        { name: 'custom total', override: { transform: () => 0.5 }, total: true },
+    ])('rejects a result-specific $name with the same mode name', async ({ override, total }) => {
+        enableDevValidations({ suppress: [367] });
+        const api = create({
+            pivotRowTotals: total ? 'after' : undefined,
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true },
+                { field: 'gold', aggFunc: 'sum', showValuesAs: 'percentOfGrandTotal' },
+            ],
+            processPivotResultColDef: (column) => {
+                if (total ? column.pivotTotalColumnIds : column.pivotKeys?.[0] === '2024') {
+                    column.showValuesAsDef = { modes: { percentOfGrandTotal: override } };
+                }
+            },
+        });
+        await expectSnapshotFallback(api, 'per-item showValuesAs');
+        const { rows, readXml } = await read(api.getDataAsExcel({ ...pivot, transformValues: false }));
+        expect(rows(0)[2]).toEqual(total ? ['A & B', 2, 7, 9] : ['A & B', 2, 7]);
+        expect(readXml(table).querySelector('dataField')!.hasAttribute('showDataAs')).toBe(false);
+    });
+
     test('caches raw inputs rather than the Show Values As percentages', async () => {
         const api = create({
             columnDefs: [
@@ -703,6 +972,11 @@ describe('Excel native PivotTable', () => {
                 { field: 'year', pivot: true },
                 { field: 'gold', aggFunc: 'sum', showValuesAs: 'percentOfGrandTotal' },
             ],
+            processPivotResultColDef: (column) => {
+                if (column.pivotKeys?.[0] === '2024') {
+                    column.showValuesAsDef = { modes: { percentOfGrandTotal: { applicability: () => true } } };
+                }
+            },
         });
         const { rows, readXml } = await read(api.getDataAsExcel(pivot));
         expect(rows(0)[2]).toEqual(['A & B', 0.2, 0.7]);
@@ -862,6 +1136,25 @@ describe('Excel native PivotTable', () => {
         const snapshot = await read(api.getDataAsExcel({ exportAsExcelPivotTable: { fallback: 'snapshot' } }));
         expect(snapshot.names).toHaveLength(1);
         expect(snapshot.rows(0)).toEqual((await read(api.getDataAsExcel())).rows(0));
+    });
+
+    test('checks sparse Count intersections even under collapsed groups', async () => {
+        enableDevValidations({ suppress: [367] });
+        const api = create({
+            columnDefs: [
+                { field: 'region', rowGroup: true },
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true },
+                { field: 'gold', aggFunc: 'count' },
+                { field: 'silver', aggFunc: 'sum' },
+            ],
+            rowData: [
+                { region: 'Europe', country: 'France', year: 2020, gold: 1, silver: 2 },
+                { region: 'Europe', country: 'Italy', year: 2024, gold: 1, silver: 3 },
+            ],
+        });
+        expect(api.getDisplayedRowCount()).toBe(1);
+        await expectSnapshotFallback(api, 'sparse count');
     });
 
     test('rejects weighted count inputs instead of substituting a row count', () => {

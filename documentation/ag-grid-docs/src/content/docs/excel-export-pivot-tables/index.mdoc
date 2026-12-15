@@ -160,10 +160,10 @@ const gridOptions = {
 
 ## Limitations
 
-- **Data:** Filters applied before aggregation restrict the records. Collapsing groups does not. `exportedRows: 'all'` includes filtered-out records. Use `columnKeys` instead of `allColumns`.
-- **Aggregations:** Use Sum, Average, Min, Max or Count. Count includes blanks. Excel uses one empty-cell setting for all measures.
-- **Percentages:** Each measure must use the same calculation across all pivot results. Set `transformValues: false` to export raw aggregates instead.
-- **Column labels:** Repeated items in a pivot field must have the same caption under every parent.
+- **Data:** Filters must apply before aggregation and restrict both records and totals. Use `exportedRows: 'all'` to include filtered-out records. Use `columnKeys` instead of `allColumns`.
+- **Aggregations:** Use Sum, Average, Min, Max or Count. Count includes blanks. If some intersections have no records, Excel cannot show zero for Count and blanks for other measures.
+- **Percentages:** All results of a measure must use the same active built-in calculation. Set `transformValues: false` to export raw aggregates instead.
+- **Pivot fields:** Keep all generated groups and measures. Captions must be unique within a field and consistent across parents.
 - **Formatting:** Excel cannot re-run JavaScript rules or getters on refresh. Shared number formats apply to the field; mixed formats stay on individual cells. For custom `valueFormatter` functions, use `useValueFormatterForExport: false` and an Excel `numberFormat` only if recipients may see the raw values.
 - **Images:** `addImageToCell` counts rows from 1 on each sheet and cannot replace cell values.
 - **Multiple sheets:** Use `exportDataAsExcel()` or `getDataAsExcel()`. The [multiple sheet API](./excel-export-multiple-sheets/) only supports snapshots.
