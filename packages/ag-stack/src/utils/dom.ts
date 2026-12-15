@@ -214,25 +214,30 @@ export function _clearElement(el: HTMLElement | null | undefined): void {
     }
 }
 
-// TODO v38: remove the ag-text-preserve-breaks class and set textContent / append directly.
+const LINE_BREAK_REGEX = /\r\n|\r|\n/;
+
+// TODO v38: replace with `el.textContent = text`.
 /**
- * Sets the element's content to text or a child element. Newlines in text show as line breaks, as with `innerText`.
+ * Sets an element's text as the `innerText` setter does, so newlines become `<br>` elements.
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
-export function _setContentWithSimulatedInnerText(
-    el: HTMLElement,
-    content: string | HTMLElement | null | undefined
-): void {
-    if (content == null || _isNodeOrElement(content)) {
-        el.classList.remove('ag-text-preserve-breaks');
-        _clearElement(el);
-        if (content) {
-            el.appendChild(content);
-        }
+export function _simulatedSetInnerText(el: HTMLElement, text: string): void {
+    const str = text === null ? '' : String(text);
+    if (!LINE_BREAK_REGEX.test(str)) {
+        el.textContent = str;
         return;
     }
-    el.textContent = content;
-    el.classList.add('ag-text-preserve-breaks');
+    _clearElement(el);
+    const doc = el.ownerDocument;
+    const lines = str.split(LINE_BREAK_REGEX);
+    for (let i = 0, len = lines.length; i < len; ++i) {
+        if (i > 0) {
+            el.appendChild(doc.createElement('br'));
+        }
+        if (lines[i]) {
+            el.appendChild(doc.createTextNode(lines[i]));
+        }
+    }
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */

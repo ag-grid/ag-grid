@@ -1,5 +1,5 @@
 import { AgAbstractBean } from '../core/agAbstractBean';
-import { _isFocusableFormField, _throttleToFrame } from './dom';
+import { _isFocusableFormField, _simulatedSetInnerText, _throttleToFrame } from './dom';
 
 /** No document override, so `_getWindow` falls back to the global window whose frames the tests capture. */
 class ThrottledBean extends AgAbstractBean<any, any, any, any> {
@@ -185,5 +185,22 @@ describe('_throttleToFrame', () => {
 
         expect(runs).toBe(0);
         expect(requestAnimationFrame, 'frames requested after destroy').toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('_simulatedSetInnerText', () => {
+    it.each([
+        ['plain text', 'plain text'],
+        ['', ''],
+        ['a\nb', 'a<br>b'],
+        ['a\r\nb\rc', 'a<br>b<br>c'],
+        ['\na\n\n', '<br>a<br><br>'],
+    ])('renders %j as %j', (text, html) => {
+        const el = document.createElement('span');
+        el.innerHTML = '<b>old</b>';
+
+        _simulatedSetInnerText(el, text);
+
+        expect(el.innerHTML).toBe(html);
     });
 });

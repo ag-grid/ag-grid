@@ -1,5 +1,5 @@
 .ag-label {
-    text-wrap-mode: nowrap;
+    white-space: nowrap;
     margin-right: var(--ag-spacing);
 }
 
@@ -30,7 +30,7 @@
 .ag-label-ellipsis {
     overflow: hidden;
     text-overflow: ellipsis;
-    text-wrap-mode: nowrap;
+    white-space: nowrap;
     flex: 1;
 }
 

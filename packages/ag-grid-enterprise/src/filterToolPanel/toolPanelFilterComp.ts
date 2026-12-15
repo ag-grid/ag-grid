@@ -6,8 +6,8 @@ import {
     _setAriaExpanded,
     _setAriaLabel,
     _setAriaRole,
-    _setContentWithSimulatedInnerText,
     _setDisplayed,
+    _simulatedSetInnerText,
 } from 'ag-stack';
 
 import type {
@@ -118,7 +118,7 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
     }
 
     private refreshFilterName(): void {
-        _setContentWithSimulatedInnerText(this.eFilterName, this.getColumnFilterName() || '');
+        _simulatedSetInnerText(this.eFilterName, this.getColumnFilterName() || '');
         this.tooltipFeature?.refreshTooltip();
     }
 

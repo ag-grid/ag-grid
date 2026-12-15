@@ -1359,9 +1359,4 @@
             cursor: pointer;
         }
     }
-
-    // TODO v38: remove, along with _setContentWithSimulatedInnerText
-    .ag-text-preserve-breaks {
-        white-space-collapse: preserve-breaks;
-    }
 }

@@ -1,4 +1,4 @@
-import { RefPlaceholder, _setAriaRole, _setContentWithSimulatedInnerText, _setDisplayed, _setVisible } from 'ag-stack';
+import { RefPlaceholder, _setAriaRole, _setDisplayed, _setVisible, _simulatedSetInnerText } from 'ag-stack';
 
 import type {
     ElementParams,
@@ -66,14 +66,14 @@ export class GroupCellRenderer extends Component implements ICellRendererComp {
                 }
                 const destroyComp = () => this.destroyBean(comp);
                 if (this.isAlive()) {
-                    _setContentWithSimulatedInnerText(this.eValue, comp.getGui());
+                    this.eValue.appendChild(comp.getGui());
                     this.addDestroyFunc(destroyComp);
                 } else {
                     destroyComp();
                 }
             });
         } else {
-            _setContentWithSimulatedInnerText(this.eValue, String(valueToDisplay ?? ''));
+            _simulatedSetInnerText(this.eValue, valueToDisplay);
         }
     }
 

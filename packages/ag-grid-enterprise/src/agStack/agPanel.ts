@@ -18,8 +18,8 @@ import {
     _getInnerWidth,
     _isVisible,
     _setAriaLabel,
-    _setContentWithSimulatedInnerText,
     _setDisplayed,
+    _simulatedSetInnerText,
 } from 'ag-stack';
 
 import { _clamp } from 'ag-grid-community';
@@ -308,7 +308,7 @@ export class AgPanel<
     }
 
     public setTitle(title: string) {
-        _setContentWithSimulatedInnerText(this.eTitle, title);
+        _simulatedSetInnerText(this.eTitle, title);
     }
 
     // called when user hits the 'x' in the top right

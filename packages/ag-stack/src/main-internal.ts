@@ -252,7 +252,6 @@ export {
     _radioCssClass,
     _removeFromParent,
     _requestAnimationFrame,
-    _setContentWithSimulatedInnerText,
     _setDisabled,
     _setDisplayed,
     _setDomChildOrder,
@@ -261,6 +260,7 @@ export {
     _setFixedWidth,
     _setScrollLeft,
     _setVisible,
+    _simulatedSetInnerText,
     _throttleToFrame,
     FORM_FIELD_SELECTOR,
 } from './utils/dom';
