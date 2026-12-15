@@ -88,6 +88,8 @@ test.agExample(import.meta, () => {
         const cell = agIdFor.cell('0', 'mood');
         await cell.dblclick();
         await expect(page.locator('.ag-popup img')).toHaveCount(2);
+        // The editor handles the arrow keys only once it has focus, which some frameworks give it a tick late.
+        await expect(page.locator('.ag-popup img').first().locator('xpath=..')).toBeFocused();
 
         await page.keyboard.press('ArrowRight');
         await page.keyboard.press('Enter');
