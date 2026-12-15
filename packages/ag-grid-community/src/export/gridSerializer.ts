@@ -68,7 +68,8 @@ export class GridSerializer extends BeanStub implements NamedBean {
         // similarly, if specific rowNodes are provided we do the same. (the clipboard service uses rowNodes to define which rows to export)
         const isClipboardExport = params.rowPositions != null;
         const isExplicitExportSelection = isClipboardExport || !!params.onlySelected;
-        const hideOpenParents = this.gos.get('groupHideOpenParents') && !isExplicitExportSelection;
+        const hideOpenParents =
+            this.gos.get('groupHideOpenParents') && !isExplicitExportSelection && this.hasExportedChildren(node);
         const isLeafNode = this.colModel.pivotMode ? node.leafGroup : !node.group;
         const isFooter = !!node.footer;
         const shouldSkipCurrentGroup = _isHiddenSingleChildGroup(this.gos, node);
@@ -198,6 +199,15 @@ export class GridSerializer extends BeanStub implements NamedBean {
             }
             return gridSerializingSession;
         };
+    }
+
+    /** SSRM only exports a group's children once they are loaded, so a group stands in for them until then. */
+    private hasExportedChildren(node: RowNode): boolean {
+        if (!_isServerSideRowModel(this.gos)) {
+            return true;
+        }
+        const firstChild = node.expanded ? node.getFirstChild() : null;
+        return !!firstChild && !firstChild.stub;
     }
 
     private processRows<T>(
