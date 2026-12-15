@@ -27,16 +27,23 @@ command_escape() {
     printf '%s' "${text//$'\n'/%0A}"
 }
 
+# Adds its input to the run's summary. Only a delete or a failure writes one, so most runs have none.
+summary() {
+    if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+        cat >>"$GITHUB_STEP_SUMMARY"
+    else
+        cat >/dev/null
+    fi
+}
+
 # fail <message> [details]: stops with an error, shown on the job and in the run's summary.
 fail() {
     local message="$1" details="${2:-}"
     echo "::error::$(command_escape "$message${details:+: $details}")" >&2
-    if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
-        {
-            printf '### Branch build clean-up failed\n\n%s\n' "$message"
-            [[ -z "$details" ]] || printf '\n```text\n%s\n```\n' "$details"
-        } >>"$GITHUB_STEP_SUMMARY"
-    fi
+    {
+        printf '### Branch build clean-up failed\n\n%s\n' "$message"
+        [[ -z "$details" ]] || printf '\n```text\n%s\n```\n' "$details"
+    } | summary
     exit 1
 }
 
@@ -154,10 +161,11 @@ if [[ "$branch_name" != "$BRANCH" ]]; then
     exit 0
 fi
 if ! [[ "$deploy_path" =~ $DEPLOY_PATH_PATTERN ]] || [[ "$deploy_path" == *..* ]]; then
-    echo "::warning::$BUILD_TYPE_ID has deployPath [$deploy_path], not a ${PRODUCT}/ path, so it is kept"
+    echo "::warning::$BUILD_TYPE_ID has a deployPath that isn't a ${PRODUCT}/ path, so it is kept"
     exit 0
 fi
-echo "Deleting $BUILD_TYPE_ID, deployed to testing.ag-grid.com/$deploy_path/"
+# Actions logs are public in ag-grid and ag-charts, so a build's address is only logged once it's gone.
+echo "Deleting $BUILD_TYPE_ID"
 
 # Stop the branch's builds first, so none deploys after the delete. Builds can start, finish or be queued
 # meanwhile, so this repeats until there are none. Responses go into variables so set -e sees failures.
@@ -205,4 +213,6 @@ if [[ "$result" != SUCCESS ]]; then
 fi
 
 teamcity DELETE "buildTypes/id:$BUILD_TYPE_ID" >/dev/null
-echo "Deleted $BUILD_TYPE_ID"
+echo "::notice::Deleted $BUILD_TYPE_ID, the branch build of $BRANCH, and its deploy at testing.ag-grid.com/$deploy_path/"
+printf '### Branch build deleted\n\nDeleted `%s`, the branch build of `%s`, and its deploy on testing.ag-grid.com (delete build [%s](%s)).\n' \
+    "$BUILD_TYPE_ID" "$BRANCH" "$delete_build" "$delete_build_url" | summary

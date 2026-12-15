@@ -27,13 +27,15 @@ ag-grid and ag-studio each kept their own copy of the JIRA-on-merge script, and 
 
 ---
 
-## 2026-12-15 -- Branch build clean-up: say why it failed
+## 2026-12-15 -- Branch build clean-up: say why it failed, and what it deleted
 
 **Branch:** `AG-3390-branch-build-cleanup-errors` (ag-grid)
 
 ### Changes
 
 - **[github]** `actions/branch-build-cleanup/cleanup.sh` reports every failure with what TeamCity, GitHub or curl said (TeamCity's JSON error message, or its answer as it is), on the job and as a "Branch build clean-up failed" section in the run's summary. Before, a refused TeamCity call only logged `curl: (22) The requested URL returned error: 403`.
+- **[github]** When it deletes a branch build, it adds a "Branch build deleted" section to the summary, naming the config and the delete build. Runs that delete nothing (most of them) have no summary.
+- **[github]** A build's testing.ag-grid.com address is only logged once its deploy is deleted, as a notice saying it was deleted, since Actions logs are public in ag-grid and ag-charts. A failed or kept clean-up no longer logs it.
 
 ### Migration Actions
 
