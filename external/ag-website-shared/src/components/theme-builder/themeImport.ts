@@ -133,19 +133,28 @@ export function validateThemeCode<T>(code: string, extension?: ThemeCodeExtensio
     return { status: 'warning', validParamCount, summary, apply, warnings };
 }
 
-export function renderThemeCodeSample({ overriddenParams, usedParts }: RenderedThemeInfo): string {
-    const { themeVariable, importSource } = getThemeCodeConfig();
-    const imports = [themeVariable];
+/** Export names of the theme, and any parts on it, that exported code starts from. */
+export type ThemeCodeBase = {
+    themeVariable: string;
+    parts?: string[];
+};
+
+export function renderThemeCodeSample(
+    { overriddenParams, usedParts }: RenderedThemeInfo,
+    base?: ThemeCodeBase
+): string {
+    const { importSource } = getThemeCodeConfig();
+    const themeVariable = base?.themeVariable ?? getThemeCodeConfig().themeVariable;
+    const partImports = [...(base?.parts ?? []), ...usedParts.map((part) => camelCase(part.id))];
+    const imports = [themeVariable, ...partImports];
     let code = '';
     code += `// to use myTheme in an application, pass it to the theme option\n`;
     const paramsJS = JSON.stringify(overriddenParams, null, 4)
         .replaceAll(/^(\s+)"([^"]+)":/gm, '$1$2:')
         .replaceAll(/(:\s*)"(\d+)px"/gm, '$1$2');
     code += `export const myTheme = ${themeVariable}\n`;
-    for (const part of usedParts) {
-        const partImport = camelCase(part.id);
+    for (const partImport of partImports) {
         code += `    .withPart(${partImport})\n`;
-        imports.push(partImport);
     }
     code += `    .withParams(${paramsJS.replaceAll('\n', '\n    ')});\n`;
     code = `import { ${imports.join(', ')} } from '${importSource}';\n\n${code}`;

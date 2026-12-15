@@ -4,11 +4,17 @@ import type { Store } from '@ag-website-shared/theming/store';
 
 import { iconSetAlpine, iconSetQuartzLight } from 'ag-grid-community';
 
+import { type GridBaseThemeId, setGridBaseTheme } from './baseTheme';
 import { getChartThemePalette, setStoredChartPalette } from './chartTheme';
 
-export type GridPreset = Preset & { chartPalette?: Palette };
+export type GridPreset = Preset & {
+    chartPalette?: Palette;
+    baseTheme?: GridBaseThemeId;
+};
 
 export const applyGridPreset = (store: Store, preset: GridPreset) => {
+    // Before applyPreset, which takes the parts a preset leaves unset from the base theme.
+    setGridBaseTheme(store, preset.baseTheme ?? 'quartz');
     applyPreset(store, preset);
     setStoredChartPalette(store, preset.chartPalette);
 };
@@ -57,9 +63,22 @@ export const darkModePreset: GridPreset = {
     chartPalette: getChartThemePalette('ag-default-dark'),
 };
 
+// No params or chart palette, so the accessible themes render as shipped, chart patterns included.
+const accessibleLightPreset: GridPreset = {
+    baseTheme: 'accessibleLight',
+    pageBackgroundColor: '#F2F2F2',
+};
+
+const accessibleDarkPreset: GridPreset = {
+    baseTheme: 'accessibleDark',
+    pageBackgroundColor: '#1A1A1A',
+};
+
 export const allPresets: GridPreset[] = [
     lightModePreset,
     darkModePreset,
+    accessibleLightPreset,
+    accessibleDarkPreset,
     {
         pageBackgroundColor: '#182323',
         params: {
