@@ -38,6 +38,12 @@ function getMultipleSheetOptions(params: ExcelExportMultipleSheetParams): Workbo
     return { ...getWorkbookOptions(params), activeSheetIndex: params.activeSheetIndex };
 }
 
+function getMultipleSheetSelection(workbook: Workbook, params: ExcelExportMultipleSheetParams) {
+    // A data getter can prepare sheets and set workbook options before packaging.
+    const data = params.data;
+    return worksheetSelectionAdapter.adapt({ sheets: workbook.getSheets(), data });
+}
+
 function throwExcelExportError(error: unknown): never {
     if (error instanceof ZipEncodingError) {
         throw _errorToThrowWithoutAttribution(255, { point: error.point });
@@ -63,12 +69,8 @@ function getMultipleSheetsAsExcelCompressed(
 ): Promise<Blob | undefined> {
     const workbook = sharedWorkbookSession.prepare();
     try {
-        return workbook
-            .writeCompressed(
-                getMultipleSheetOptions(params),
-                worksheetSelectionAdapter.adapt({ sheets: workbook.getSheets(), data: params.data })
-            )
-            .catch(throwExcelExportError);
+        const selection = getMultipleSheetSelection(workbook, params);
+        return workbook.writeCompressed(getMultipleSheetOptions(params), selection).catch(throwExcelExportError);
     } catch (error) {
         workbook.dispose();
         warnInvalidWorkbook(error, gridId);
@@ -85,10 +87,8 @@ export const getMultipleSheetsAsExcel = (
     gridId?: string
 ): Blob | undefined => {
     try {
-        return workbook.write(
-            getMultipleSheetOptions(params),
-            worksheetSelectionAdapter.adapt({ sheets: workbook.getSheets(), data: params.data })
-        );
+        const selection = getMultipleSheetSelection(workbook, params);
+        return workbook.write(getMultipleSheetOptions(params), selection);
     } catch (error) {
         workbook.dispose();
         warnInvalidWorkbook(error, gridId);

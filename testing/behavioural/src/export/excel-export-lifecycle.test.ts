@@ -1,7 +1,7 @@
 import { TestGridsManager, objectUrls } from 'ag-test-utils';
 import * as XLSX from 'xlsx';
 
-import type { ExcelExportParams, ExcelImage, GridApi } from 'ag-grid-community';
+import type { ExcelExportMultipleSheetParams, ExcelExportParams, ExcelImage, GridApi } from 'ag-grid-community';
 import { CellStyleModule, ClientSideRowModelModule, enableDevValidations } from 'ag-grid-community';
 import { ExcelExportModule, exportMultipleSheetsAsExcel, getMultipleSheetsAsExcel } from 'ag-grid-enterprise';
 
@@ -166,17 +166,17 @@ describe('Excel export lifecycle', () => {
     });
 
     describe.each(['grid getter', 'grid download', 'package getter', 'package download'] as const)('%s', (path) => {
-        const packageSheets = async (api: GridApi, data: string[]) => {
+        const packageSheets = async (api: GridApi, params: ExcelExportMultipleSheetParams) => {
             if (path === 'grid getter') {
-                return api.getMultipleSheetsAsExcel({ data });
+                return api.getMultipleSheetsAsExcel(params);
             }
             if (path === 'package getter') {
-                return getMultipleSheetsAsExcel({ data });
+                return getMultipleSheetsAsExcel(params);
             }
             if (path === 'grid download') {
-                await api.exportMultipleSheetsAsExcel({ data });
+                await api.exportMultipleSheetsAsExcel(params);
             } else {
-                exportMultipleSheetsAsExcel({ data });
+                exportMultipleSheetsAsExcel(params);
             }
             return objectUrls.pullBlob();
         };
@@ -198,12 +198,37 @@ describe('Excel export lifecycle', () => {
                 // Older JavaScript callers wrapped each returned string in a single-element array.
                 const data = [shape === 'flat' ? cover : [cover], shape === 'wrapped' ? [grid] : grid];
                 Object.freeze(data);
-                await expectWorkbook(await packageSheets(api, data as string[]), [
+                await expectWorkbook(await packageSheets(api, { data: data as string[] }), [
                     { name: 'cover', rows: [['Heading 1']] },
                     { name: 'ag-grid', rows: [['Athlete'], ['Ada']] },
                 ]);
             }
         );
+
+        test('includes sheets and workbook options prepared by the data getter', async () => {
+            const api = gridsManager.createGrid('lazy-sheet', {
+                columnDefs: [{ field: 'value' }],
+                rowData: [{ value: 'A' }],
+            });
+            api.getSheetDataForExcel({ sheetName: 'First', processNoteCallback: () => ({ text: 'Note A' }) });
+            api.setGridOption('rowData', [{ value: 'B' }]);
+
+            const blob = await packageSheets(api, {
+                author: 'First author',
+                get data() {
+                    this.author = 'Second author';
+                    const sheet = api.getSheetDataForExcel({
+                        sheetName: 'Second',
+                        processNoteCallback: () => ({ text: 'Note B' }),
+                    })!;
+                    return [sheet];
+                },
+            });
+            const { readXml } = await expectWorkbook(blob, [{ name: 'Second', rows: [['Value'], ['B']] }]);
+            const comments = readXml('/xl/comments1.xml');
+            expect(comments.querySelector('author')?.textContent).toBe('Second author');
+            expect(comments.querySelector('comment')?.textContent).toContain('Note B');
+        });
 
         const malformedInputs: Record<string, (sheet: string, api: GridApi) => unknown> = {
             'multi-sheet wrapper': (sheet, api) => [[sheet, api.getSheetDataForExcel({ sheetName: 'Second' })!]],
@@ -306,7 +331,7 @@ describe('Excel export lifecycle', () => {
             const edited = b.replace('rightToLeft="0"', 'rightToLeft="1"');
             expect(edited).not.toBe(b);
 
-            const { readXml } = await expectWorkbook(await packageSheets(api, [edited, a]), [
+            const { readXml } = await expectWorkbook(await packageSheets(api, { data: [edited, a] }), [
                 { name: 'Table', rows: [['Value'], ['B']] },
                 { name: 'Notes', rows: [['Value'], ['A']] },
             ]);
@@ -338,7 +363,7 @@ describe('Excel export lifecycle', () => {
             const data = [first.replace('<v>1</v>', `<v>${value}</v>`), second.replace('<v>2</v>', `<v>${value}</v>`)];
             expect(data[0]).toBe(data[1]);
 
-            const blob = await packageSheets(api, data);
+            const blob = await packageSheets(api, { data });
             const result = await expectWorkbook(blob, [
                 { name: 'First', rows: [['Value'], [value]] },
                 { name: 'Second', rows: [['Value'], [value]] },
@@ -387,7 +412,7 @@ describe('Excel export lifecycle', () => {
             api.setGridOption('rowData', [{ value: 'Retry value' }]);
             const retry = api.getSheetDataForExcel({ sheetName: 'Retry' })!;
             const data = [first, retry];
-            const blob = await packageSheets(api, data);
+            const blob = await packageSheets(api, { data });
             const result = await expectWorkbook(blob, [
                 { name: 'Saved', rows: [['Value'], ['Saved value']] },
                 { name: 'Retry', rows: [['Value'], ['Retry value']] },
