@@ -80,7 +80,7 @@ export const themeQuartz: Theme<ThemeDefaultParams> =
     /*#__PURE__*/
     makeThemeQuartzTreeShakeable();
 
-const quartzBorderColor = foregroundMix(0.15);
+const quartzAAControlBorderColor = foregroundBackgroundMix(0.52);
 
 // The smallest changes to Quartz that meet WCAG 2.2 AA contrast, with a small margin: 4.6:1
 // for text and 3.1:1 for UI components against every surface they appear on, in every mode
@@ -91,19 +91,17 @@ const themeQuartzAAParams = () => ({
     advancedFilterBuilderEmptyValueTextColor: foregroundBackgroundMix(0.81),
     // read-only fields such as the calculated column form reuse the disabled palette
     inputDisabledTextColor: foregroundBackgroundMix(0.65),
-    borderColor: foregroundBackgroundMix(0.52),
-    // row lines and disabled controls don't need 3:1, so they keep Quartz's border colour
-    rowBorder: { color: quartzBorderColor },
-    inputDisabledBorder: { color: quartzBorderColor },
-    footerRowBorder: { color: { ref: 'borderColor' } },
-    menuBorder: { color: { ref: 'borderColor' } },
-    dialogBorder: { color: { ref: 'borderColor' } },
-    columnDropCellBorder: { color: { ref: 'borderColor' } },
-    selectCellBorder: { color: { ref: 'borderColor' } },
-    chartMenuPaletteDotBorder: { color: { ref: 'borderColor' } },
-    rowLoadingSkeletonEffectBorder: { color: { ref: 'borderColor' } },
+    // decorative borders keep Quartz's border colour; only borders that identify a control or
+    // show its state are raised to 3:1
+    inputBorder: { color: quartzAAControlBorderColor },
+    // disabled controls don't need 3:1
+    inputDisabledBorder: true,
+    pickerButtonBorder: { color: quartzAAControlBorderColor },
+    sliderTrackColor: quartzAAControlBorderColor,
+    sliderThumbBorder: { color: quartzAAControlBorderColor },
+    headerColumnResizeHandleColor: quartzAAControlBorderColor,
     // dashed so that it isn't told apart from the focused cell border by colour alone
-    cellBatchEditBorder: { style: 'dashed', color: { ref: 'borderColor' } },
+    cellBatchEditBorder: { style: 'dashed', color: quartzAAControlBorderColor },
     dragAndDropImageNotAllowedBorder: { color: { ref: 'invalidColor' } },
     checkboxUncheckedBorderColor: foregroundBackgroundMix(0.54),
     checkboxIndeterminateBackgroundColor: foregroundBackgroundMix(0.54),
