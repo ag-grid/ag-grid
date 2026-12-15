@@ -202,14 +202,21 @@ echo "Queued delete build $delete_build: $delete_build_url"
 
 # The config is the only record of deployPath, so it is kept until the delete build succeeds.
 while :; do
-    build="$(teamcity GET "builds?locator=id:$delete_build,state:any,defaultFilter:false&fields=build(state,status)")"
+    build="$(teamcity GET "builds?locator=id:$delete_build,state:any,defaultFilter:false&fields=build(state,status,statusText)")"
     state="$(jq -r '.build[0].state // ""' <<<"$build")"
     result="$(jq -r '.build[0].status // ""' <<<"$build")"
     [[ "$state" == finished ]] && break
     wait_or_fail "delete build $delete_build"
 done
 if [[ "$result" != SUCCESS ]]; then
-    fail "Delete build $delete_build finished with $result, so $BUILD_TYPE_ID is kept to try again: $delete_build_url"
+    reason="$(jq -r '.build[0].statusText // ""' <<<"$build")"
+    message="Delete build $delete_build finished with $result${reason:+ ($reason)}, so $BUILD_TYPE_ID is kept to try again: $delete_build_url"
+    succeeded="$(teamcity GET "builds?locator=buildType:(id:$BUILD_TYPE_ID),status:SUCCESS,defaultFilter:false,count:1&fields=count")"
+    if [[ "$(jq -r '.count // 0' <<<"$succeeded")" == 0 ]]; then
+        message+=$'\n\nNo build of the branch build ever succeeded, so it may never have deployed anything. If the delete'
+        message+=' build says "Nothing deployed", delete it on https://branch-builds.ag-grid.com/ rather than re-running this job.'
+    fi
+    fail "$message"
 fi
 
 teamcity DELETE "buildTypes/id:$BUILD_TYPE_ID" >/dev/null
