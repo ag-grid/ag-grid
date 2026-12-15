@@ -18,7 +18,7 @@
     "framework": "react",
     "hero": {
         "heading": "Migrate from Handsontable to AG Grid",
-        "subHeading": "A mapping of Handsontable React wrapper (v18.1) options to AG Grid React (v36), with the AG Grid edition each feature needs."
+        "subHeading": "A mapping of Handsontable React wrapper (v18.1) options to AG Grid React (v37), with the AG Grid edition each feature needs."
     },
     "shortAnswer": "Most Handsontable options have a direct AG Grid equivalent.\n\n- **Renamed:** `data` becomes `rowData`, `columns[].data` becomes `field`, `colHeaders` becomes `headerName`, `fixedColumnsStart` becomes `pinned: 'left'`, and `afterChange` becomes `onCellValueChanged`. AG Grid cells are read-only until you set `editable`.\n- **Biggest change:** formulas. Handsontable uses HyperFormula, with about 400 functions; AG Grid Enterprise documents 17 built-in functions plus custom functions.\n- **Free:** sorting, column filters, CSV export, custom renderers and editors, and the select editor are in AG Grid Community (MIT).\n- **Enterprise:** tree data (Handsontable's nested rows), clipboard, Excel export, the Set Filter, the column menu and formulas.",
     "competitorFacts": {

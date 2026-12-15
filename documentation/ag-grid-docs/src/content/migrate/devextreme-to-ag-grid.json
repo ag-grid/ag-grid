@@ -19,7 +19,7 @@
     "framework": "react",
     "hero": {
         "heading": "Migrate from DevExtreme DataGrid to AG Grid",
-        "subHeading": "A property-by-property guide for moving a devextreme-react DataGrid (v26.1) to AG Grid React (v36). It lists the AG Grid API for each DevExtreme option and says which ones need AG Grid Enterprise."
+        "subHeading": "A property-by-property guide for moving a devextreme-react DataGrid (v26.1) to AG Grid React (v37). It lists the AG Grid API for each DevExtreme option and says which ones need AG Grid Enterprise."
     },
     "shortAnswer": "Most DevExtreme DataGrid options have a direct AG Grid equivalent.\n\n- **Renamed:** `dataSource` becomes `rowData`, `Column` `dataField` and `caption` become `field` and `headerName`, `FilterRow` becomes [floating filters](./floating-filters/), `SearchPanel` the [Quick Filter](./filter-quick/), `Paging` [pagination](./row-pagination/) and `ColumnFixing` [pinned columns](./column-pinning/).\n- **Biggest change:** DevExtreme is configured with nested JSX elements, AG Grid with props and column definition objects, and `CustomStore` becomes a datasource with a `getRows` method.\n- **Free:** sorting, filtering, paging, cell and row editing, selection, pinning, CSV export and the Infinite Row Model are in AG Grid Community. DevExtreme has no free tier for commercial use.\n- **Enterprise:** row grouping, the group panel, aggregation, master/detail, batch editing, Excel export, the Server-Side Row Model and the toolbar.",
     "competitorFacts": {
