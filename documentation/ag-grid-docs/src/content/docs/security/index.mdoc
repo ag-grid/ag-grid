@@ -94,7 +94,7 @@ The same applies inside your own components: display values with `textContent` r
 
 ### Theme Parameters
 
-[Theme Parameters](./theming-parameters/) are written into the grid's stylesheet as CSS. A value from an untrusted source can add CSS rules that restyle or hide any part of the page, and with `styleNonce` set, your CSP allows them. If a parameter comes from another user, such as a tenant's brand colour, check it before passing it to the grid, for example by accepting only hex colours.
+[Theme Parameters](./theming-parameters/) are written into the grid's stylesheet as CSS. A value from an untrusted source can add CSS rules that restyle or hide any part of the page. A CSP doesn't block these rules, because they are part of the stylesheet the grid adds with your `styleNonce`. If a parameter comes from another user, such as a tenant's brand colour, check it before passing it to the grid, for example by accepting only hex colours.
 
 ## Security Vulnerability Testing
 
