@@ -25,7 +25,8 @@ export type {
 } from './interfaces/iProperties';
 export type { BaseCoreProperties } from './interfaces/baseCoreProperties';
 export { _isValidDate, _parseDateTimeFromString, _serialiseDate } from './utils/date';
-export { _camelCaseToHumanText } from './utils/string';
+export { _getOwn } from './utils/generic';
+export { _camelCaseToHumanText, _escapeString, _splitBracketed } from './utils/string';
 export type { IconValue } from './interfaces/iIcon';
 export type { IEventListener } from './interfaces/iEventEmitter';
 export type { Part } from './theming/part';
