@@ -292,6 +292,20 @@ for (const name of completed) {
         ) {
             seen.add(issue.fingerprint);
             changes.stillOpen++;
+            // Open issues are never reported again as findings, so a reassessed severity arrives here
+            if (verdict.severity && verdict.severity !== issue.severity) {
+                const labels = [
+                    ...issue.labels.filter((l) => !l.startsWith('severity:')),
+                    `severity:${verdict.severity}`,
+                ];
+                if (
+                    await attempt(`update the severity of #${issue.number}`, () =>
+                        client.setLabels(issue.number, labels)
+                    )
+                ) {
+                    changes.updated++;
+                }
+            }
             continue;
         }
         if (

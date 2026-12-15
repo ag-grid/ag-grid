@@ -86,13 +86,18 @@
             "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["issue", "verdict", "reason"],
+                "required": ["issue", "verdict", "severity", "reason"],
                 "properties": {
                     "issue": { "type": "integer", "description": "The known issue's number, as listed in the prompt" },
                     "verdict": {
                         "type": "string",
                         "enum": ["still_present", "fixed"],
                         "description": "fixed only when the current code no longer has the vulnerability; still_present when it does, or when you cannot tell"
+                    },
+                    "severity": {
+                        "type": "string",
+                        "enum": ["critical", "high", "medium", "low"],
+                        "description": "The issue's severity judged against the current code, which may differ from its listed severity"
                     },
                     "reason": {
                         "type": "string",

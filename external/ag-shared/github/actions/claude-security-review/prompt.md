@@ -23,7 +23,7 @@ This is a full review of the files listed under "Scope for this review", not a s
 
 The scope may list issues already tracked for these files:
 
-- Open issues: check each one against the current code and return a verdict for it in `known_issues`: `fixed` only when the vulnerability it describes is gone, otherwise `still_present`. Never report an open issue again as a new finding. A different vulnerability in the same function (another sink) is a new finding.
+- Open issues: check each one against the current code and return a verdict for it in `known_issues`: `fixed` only when the vulnerability it describes is gone, otherwise `still_present`, with its severity judged against the current code. Never report an open issue again as a new finding. A different vulnerability in the same function (another sink) is a new finding.
 - Accepted issues: the team has decided not to fix these. Do not report them again, in any form, and return no verdict for them.
 
 ## What to look for

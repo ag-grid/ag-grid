@@ -26,7 +26,7 @@ const link = (text, url) => ({ type: 'text', text, marks: [{ type: 'link', attrs
 export function parseTicketActions(body, projectKeys, actions = {}) {
     // An optional whole-word keyword, then the key as its own token (not inside `XAG-123` or `AG-1234-5`).
     const regex = new RegExp(
-        `(?:\\b(fix(?:es)?|reverts?)\\s+)?\\[?#?(?<![\\w-])((?:${projectKeys.join('|')})-\\d{3,})(?![\\w-])`,
+        `(?:\\b(fix(?:es)?|reverts?)\\s+)?\\[?#?(?<![\\w-])((?:${projectKeys.join('|')})-\\d+)(?![\\w-])`,
         'gi'
     );
     for (const [, keyword, key] of body.matchAll(regex)) {
@@ -86,7 +86,8 @@ export default async function run({ github, context }) {
     if (pull_number) {
         const author = pr.user?.login || '';
         const reviews = await github.paginate(github.rest.pulls.listReviews, { owner, repo, pull_number, per_page: 100 });
-        const reviewers = [...new Set(reviews.map((r) => r.user.login))].filter((r) => r !== author);
+        // A deleted account leaves a review with no user
+        const reviewers = [...new Set(reviews.map((r) => r.user?.login))].filter((r) => r && r !== author);
         const mergedBy = pr.merged_by?.login || '';
         const samePerson = reviewers.length === 1 && reviewers[0] === mergedBy;
         if (reviewers.length) {
