@@ -833,8 +833,8 @@ export class AgColumn<TValue = any>
         return (flags & COL_FLAG_FILTER_REDEFINED) !== 0;
     }
 
-    /** Call inside a column update, on an option its cells read beside its definition: they re-read both. */
-    public cellsChanged(): void {
+    /** Call inside a column update when an option its cells read outside its definition changes, so they re-read it. */
+    public markCellsRedefined(): void {
         this.colFlags |= COL_FLAG_CELLS_REDEFINED;
         this.beans.syncSvc.changes.cellsRedefined = true;
     }
