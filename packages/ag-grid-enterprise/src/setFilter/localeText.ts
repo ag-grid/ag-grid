@@ -12,7 +12,6 @@ export const DEFAULT_LOCALE_TEXT = {
     filterSummaryListSeparator: ', ',
     filterSummaryListShort: (variableValues: string[]) => `is (${variableValues[0]})`,
     filterSummaryListLong: 'is (${values}) and ${count} more',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
 } as const;
 

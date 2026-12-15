@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_DE_DE = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'ist (${variable})',
     filterSummaryListLong: 'ist (${values}) und ${count} weitere',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Filter hinzufügen',
     agTextColumnFilterDisplayName: 'Einfacher Filter',

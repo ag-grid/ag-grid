@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_ZH_HK = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: '是 (${variable})',
     filterSummaryListLong: '是 (${values})，還有 ${count} 項',
-    filterSummaryFloatingListSeparator: '、',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: '新增篩選',
     agTextColumnFilterDisplayName: '簡單篩選',

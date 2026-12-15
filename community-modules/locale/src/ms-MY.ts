@@ -146,7 +146,6 @@ export const AG_GRID_LOCALE_MS_MY = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'adalah (${variable})',
     filterSummaryListLong: 'adalah (${values}) dan ${count} lagi',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Tambah Penapis',
     agTextColumnFilterDisplayName: 'Penapis Ringkas',

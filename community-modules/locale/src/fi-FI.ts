@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_FI_FI = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'on (${variable})',
     filterSummaryListLong: 'on (${values}) ja ${count} muuta',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Lisää suodatin',
     agTextColumnFilterDisplayName: 'Yksinkertainen suodatin',

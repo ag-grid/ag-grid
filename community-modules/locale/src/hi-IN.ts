@@ -146,7 +146,6 @@ export const AG_GRID_LOCALE_HI_IN = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'है (${variable})',
     filterSummaryListLong: 'है (${values}) और ${count} अन्य',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'फ़िल्टर जोड़ें',
     agTextColumnFilterDisplayName: 'सरल फ़िल्टर',

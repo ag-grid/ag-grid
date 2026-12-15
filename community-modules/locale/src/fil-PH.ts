@@ -146,7 +146,6 @@ export const AG_GRID_LOCALE_FIL_PH = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'ay (${variable})',
     filterSummaryListLong: 'ay (${values}) at ${count} pa',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Magdagdag ng Filter',
     agTextColumnFilterDisplayName: 'Simpleng Filter',

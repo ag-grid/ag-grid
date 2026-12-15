@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_HR_HR = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'je (${variable})',
     filterSummaryListLong: 'je (${values}) i još ${count}',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Dodaj filtriranje',
     agTextColumnFilterDisplayName: 'Jednostavan filter',

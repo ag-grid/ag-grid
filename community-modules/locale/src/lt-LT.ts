@@ -146,7 +146,6 @@ export const AG_GRID_LOCALE_LT_LT = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'yra (${variable})',
     filterSummaryListLong: 'yra (${values}) ir dar ${count}',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Pridėti filtrą',
     agTextColumnFilterDisplayName: 'Paprastas filtras',

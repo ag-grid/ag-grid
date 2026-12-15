@@ -146,7 +146,6 @@ export const AG_GRID_LOCALE_LV_LV = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'ir (${variable})',
     filterSummaryListLong: 'ir (${values}) un vēl ${count}',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Pievienot filtru',
     agTextColumnFilterDisplayName: 'Vienkāršs filtrs',

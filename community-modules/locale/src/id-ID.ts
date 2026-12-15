@@ -146,7 +146,6 @@ export const AG_GRID_LOCALE_ID_ID = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'adalah (${variable})',
     filterSummaryListLong: 'adalah (${values}) dan ${count} lainnya',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Tambah Filter',
     agTextColumnFilterDisplayName: 'Filter Sederhana',

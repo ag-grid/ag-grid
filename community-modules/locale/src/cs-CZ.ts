@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_CS_CZ = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'je (${variable})',
     filterSummaryListLong: 'je (${values}) a ${count} dalších',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Přidat filtr',
     agTextColumnFilterDisplayName: 'Jednoduchý filtr',

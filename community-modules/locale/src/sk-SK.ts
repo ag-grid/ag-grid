@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_SK_SK = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'je (${variable})',
     filterSummaryListLong: 'je (${values}) a ďalších ${count}',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Pridať filter',
     agTextColumnFilterDisplayName: 'Jednoduchý filter',

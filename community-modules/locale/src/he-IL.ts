@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_HE_IL = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'הוא (${variable})',
     filterSummaryListLong: 'הוא (${values}) ו-${count} נוספים',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'הוסף מסנן',
     agTextColumnFilterDisplayName: 'מסנן פשוט',

@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_UK_UA = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'дорівнює (${variable})',
     filterSummaryListLong: 'дорівнює (${values}) та ще ${count}',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Додати фільтр',
     agTextColumnFilterDisplayName: 'Простий фільтр',

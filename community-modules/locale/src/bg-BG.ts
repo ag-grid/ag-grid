@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_BG_BG = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'е (${variable})',
     filterSummaryListLong: 'е (${values}) и още ${count}',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Добави филтър',
     agTextColumnFilterDisplayName: 'Прост филтър',

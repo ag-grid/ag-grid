@@ -146,7 +146,6 @@ export const AG_GRID_LOCALE_SL_SI = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'je (${variable})',
     filterSummaryListLong: 'je (${values}) in še ${count}',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Dodaj filter',
     agTextColumnFilterDisplayName: 'Enostavni filter',

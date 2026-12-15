@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_EL_GR = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'είναι (${variable})',
     filterSummaryListLong: 'είναι (${values}) και ${count} ακόμη',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Προσθήκη Φίλτρου',
     agTextColumnFilterDisplayName: 'Απλό Φίλτρο',

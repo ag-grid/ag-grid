@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_JA_JP = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: '(${variable})',
     filterSummaryListLong: '(${values}) 他 ${count} 件',
-    filterSummaryFloatingListSeparator: '、',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'フィルターを追加',
     agTextColumnFilterDisplayName: 'シンプルフィルター',

@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_RO_RO = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'este (${variable})',
     filterSummaryListLong: 'este (${values}) și încă ${count}',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Adaugă filtru',
     agTextColumnFilterDisplayName: 'Filtru simplu',

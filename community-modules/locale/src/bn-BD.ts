@@ -146,7 +146,6 @@ export const AG_GRID_LOCALE_BN_BD = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'হলো (${variable})',
     filterSummaryListLong: 'হলো (${values}) এবং আরও ${count}টি',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'ফিল্টার যোগ করুন',
     agTextColumnFilterDisplayName: 'সাধারণ ফিল্টার',

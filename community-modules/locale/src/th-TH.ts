@@ -146,7 +146,6 @@ export const AG_GRID_LOCALE_TH_TH = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'คือ (${variable})',
     filterSummaryListLong: 'คือ (${values}) และอีก ${count} รายการ',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'เพิ่มตัวกรอง',
     agTextColumnFilterDisplayName: 'ตัวกรองอย่างง่าย',

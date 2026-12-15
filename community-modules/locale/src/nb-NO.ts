@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_NB_NO = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'er (${variable})',
     filterSummaryListLong: 'er (${values}) og ${count} flere',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Legg til filter',
     agTextColumnFilterDisplayName: 'Enkel filter',

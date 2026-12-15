@@ -146,7 +146,6 @@ export const AG_GRID_LOCALE_BS_BA = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'je (${variable})',
     filterSummaryListLong: 'je (${values}) i još ${count}',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Dodaj filter',
     agTextColumnFilterDisplayName: 'Jednostavan filter',

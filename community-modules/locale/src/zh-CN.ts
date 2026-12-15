@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_ZH_CN = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: '是(${variable})',
     filterSummaryListLong: '是(${values})，还有 ${count} 项',
-    filterSummaryFloatingListSeparator: '、',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: '添加过滤器',
     agTextColumnFilterDisplayName: '简单过滤器',

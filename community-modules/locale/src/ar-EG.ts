@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_AR_EG = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'هو (${variable})',
     filterSummaryListLong: 'هو (${values}) و${count} أخرى',
-    filterSummaryFloatingListSeparator: '،',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'إضافة فلتر',
     agTextColumnFilterDisplayName: 'فلتر بسيط',

@@ -146,7 +146,6 @@ export const AG_GRID_LOCALE_SR_RS = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'је (${variable})',
     filterSummaryListLong: 'је (${values}) и још ${count}',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Додај филтер',
     agTextColumnFilterDisplayName: 'Једноставан филтер',

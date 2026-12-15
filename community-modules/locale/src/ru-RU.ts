@@ -146,7 +146,6 @@ export const AG_GRID_LOCALE_RU_RU = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'равно (${variable})',
     filterSummaryListLong: 'равно (${values}) и ещё ${count}',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Добавить фильтр',
     agTextColumnFilterDisplayName: 'Простой фильтр',

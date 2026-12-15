@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_TR_TR = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: '(${variable})',
     filterSummaryListLong: '(${values}) ve ${count} tane daha',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Filtre Ekle',
     agTextColumnFilterDisplayName: 'Basit Filtre',

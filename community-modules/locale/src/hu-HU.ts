@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_HU_HU = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: '(${variable})',
     filterSummaryListLong: '(${values}) és ${count} további',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Szűrő hozzáadása',
     agTextColumnFilterDisplayName: 'Egyszerű szűrő',

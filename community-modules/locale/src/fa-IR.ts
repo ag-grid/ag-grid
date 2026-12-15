@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_FA_IR = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: '(${variable}) است',
     filterSummaryListLong: '(${values}) است و ${count} مورد دیگر',
-    filterSummaryFloatingListSeparator: '،',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'افزودن فیلتر',
     agTextColumnFilterDisplayName: 'فیلتر ساده',

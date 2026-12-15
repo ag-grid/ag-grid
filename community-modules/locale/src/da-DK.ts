@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_DA_DK = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'er (${variable})',
     filterSummaryListLong: 'er (${values}) og ${count} flere',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Tilføj filter',
     agTextColumnFilterDisplayName: 'Simpelt filter',

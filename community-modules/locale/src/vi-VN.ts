@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_VI_VN = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'là (${variable})',
     filterSummaryListLong: 'là (${values}) và ${count} nữa',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Thêm Bộ Lọc',
     agTextColumnFilterDisplayName: 'Bộ Lọc Đơn Giản',

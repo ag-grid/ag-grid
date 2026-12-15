@@ -146,7 +146,6 @@ export const AG_GRID_LOCALE_ET_EE = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'on (${variable})',
     filterSummaryListLong: 'on (${values}) ja veel ${count}',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Lisa filter',
     agTextColumnFilterDisplayName: 'Lihtfilter',

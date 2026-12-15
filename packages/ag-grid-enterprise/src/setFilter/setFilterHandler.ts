@@ -371,7 +371,8 @@ export class SetFilterHandler<TValue = string>
             }
         }
 
-        const separator = translateForSetFilter(this, 'filterSummaryFloatingListSeparator');
+        // The floating filter is narrow, so it drops the spaces around the separator.
+        const separator = translateForSetFilter(this, 'filterSummaryListSeparator').trim();
         const valueList = formattedValues.join(separator);
         return translateForSetFilter(this, 'filterSummaryFloatingList', {
             count: String(numValues),

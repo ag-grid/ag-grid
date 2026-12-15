@@ -185,7 +185,7 @@ describe('Floating filter editing', () => {
             columnDefs: [{ field: 'country', filter: 'agSetColumnFilter', floatingFilter: true }],
             rowData: countries.map((country) => ({ country })),
             localeText: {
-                filterSummaryFloatingListSeparator: '、',
+                filterSummaryListSeparator: '、',
                 filterSummaryFloatingList: '${values}（${count}件）',
             },
         });

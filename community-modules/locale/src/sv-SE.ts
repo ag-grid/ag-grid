@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_SV_SE = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'är (${variable})',
     filterSummaryListLong: 'är (${values}) och ${count} till',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'Lägg till filter',
     agTextColumnFilterDisplayName: 'Enkel filter',

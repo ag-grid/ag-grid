@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_UR_PK = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: 'ہے (${variable})',
     filterSummaryListLong: 'ہے (${values}) اور ${count} مزید',
-    filterSummaryFloatingListSeparator: '،',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: 'فلٹر شامل کریں',
     agTextColumnFilterDisplayName: 'سادہ فلٹر',

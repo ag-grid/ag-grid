@@ -145,7 +145,6 @@ export const AG_GRID_LOCALE_KO_KR = {
     filterSummaryJoin: '${left} ${operator} ${right}',
     filterSummaryListShort: '입니다 (${variable})',
     filterSummaryListLong: '(${values}) 외 ${count}개',
-    filterSummaryFloatingListSeparator: ',',
     filterSummaryFloatingList: '(${count}) ${values}',
     addFilterCard: '필터 추가',
     agTextColumnFilterDisplayName: '간단 필터',
