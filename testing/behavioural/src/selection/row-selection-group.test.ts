@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/dom';
 import { GridColumns, GridRows, assertSelectedRowsById, assertSelectedRowsByIndex } from 'ag-test-utils';
 
 import { createGridAndWait, groupGridOptions, setupRowSelectionSuite } from './rowSelectionHarness';
@@ -251,6 +252,43 @@ describe('Row Selection Grid Options', () => {
                 api.setGridOption('rowSelection', { ...rowSelection, checkboxes: true });
                 expect(rowsWithCheckbox()).toEqual([0, 1, 2]);
             });
+
+            test.each([
+                { from: 'selectionColumn', to: 'autoGroupColumn' },
+                { from: 'autoGroupColumn', to: 'selectionColumn' },
+            ] as const)(
+                'changing `checkboxLocation` from $from to $to with custom group display moves the rendered checkboxes',
+                async ({ from, to }) => {
+                    const [api, actions] = await createGridAndWait({
+                        ...groupGridOptions,
+                        groupDisplayType: 'custom',
+                        columnDefs: [
+                            ...groupGridOptions.columnDefs!,
+                            { colId: 'group', showRowGroup: true, cellRenderer: 'agGroupCellRenderer' },
+                        ],
+                        rowSelection: { mode: 'multiRow', checkboxes: true, checkboxLocation: from },
+                    });
+                    // the rows showing a checkbox in the selection column and in the group column
+                    const rowsWithCheckbox = () =>
+                        ['ag-Grid-SelectionColumn', 'group'].map((colId) =>
+                            [0, 1, 2].filter(
+                                (index) =>
+                                    !!actions
+                                        .getCellByPosition(index, colId)
+                                        ?.querySelector('.ag-selection-checkbox:not(.ag-hidden) input')
+                            )
+                        );
+                    const inSelectionColumn = [[0, 1, 2], []];
+                    const inGroupColumn = [[], [0, 1, 2]];
+                    expect(rowsWithCheckbox()).toEqual(from === 'selectionColumn' ? inSelectionColumn : inGroupColumn);
+
+                    api.setGridOption('rowSelection', { mode: 'multiRow', checkboxes: true, checkboxLocation: to });
+                    // a cell gaining or losing its checkbox is recreated in the next layout
+                    await waitFor(() =>
+                        expect(rowsWithCheckbox()).toEqual(to === 'selectionColumn' ? inSelectionColumn : inGroupColumn)
+                    );
+                }
+            );
 
             test('clicking checkbox does nothing if row selection not enabled', async () => {
                 const [api, actions] = await createGridAndWait(groupGridOptions);
