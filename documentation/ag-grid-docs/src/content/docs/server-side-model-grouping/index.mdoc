@@ -160,10 +160,6 @@ To hide a group row while it is expanded, set the `groupHideOpenParents` propert
 In the example below, expanding a group replaces the group row with its first child. Collapsing it shows the group row
 again.
 
-CSV and Excel exports replace a group row with its loaded children. This includes a collapsed group whose children are
-still loaded, which happens when `purgeClosedRowNodes` is `false`. A group with no loaded children is exported as the
-group row.
-
 {% gridExampleRunner title="Hide Open Parents" name="hide-open-parents" /%}
 
 {% note %}
