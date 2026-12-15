@@ -357,7 +357,7 @@ describe('sort numbers shown in headers and the sortIndex column state reports',
     });
 
     describe('custom group columns showing the same row grouped column', () => {
-        const customCols = (): ColDef[] => [
+        const customCols = (rowGroup = true): ColDef[] => [
             {
                 colId: 'countryA',
                 headerName: 'Country A',
@@ -370,7 +370,7 @@ describe('sort numbers shown in headers and the sortIndex column state reports',
                 showRowGroup: 'country',
                 cellRenderer: 'agGroupCellRenderer',
             },
-            { field: 'country', rowGroup: true, hide: true, sort: 'asc', sortIndex: 0 },
+            { field: 'country', rowGroup, hide: true, sort: 'asc', sortIndex: 0 },
             { field: 'sport', sort: 'asc', sortIndex: 1 },
             { field: 'athlete' },
         ];
@@ -386,6 +386,20 @@ describe('sort numbers shown in headers and the sortIndex column state reports',
             api.setColumnsVisible(['countryA'], false);
             await asyncSetTimeout(0);
             expect(headers(api)).toEqual(['Country B↑1', 'Sport↑2']);
+        });
+
+        test('both hidden, the other sorts keep their sort numbers', async () => {
+            const api = await create({ columnDefs: customCols(), groupDisplayType: 'custom' });
+            api.setColumnsVisible(['countryA', 'countryB'], false);
+            await asyncSetTimeout(0);
+            expect(headers(api)).toEqual(['Sport↑2']);
+            expect(state(api)).toEqual(['country:asc:0', 'sport:asc:1']);
+        });
+
+        test('no row grouping, each still shows the sort number of the column it shows', async () => {
+            const api = await create({ columnDefs: customCols(false), groupDisplayType: 'custom' });
+            expect(headers(api)).toEqual(['Country A↑1', 'Country B↑1', 'Sport↑2']);
+            expect(state(api)).toEqual(['country:asc:0', 'sport:asc:1']);
         });
     });
 });
