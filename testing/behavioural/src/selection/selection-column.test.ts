@@ -300,22 +300,29 @@ describe('Row Selection Grid Options', () => {
             });
         }
 
+        /** The sports whose row renders a selection checkbox at all, even hidden or disabled. */
+        function sportsRenderingCheckbox(actions: GridActions): string[] {
+            return allSports.filter(
+                (_sport, index) => !!actions.getRowByIndex(index)?.querySelector('.ag-selection-checkbox')
+            );
+        }
+
         test('hiding and showing them in multiRow mode keeps the header checkbox', async () => {
             const [api, actions] = createGrid({ columnDefs, rowData, rowSelection: { mode: 'multiRow' } });
             await waitFor(() => expect(sportsWithCheckbox(actions)).toEqual(allSports));
 
             api.setGridOption('rowSelection', { mode: 'multiRow', checkboxes: false });
-            expect(sportsWithCheckbox(actions)).toEqual([]);
+            await waitFor(() => expect(sportsRenderingCheckbox(actions)).toEqual([]));
             expect(actions.getHeaderCheckboxByIndex(0)).not.toBeNull();
 
             api.setGridOption('rowSelection', { mode: 'multiRow', checkboxes: true });
-            expect(sportsWithCheckbox(actions)).toEqual(allSports);
+            await waitFor(() => expect(sportsWithCheckbox(actions)).toEqual(allSports));
 
             actions.toggleCheckboxByIndex(1);
             expect(api.getSelectedRows()).toEqual([{ sport: 'rugby' }]);
         });
 
-        test('a callback replacing a boolean, or another callback, is applied to the rendered rows', async () => {
+        test('a callback replacing a boolean or another callback, or replaced by false, is applied to the rendered rows', async () => {
             const [api, actions] = createGrid({ columnDefs, rowData, rowSelection: { mode: 'multiRow' } });
             await waitFor(() => expect(sportsWithCheckbox(actions)).toEqual(allSports));
 
@@ -330,6 +337,17 @@ describe('Row Selection Grid Options', () => {
                 checkboxes: ({ data }) => data.sport.length <= 5,
             });
             expect(sportsWithCheckbox(actions)).toEqual(['rugby', 'golf']);
+
+            api.setGridOption('rowSelection', { mode: 'multiRow', checkboxes: false });
+            await waitFor(() => expect(sportsRenderingCheckbox(actions)).toEqual([]));
+
+            api.setGridOption('rowSelection', {
+                mode: 'multiRow',
+                checkboxes: ({ data }) => data.sport.length > 5,
+            });
+            await waitFor(() =>
+                expect(sportsWithCheckbox(actions)).toEqual(['football', 'tennis', 'cricket', 'swimming', 'rowing'])
+            );
 
             api.setGridOption('rowSelection', { mode: 'multiRow', checkboxes: true });
             expect(sportsWithCheckbox(actions)).toEqual(allSports);
