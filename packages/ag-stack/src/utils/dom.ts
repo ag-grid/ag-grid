@@ -223,19 +223,15 @@ const LINE_BREAK_REGEX = /\r\n|\r|\n/;
  */
 export function _simulatedSetInnerText(el: HTMLElement, text: string): void {
     const str = text === null ? '' : String(text);
-    if (!LINE_BREAK_REGEX.test(str)) {
-        el.textContent = str;
-        return;
-    }
     _clearElement(el);
     const doc = el.ownerDocument;
     const lines = str.split(LINE_BREAK_REGEX);
     for (let i = 0, len = lines.length; i < len; ++i) {
         if (i > 0) {
-            el.appendChild(doc.createElement('br'));
+            el.append(doc.createElement('br'));
         }
         if (lines[i]) {
-            el.appendChild(doc.createTextNode(lines[i]));
+            el.append(doc.createTextNode(lines[i]));
         }
     }
 }
