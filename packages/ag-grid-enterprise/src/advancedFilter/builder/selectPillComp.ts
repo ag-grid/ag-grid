@@ -12,7 +12,7 @@ import {
 } from 'ag-stack';
 
 import type { ElementParams, RichSelectParams } from 'ag-grid-community';
-import { AgInputTextFieldSelector, _stopPropagationForAgGrid } from 'ag-grid-community';
+import { AgInputTextFieldSelector, KeyCode, _stopPropagationForAgGrid } from 'ag-grid-community';
 
 import { AgRichSelect } from '../../widgets/agRichSelect';
 import type { AutocompleteEntry } from '../autocomplete/autocompleteParams';
@@ -59,6 +59,8 @@ export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
     private pendingSearch = '';
     /** While the picker is open the search input, not the pill, is the focused combobox. */
     private searching = false;
+    /** The pill's own tab stop, handed to the search input while the picker is open. */
+    private wrapperTabIndex: string | null = null;
 
     constructor(private readonly params: SelectPillParams) {
         super({
@@ -140,6 +142,10 @@ export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
             }
             return;
         }
+        if (this.searching && event.key === KeyCode.TAB && event.shiftKey) {
+            // The pill sits just before its input in the tab order, so Shift+Tab steps back from the pill itself.
+            this.setSearchInputShown(false);
+        }
         super.onKeyDown(event);
     }
 
@@ -158,9 +164,17 @@ export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
         const { eInput, eDisplayField, eWrapper } = this;
         const eInputEl = eInput.getInputElement();
         const inputHadFocus = _getActiveDomElement(this.beans) === eInputEl;
+        if (shown !== this.searching) {
+            // One combobox and one tab stop at a time: the pill hands both to the search input while open.
+            _setAriaRole(eWrapper, shown ? null : 'combobox');
+            if (shown) {
+                this.wrapperTabIndex = eWrapper.getAttribute('tabindex');
+                eWrapper.setAttribute('tabindex', '-1');
+            } else {
+                _addOrRemoveAttribute(eWrapper, 'tabindex', this.wrapperTabIndex);
+            }
+        }
         this.searching = shown;
-        // One combobox at a time: the pill hands its role to the search input while the picker is open.
-        _setAriaRole(eWrapper, shown ? null : 'combobox');
         _setDisplayed(eDisplayField, !shown);
         eInput.setDisplayed(shown);
         if (shown) {

@@ -175,6 +175,19 @@ describe('Advanced Filter Builder — column picker search', () => {
         expect(document.querySelector(COLUMN_PILL)?.getAttribute('role')).toBe('combobox');
     });
 
+    test('Shift+Tab from the search input leaves the column pill', async () => {
+        const { pill } = await openColumnPicker();
+
+        await typeKeys('{Shift>}{Tab}{/Shift}');
+        await waitFor(() => expect(document.querySelector('.ag-rich-select-list')).toBeNull());
+        await asyncSetTimeout(0);
+
+        const livePill = document.querySelector<HTMLElement>(COLUMN_PILL)!;
+        expect(document.activeElement).not.toBe(livePill);
+        expect(livePill.contains(document.activeElement)).toBe(false);
+        expect(pill.getAttribute('tabindex')).not.toBe('-1');
+    });
+
     test('the operator picker stays a plain list without a search input', async () => {
         const { builder, condition } = await openColumnPicker();
         await typeKeys('{Escape}');
