@@ -6,7 +6,7 @@
 [subrepo]
 	remote = https://github.com/ag-grid/ag-shared.git
 	branch = latest
-	commit = 50c1d774791f576c1895664b93e25f781ccf5b89
-	parent = d405804618c591edfa84278f84bbc48af0d51a98
+	commit = 6c165d09fe7ea02e26da92818e6e846395cbebc7
+	parent = 0926e970bbec3ffc89eca437f005d81e9d09e7ec
 	method = rebase
 	cmdver = 0.4.9
