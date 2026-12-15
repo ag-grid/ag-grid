@@ -17,7 +17,7 @@
     "framework": "javascript",
     "hero": {
         "heading": "Migrate from jqGrid to AG Grid",
-        "subHeading": "An option-by-option guide for moving a jqGrid table to AG Grid in plain JavaScript (v36), with no jQuery required. The mapping uses Guriddo jqGrid JS 5.9 option names, which free jqGrid 4.x shares for the core options."
+        "subHeading": "An option-by-option guide for moving a jqGrid table to AG Grid in plain JavaScript (v37), with no jQuery required. The mapping uses Guriddo jqGrid JS 5.9 option names, which free jqGrid 4.x shares for the core options."
     },
     "shortAnswer": "jqGrid's core options map directly to AG Grid grid options.\n\n- **Renamed:** `colModel` becomes `columnDefs`, `name` and `label` become `field` and `headerName`, `sortname` and `sortorder` become `sort` on a column, `rowNum` and `rowList` become `paginationPageSize` and `paginationPageSizeSelector`, `filterToolbar` becomes floating filters, and frozen columns become pinned columns.\n- **Biggest change:** AG Grid does not use jQuery or post edits for you (you save from events), and server paging uses a datasource that receives row offsets instead of `url` with `page` and `rows` parameters.\n- **Free:** sorting, filtering, paging, cell and row editing, selection, pinning, footer rows and CSV export are in AG Grid Community.\n- **Enterprise:** grouping, group summaries, tree data, sub-grids (master/detail) and Excel export.",
     "competitorFacts": {

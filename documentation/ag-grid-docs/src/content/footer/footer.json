@@ -45,8 +45,16 @@
                 "newTab": true
             },
             {
+                "name": "Data Grid Solutions",
+                "url": "/solutions/"
+            },
+            {
                 "name": "License & Pricing",
                 "url": "/license-pricing/"
+            },
+            {
+                "name": "Compare Data Grids",
+                "url": "/compare/"
             },
             {
                 "name": "Support via Zendesk",

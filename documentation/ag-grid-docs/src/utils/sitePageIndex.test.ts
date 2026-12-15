@@ -57,4 +57,29 @@ describe('buildSitePageIndex', () => {
     test('drops the group entirely once the navigation covers every docs page', () => {
         expect(build(['getting-started', 'hidden-page']).map(({ title }) => title)).toEqual(['General', 'Community']);
     });
+
+    test('publishes a page under the name it is given, in place of the sitemap name', () => {
+        const index = buildSitePageIndex({
+            parsedSitemap: {
+                Migrate: [
+                    {
+                        url: 'https://www.ag-grid.com/migrate/datatables-to-ag-grid/',
+                        pageName: 'Datatables To Ag Grid',
+                    },
+                ],
+            },
+            navPages: new Set(),
+            canonicalFramework: 'javascript',
+            pageTitles: new Map([['/migrate/datatables-to-ag-grid/', 'DataTables to AG Grid']]),
+        });
+
+        expect(index).toEqual([
+            {
+                title: 'Migrate',
+                links: [
+                    { title: 'DataTables to AG Grid', url: 'https://www.ag-grid.com/migrate/datatables-to-ag-grid/' },
+                ],
+            },
+        ]);
+    });
 });

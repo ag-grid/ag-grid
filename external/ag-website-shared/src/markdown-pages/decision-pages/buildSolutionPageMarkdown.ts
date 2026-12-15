@@ -49,7 +49,13 @@ export function buildSolutionPageMarkdown({
                 description: content.meta.description,
             }),
         ],
-        heroMarkdown({ hero: content.hero, lastUpdated: content.lastUpdated, site, absolute }),
+        heroMarkdown({
+            hero: content.hero,
+            lastUpdated: content.lastUpdated,
+            site,
+            absolute,
+            demoUrl: content.demoUrl,
+        }),
         [`*${content.topic.name}*`, `## ${COMPARISON_SECTIONS.shortAnswer}`, markdoc(content.shortAnswer)],
         [`## ${SOLUTION_SECTIONS.liveExample}`, markdoc(content.example.intro), markdoc(content.example.note)],
         [
