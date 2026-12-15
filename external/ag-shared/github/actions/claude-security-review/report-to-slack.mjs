@@ -114,8 +114,9 @@ const readJson = (file) => {
     // A step that failed part-way can leave an empty or partial file: report as if it were missing
     try {
         return JSON.parse(readFileSync(path, 'utf8'));
-    } catch (e) {
-        console.log(`::warning::${file} is not valid JSON, ignoring it: ${e.message}`);
+    } catch {
+        // The parser's message can quote the file, which may hold findings: keep it out of the log
+        console.log(`::warning::${file} is not valid JSON, ignoring it.`);
         return undefined;
     }
 };
@@ -149,6 +150,8 @@ const reportable = changes
     ? [
           ...changes.created.map((f) => ({ ...f, change: 'new' })),
           ...changes.reopened.map((f) => ({ ...f, change: 'reopened' })),
+          // Found again off the default branch, where issues are not reopened
+          ...(changes.foundClosed ?? []).map((f) => ({ ...f, change: 'closed' })),
           ...findings.filter(untracked).map((f) => ({ ...f, change: 'untracked' })),
       ]
           .filter(atOrAbove)
@@ -232,7 +235,7 @@ const section = (text) => ({ type: 'section', text: { type: 'mrkdwn', text } });
 // Each finding is a header, a context line and one section per part, so it reads at a glance
 function findingBlocks(f, file, fileUrl) {
     // Headers are plain text, so backticks would show literally
-    const marker = { reopened: 'Reopened: ', untracked: 'Not tracked: ' }[f.change] ?? '';
+    const marker = { reopened: 'Reopened: ', closed: 'Found again, issue still closed: ', untracked: 'Not tracked: ' }[f.change] ?? '';
     const title = `${SEVERITY_EMOJI[f.severity]} ${marker}${String(f.title ?? '').replace(/`/g, '')}`;
     return [
         {

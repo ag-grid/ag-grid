@@ -145,6 +145,7 @@ function untimedWeighting(timings, known, counts, listed) {
         description,
         seconds: (file) => {
             if (!counts?.has(file)) return listed.has(file) ? 0 : medianSeconds;
+            if (counts.get(file) === 0) return 0;
             return perTest == null ? medianSeconds : counts.get(file) * perTest;
         },
     };

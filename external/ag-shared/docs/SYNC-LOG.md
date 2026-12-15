@@ -16,8 +16,8 @@ ag-grid and ag-studio each kept their own copy of the JIRA-on-merge script, and 
 
 ### Changes
 
-- **[github]** New composite action `github/actions/update-jira-ticket`. On merge, `Fix #KEY-123` moves a ticket to one of its project's `fix` columns, `Reverts #KEY-123` moves it back to the project's `revert` column from any status, and a plain mention only comments. Reverts wins over Fix, Fix over a mention. Inputs: `projects` (JSON of project key to `{fix, revert}`), `product-name`, `skip-components`, `pr-number`, the two debug inputs, `JIRA_API_AUTH`, `NOTION_API_TOKEN`, `NOTION_DATA_SOURCE_ID`. It reads the user mapping itself, and its JIRA client is self-contained (no `scripts/ci/_utils.mjs` needed).
-- **[github]** The checkout must include `external/ag-shared/github/actions/github-jira-user-mapping`, `external/ag-shared/github/actions/update-jira-ticket`, `external/ag-shared/scripts/jira` and `external/ag-shared/scripts/slack`.
+- **[github]** New composite action `github/actions/update-jira-ticket`. On merge, `Fix #KEY-123` moves a ticket to one of its project's `fix` columns, `Reverts #KEY-123` moves it back to the project's `revert` column from any status, and a plain mention only comments. Reverts wins over Fix, Fix over a mention. Inputs: `projects` (JSON of project key to `{fix, revert}`), `product-name`, `skip-components`, `pr-number`, the two debug inputs, `JIRA_API_AUTH`, `NOTION_API_TOKEN`, `NOTION_DATA_SOURCE_ID`. It reads the user mapping itself and uses the JIRA helpers in `scripts/ci/_utils.mjs`, which gain `getCurrentJiraUser` and `unwatchJiraIssue`; `transitionJiraIssue` no longer throws on an unassigned ticket.
+- **[github]** The checkout must include `external/ag-shared/github/actions/github-jira-user-mapping`, `external/ag-shared/github/actions/update-jira-ticket`, `external/ag-shared/scripts/ci`, `external/ag-shared/scripts/jira` and `external/ag-shared/scripts/slack`.
 
 ### Migration Actions
 

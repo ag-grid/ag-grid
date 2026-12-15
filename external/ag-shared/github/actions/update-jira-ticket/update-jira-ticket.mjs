@@ -11,7 +11,7 @@ import {
     getJiraTransitions,
     transitionJiraIssue,
     unwatchJiraIssue,
-} from './jira-api.mjs';
+} from '../../../scripts/ci/_utils.mjs';
 
 // Statuses a `Fix` never moves a ticket out of: it is already past review.
 const PAST_REVIEW = ['DONE', 'PENDING RC', 'POST RELEASE', 'READY TO VERIFY', 'ARCHIVE', 'TESTS PASSED'];
@@ -85,7 +85,7 @@ export default async function run({ github, context }) {
     const reviewLine = [];
     if (pull_number) {
         const author = pr.user?.login || '';
-        const reviews = (await github.rest.pulls.listReviews({ owner, repo, pull_number })).data ?? [];
+        const reviews = await github.paginate(github.rest.pulls.listReviews, { owner, repo, pull_number, per_page: 100 });
         const reviewers = [...new Set(reviews.map((r) => r.user.login))].filter((r) => r !== author);
         const mergedBy = pr.merged_by?.login || '';
         const samePerson = reviewers.length === 1 && reviewers[0] === mergedBy;
@@ -133,7 +133,7 @@ export default async function run({ github, context }) {
             const content = reviewLine.length ? [paragraph(reviewLine)] : [];
             let nextTransition;
             if (isTransitioning) {
-                const transitions = await getJiraTransitions(issueKey);
+                const transitions = (await getJiraTransitions(issueKey)) ?? [];
                 // Match the status a transition leads to, or its name: projects name transitions differently.
                 const leadsTo = (tr, names) => names.has(upper(tr.to?.name)) || names.has(upper(tr.name));
                 nextTransition = transitions.find((tr) =>

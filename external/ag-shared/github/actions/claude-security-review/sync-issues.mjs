@@ -109,6 +109,7 @@ const issueByNumber = new Map(known.map((k) => [k.number, k]));
 const changes = {
     created: [],
     reopened: [],
+    foundClosed: [],
     closed: [],
     updated: 0,
     suppressed: 0,
@@ -226,6 +227,7 @@ for (const name of withFindings) {
         if (existing) {
             if (!canClose) {
                 changes.skippedClosing++;
+                changes.foundClosed.push({ ...f, number: existing.number, url: existing.url });
                 continue;
             }
             await attempt(`reopen #${existing.number}`, async () => {
