@@ -1035,7 +1035,6 @@ export const AG_GRID_LOCALE_SK_SK = {
     calculatedColumnFunctions: 'Funkcie',
     calculatedColumnOperators: 'Operátory',
     calculatedColumnSuggestions: 'Návrhy vypočítaného stĺpca',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Bez názvu',
     calculatedColumnExpressionAmbiguousReference:
         'Nejednoznačný odkaz na stĺpec "${variable}". Použite zoznam Stĺpce alebo konkrétnejšiu cestu skupiny.',

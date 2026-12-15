@@ -1059,7 +1059,6 @@ export const AG_GRID_LOCALE_HI_IN = {
     calculatedColumnFunctions: 'फ़ंक्शन',
     calculatedColumnOperators: 'ऑपरेटर',
     calculatedColumnSuggestions: 'गणना किए गए कॉलम सुझाव',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'बिना शीर्षक',
     calculatedColumnExpressionAmbiguousReference:
         'अस्पष्ट कॉलम संदर्भ "${variable}"। कॉलम सूची का उपयोग करें या अधिक विशिष्ट समूह पथ दें।',

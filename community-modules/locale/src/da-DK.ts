@@ -1035,7 +1035,6 @@ export const AG_GRID_LOCALE_DA_DK = {
     calculatedColumnFunctions: 'Funktioner',
     calculatedColumnOperators: 'Operatorer',
     calculatedColumnSuggestions: 'Forslag til beregnet kolonne',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Uden titel',
     calculatedColumnExpressionAmbiguousReference:
         'Tvetydig kolonnereference "${variable}". Brug listen Kolonner eller en mere specifik gruppesti.',

@@ -1035,7 +1035,6 @@ export const AG_GRID_LOCALE_VI_VN = {
     calculatedColumnFunctions: 'Hàm',
     calculatedColumnOperators: 'Toán tử',
     calculatedColumnSuggestions: 'Gợi ý cột tính toán',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Không có tiêu đề',
     calculatedColumnExpressionAmbiguousReference:
         'Tham chiếu cột không rõ ràng "${variable}". Hãy dùng danh sách Cột hoặc đường dẫn nhóm cụ thể hơn.',

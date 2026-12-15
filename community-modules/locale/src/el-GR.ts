@@ -1039,7 +1039,6 @@ export const AG_GRID_LOCALE_EL_GR = {
     calculatedColumnFunctions: 'Συναρτήσεις',
     calculatedColumnOperators: 'Τελεστές',
     calculatedColumnSuggestions: 'Προτάσεις υπολογιζόμενης στήλης',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Χωρίς τίτλο',
     calculatedColumnExpressionAmbiguousReference:
         'Ασαφής αναφορά στήλης "${variable}". Χρησιμοποιήστε τη λίστα Στήλες ή μια πιο συγκεκριμένη διαδρομή ομάδας.',

@@ -1039,7 +1039,6 @@ export const AG_GRID_LOCALE_FI_FI = {
     calculatedColumnFunctions: 'Funktiot',
     calculatedColumnOperators: 'Operaattorit',
     calculatedColumnSuggestions: 'Lasketun sarakkeen ehdotukset',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Nimetön',
     calculatedColumnExpressionAmbiguousReference:
         'Moniselitteinen sarakeviittaus "${variable}". Käytä Sarakkeet-luetteloa tai tarkempaa ryhmäpolkua.',

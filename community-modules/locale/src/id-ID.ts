@@ -1060,7 +1060,6 @@ export const AG_GRID_LOCALE_ID_ID = {
     calculatedColumnFunctions: 'Fungsi',
     calculatedColumnOperators: 'Operator',
     calculatedColumnSuggestions: 'Saran Kolom Terhitung',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Tanpa Judul',
     calculatedColumnExpressionAmbiguousReference:
         'Referensi kolom ambigu "${variable}". Gunakan daftar Kolom atau jalur grup yang lebih spesifik.',

@@ -1056,7 +1056,6 @@ export const AG_GRID_LOCALE_BN_BD = {
     calculatedColumnFunctions: 'ফাংশন',
     calculatedColumnOperators: 'অপারেটর',
     calculatedColumnSuggestions: 'গণনাকৃত কলাম পরামর্শ',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'শিরোনামহীন',
     calculatedColumnExpressionAmbiguousReference:
         'অস্পষ্ট কলাম রেফারেন্স "${variable}"। কলাম তালিকা বা আরও নির্দিষ্ট গ্রুপ পথ ব্যবহার করুন।',

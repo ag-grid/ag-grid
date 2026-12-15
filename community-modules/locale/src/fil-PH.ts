@@ -1066,7 +1066,6 @@ export const AG_GRID_LOCALE_FIL_PH = {
     calculatedColumnFunctions: 'Mga Function',
     calculatedColumnOperators: 'Mga Operator',
     calculatedColumnSuggestions: 'Mga Mungkahi para sa Kinalkulang Column',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Walang Pamagat',
     calculatedColumnExpressionAmbiguousReference:
         'Malabo ang reference ng column "${variable}". Gamitin ang listahan ng Column o mas tiyak na landas ng grupo.',

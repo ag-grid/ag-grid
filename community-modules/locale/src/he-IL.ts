@@ -1033,7 +1033,6 @@ export const AG_GRID_LOCALE_HE_IL = {
     calculatedColumnFunctions: 'פונקציות',
     calculatedColumnOperators: 'אופרטורים',
     calculatedColumnSuggestions: 'הצעות לעמודה מחושבת',
-    calculatedColumnPathSeparator: '‹',
     calculatedColumnDefaultTitle: 'ללא כותרת',
     calculatedColumnExpressionAmbiguousReference:
         'הפניית עמודה דו-משמעית "${variable}". השתמש ברשימת העמודות או בנתיב קבוצה ספציפי יותר.',

@@ -1038,7 +1038,6 @@ export const AG_GRID_LOCALE_RO_RO = {
     calculatedColumnFunctions: 'Funcții',
     calculatedColumnOperators: 'Operatori',
     calculatedColumnSuggestions: 'Sugestii pentru coloana calculată',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Fără titlu',
     calculatedColumnExpressionAmbiguousReference:
         'Referință de coloană ambiguă "${variable}". Utilizați lista Coloane sau o cale de grup mai specifică.',

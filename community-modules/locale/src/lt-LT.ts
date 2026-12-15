@@ -57,8 +57,8 @@ export const AG_GRID_LOCALE_LT_LT = {
     inRangeEnd: 'Iki',
 
     // Text Filter
-    contains: 'Yra',
-    notContains: 'Nėra',
+    contains: 'Apima',
+    notContains: 'Neapima',
     startsWith: 'Prasideda',
     endsWith: 'Baigiasi',
 
@@ -115,8 +115,8 @@ export const AG_GRID_LOCALE_LT_LT = {
 
     // New Filter Tool Panel
     filterSummaryInactive: 'yra (Visi)',
-    filterSummaryContains: 'yra',
-    filterSummaryNotContains: 'nėra',
+    filterSummaryContains: 'apima',
+    filterSummaryNotContains: 'neapima',
     filterSummaryTextEquals: 'lygu',
     filterSummaryTextNotEqual: 'nelygu',
     filterSummaryStartsWith: 'prasideda',
@@ -135,8 +135,8 @@ export const AG_GRID_LOCALE_LT_LT = {
     filterSummaryListInactive: 'yra (Visi)',
     filterSummaryListSeparator: ', ',
     filterSummaryCondition: '${operator} ${value}',
-    filterSummaryContainsCondition: 'yra ${value}',
-    filterSummaryNotContainsCondition: 'nėra ${value}',
+    filterSummaryContainsCondition: 'apima ${value}',
+    filterSummaryNotContainsCondition: 'neapima ${value}',
     filterSummaryTextEqualsCondition: 'lygu ${value}',
     filterSummaryTextNotEqualCondition: 'nelygu ${value}',
     filterSummaryStartsWithCondition: 'prasideda ${value}',
@@ -562,7 +562,7 @@ export const AG_GRID_LOCALE_LT_LT = {
     xyValues: 'X Y reikšmės',
     paired: 'Porinis režimas',
     xyValueSize: '${column} (dydis)',
-    scatterSeriesTitle: '${y} ir ${x}',
+    scatterSeriesTitle: '${y} pagal ${x}',
     axis: 'Ašis',
     xAxis: 'Horizontali ašis',
     yAxis: 'Vertikali ašis',
@@ -1062,7 +1062,6 @@ export const AG_GRID_LOCALE_LT_LT = {
     calculatedColumnFunctions: 'Funkcijos',
     calculatedColumnOperators: 'Operatoriai',
     calculatedColumnSuggestions: 'Skaičiuojamojo stulpelio pasiūlymai',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Be pavadinimo',
     calculatedColumnExpressionAmbiguousReference:
         'Nevienareikšmė stulpelio nuoroda "${variable}". Naudokite stulpelių sąrašą arba konkretesnį grupės kelią.',

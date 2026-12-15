@@ -1034,7 +1034,6 @@ export const AG_GRID_LOCALE_UR_PK = {
     calculatedColumnFunctions: 'فنکشنز',
     calculatedColumnOperators: 'آپریٹرز',
     calculatedColumnSuggestions: 'محسوب کالم کی تجاویز',
-    calculatedColumnPathSeparator: '‹',
     calculatedColumnDefaultTitle: 'بلا عنوان',
     calculatedColumnExpressionAmbiguousReference:
         'مبہم کالم حوالہ "${variable}"۔ کالمز کی فہرست یا زیادہ مخصوص گروپ راستہ استعمال کریں۔',

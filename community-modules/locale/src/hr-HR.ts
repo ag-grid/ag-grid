@@ -1036,7 +1036,6 @@ export const AG_GRID_LOCALE_HR_HR = {
     calculatedColumnFunctions: 'Funkcije',
     calculatedColumnOperators: 'Operatori',
     calculatedColumnSuggestions: 'Prijedlozi izračunatog stupca',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Bez naslova',
     calculatedColumnExpressionAmbiguousReference:
         'Dvosmislena referenca stupca "${variable}". Upotrijebite popis Stupci ili određeniju putanju grupe.',

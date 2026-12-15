@@ -1058,7 +1058,6 @@ export const AG_GRID_LOCALE_SR_RS = {
     calculatedColumnFunctions: 'Функције',
     calculatedColumnOperators: 'Оператори',
     calculatedColumnSuggestions: 'Предлози за израчунату колону',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Без наслова',
     calculatedColumnExpressionAmbiguousReference:
         'Двосмислена референца колоне "${variable}". Користите листу Колоне или прецизнију путању групе.',

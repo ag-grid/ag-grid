@@ -1033,7 +1033,6 @@ export const AG_GRID_LOCALE_ZH_HK = {
     calculatedColumnFunctions: '函數',
     calculatedColumnOperators: '運算子',
     calculatedColumnSuggestions: '計算欄建議',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: '未命名',
     calculatedColumnExpressionAmbiguousReference: '欄參照不明確 "${variable}"。請使用「欄」清單或更具體的群組路徑。',
     calculatedColumnExpressionUnknownReference: '未知的欄參照 "${variable}"。',

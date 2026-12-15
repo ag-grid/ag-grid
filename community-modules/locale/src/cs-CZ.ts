@@ -1035,7 +1035,6 @@ export const AG_GRID_LOCALE_CS_CZ = {
     calculatedColumnFunctions: 'Funkce',
     calculatedColumnOperators: 'Operátory',
     calculatedColumnSuggestions: 'Návrhy vypočítaného sloupce',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Bez názvu',
     calculatedColumnExpressionAmbiguousReference:
         'Nejednoznačný odkaz na sloupec "${variable}". Použijte seznam Sloupce nebo konkrétnější cestu skupiny.',

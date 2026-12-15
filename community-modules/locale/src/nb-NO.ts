@@ -1035,7 +1035,6 @@ export const AG_GRID_LOCALE_NB_NO = {
     calculatedColumnFunctions: 'Funksjoner',
     calculatedColumnOperators: 'Operatorer',
     calculatedColumnSuggestions: 'Forslag til beregnet kolonne',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Uten tittel',
     calculatedColumnExpressionAmbiguousReference:
         'Tvetydig kolonnereferanse "${variable}". Bruk Kolonner-listen eller en mer spesifikk gruppebane.',

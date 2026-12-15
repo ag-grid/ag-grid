@@ -1058,7 +1058,6 @@ export const AG_GRID_LOCALE_SR_LATN_RS = {
     calculatedColumnFunctions: 'Funkcije',
     calculatedColumnOperators: 'Operatori',
     calculatedColumnSuggestions: 'Predlozi za izračunatu kolonu',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Bez naslova',
     calculatedColumnExpressionAmbiguousReference:
         'Dvosmislena referenca kolone "${variable}". Koristite listu Kolone ili precizniju putanju grupe.',

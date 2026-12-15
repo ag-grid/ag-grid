@@ -1047,7 +1047,6 @@ export const AG_GRID_LOCALE_EN_US = {
     calculatedColumnFunctions: 'Functions',
     calculatedColumnOperators: 'Operators',
     calculatedColumnSuggestions: 'Calculated Column Suggestions',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Untitled',
     calculatedColumnExpressionAmbiguousReference:
         'Ambiguous column reference "${variable}". Use the Columns list or a more specific group path.',

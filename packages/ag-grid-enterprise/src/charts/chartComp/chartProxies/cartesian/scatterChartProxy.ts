@@ -64,8 +64,8 @@ export class ScatterChartProxy extends CartesianChartProxy<'scatter' | 'bubble'>
 
     private getSeriesTitle({ xField, yField }: SeriesDefinition): string {
         return this.chartProxyParams.translate('scatterSeriesTitle', {
-            x: String(xField.displayName),
             y: String(yField.displayName),
+            x: String(xField.displayName),
         });
     }
 

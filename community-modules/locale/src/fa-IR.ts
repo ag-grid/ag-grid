@@ -1035,7 +1035,6 @@ export const AG_GRID_LOCALE_FA_IR = {
     calculatedColumnFunctions: 'توابع',
     calculatedColumnOperators: 'عملگرها',
     calculatedColumnSuggestions: 'پیشنهادهای ستون محاسبه‌شده',
-    calculatedColumnPathSeparator: '‹',
     calculatedColumnDefaultTitle: 'بدون عنوان',
     calculatedColumnExpressionAmbiguousReference:
         'ارجاع مبهم ستون "${variable}". از فهرست ستون‌ها یا یک مسیر گروه دقیق‌تر استفاده کنید.',

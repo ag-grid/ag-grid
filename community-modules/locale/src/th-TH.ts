@@ -1057,7 +1057,6 @@ export const AG_GRID_LOCALE_TH_TH = {
     calculatedColumnFunctions: 'ฟังก์ชัน',
     calculatedColumnOperators: 'ตัวดำเนินการ',
     calculatedColumnSuggestions: 'คำแนะนำคอลัมน์คำนวณ',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'ไม่มีชื่อ',
     calculatedColumnExpressionAmbiguousReference:
         'การอ้างอิงคอลัมน์กำกวม "${variable}" ใช้รายการคอลัมน์หรือระบุเส้นทางกลุ่มให้ชัดเจนยิ่งขึ้น',

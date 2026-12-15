@@ -1058,7 +1058,6 @@ export const AG_GRID_LOCALE_ET_EE = {
     calculatedColumnFunctions: 'Funktsioonid',
     calculatedColumnOperators: 'Operaatorid',
     calculatedColumnSuggestions: 'Arvutatud veeru soovitused',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Nimetamata',
     calculatedColumnExpressionAmbiguousReference:
         'Mitmetähenduslik veeruviide "${variable}". Kasuta veergude loendit või täpsemat rühmateed.',

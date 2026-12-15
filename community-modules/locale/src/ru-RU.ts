@@ -1061,7 +1061,6 @@ export const AG_GRID_LOCALE_RU_RU = {
     calculatedColumnFunctions: 'Функции',
     calculatedColumnOperators: 'Операторы',
     calculatedColumnSuggestions: 'Подсказки вычисляемого столбца',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Без названия',
     calculatedColumnExpressionAmbiguousReference:
         'Неоднозначная ссылка на столбец "${variable}". Используйте список столбцов или более точный путь группы.',

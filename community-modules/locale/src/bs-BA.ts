@@ -1061,7 +1061,6 @@ export const AG_GRID_LOCALE_BS_BA = {
     calculatedColumnFunctions: 'Funkcije',
     calculatedColumnOperators: 'Operatori',
     calculatedColumnSuggestions: 'Prijedlozi izračunate kolone',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Bez naslova',
     calculatedColumnExpressionAmbiguousReference:
         'Nejasna referenca kolone "${variable}". Koristite listu kolona ili precizniju putanju grupe.',

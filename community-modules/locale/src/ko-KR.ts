@@ -1034,7 +1034,6 @@ export const AG_GRID_LOCALE_KO_KR = {
     calculatedColumnFunctions: '함수',
     calculatedColumnOperators: '연산자',
     calculatedColumnSuggestions: '계산된 열 제안',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: '제목 없음',
     calculatedColumnExpressionAmbiguousReference:
         '모호한 열 참조 "${variable}". 열 목록을 사용하거나 더 구체적인 그룹 경로를 사용하세요.',

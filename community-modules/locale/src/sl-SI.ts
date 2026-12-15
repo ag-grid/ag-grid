@@ -1058,7 +1058,6 @@ export const AG_GRID_LOCALE_SL_SI = {
     calculatedColumnFunctions: 'Funkcije',
     calculatedColumnOperators: 'Operatorji',
     calculatedColumnSuggestions: 'Predlogi izračunanega stolpca',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Brez naslova',
     calculatedColumnExpressionAmbiguousReference:
         'Dvoumna referenca stolpca "${variable}". Uporabite seznam stolpcev ali bolj določeno pot skupine.',

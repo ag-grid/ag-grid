@@ -1034,7 +1034,6 @@ export const AG_GRID_LOCALE_JA_JP = {
     calculatedColumnFunctions: '関数',
     calculatedColumnOperators: '演算子',
     calculatedColumnSuggestions: '計算列の候補',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: '無題',
     calculatedColumnExpressionAmbiguousReference:
         '列参照があいまいです "${variable}"。列リストを使用するか、より具体的なグループパスを指定してください。',

@@ -1037,7 +1037,6 @@ export const AG_GRID_LOCALE_SV_SE = {
     calculatedColumnFunctions: 'Funktioner',
     calculatedColumnOperators: 'Operatorer',
     calculatedColumnSuggestions: 'Förslag på beräknad kolumn',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Namnlös',
     calculatedColumnExpressionAmbiguousReference:
         'Tvetydig kolumnreferens "${variable}". Använd listan Kolumner eller en mer specifik gruppsökväg.',

@@ -1033,7 +1033,6 @@ export const AG_GRID_LOCALE_AR_EG = {
     calculatedColumnFunctions: 'الدوال',
     calculatedColumnOperators: 'المعاملات',
     calculatedColumnSuggestions: 'اقتراحات الأعمدة المحسوبة',
-    calculatedColumnPathSeparator: '‹',
     calculatedColumnDefaultTitle: 'بدون عنوان',
     calculatedColumnExpressionAmbiguousReference:
         'مرجع عمود غامض "${variable}". استخدم قائمة الأعمدة أو مسار مجموعة أكثر تحديدًا.',

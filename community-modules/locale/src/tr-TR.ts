@@ -1038,7 +1038,6 @@ export const AG_GRID_LOCALE_TR_TR = {
     calculatedColumnFunctions: 'Fonksiyonlar',
     calculatedColumnOperators: 'Operatörler',
     calculatedColumnSuggestions: 'Hesaplanan sütun önerileri',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Başlıksız',
     calculatedColumnExpressionAmbiguousReference:
         'Belirsiz sütun başvurusu "${variable}". Sütunlar listesini veya daha belirli bir grup yolunu kullanın.',

@@ -1039,7 +1039,6 @@ export const AG_GRID_LOCALE_BG_BG = {
     calculatedColumnFunctions: 'Функции',
     calculatedColumnOperators: 'Оператори',
     calculatedColumnSuggestions: 'Предложения за изчислена колона',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Без заглавие',
     calculatedColumnExpressionAmbiguousReference:
         'Двусмислена препратка към колона "${variable}". Използвайте списъка с колони или по-конкретен път на групата.',

@@ -1037,7 +1037,6 @@ export const AG_GRID_LOCALE_NL_NL = {
     calculatedColumnFunctions: 'Functies',
     calculatedColumnOperators: 'Operatoren',
     calculatedColumnSuggestions: 'Suggesties voor berekende kolom',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Naamloos',
     calculatedColumnExpressionAmbiguousReference:
         'Dubbelzinnige kolomverwijzing "${variable}". Gebruik de lijst Kolommen of een specifieker groepspad.',

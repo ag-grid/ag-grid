@@ -1040,7 +1040,6 @@ export const AG_GRID_LOCALE_ES_ES = {
     calculatedColumnFunctions: 'Funciones',
     calculatedColumnOperators: 'Operadores',
     calculatedColumnSuggestions: 'Sugerencias de columna calculada',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Sin título',
     calculatedColumnExpressionAmbiguousReference:
         'Referencia de columna ambigua "${variable}". Use la lista de Columnas o una ruta de grupo más específica.',

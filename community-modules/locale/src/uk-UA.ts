@@ -1036,7 +1036,6 @@ export const AG_GRID_LOCALE_UK_UA = {
     calculatedColumnFunctions: 'Функції',
     calculatedColumnOperators: 'Оператори',
     calculatedColumnSuggestions: 'Пропозиції для обчислюваного стовпця',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Без назви',
     calculatedColumnExpressionAmbiguousReference:
         'Неоднозначне посилання на стовпець "${variable}". Скористайтеся списком Стовпці або точнішим шляхом групи.',

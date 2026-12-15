@@ -1062,7 +1062,6 @@ export const AG_GRID_LOCALE_MS_MY = {
     calculatedColumnFunctions: 'Fungsi',
     calculatedColumnOperators: 'Operator',
     calculatedColumnSuggestions: 'Cadangan Lajur Dikira',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Tanpa Tajuk',
     calculatedColumnExpressionAmbiguousReference:
         'Rujukan lajur "${variable}" tidak jelas. Gunakan senarai Lajur atau laluan kumpulan yang lebih khusus.',

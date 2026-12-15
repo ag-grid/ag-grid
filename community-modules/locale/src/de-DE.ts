@@ -1042,7 +1042,6 @@ export const AG_GRID_LOCALE_DE_DE = {
     calculatedColumnFunctions: 'Funktionen',
     calculatedColumnOperators: 'Operatoren',
     calculatedColumnSuggestions: 'Vorschläge für berechnete Spalten',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Ohne Titel',
     calculatedColumnExpressionAmbiguousReference:
         'Mehrdeutiger Spaltenverweis "${variable}". Verwenden Sie die Spaltenliste oder einen spezifischeren Gruppenpfad.',

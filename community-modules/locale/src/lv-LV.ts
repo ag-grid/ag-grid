@@ -1059,7 +1059,6 @@ export const AG_GRID_LOCALE_LV_LV = {
     calculatedColumnFunctions: 'Funkcijas',
     calculatedColumnOperators: 'Operatori',
     calculatedColumnSuggestions: 'Aprēķinātās kolonnas ieteikumi',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: 'Bez nosaukuma',
     calculatedColumnExpressionAmbiguousReference:
         'Neviennozīmīga kolonnas atsauce "${variable}". Izmantojiet kolonnu sarakstu vai precīzāku grupas ceļu.',

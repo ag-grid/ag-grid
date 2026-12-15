@@ -1033,7 +1033,6 @@ export const AG_GRID_LOCALE_ZH_CN = {
     calculatedColumnFunctions: '函数',
     calculatedColumnOperators: '运算符',
     calculatedColumnSuggestions: '计算列建议',
-    calculatedColumnPathSeparator: '›',
     calculatedColumnDefaultTitle: '未命名',
     calculatedColumnExpressionAmbiguousReference: '列引用不明确 "${variable}"。请使用“列”列表或更具体的分组路径。',
     calculatedColumnExpressionUnknownReference: '未知的列引用 "${variable}"。',
