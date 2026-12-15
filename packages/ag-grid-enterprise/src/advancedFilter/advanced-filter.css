@@ -211,7 +211,10 @@
 :where(.ag-advanced-filter-builder-pill) .ag-rich-select-field-input {
     --ag-input-padding-start: 0;
 
+    min-width: 0;
+
     :where(.ag-input-field-input) {
+        min-width: 0;
         font-weight: 500;
     }
 }

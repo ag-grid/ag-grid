@@ -170,8 +170,11 @@ export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
             if (shown) {
                 this.wrapperTabIndex = eWrapper.getAttribute('tabindex');
                 eWrapper.setAttribute('tabindex', '-1');
+                // The search input fills the pill as it is, so opening it doesn't push the pills after it along.
+                eWrapper.style.width = `${eWrapper.getBoundingClientRect().width}px`;
             } else {
                 _addOrRemoveAttribute(eWrapper, 'tabindex', this.wrapperTabIndex);
+                eWrapper.style.width = '';
             }
         }
         this.searching = shown;
