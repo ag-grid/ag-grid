@@ -3,8 +3,8 @@ import type { OoxmlRelationship } from './relationship';
 import relationshipFactory from './relationship';
 
 const relationshipsFactory = {
-    getTemplate(c: OoxmlRelationship[]): XmlTreeElement {
-        const children = c.map((relationship) => relationshipFactory.getTemplate(relationship));
+    getTemplate(relationships: OoxmlRelationship[]): XmlTreeElement {
+        const children = relationships.map((relationship) => relationshipFactory.getTemplate(relationship));
 
         return {
             name: 'Relationships',

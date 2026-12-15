@@ -10,10 +10,16 @@ interface GridImageInput {
     columnIndex: number;
 }
 
+interface GridImageSpans {
+    images: ExcelImage[];
+    rows: WorksheetRow[];
+    columns: readonly (AgColumn | WorksheetColumn)[];
+}
+
 /** Snapshot the callback result at its one-based worksheet coordinates. */
 export const excelImageAdapter: ExcelAdapter<GridImageInput, ExcelImage> = {
     adapt({ image, rowIndex, columnIndex }) {
-        // Read properties explicitly: an image or its position can have prototype getters.
+        // read properties explicitly: an image or its position can have prototype getters.
         const {
             id,
             imageType,
@@ -52,12 +58,7 @@ export const excelImageAdapter: ExcelAdapter<GridImageInput, ExcelImage> = {
     },
 };
 
-interface GridImageSpans {
-    images: ExcelImage[];
-    rows: WorksheetRow[];
-    columns: readonly (AgColumn | WorksheetColumn)[];
-}
-
+/** Resolves row and column spans against Grid dimensions before the workbook calculates drawing anchors. */
 export const excelImageSpanAdapter: ExcelAdapter<GridImageSpans, WorksheetImage[]> = {
     adapt({ images, rows, columns }) {
         if (!images.some((image) => !image.positioning && (image.position?.colSpan || image.position?.rowSpan))) {
@@ -83,7 +84,7 @@ export const excelImageSpanAdapter: ExcelAdapter<GridImageSpans, WorksheetImage[
     },
 };
 
-// Spans measure the remaining pixels against Grid widths and rounded row heights.
+// spans measure the remaining pixels against Grid widths and rounded row heights.
 function spanEnd(
     coordinate: number | undefined,
     span: number | undefined,
@@ -96,13 +97,13 @@ function spanEnd(
     }
     const start = coordinate != null && Number.isFinite(coordinate) ? Math.max(0, Math.floor(coordinate) - 1) : 0;
     let remaining = size;
-    for (let index = start; index < start + span; ++index) {
-        const dimension = cellSize(index);
+    for (let i = start; i < start + span; i++) {
+        const dimension = cellSize(i);
         if (dimension == null || dimension <= 0) {
             break;
         }
         if (remaining < dimension) {
-            return { index, offset: remaining + (offset != null && Number.isFinite(offset) ? offset : 0) };
+            return { index: i, offset: remaining + (offset != null && Number.isFinite(offset) ? offset : 0) };
         }
         remaining -= dimension;
     }

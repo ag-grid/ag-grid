@@ -12,62 +12,38 @@ import type { ExcelAdapter } from '../gridAdapterTypes';
 
 type ExcelCellConfig = Pick<ExcelExportParams, 'autoConvertFormulas'> & Pick<GridSerializingParams, 'log'>;
 
+type GridCellValue =
+    | { source: 'custom'; value: string; declaredType?: ExcelData['type'] }
+    | { source: 'grid'; value: string | null; rawValue?: unknown; valueFormatted?: string | null; type?: 's' | 'f' };
+
+interface AdaptedCellValue {
+    type: ExcelOOXMLDataType;
+    value: string | null;
+    escaped: boolean;
+}
+
+export type ExcelCellInput = GridCellValue & { style: ExcelStyle | null };
+
 const EXCEL_ERRORS = new Set(['#NULL!', '#DIV/0!', '#VALUE!', '#REF!', '#NAME?', '#NUM!', '#N/A', '#GETTING_DATA']);
 
-function isExcelDate(value: string): boolean {
-    if (typeof value !== 'string' || (value.length !== 10 && value[10] !== 'T')) {
-        return false;
-    }
-    if (!_isValidDate(value, value.length > 10)) {
-        return false;
-    }
-    // The Grid date parser checks local time, but does not validate the UTC offset.
-    const offset = /[+-](\d{2})(?::?(\d{2}))?$/.exec(value.slice(10));
-    if (!offset) {
-        return true;
-    }
-    const hours = Number(offset[1]);
-    const minutes = Number(offset[2] ?? 0);
-    return (hours < 14 && minutes < 60) || (hours === 14 && minutes === 0);
-}
+/** Resolves Grid values and explicitly typed custom cells to the value and type written to Excel. */
+export class ExcelCellAdapter implements ExcelAdapter<ExcelCellInput, AdaptedCellValue> {
+    constructor(private readonly config: ExcelCellConfig) {}
 
-function getNamedDataType(type?: string): ExcelOOXMLDataType | undefined {
-    if (typeof type !== 'string') {
-        return;
-    }
-    switch (type.toLowerCase()) {
-        case 'formula':
-            return 'f';
-        case 'string':
-            return 's';
-        case 'number':
-            return 'n';
-        case 'datetime':
-            return 'd';
-        case 'error':
-            return 'e';
-        case 'boolean':
-            return 'b';
-    }
-}
+    public adapt(input: ExcelCellInput): AdaptedCellValue {
+        const { style } = input;
+        let { value } = input;
+        const type =
+            input.source === 'custom'
+                ? getCustomCellType(this.config, input.declaredType, input.value, style)
+                : (input.type ?? getDataTypeForValue(input.rawValue));
 
-function getDataTypeForValue(valueForCell?: any): ExcelOOXMLDataType {
-    if (valueForCell === undefined) {
-        return 'empty';
-    }
-    if (typeof valueForCell === 'number') {
-        return Number.isFinite(valueForCell) ? 'n' : 's';
-    }
-
-    let dataType: ExcelOOXMLDataType = 's';
-    try {
-        if (isNumerical(valueForCell)) {
-            dataType = 'n';
+        if (input.source === 'grid' && !style?.dataType && type === 's' && input.valueFormatted != null) {
+            value = input.valueFormatted;
         }
-    } catch {
-        // no need to handle - error thrown to avoid type conversion
+
+        return convertCellValue(getTypeFromStyle(this.config, style, value) ?? type, value);
     }
-    return dataType;
 }
 
 function getCustomCellType(
@@ -116,11 +92,30 @@ function getCustomCellType(
             return getDataTypeForValue(value);
     }
 
-    // A style or automatic formula conversion can supersede an incompatible declaration.
+    // a style or automatic formula conversion can supersede an incompatible declaration.
     if (!isFormula(config, value) && !getNamedDataType(style?.dataType)) {
         config.log.warn(364, { dataType: declaredType });
     }
     return 's';
+}
+
+function getDataTypeForValue(valueForCell?: any): ExcelOOXMLDataType {
+    if (valueForCell === undefined) {
+        return 'empty';
+    }
+    if (typeof valueForCell === 'number') {
+        return Number.isFinite(valueForCell) ? 'n' : 's';
+    }
+
+    let dataType: ExcelOOXMLDataType = 's';
+    try {
+        if (isNumerical(valueForCell)) {
+            dataType = 'n';
+        }
+    } catch {
+        // no need to handle - error thrown to avoid type conversion
+    }
+    return dataType;
 }
 
 function getTypeFromStyle(
@@ -143,35 +138,55 @@ function getTypeFromStyle(
     return null;
 }
 
-type GridCellValue =
-    | { source: 'custom'; value: string; declaredType?: ExcelData['type'] }
-    | { source: 'grid'; value: string | null; rawValue?: unknown; valueFormatted?: string | null; type?: 's' | 'f' };
-
-interface AdaptedCellValue {
-    type: ExcelOOXMLDataType;
-    value: string | null;
-    escaped: boolean;
+function getNamedDataType(type?: string): ExcelOOXMLDataType | undefined {
+    if (typeof type !== 'string') {
+        return;
+    }
+    switch (type.toLowerCase()) {
+        case 'formula':
+            return 'f';
+        case 'string':
+            return 's';
+        case 'number':
+            return 'n';
+        case 'datetime':
+            return 'd';
+        case 'error':
+            return 'e';
+        case 'boolean':
+            return 'b';
+    }
 }
 
-export type ExcelCellInput = GridCellValue & { style: ExcelStyle | null };
-
-export class ExcelCellAdapter implements ExcelAdapter<ExcelCellInput, AdaptedCellValue> {
-    constructor(private readonly config: ExcelCellConfig) {}
-
-    public adapt(input: ExcelCellInput): AdaptedCellValue {
-        const { style } = input;
-        let { value } = input;
-        const type =
-            input.source === 'custom'
-                ? getCustomCellType(this.config, input.declaredType, input.value, style)
-                : (input.type ?? getDataTypeForValue(input.rawValue));
-
-        if (input.source === 'grid' && !style?.dataType && type === 's' && input.valueFormatted != null) {
-            value = input.valueFormatted;
-        }
-
-        return convertCellValue(getTypeFromStyle(this.config, style, value) ?? type, value);
+function isNumerical(value: any): boolean {
+    if (typeof value === 'bigint') {
+        return false;
     }
+    return Number.isFinite(Number(value)) && value !== '' && !Number.isNaN(Number.parseFloat(value));
+}
+
+function isExcelDate(value: string): boolean {
+    if (typeof value !== 'string' || (value.length !== 10 && value[10] !== 'T')) {
+        return false;
+    }
+    if (!_isValidDate(value, value.length > 10)) {
+        return false;
+    }
+    // the Grid date parser checks local time, but does not validate the UTC offset.
+    const offset = /[+-](\d{2})(?::?(\d{2}))?$/.exec(value.slice(10));
+    if (!offset) {
+        return true;
+    }
+    const hours = Number(offset[1]);
+    const minutes = Number(offset[2] ?? 0);
+    return (hours < 14 && minutes < 60) || (hours === 14 && minutes === 0);
+}
+
+function isFormula(config: ExcelCellConfig, value: string | null) {
+    if (!config.autoConvertFormulas || value == null) {
+        return false;
+    }
+    return _isExpressionString(String(value));
 }
 
 function convertCellValue(type: ExcelOOXMLDataType, value: string | null): AdaptedCellValue {
@@ -220,6 +235,7 @@ function addXlfnPrefix(value: string): string {
         return value;
     }
 
+    // only prefix function calls, not matching text inside literals, sheet names or structured references.
     let quote = '';
     let brackets = 0;
     let escaped = -1;
@@ -235,7 +251,7 @@ function addXlfnPrefix(value: string): string {
         } else if (token === '[') {
             brackets++;
         } else if (brackets) {
-            // Inside a structured reference, an apostrophe escapes the next character.
+            // inside a structured reference, an apostrophe escapes the next character.
             if (token === "'") {
                 escaped = offset + 1;
             } else if (token === ']') {
@@ -248,18 +264,4 @@ function addXlfnPrefix(value: string): string {
         }
         return token;
     });
-}
-
-function isFormula(config: ExcelCellConfig, value: string | null) {
-    if (!config.autoConvertFormulas || value == null) {
-        return false;
-    }
-    return _isExpressionString(String(value));
-}
-
-function isNumerical(value: any): boolean {
-    if (typeof value === 'bigint') {
-        return false;
-    }
-    return Number.isFinite(Number(value)) && value !== '' && !Number.isNaN(Number.parseFloat(value));
 }

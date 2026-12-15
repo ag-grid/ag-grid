@@ -1,3 +1,5 @@
+import { _hasOwn } from 'ag-stack';
+
 import type { AgColumn, BeanCollection, ExcelExportParams, ExcelPivotTableConfig, RowNode } from 'ag-grid-community';
 import { _addGridCommonParams, _isClientSideRowModel } from 'ag-grid-community';
 
@@ -6,7 +8,9 @@ import type {
     PivotCalculation,
     PivotField,
     PivotMeasure,
+    PivotOptions,
     PivotReportInput,
+    PivotRowOrder,
     PivotScalar,
     PivotSummary,
     PreparedPivot,
@@ -16,6 +20,17 @@ import { WorkbookError } from '../../core/workbookError';
 import type { ExcelAdapter } from '../gridAdapterTypes';
 import { getExcelSheetOptions, getTableName } from './excelWorksheetAdapter';
 import { applyPivotCells } from './utils/excelPivotCells';
+
+type SourceReader = (node: RowNode) => PivotScalar;
+type SourceSelection = ReturnType<typeof selectSourceColumns>;
+type PivotSource = ReturnType<typeof getSource>;
+type Members = Map<string, { caption?: string; expanded?: boolean }>;
+
+interface GridPivotInput {
+    beans: BeanCollection;
+    params: ExcelExportParams;
+    target: 'workbook' | 'worksheet';
+}
 
 const calculations = new Map<string, PivotCalculation>([
     ['percentOfGrandTotal', 'percentOfTotal'],
@@ -33,16 +48,44 @@ const summaries = new Map<string, PivotSummary>([
     ['count', 'sum'],
 ]);
 
-class UnsupportedPivot {
-    constructor(
-        public readonly reason: string,
-        public readonly snapshot = false
-    ) {}
-}
-
-function matchGrid(option: 'match' | boolean | undefined, enabled: boolean): boolean {
-    return typeof option === 'boolean' ? option : enabled;
-}
+/** Prepares a native PivotTable or tells the caller to export a snapshot or cancel the export. */
+export const excelPivotTableAdapter: ExcelAdapter<GridPivotInput, PreparedPivot | 'snapshot' | 'cancel'> = {
+    adapt({ beans, params, target }) {
+        const option = params.exportAsExcelPivotTable;
+        if (!beans.colModel.pivotMode || option === undefined || option === false) {
+            return 'snapshot';
+        }
+        try {
+            if (option !== true && Object.prototype.toString.call(option) !== '[object Object]') {
+                throw new UnsupportedPivot('exportAsExcelPivotTable');
+            }
+            const config = option === true ? {} : option;
+            validateOptions(config);
+            if (target === 'worksheet') {
+                throw new UnsupportedPivot('getSheetDataForExcel', true);
+            }
+            return buildPivot(beans, params, config);
+        } catch (error) {
+            const issue =
+                error instanceof WorkbookError && (error.reason === 'pivotData' || error.reason === 'pivot')
+                    ? new UnsupportedPivot(error.state!, error.reason === 'pivotData')
+                    : error;
+            if (!(issue instanceof UnsupportedPivot)) {
+                throw error;
+            }
+            // original column keys and selected leaf records cannot be reinterpreted as pivot result cells.
+            const snapshot =
+                issue.snapshot &&
+                !params.columnKeys &&
+                !params.onlySelected &&
+                !params.onlySelectedAllPages &&
+                option !== true &&
+                option?.fallback === 'snapshot';
+            beans.log.warn(367, { reason: issue.reason, snapshot });
+            return snapshot ? 'snapshot' : 'cancel';
+        }
+    },
+};
 
 function validateOptions(config: ExcelPivotTableConfig): void {
     const { layout = 'auto', columnGroupExpandState = 'match', fallback = 'none' } = config;
@@ -58,13 +101,29 @@ function validateOptions(config: ExcelPivotTableConfig): void {
             config.showColumnSubtotals,
             config.showAggregationFunctionInHeader,
             config.showExpandCollapseButtons,
-        ].some((v) => v !== undefined && v !== 'match' && typeof v !== 'boolean') ||
+        ].some((option) => option !== undefined && option !== 'match' && typeof option !== 'boolean') ||
         [config.sourceSheetName, config.name, config.style].some(
-            (v) => v !== undefined && (typeof v !== 'string' || !v.trim())
+            (option) => option !== undefined && (typeof option !== 'string' || !option.trim())
         )
     ) {
         throw new UnsupportedPivot('exportAsExcelPivotTable');
     }
+}
+
+function buildPivot(beans: BeanCollection, params: ExcelExportParams, config: ExcelPivotTableConfig): PreparedPivot {
+    checkSource(beans, params);
+    const root = beans.rowModel.rootNode;
+    if (!root) {
+        throw new UnsupportedPivot('empty source');
+    }
+    const source = getSource(beans, params, config, root);
+    const { sourceColumns, sourceNodes, records } = source;
+    const input = getReportInput(beans, params, config, source);
+    const prepared = preparePivotReport(input, records, getPivotOptions(beans, params, input, source));
+    if (params.addImageToCell || sourceNodes) {
+        applyPivotCells(beans, prepared, sourceColumns, sourceNodes, root, params.addImageToCell);
+    }
+    return prepared;
 }
 
 function checkSource(
@@ -121,33 +180,182 @@ function checkSource(
     }
 }
 
-function* leaves(node: RowNode, all: boolean): Iterable<RowNode> {
-    if (all) {
-        yield* node._leafs ?? [];
-        return;
-    }
-    for (const child of node.childrenAfterFilter ?? []) {
-        if (child.group) {
-            yield* leaves(child, false);
-        } else if (!child.footer) {
-            yield child;
-        }
-    }
+function getSource(beans: BeanCollection, params: ExcelExportParams, config: ExcelPivotTableConfig, root: RowNode) {
+    const selection = selectSourceColumns(beans, params);
+    const sourceFields = createSourceFields(beans, params, selection);
+    const { fields, readers, sourceColumns, filterButtons, table, indices } = sourceFields;
+    const values = getMeasures(beans, params, config, selection, sourceFields);
+    const { rows, rowOrder, columns } = getAxes(beans, params, config, root, selection, indices);
+    const sourceNodes: RowNode[] | undefined = beans.gos.get('excelStyles')?.length ? [] : undefined;
+    return {
+        fields,
+        sourceNodes,
+        sourceColumns,
+        rows,
+        rowOrder,
+        columns,
+        values,
+        filterButtons,
+        table,
+        records: readRecords(root, readers, params, sourceNodes),
+    };
 }
 
-function* readRecords(
-    root: RowNode,
-    readers: ((row: RowNode) => PivotScalar)[],
-    params: ExcelExportParams,
-    sourceNodes?: RowNode[]
-) {
-    const selected = params.onlySelected || params.onlySelectedAllPages;
-    for (const node of leaves(root, params.exportedRows === 'all')) {
-        if (!selected || node.isSelected()) {
-            sourceNodes?.push(node);
-            yield readers.map((read) => read(node));
-        }
+function selectSourceColumns(beans: BeanCollection, params: ExcelExportParams) {
+    const rowCols = beans.rowGroupColsSvc?.columns ?? [];
+    const pivotCols = beans.pivotColsSvc?.columns ?? [];
+    const valueCols = beans.valueColsSvc?.columns ?? [];
+    const dimensions = [...rowCols, ...pivotCols];
+    if (!dimensions.length || !valueCols.length) {
+        throw new UnsupportedPivot('no dimensions or values', true);
     }
+    if (pivotCols.length && !beans.pivotResultCols?.pivotCols?.length) {
+        throw new UnsupportedPivot('no pivot results / pivotMaxGeneratedColumns');
+    }
+
+    const required = new Set([...dimensions, ...valueCols]);
+    const source = params.columnKeys?.map((key) => beans.colModel.getNonPivotCol(key)) ?? [...required];
+    if (
+        source.some((col) => !col?.isPrimary()) ||
+        [...required].some((col) => !source.includes(col)) ||
+        source.length !== new Set(source).size
+    ) {
+        throw new UnsupportedPivot('columnKeys');
+    }
+    return { rowCols, pivotCols, valueCols, dimensions, source: source as AgColumn[] };
+}
+
+function createSourceFields(beans: BeanCollection, params: ExcelExportParams, { source, dimensions }: SourceSelection) {
+    const { colNames, valueSvc } = beans;
+    const fields: PivotField[] = [];
+    const sourceColumns: (AgColumn | undefined)[] = [];
+    const readers: SourceReader[] = [];
+    const indices = new Map<AgColumn, number>();
+    const headers = new Map<AgColumn, string>();
+    const filterButtons: boolean[] = [];
+    const table = typeof params.exportAsExcelTable === 'object' ? params.exportAsExcelTable : undefined;
+    const addColumn = (column: AgColumn, dimension: boolean) => {
+        const { colDef, colId } = column;
+        if (
+            colDef.useValueFormatterForExport !== false &&
+            colDef.valueFormatter &&
+            !beans.dataTypeSvc?.isDefaultValueFormatter(column)
+        ) {
+            throw new UnsupportedPivot(`${colId}: valueFormatter`, true);
+        }
+        const index = fields.length;
+        sourceColumns.push(column);
+        fields.push({
+            header: headers.get(column)!,
+            width: Math.max(75, column.getActualWidth()),
+            numberFormat: numberFormat(beans, column),
+        });
+        filterButtons.push(matchGrid(table?.showFilterButton, column.isFilterAllowed()));
+        readers.push(createSourceReader(beans, column, dimension));
+        return index;
+    };
+
+    // sum a column of ones so Excel counts records even when the original field is blank.
+    const addRecordCount = (counted: AgColumn[]) => {
+        const countIndex = fields.length;
+        fields.push({ header: 'RecordCount', recordCount: true });
+        sourceColumns.push(undefined);
+        readers.push((node) => {
+            for (const column of counted) {
+                const raw = valueSvc.getValueFromData(column, node);
+                if (typeof raw?.value === 'number' && raw.value !== 1) {
+                    throw new UnsupportedPivot(column.colId + ': weighted count', true);
+                }
+            }
+            return 1;
+        });
+        filterButtons.push(false);
+        return countIndex;
+    };
+
+    for (const column of source) {
+        headers.set(column, colNames.getDisplayNameForColumn(column, 'csv') || column.colId);
+        if (!params.columnKeys && column.aggFunc === 'count' && !dimensions.includes(column)) {
+            continue;
+        }
+        indices.set(column, addColumn(column, dimensions.includes(column)));
+    }
+    return { fields, readers, sourceColumns, filterButtons, table, indices, headers, addColumn, addRecordCount };
+}
+
+function createSourceReader(
+    { valueSvc, dataTypeSvc }: BeanCollection,
+    column: AgColumn,
+    dimension: boolean
+): SourceReader {
+    const { colDef, colId } = column;
+    const type = dataTypeSvc?.getBaseDataType(column);
+    const parseDate =
+        type === 'dateString' || type === 'dateTimeString' ? dataTypeSvc?.getDateParserFunction(column) : undefined;
+    return (node) => {
+        if (dimension) {
+            const key = colDef.keyCreator
+                ? valueSvc.getKeyForNode(column, node)
+                : valueSvc.getValueFromData(column, node);
+            if (typeof key === 'number' || typeof key === 'boolean') {
+                return key;
+            }
+            return key == null || key === '' ? null : String(key);
+        }
+        const value = valueSvc.getValueFromData(column, node, false, true);
+        if (value == null || value === '') {
+            return null;
+        }
+        if (parseDate) {
+            const parsed = parseDate(value);
+            if (!parsed) {
+                throw new UnsupportedPivot(`${colId}: date`, true);
+            }
+            return parsed;
+        }
+        if (typeof value === 'bigint' && column.aggFunc !== 'avg' && Number.isSafeInteger(Number(value))) {
+            return Number(value);
+        }
+        return value;
+    };
+}
+
+function getMeasures(
+    beans: BeanCollection,
+    params: ExcelExportParams,
+    config: ExcelPivotTableConfig,
+    { valueCols, pivotCols, dimensions }: SourceSelection,
+    { fields, headers, indices, addColumn, addRecordCount }: ReturnType<typeof createSourceFields>
+): PivotMeasure[] {
+    const { gos, aggFuncSvc } = beans;
+    const counted = valueCols.filter((col) => col.aggFunc === 'count');
+    let countIndex: number | undefined;
+    return valueCols.map((column) => {
+        const { aggFunc, colId } = column;
+        const summary = typeof aggFunc === 'string' ? summaries.get(aggFunc) : undefined;
+        if (
+            typeof aggFunc !== 'string' ||
+            !summary ||
+            !aggFuncSvc?.isBuiltIn(aggFunc) ||
+            (!pivotCols.length && column.aggValueGetter)
+        ) {
+            const reason = typeof aggFunc === 'string' ? aggFunc : 'aggFunc';
+            throw new UnsupportedPivot(`${colId}: ${reason}`, true);
+        }
+        let field = indices.get(column)!;
+        if (aggFunc === 'count') {
+            countIndex ??= addRecordCount(counted);
+            field = countIndex;
+        } else if (dimensions.includes(column)) {
+            field = addColumn(column, false);
+        }
+        const calculation = getCalculation(beans, column, summary, params);
+        const header = headers.get(column)!;
+        const showFunction = matchGrid(config.showAggregationFunctionInHeader, !gos.get('suppressAggFuncInHeader'));
+        const caption = showFunction ? `${aggFuncSvc.getDefaultFuncLabel(aggFunc)} of ${header}` : header;
+        const format = calculation ? numberFormat(beans, column, calculation) : fields[field].numberFormat;
+        return { field, caption, calculation, summary, numberFormat: format };
+    });
 }
 
 function getCalculation(beans: BeanCollection, column: AgColumn, summary: PivotSummary, params: ExcelExportParams) {
@@ -207,19 +415,60 @@ function numberFormat(beans: BeanCollection, column: AgColumn, calculation?: Piv
     }
 }
 
-type Members = Map<string, { caption?: string; expanded?: boolean }>;
-
-function getRowMembers(
+function getAxes(
     beans: BeanCollection,
+    params: ExcelExportParams,
+    config: ExcelPivotTableConfig,
     root: RowNode,
-    columns: AgColumn[],
-    params: ExcelExportParams
-): Members[] {
+    { rowCols, pivotCols, valueCols }: SourceSelection,
+    indices: Map<AgColumn, number>
+) {
+    const { gos } = beans;
+    const grouped = gos.get('groupTotalRow');
+    if (typeof grouped === 'function') {
+        beans.log.warn(368, { option: 'groupTotalRow' });
+    }
+    const { members: rowMembers, rowOrder } = getRowMembers(beans, root, rowCols, params);
+    const rows: PivotAxisField[] = rowCols.map((column, depth) => ({
+        field: indices.get(column)!,
+        items: rowMembers[depth],
+        subtotals: depth < rowCols.length - 1 && matchGrid(config.showRowSubtotals, true),
+        bottom: grouped === 'bottom',
+    }));
+    const totals = beans.pivotResultCols?.pivotCols?.some(
+        (column) => column.colDef.pivotTotalColumnIds && column.colDef.pivotKeys?.length
+    );
+    const persistentSubtotals = !!gos.get('pivotColumnGroupTotals') && !!totals;
+    if (persistentSubtotals && valueCols.length > 1 && typeof config.showColumnSubtotals !== 'boolean') {
+        throw new UnsupportedPivot('pivotColumnGroupTotals', true);
+    }
+    const colMembers = getColumnMembers(beans, pivotCols, config);
+    const columns: PivotAxisField[] = pivotCols.map((column, depth) => {
+        const sort = column.pivotSort === undefined ? 'asc' : column.pivotSort;
+        const manual = !sort || column.colDef.pivotComparator;
+        const direction = sort === 'asc' ? 'ascending' : 'descending';
+        return {
+            field: indices.get(column)!,
+            items: colMembers[depth],
+            sort: manual ? undefined : direction,
+            expanded:
+                gos.get('suppressExpandablePivotGroups') ||
+                gos.get('pivotDefaultExpanded') < 0 ||
+                depth < gos.get('pivotDefaultExpanded'),
+            subtotals: depth < pivotCols.length - 1 && matchGrid(config.showColumnSubtotals, persistentSubtotals),
+        };
+    });
+    return { rows, rowOrder, columns };
+}
+
+function getRowMembers(beans: BeanCollection, root: RowNode, columns: AgColumn[], params: ExcelExportParams) {
     const members: Members[] = columns.map(() => new Map());
-    const visit = (node: RowNode, depth: number) => {
+    const visit = (node: RowNode, depth: number): PivotRowOrder | undefined => {
         if (depth >= columns.length) {
             return;
         }
+        const { refData, useValueFormatterForExport } = columns[depth].colDef;
+        const order: PivotRowOrder | undefined = columns.length > 1 ? new Map() : undefined;
         const children = params.exportedRows === 'all' ? node.childrenAfterGroup : node.childrenAfterSort;
         for (const group of children ?? []) {
             if (!group.group || group.footer) {
@@ -234,12 +483,17 @@ function getRowMembers(
                 beans.log.warn(368, { option: 'rowGroupExpandState' });
                 expanded = true;
             }
-            items.set(key, { expanded });
-            visit(group, depth + 1);
+            const label =
+                useValueFormatterForExport !== false && refData && _hasOwn(refData, key) ? refData[key] : null;
+            const caption = label == null ? undefined : String(label);
+            items.set(key, { caption: caption && caption !== key ? caption : undefined, expanded });
+            const nested = visit(group, depth + 1);
+            order?.set(key, { index: order.size, children: nested });
         }
+        return order;
     };
-    visit(root, 0);
-    return members;
+    const rowOrder = visit(root, 0);
+    return { members, rowOrder };
 }
 
 function getColumnMembers(beans: BeanCollection, columns: AgColumn[], config: ExcelPivotTableConfig): Members[] {
@@ -275,9 +529,9 @@ function getColumnMembers(beans: BeanCollection, columns: AgColumn[], config: Ex
             while (group && !group.getColGroupDef()?.pivotKeys) {
                 group = group.originalParent;
             }
-            const def = group?.getColGroupDef();
-            const match = def?.pivotKeys?.length === i + 1;
-            const caption = match ? def?.headerName : columns[i].colDef.refData?.[key];
+            const groupDefinition = group?.getColGroupDef();
+            const match = groupDefinition?.pivotKeys?.length === i + 1;
+            const caption = match ? groupDefinition?.headerName : columns[i].colDef.refData?.[key];
             let expanded = fixed || !match || !group?.isExpandable() || group.isExpanded();
             if (config.columnGroupExpandState && config.columnGroupExpandState !== 'match') {
                 expanded = config.columnGroupExpandState === 'expanded';
@@ -295,236 +549,64 @@ function getColumnMembers(beans: BeanCollection, columns: AgColumn[], config: Ex
     return members;
 }
 
-function getSource(beans: BeanCollection, params: ExcelExportParams, config: ExcelPivotTableConfig, root: RowNode) {
-    const { gos, colModel, valueSvc, colNames, aggFuncSvc } = beans;
-    const rowCols = beans.rowGroupColsSvc?.columns ?? [];
-    const pivotCols = beans.pivotColsSvc?.columns ?? [];
-    const valueCols = beans.valueColsSvc?.columns ?? [];
-    const dimensions = [...rowCols, ...pivotCols];
-    if (!dimensions.length || !valueCols.length) {
-        throw new UnsupportedPivot('no dimensions or values', true);
-    }
-    if (pivotCols.length && !beans.pivotResultCols?.pivotCols?.length) {
-        throw new UnsupportedPivot('no pivot results / pivotMaxGeneratedColumns');
-    }
-
-    const required = new Set([...dimensions, ...valueCols]);
-    const source = params.columnKeys?.map((key) => colModel.getNonPivotCol(key)) ?? [...required];
-    if (
-        source.some((col) => !col?.isPrimary()) ||
-        [...required].some((col) => !source.includes(col)) ||
-        source.length !== new Set(source).size
-    ) {
-        throw new UnsupportedPivot('columnKeys');
-    }
-    const fields: PivotField[] = [];
-    const sourceColumns: (AgColumn | undefined)[] = [];
-    const readers: ((node: RowNode) => PivotScalar)[] = [];
-    const indices = new Map<AgColumn, number>();
-    const headers = new Map<AgColumn, string>();
-    const filterButtons: boolean[] = [];
-    const table = typeof params.exportAsExcelTable === 'object' ? params.exportAsExcelTable : undefined;
-    const add = (column: AgColumn, dimension: boolean) => {
-        const { colDef, colId } = column;
-        if (
-            colDef.useValueFormatterForExport !== false &&
-            colDef.valueFormatter &&
-            !beans.dataTypeSvc?.isDefaultValueFormatter(column)
-        ) {
-            throw new UnsupportedPivot(`${colId}: valueFormatter`, true);
+function* readRecords(root: RowNode, readers: SourceReader[], params: ExcelExportParams, sourceNodes?: RowNode[]) {
+    const selected = params.onlySelected || params.onlySelectedAllPages;
+    for (const node of leaves(root, params.exportedRows === 'all')) {
+        if (!selected || node.isSelected()) {
+            sourceNodes?.push(node);
+            yield readers.map((read) => read(node));
         }
-        const index = fields.length;
-        sourceColumns.push(column);
-        fields.push({
-            header: headers.get(column)!,
-            width: Math.max(75, column.getActualWidth()),
-            numberFormat: numberFormat(beans, column),
-        });
-        filterButtons.push(matchGrid(table?.showFilterButton, column.isFilterAllowed()));
-        const type = beans.dataTypeSvc?.getBaseDataType(column);
-        const date =
-            type === 'dateString' || type === 'dateTimeString'
-                ? beans.dataTypeSvc?.getDateParserFunction(column)
-                : undefined;
-        readers.push((node) => {
-            if (dimension) {
-                const key = colDef.keyCreator
-                    ? valueSvc.getKeyForNode(column, node)
-                    : valueSvc.getValueFromData(column, node);
-                if (typeof key === 'number' || typeof key === 'boolean') {
-                    return key;
-                }
-                return key == null || key === '' ? null : String(key);
-            }
-            const value = valueSvc.getValueFromData(column, node, false, true);
-            if (value == null || value === '') {
-                return null;
-            }
-            if (date) {
-                const parsed = date(value);
-                if (!parsed) {
-                    throw new UnsupportedPivot(`${colId}: date`, true);
-                }
-                return parsed;
-            }
-            if (typeof value === 'bigint' && column.aggFunc !== 'avg' && Number.isSafeInteger(Number(value))) {
-                return Number(value);
-            }
-            return value;
-        });
-        return index;
-    };
-    for (const column of source as AgColumn[]) {
-        headers.set(column, colNames.getDisplayNameForColumn(column, 'csv') || column.colId);
-        if (!params.columnKeys && column.aggFunc === 'count' && !dimensions.includes(column)) {
-            continue;
-        }
-        indices.set(column, add(column, dimensions.includes(column)));
     }
-    const counted = valueCols.filter((col) => col.aggFunc === 'count');
-    let countIndex: number | undefined;
-    const values: PivotMeasure[] = valueCols.map((column) => {
-        const { aggFunc, colId } = column;
-        const summary = typeof aggFunc === 'string' ? summaries.get(aggFunc) : undefined;
-        if (
-            typeof aggFunc !== 'string' ||
-            !summary ||
-            !aggFuncSvc?.isBuiltIn(aggFunc) ||
-            (!pivotCols.length && column.aggValueGetter)
-        ) {
-            const reason = typeof aggFunc === 'string' ? aggFunc : 'aggFunc';
-            throw new UnsupportedPivot(`${colId}: ${reason}`, true);
-        }
-        let field = indices.get(column)!;
-        if (aggFunc === 'count') {
-            if (countIndex == null) {
-                countIndex = fields.length;
-                fields.push({ header: 'RecordCount', recordCount: true });
-                sourceColumns.push(undefined);
-                readers.push((node) => {
-                    for (const col of counted) {
-                        const raw = valueSvc.getValueFromData(col, node);
-                        if (typeof raw?.value === 'number' && raw.value !== 1) {
-                            throw new UnsupportedPivot(col.colId + ': weighted count', true);
-                        }
-                    }
-                    return 1;
-                });
-                filterButtons.push(false);
-            }
-            field = countIndex;
-        } else if (dimensions.includes(column)) {
-            field = add(column, false);
-        }
-        const calculation = getCalculation(beans, column, summary, params);
-        const header = headers.get(column)!;
-        const showFunction = matchGrid(config.showAggregationFunctionInHeader, !gos.get('suppressAggFuncInHeader'));
-        const caption = showFunction ? `${aggFuncSvc.getDefaultFuncLabel(aggFunc)} of ${header}` : header;
-        const format = calculation ? numberFormat(beans, column, calculation) : fields[field].numberFormat;
-        return { field, caption, calculation, summary, numberFormat: format };
-    });
-
-    const grouped = gos.get('groupTotalRow');
-    if (typeof grouped === 'function') {
-        beans.log.warn(368, { option: 'groupTotalRow' });
-    }
-    const rowMembers = getRowMembers(beans, root, rowCols, params);
-    const rows: PivotAxisField[] = rowCols.map((column, i) => ({
-        field: indices.get(column)!,
-        items: rowMembers[i],
-        subtotals: i < rowCols.length - 1 && matchGrid(config.showRowSubtotals, true),
-        bottom: grouped === 'bottom',
-    }));
-    const totals = beans.pivotResultCols?.pivotCols?.some(
-        (c) => c.colDef.pivotTotalColumnIds && c.colDef.pivotKeys?.length
-    );
-    const persistent = !!gos.get('pivotColumnGroupTotals') && !!totals;
-    if (persistent && values.length > 1 && typeof config.showColumnSubtotals !== 'boolean') {
-        throw new UnsupportedPivot('pivotColumnGroupTotals', true);
-    }
-    const colMembers = getColumnMembers(beans, pivotCols, config);
-    const columns: PivotAxisField[] = pivotCols.map((column, i) => {
-        const sort = column.pivotSort === undefined ? 'asc' : column.pivotSort;
-        const manual = !sort || column.colDef.pivotComparator;
-        const direction = sort === 'asc' ? 'ascending' : 'descending';
-        return {
-            field: indices.get(column)!,
-            items: colMembers[i],
-            sort: manual ? undefined : direction,
-            expanded:
-                gos.get('suppressExpandablePivotGroups') ||
-                gos.get('pivotDefaultExpanded') < 0 ||
-                i < gos.get('pivotDefaultExpanded'),
-            subtotals: i < pivotCols.length - 1 && matchGrid(config.showColumnSubtotals, persistent),
-        };
-    });
-    const sourceNodes: RowNode[] | undefined = gos.get('excelStyles')?.length ? [] : undefined;
-    return {
-        fields,
-        sourceNodes,
-        sourceColumns,
-        rows,
-        columns,
-        values,
-        filterButtons,
-        table,
-        records: readRecords(root, readers, params, sourceNodes),
-    };
 }
 
-function buildPivot(beans: BeanCollection, params: ExcelExportParams, config: ExcelPivotTableConfig): PreparedPivot {
+function* leaves(node: RowNode, all: boolean): Iterable<RowNode> {
+    if (all) {
+        yield* node._leafs ?? [];
+        return;
+    }
+    for (const child of node.childrenAfterFilter ?? []) {
+        if (child.group) {
+            yield* leaves(child, false);
+        } else if (!child.footer) {
+            yield child;
+        }
+    }
+}
+
+function getReportInput(
+    beans: BeanCollection,
+    params: ExcelExportParams,
+    config: ExcelPivotTableConfig,
+    source: PivotSource
+): PivotReportInput {
     const { gos, log } = beans;
-    checkSource(beans, params);
-    const root = beans.rowModel.rootNode;
-    if (!root) {
-        throw new UnsupportedPivot('empty source');
-    }
-    const { fields, sourceColumns, sourceNodes, rows, columns, values, table, filterButtons, records } = getSource(
-        beans,
-        params,
-        config,
-        root
-    );
-    const sheetName =
-        typeof params.sheetName === 'function' ? params.sheetName(_addGridCommonParams(gos, {})) : params.sheetName;
-    const sourceSheet = config.sourceSheetName ?? 'Data';
-    const reportSheet = sheetName ?? 'ag-grid';
-    const name = config.name ?? 'PivotTable1';
-    const tableName = getTableName(table?.name);
-    if (
-        [sourceSheet, reportSheet].some((n) => !n || /[\\/:?*[\]]|^'|'$/.test(n) || /\p{Cc}/u.test(n)) ||
-        /\p{Cc}/u.test(name) ||
-        !tableName ||
-        tableName.length > 255 ||
-        /^(?:[a-z]{1,3}\d+|r\d+c\d+|r|c)$/i.test(tableName)
-    ) {
-        throw new UnsupportedPivot('worksheet / table name');
-    }
-    const grand = gos.get('grandTotalRow');
-    const skip =
-        (grand === 'pinnedTop' && params.skipPinnedTop) || (grand === 'pinnedBottom' && params.skipPinnedBottom);
-    const multiple = gos.get('groupDisplayType') === 'multipleColumns' || gos.get('groupHideOpenParents');
+    const { rows, columns, rowOrder, fields, values, table } = source;
+    const names = getPivotNames(beans, params, config, table);
+    const grandTotalRow = gos.get('grandTotalRow');
+    const skipGrandTotal =
+        (grandTotalRow === 'pinnedTop' && params.skipPinnedTop) ||
+        (grandTotalRow === 'pinnedBottom' && params.skipPinnedBottom);
+    const multipleGroupColumns = gos.get('groupDisplayType') === 'multipleColumns' || gos.get('groupHideOpenParents');
     const defaultLayout = gos.get('groupTotalRow') === 'bottom' ? 'tabular' : 'outline';
-    const layout = config.layout && config.layout !== 'auto' ? config.layout : multiple ? defaultLayout : 'compact';
+    const layout =
+        config.layout && config.layout !== 'auto' ? config.layout : multipleGroupColumns ? defaultLayout : 'compact';
     let style = config.style ?? 'PivotStyleLight16';
     if (!/^PivotStyle(?:Light(?:[1-9]|1\d|2[0-8])|Medium(?:[1-9]|1\d|2[0-8])|Dark(?:[1-9]|1\d|2[0-8]))$/.test(style)) {
         log.warn(368, { option: 'style' });
         style = 'PivotStyleLight16';
     }
-    const height = (v: ExcelExportParams['rowHeight']) => (typeof v === 'number' ? v * 0.75 : undefined);
-    const input: PivotReportInput = {
-        name,
-        tableName,
-        reportSheet,
-        sourceSheet,
+    const height = (option: ExcelExportParams['rowHeight']) => (typeof option === 'number' ? option * 0.75 : undefined);
+    return {
+        ...names,
         rows,
+        rowOrder,
         columns,
         fields,
         values,
         layout,
         style,
         rowGrandTotals: matchGrid(config.showRowGrandTotals, !!gos.get('pivotRowTotals')),
-        columnGrandTotals: matchGrid(config.showColumnGrandTotals, !!grand && !skip),
+        columnGrandTotals: matchGrid(config.showColumnGrandTotals, !!grandTotalRow && !skipGrandTotal),
         fieldHeaders: config.showFieldHeaders ?? true,
         drillIndicators: matchGrid(
             config.showExpandCollapseButtons,
@@ -536,6 +618,41 @@ function buildPivot(beans: BeanCollection, params: ExcelExportParams, config: Ex
         freezeHeaders: !!params.freezeRows,
         maxValueColumns: gos.get('pivotMaxGeneratedColumns'),
     };
+}
+
+function getPivotNames(
+    { gos }: BeanCollection,
+    params: ExcelExportParams,
+    config: ExcelPivotTableConfig,
+    table: PivotSource['table']
+) {
+    const sheetName =
+        typeof params.sheetName === 'function' ? params.sheetName(_addGridCommonParams(gos, {})) : params.sheetName;
+    const sourceSheet = config.sourceSheetName ?? 'Data';
+    const reportSheet = sheetName ?? 'ag-grid';
+    const name = config.name ?? 'PivotTable1';
+    const tableName = getTableName(table?.name);
+    if (
+        [sourceSheet, reportSheet].some(
+            (sheet) => !sheet || /[\\/:?*[\]]|^'|'$/.test(sheet) || /\p{Cc}/u.test(sheet)
+        ) ||
+        /\p{Cc}/u.test(name) ||
+        !tableName ||
+        tableName.length > 255 ||
+        /^(?:[a-z]{1,3}\d+|r\d+c\d+|r|c)$/i.test(tableName)
+    ) {
+        throw new UnsupportedPivot('worksheet / table name');
+    }
+    return { name, tableName, reportSheet, sourceSheet };
+}
+
+function getPivotOptions(
+    beans: BeanCollection,
+    params: ExcelExportParams,
+    { layout, rows }: PivotReportInput,
+    { table, filterButtons }: PivotSource
+): PivotOptions {
+    const { gos, log } = beans;
     const report = getExcelSheetOptions(params, log);
     report.rightToLeft ??= gos.get('enableRtl');
     if (params.protectSheet && (params.protectSheet === true || !params.protectSheet.pivotTables)) {
@@ -547,11 +664,11 @@ function buildPivot(beans: BeanCollection, params: ExcelExportParams, config: Ex
     if (params.freezeColumns === 'pinned') {
         const edge = report.rightToLeft ? 'right' : 'left';
         const groups = beans.rowGroupColsSvc?.columns ?? [];
-        const firstUnpinned = groups.findIndex((c) => c.getPinned() !== edge);
+        const firstUnpinned = groups.findIndex((column) => column.getPinned() !== edge);
         const pinned = firstUnpinned === -1 ? groups.length : firstUnpinned;
         report.frozenColumnCount = Math.min(pinned, layout === 'compact' ? 1 : rows.length);
     }
-    const prepared = preparePivotReport(input, records, {
+    return {
         report,
         source: { rightToLeft: report.rightToLeft, protectSheet: report.protectSheet },
         table: {
@@ -561,53 +678,16 @@ function buildPivot(beans: BeanCollection, params: ExcelExportParams, config: Ex
             highlightLastColumn: table?.highlightLastColumn ?? false,
             showFilterButtons: filterButtons,
         },
-    });
-    if (params.addImageToCell || sourceNodes) {
-        applyPivotCells(beans, prepared, sourceColumns, sourceNodes, root, params.addImageToCell);
-    }
-    return prepared;
+    };
 }
 
-interface GridPivotInput {
-    beans: BeanCollection;
-    params: ExcelExportParams;
-    target: 'workbook' | 'worksheet';
+function matchGrid(option: 'match' | boolean | undefined, enabled: boolean): boolean {
+    return typeof option === 'boolean' ? option : enabled;
 }
 
-export const excelPivotTableAdapter: ExcelAdapter<GridPivotInput, PreparedPivot | 'snapshot' | 'cancel'> = {
-    adapt({ beans, params, target }) {
-        const option = params.exportAsExcelPivotTable;
-        if (!beans.colModel.pivotMode || option === undefined || option === false) {
-            return 'snapshot';
-        }
-        try {
-            if (option !== true && Object.prototype.toString.call(option) !== '[object Object]') {
-                throw new UnsupportedPivot('exportAsExcelPivotTable');
-            }
-            const config = option === true ? {} : option;
-            validateOptions(config);
-            if (target === 'worksheet') {
-                throw new UnsupportedPivot('getSheetDataForExcel', true);
-            }
-            return buildPivot(beans, params, config);
-        } catch (error) {
-            const issue =
-                error instanceof WorkbookError && (error.reason === 'pivotData' || error.reason === 'pivot')
-                    ? new UnsupportedPivot(error.state!, error.reason === 'pivotData')
-                    : error;
-            if (!(issue instanceof UnsupportedPivot)) {
-                throw error;
-            }
-            // Original column keys and selected leaf records cannot be reinterpreted as pivot result cells.
-            const snapshot =
-                issue.snapshot &&
-                !params.columnKeys &&
-                !params.onlySelected &&
-                !params.onlySelectedAllPages &&
-                option !== true &&
-                option?.fallback === 'snapshot';
-            beans.log.warn(367, { reason: issue.reason, snapshot });
-            return snapshot ? 'snapshot' : 'cancel';
-        }
-    },
-};
+class UnsupportedPivot {
+    constructor(
+        public readonly reason: string,
+        public readonly snapshot = false
+    ) {}
+}

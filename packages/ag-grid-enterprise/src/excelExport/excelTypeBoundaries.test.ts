@@ -3,7 +3,13 @@ import * as fs from 'fs';
 import { posix as path } from 'path';
 import * as ts from 'typescript';
 
-// TypeScript and the virtual module fixtures use forward slashes on every platform.
+interface ExportOrigin {
+    exportedName: string;
+    declaredName: string;
+    file: string;
+}
+
+// use forward slashes on every platform to match TypeScript and the virtual module fixtures.
 const EXCEL_EXPORT = __dirname.replaceAll('\\', '/');
 const GRID_ADAPTER_TYPES = path.join(EXCEL_EXPORT, 'grid-adapter/gridAdapterTypes');
 const COMMUNITY = path.join(EXCEL_EXPORT, '../../../ag-grid-community/src');
@@ -64,16 +70,6 @@ const COMPATIBILITY_NAMES = [
 ];
 const XML_NAMES = ['HeaderElement', 'PrefixedXmlAttributes', 'XmlAttributes', 'XmlElement'];
 
-interface ExportOrigin {
-    exportedName: string;
-    declaredName: string;
-    file: string;
-}
-
-function sourceFile(file: string, text: string): ts.SourceFile {
-    return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-}
-
 function productionFiles(directory: string): string[] {
     return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
         const file = path.join(directory, entry.name);
@@ -82,6 +78,10 @@ function productionFiles(directory: string): string[] {
         }
         return /\.ts$/.test(file) && !/\.(test|spec)\.ts$/.test(file) ? [file] : [];
     });
+}
+
+function sourceFile(file: string, text: string): ts.SourceFile {
+    return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
 }
 
 function duplicateDeclarations(sources: ts.SourceFile[]): string[] {
@@ -110,8 +110,8 @@ function duplicateDeclarations(sources: ts.SourceFile[]): string[] {
         .sort();
 }
 
-// Only load export edges (including imported bindings subsequently re-exported).
-// No libraries, implementation dependencies or semantic diagnostics are needed.
+// only load export edges (including imported bindings subsequently re-exported).
+// no libraries, implementation dependencies or semantic diagnostics are needed.
 function exportGraph(
     roots: string[],
     read: (file: string) => string | undefined,
@@ -146,9 +146,9 @@ function exportGraph(
                 if (statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier)) {
                     dependencies.add(statement.moduleSpecifier.text);
                 } else if (statement.exportClause && ts.isNamedExports(statement.exportClause)) {
-                    statement.exportClause.elements.forEach((element) =>
-                        localExports.add((element.propertyName ?? element.name).text)
-                    );
+                    for (const element of statement.exportClause.elements) {
+                        localExports.add((element.propertyName ?? element.name).text);
+                    }
                 }
             } else if (ts.isExportAssignment(statement) && ts.isIdentifier(statement.expression)) {
                 localExports.add(statement.expression.text);
@@ -183,7 +183,9 @@ function exportGraph(
             load(dependency);
         }
     };
-    roots.forEach(load);
+    for (const root of roots) {
+        load(root);
+    }
     const options: ts.CompilerOptions = { noLib: true, noResolve: true, target: ts.ScriptTarget.Latest };
     const host = ts.createCompilerHost(options);
     host.getSourceFile = (file) => sources.get(file);
@@ -249,7 +251,7 @@ function privateExports(exports: ExportOrigin[], directory: string, allowed: Exp
 }
 
 describe('Excel type boundaries', () => {
-    // Parse the exporter sources once for the declaration and import checks.
+    // parse the exporter sources once for the declaration and import checks.
     const exporterSources = productionFiles(EXCEL_EXPORT).map((file) =>
         sourceFile(file, fs.readFileSync(file, 'utf8'))
     );
@@ -400,7 +402,9 @@ describe('Excel type boundaries', () => {
                       ]
                     : [];
             expect(privateExports(exports, EXCEL_EXPORT, allowed)).toEqual([]);
-            allowed.forEach((entry) => expect(exports).toContainEqual(entry));
+            for (const entry of allowed) {
+                expect(exports).toContainEqual(entry);
+            }
         }
         expect(
             exportsOf(internalRoot)

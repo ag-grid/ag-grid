@@ -6,6 +6,23 @@ import type { WorkbookMetadata } from '../workbookTypes';
 
 const DEFAULT_FMTID = '{D5CDD505-2E9C-101B-9397-08002B2CF9AE}';
 
+const customPropertiesFactory = {
+    getTemplate(metadata: WorkbookMetadata): XmlTreeElement {
+        return {
+            name: 'Properties',
+            properties: {
+                rawMap: {
+                    xmlns: 'http://schemas.openxmlformats.org/officeDocument/2006/custom-properties',
+                    'xmlns:vt': 'http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes',
+                },
+            },
+            children: buildPropertyElements(metadata),
+        };
+    },
+};
+
+export default customPropertiesFactory;
+
 const buildPropertyElements = (metadata: WorkbookMetadata): XmlTreeElement[] => {
     const keys = Object.keys(metadata).filter((name) => name && metadata[name] != null);
 
@@ -26,20 +43,3 @@ const buildPropertyElements = (metadata: WorkbookMetadata): XmlTreeElement[] => 
         ],
     }));
 };
-
-const customPropertiesFactory = {
-    getTemplate(metadata: WorkbookMetadata): XmlTreeElement {
-        return {
-            name: 'Properties',
-            properties: {
-                rawMap: {
-                    xmlns: 'http://schemas.openxmlformats.org/officeDocument/2006/custom-properties',
-                    'xmlns:vt': 'http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes',
-                },
-            },
-            children: buildPropertyElements(metadata),
-        };
-    },
-};
-
-export default customPropertiesFactory;

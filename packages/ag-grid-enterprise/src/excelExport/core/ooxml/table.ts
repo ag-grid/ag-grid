@@ -31,7 +31,7 @@ const tableFactory = {
             name: 'filterColumn',
             properties: {
                 rawMap: {
-                    colId: idx.toString(), // For filters, this should start with 0
+                    colId: idx.toString(), // for filters, this should start with 0
                     hiddenButton: showFilterButtons[idx] ? 0 : 1,
                 },
             },

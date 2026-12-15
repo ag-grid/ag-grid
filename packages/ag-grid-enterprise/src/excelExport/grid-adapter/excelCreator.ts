@@ -23,65 +23,7 @@ import { sharedWorkbookSession } from './sessions/sharedWorkbookSession';
 
 const DEFAULT_AUTHOR = 'AG Grid';
 
-function getWorkbookOptions(params: ExcelExportParams | ExcelExportMultipleSheetParams): WorkbookOptions {
-    const { fontSize, author = DEFAULT_AUTHOR, mimeType, customMetadata, suppressPrependAuthorToNotes } = params;
-    return {
-        fontSize,
-        author,
-        noteAuthor: author || DEFAULT_AUTHOR,
-        mimeType,
-        customMetadata,
-        suppressPrependAuthorToNotes,
-    };
-}
-
-function getMultipleSheetOptions(params: ExcelExportMultipleSheetParams): WorkbookOptions {
-    return { ...getWorkbookOptions(params), activeSheetIndex: params.activeSheetIndex };
-}
-
-function getMultipleSheetSelection(workbook: Workbook, params: ExcelExportMultipleSheetParams) {
-    // A data getter can prepare sheets and set workbook options before packaging.
-    const data = params.data;
-    return worksheetSelectionAdapter.adapt({ sheets: workbook.getSheets(), data });
-}
-
-function throwExcelExportError(error: unknown): never {
-    if (error instanceof ZipEncodingError) {
-        throw _errorToThrowWithoutAttribution(255, { point: error.point });
-    }
-    throw error;
-}
-
-function warnInvalidWorkbook(error: unknown, gridId?: string): void {
-    if (!(error instanceof WorkbookError)) {
-        throwExcelExportError(error);
-    }
-    const id = error.reason === 'empty' ? 159 : 363;
-    if (gridId) {
-        _warnForGrid(gridId, id);
-    } else {
-        _warnWithoutAttribution(id);
-    }
-}
-
-function getMultipleSheetsAsExcelCompressed(
-    params: ExcelExportMultipleSheetParams,
-    gridId?: string
-): Promise<Blob | undefined> {
-    const workbook = sharedWorkbookSession.prepare();
-    try {
-        const selection = getMultipleSheetSelection(workbook, params);
-        return workbook.writeCompressed(getMultipleSheetOptions(params), selection).catch(throwExcelExportError);
-    } catch (error) {
-        workbook.dispose();
-        warnInvalidWorkbook(error, gridId);
-        return Promise.resolve(undefined);
-    } finally {
-        // Release the session before compression finishes; a new export can start while this job completes.
-        sharedWorkbookSession.finish(workbook);
-    }
-}
-
+/** Consumes the shared workbook and returns the selected sheets as an uncompressed XLSX file. */
 export const getMultipleSheetsAsExcel = (
     params: ExcelExportMultipleSheetParams,
     workbook: Workbook = sharedWorkbookSession.prepare(),
@@ -99,23 +41,7 @@ export const getMultipleSheetsAsExcel = (
     }
 };
 
-function resolveExcelFileName(fileName: ExcelExportMultipleSheetParams['fileName'] = 'export.xlsx'): string {
-    return typeof fileName === 'function' ? fileName() : fileName;
-}
-
-function downloadMultipleSheets(params: ExcelExportMultipleSheetParams, gridId?: string): Promise<string | undefined> {
-    // Capture before compressing: reusing the params object must not rename a running export.
-    const { fileName } = params;
-    return getMultipleSheetsAsExcelCompressed(params, gridId).then((contents) => {
-        if (!contents) {
-            return;
-        }
-        const downloadFileName = resolveExcelFileName(fileName);
-        _downloadFile(downloadFileName, contents);
-        return downloadFileName;
-    });
-}
-
+/** Starts a compressed download and releases the shared session before compression completes. */
 export const exportMultipleSheetsAsExcel = (params: ExcelExportMultipleSheetParams) => {
     void downloadMultipleSheets(params);
 };
@@ -125,30 +51,6 @@ export class ExcelCreator
     implements NamedBean, IExcelCreator
 {
     beanName = 'excelCreator' as const;
-
-    protected getMergedParams(params?: ExcelExportParams): ExcelExportParams {
-        const baseParams = this.gos.get('defaultExcelExportParams');
-        return { ...baseParams, ...params };
-    }
-
-    protected export(userParams: ExcelExportParams | undefined, source: ExportEventSource): Promise<void> {
-        if (this.isExportSuppressed()) {
-            this.warn(160);
-            return Promise.resolve();
-        }
-
-        return this.runExport('excel', source, () => {
-            const mergedParams = this.getMergedParams(userParams);
-            const workbook = new Workbook();
-            if (!this.prepareWorkbook(mergedParams, workbook)) {
-                return;
-            }
-
-            return workbook
-                .writeCompressed(getWorkbookOptions(mergedParams))
-                .then((packageFile) => packageFile && this.download(mergedParams, packageFile), throwExcelExportError);
-        });
-    }
 
     public exportDataAsExcel(params?: ExcelExportParams, source: ExportEventSource = 'api'): Promise<void> {
         return this.export(params, source);
@@ -179,7 +81,7 @@ export class ExcelCreator
     public getSheetDataForExcel(params?: ExcelExportParams): string {
         const merged = this.getMergedParams(params);
         if (excelPivotTableAdapter.adapt({ beans: this.beans, params: merged, target: 'worksheet' }) === 'cancel') {
-            // IExcelCreator returns a string. Only the Grid API can return undefined.
+            // only the Grid API can return undefined; IExcelCreator must return a string.
             return '';
         }
         this.setFactoryMode('MULTI_SHEET');
@@ -239,6 +141,30 @@ export class ExcelCreator
         return this.gos.get('suppressExcelExport');
     }
 
+    protected getMergedParams(params?: ExcelExportParams): ExcelExportParams {
+        const baseParams = this.gos.get('defaultExcelExportParams');
+        return { ...baseParams, ...params };
+    }
+
+    protected export(userParams: ExcelExportParams | undefined, source: ExportEventSource): Promise<void> {
+        if (this.isExportSuppressed()) {
+            this.warn(160);
+            return Promise.resolve();
+        }
+
+        return this.runExport('excel', source, () => {
+            const mergedParams = this.getMergedParams(userParams);
+            const workbook = new Workbook();
+            if (!this.prepareWorkbook(mergedParams, workbook)) {
+                return;
+            }
+
+            return workbook
+                .writeCompressed(getWorkbookOptions(mergedParams))
+                .then((packageFile) => packageFile && this.download(mergedParams, packageFile), throwExcelExportError);
+        });
+    }
+
     private prepareWorkbook(params: ExcelExportParams, workbook: Workbook): boolean {
         const result = excelPivotTableAdapter.adapt({ beans: this.beans, params, target: 'workbook' });
         if (result === 'cancel') {
@@ -256,4 +182,80 @@ export class ExcelCreator
     private getDataForWorkbook(params: ExcelExportParams, workbook: Workbook): string {
         return this.beans.gridSerializer!.serialize(this.createSerializingSession(params, workbook), params);
     }
+}
+
+function getMultipleSheetSelection(workbook: Workbook, params: ExcelExportMultipleSheetParams) {
+    // a data getter can prepare sheets and set workbook options before packaging.
+    const data = params.data;
+    return worksheetSelectionAdapter.adapt({ sheets: workbook.getSheets(), data });
+}
+
+function getMultipleSheetOptions(params: ExcelExportMultipleSheetParams): WorkbookOptions {
+    return { ...getWorkbookOptions(params), activeSheetIndex: params.activeSheetIndex };
+}
+
+function getWorkbookOptions(params: ExcelExportParams | ExcelExportMultipleSheetParams): WorkbookOptions {
+    const { fontSize, author = DEFAULT_AUTHOR, mimeType, customMetadata, suppressPrependAuthorToNotes } = params;
+    return {
+        fontSize,
+        author,
+        noteAuthor: author || DEFAULT_AUTHOR,
+        mimeType,
+        customMetadata,
+        suppressPrependAuthorToNotes,
+    };
+}
+
+function downloadMultipleSheets(params: ExcelExportMultipleSheetParams, gridId?: string): Promise<string | undefined> {
+    // capture before compressing: reusing the params object must not rename a running export.
+    const { fileName } = params;
+    return getMultipleSheetsAsExcelCompressed(params, gridId).then((contents) => {
+        if (!contents) {
+            return;
+        }
+        const downloadFileName = resolveExcelFileName(fileName);
+        _downloadFile(downloadFileName, contents);
+        return downloadFileName;
+    });
+}
+
+function getMultipleSheetsAsExcelCompressed(
+    params: ExcelExportMultipleSheetParams,
+    gridId?: string
+): Promise<Blob | undefined> {
+    const workbook = sharedWorkbookSession.prepare();
+    try {
+        const selection = getMultipleSheetSelection(workbook, params);
+        return workbook.writeCompressed(getMultipleSheetOptions(params), selection).catch(throwExcelExportError);
+    } catch (error) {
+        workbook.dispose();
+        warnInvalidWorkbook(error, gridId);
+        return Promise.resolve(undefined);
+    } finally {
+        // release the session before compression finishes; a new export can start while this job completes.
+        sharedWorkbookSession.finish(workbook);
+    }
+}
+
+function resolveExcelFileName(fileName: ExcelExportMultipleSheetParams['fileName'] = 'export.xlsx'): string {
+    return typeof fileName === 'function' ? fileName() : fileName;
+}
+
+function warnInvalidWorkbook(error: unknown, gridId?: string): void {
+    if (!(error instanceof WorkbookError)) {
+        throwExcelExportError(error);
+    }
+    const id = error.reason === 'empty' ? 159 : 363;
+    if (gridId) {
+        _warnForGrid(gridId, id);
+    } else {
+        _warnWithoutAttribution(id);
+    }
+}
+
+function throwExcelExportError(error: unknown): never {
+    if (error instanceof ZipEncodingError) {
+        throw _errorToThrowWithoutAttribution(255, { point: error.point });
+    }
+    throw error;
 }

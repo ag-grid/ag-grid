@@ -40,6 +40,7 @@ const xfFactory = {
 
 export default xfFactory;
 
+/** Returns a stable key for deduplicating cell formats independently of object property order. */
 export const getXfKey = (xf: OoxmlCellFormat): string => {
     const { alignment, protection } = xf;
     return JSON.stringify([

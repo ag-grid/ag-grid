@@ -25,7 +25,7 @@ export const toOoxmlFont = (font: CellFont): OoxmlFont => {
     } = font;
     const family = getFontFamilyId(font.family)?.toString();
 
-    // Only the unmodified Calibri/Swiss font inherits the workbook theme.
+    // only the unmodified Calibri/Swiss font inherits the workbook theme.
     if (
         fontName === 'Calibri' &&
         family === '2' &&

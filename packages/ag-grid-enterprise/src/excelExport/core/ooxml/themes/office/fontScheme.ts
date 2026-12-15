@@ -1,19 +1,5 @@
 import type { XmlTreeElement } from '../../../assets/xmlFactory';
 
-const getFont = (props: [string, string, string?, string?]): XmlTreeElement => {
-    const [type, typeface, script, panose] = props;
-    return {
-        name: `a:${type}`,
-        properties: {
-            rawMap: {
-                script,
-                typeface,
-                panose,
-            },
-        },
-    };
-};
-
 const fontScheme = {
     getTemplate(): XmlTreeElement {
         return {
@@ -140,3 +126,17 @@ const fontScheme = {
 };
 
 export default fontScheme;
+
+const getFont = (props: [string, string, string?, string?]): XmlTreeElement => {
+    const [type, typeface, script, panose] = props;
+    return {
+        name: `a:${type}`,
+        properties: {
+            rawMap: {
+                script,
+                typeface,
+                panose,
+            },
+        },
+    };
+};

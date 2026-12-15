@@ -6,6 +6,7 @@ import type { WorksheetStyle } from '../../../core/worksheetStyle';
 import { ExcelStyleAdapter } from '../excelStyleAdapter';
 import { ExcelSheetStyles } from './excelSheetStyles';
 
+/** Applies Grid classes to both pivot sheets and tracks number formats shared by an entire field. */
 export function createPivotStyles(beans: BeanCollection, { styles, resource }: PreparedPivot) {
     const definitions = beans.gos.get('excelStyles') ?? [];
     const adapter = new ExcelStyleAdapter(beans, definitions);
@@ -15,7 +16,7 @@ export function createPivotStyles(beans: BeanCollection, { styles, resource }: P
     const { config } = resource;
     const seen = new Set<{ numberFormat?: string }>();
 
-    // A PivotTable field has one number format, even when individual cells have different fills or fonts.
+    // a PivotTable field has one number format, even when individual cells have different fills or fonts.
     function observe(field: { numberFormat?: string }, format: string | undefined) {
         if (!seen.has(field)) {
             field.numberFormat = format;
@@ -39,7 +40,7 @@ export function createPivotStyles(beans: BeanCollection, { styles, resource }: P
         }
         let style = byStyle.get(selected.id);
         if (!style) {
-            // Grid style IDs can collide with internal styles such as heading, date and value0.
+            // avoid collisions between Grid style IDs and internal styles such as heading, date and value0.
             style = { ...original, ...selected, id: 'pivotCell' + styles.length };
             if (original?.font && selected.font) {
                 style.font = { ...original.font, ...selected.font };
@@ -60,8 +61,8 @@ export function createPivotStyles(beans: BeanCollection, { styles, resource }: P
     }
 
     return {
-        header(cell: WorksheetCell, column: AgColumn) {
-            apply(cell, adapter.adapt({ rowType: 'HEADER', column }));
+        header(cell: WorksheetCell, column?: AgColumn) {
+            apply(cell, column ? adapter.adapt({ rowType: 'HEADER', column }) : ['header']);
         },
         body(
             cell: WorksheetCell,

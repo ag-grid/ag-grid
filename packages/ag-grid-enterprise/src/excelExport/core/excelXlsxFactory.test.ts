@@ -4,11 +4,6 @@ import * as XLSX from 'xlsx';
 import { createXlsxComments, createXlsxCustomProperties, createXlsxWorkbook } from './excelXlsxFactory';
 import { Workbook } from './workbook';
 
-const readParts = async (blob: Blob) => {
-    const zip = XLSX.CFB.read(new Uint8Array(await blob.arrayBuffer()), { type: 'array' });
-    return (path: string) => new TextDecoder().decode(XLSX.CFB.find(zip, path).content);
-};
-
 const basicWorksheet = (name: string, cellValue: string = '1') => ({
     name,
     table: {
@@ -17,13 +12,18 @@ const basicWorksheet = (name: string, cellValue: string = '1') => ({
     },
 });
 
+const readParts = async (blob: Blob) => {
+    const zip = XLSX.CFB.read(new Uint8Array(await blob.arrayBuffer()), { type: 'array' });
+    return (path: string) => new TextDecoder().decode(XLSX.CFB.find(zip, path).content);
+};
+
 describe('excelXlsxFactory Workbook', () => {
     it('orders multi-sheet exports according to supplied data array', () => {
         const workbook = new Workbook();
         const sheetA = workbook.addWorksheet([], basicWorksheet('First', '1'));
         const sheetB = workbook.addWorksheet([], basicWorksheet('Second', '2'));
 
-        // Export with reversed order
+        // export with reversed order
         const workbookXml = createXlsxWorkbook([sheetB, sheetA], 0);
         expect(Array.from(workbookXml.matchAll(/<sheet\b[^>]*\bname="([^"]+)"/g), (match) => match[1])).toEqual([
             'Second',

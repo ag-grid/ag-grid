@@ -3,15 +3,104 @@ import type { XmlTreeElement } from '../../../assets/xmlFactory';
 type GsType = [string, string, string, string?, string?, string?];
 type LinType = [string, string];
 
-const getPropertyVal = (name: string, val: string, children?: XmlTreeElement[]): XmlTreeElement => ({
-    name: `a:${name}`,
-    properties: {
-        rawMap: {
-            val,
-        },
+const formatScheme = {
+    getTemplate(): XmlTreeElement {
+        return {
+            name: 'a:fmtScheme',
+            properties: {
+                rawMap: {
+                    name: 'Office',
+                },
+            },
+            children: [getFillStyleList(), getLineStyleList(), getEffectStyleList(), getBgFillStyleList()],
+        };
     },
-    children,
+};
+
+export default formatScheme;
+
+const getFillStyleList = (): XmlTreeElement => ({
+    name: 'a:fillStyleLst',
+    children: [
+        getSolidFill('phClr'),
+        getGradFill([
+            '1',
+            ['0', 'phClr', '105000', '110000', '67000'],
+            ['50000', 'phClr', '103000', '105000', '73000'],
+            ['100000', 'phClr', '109000', '105000', '81000'],
+            ['5400000', '0'],
+        ]),
+        getGradFill([
+            '1',
+            ['0', 'phClr', '103000', '102000', '94000'],
+            ['50000', 'phClr', '110000', '100000', undefined, '100000'],
+            ['100000', 'phClr', '120000', '99000', undefined, '78000'],
+            ['5400000', '0'],
+        ]),
+    ],
 });
+
+const getLineStyleList = (): XmlTreeElement => ({
+    name: 'a:lnStyleLst',
+    children: [
+        getLine(['6350', 'flat', 'sng', 'ctr']),
+        getLine(['12700', 'flat', 'sng', 'ctr']),
+        getLine(['19050', 'flat', 'sng', 'ctr']),
+    ],
+});
+
+const getEffectStyleList = (): XmlTreeElement => ({
+    name: 'a:effectStyleLst',
+    children: [getEffectStyle(), getEffectStyle(), getEffectStyle(['57150', '19050', '5400000', 'ctr', '0'])],
+});
+
+const getBgFillStyleList = (): XmlTreeElement => ({
+    name: 'a:bgFillStyleLst',
+    children: [
+        getSolidFill('phClr'),
+        getSolidFill('phClr', [getPropertyVal('tint', '95000'), getPropertyVal('satMod', '170000')]),
+        getGradFill([
+            '1',
+            ['0', 'phClr', '150000', '102000', '93000', '98000'],
+            ['50000', 'phClr', '130000', '103000', '98000', '90000'],
+            ['100000', 'phClr', '120000', undefined, undefined, '63000'],
+            ['5400000', '0'],
+        ]),
+    ],
+});
+
+const getSolidFill = (val: string, children?: XmlTreeElement[]): XmlTreeElement => ({
+    name: 'a:solidFill',
+    children: [getPropertyVal('schemeClr', val, children)],
+});
+
+const getGradFill = (props: [string, GsType, GsType, GsType, LinType]): XmlTreeElement => {
+    const [rotWithShape, gs1, gs2, gs3, lin] = props;
+    const [ang, scaled] = lin;
+    return {
+        name: 'a:gradFill',
+        properties: {
+            rawMap: {
+                rotWithShape,
+            },
+        },
+        children: [
+            {
+                name: 'a:gsLst',
+                children: [getGs(gs1), getGs(gs2), getGs(gs3)],
+            },
+            {
+                name: 'a:lin',
+                properties: {
+                    rawMap: {
+                        ang: ang,
+                        scaled: scaled,
+                    },
+                },
+            },
+        ],
+    };
+};
 
 const getGs = (props: GsType): XmlTreeElement => {
     const [pos, schemeColor, satMod, lumMod, tint, shade] = props;
@@ -44,39 +133,6 @@ const getGs = (props: GsType): XmlTreeElement => {
                     },
                 },
                 children,
-            },
-        ],
-    };
-};
-
-const getSolidFill = (val: string, children?: XmlTreeElement[]): XmlTreeElement => ({
-    name: 'a:solidFill',
-    children: [getPropertyVal('schemeClr', val, children)],
-});
-
-const getGradFill = (props: [string, GsType, GsType, GsType, LinType]): XmlTreeElement => {
-    const [rotWithShape, gs1, gs2, gs3, lin] = props;
-    const [ang, scaled] = lin;
-    return {
-        name: 'a:gradFill',
-        properties: {
-            rawMap: {
-                rotWithShape,
-            },
-        },
-        children: [
-            {
-                name: 'a:gsLst',
-                children: [getGs(gs1), getGs(gs2), getGs(gs3)],
-            },
-            {
-                name: 'a:lin',
-                properties: {
-                    rawMap: {
-                        ang: ang,
-                        scaled: scaled,
-                    },
-                },
             },
         ],
     };
@@ -130,68 +186,12 @@ const getEffectStyle = (shadow?: [string, string, string, string, string]): XmlT
     };
 };
 
-const getFillStyleList = (): XmlTreeElement => ({
-    name: 'a:fillStyleLst',
-    children: [
-        getSolidFill('phClr'),
-        getGradFill([
-            '1',
-            ['0', 'phClr', '105000', '110000', '67000'],
-            ['50000', 'phClr', '103000', '105000', '73000'],
-            ['100000', 'phClr', '109000', '105000', '81000'],
-            ['5400000', '0'],
-        ]),
-        getGradFill([
-            '1',
-            ['0', 'phClr', '103000', '102000', '94000'],
-            ['50000', 'phClr', '110000', '100000', undefined, '100000'],
-            ['100000', 'phClr', '120000', '99000', undefined, '78000'],
-            ['5400000', '0'],
-        ]),
-    ],
-});
-
-const getLineStyleList = (): XmlTreeElement => ({
-    name: 'a:lnStyleLst',
-    children: [
-        getLine(['6350', 'flat', 'sng', 'ctr']),
-        getLine(['12700', 'flat', 'sng', 'ctr']),
-        getLine(['19050', 'flat', 'sng', 'ctr']),
-    ],
-});
-
-const getEffectStyleList = (): XmlTreeElement => ({
-    name: 'a:effectStyleLst',
-    children: [getEffectStyle(), getEffectStyle(), getEffectStyle(['57150', '19050', '5400000', 'ctr', '0'])],
-});
-
-const getBgFillStyleList = (): XmlTreeElement => ({
-    name: 'a:bgFillStyleLst',
-    children: [
-        getSolidFill('phClr'),
-        getSolidFill('phClr', [getPropertyVal('tint', '95000'), getPropertyVal('satMod', '170000')]),
-        getGradFill([
-            '1',
-            ['0', 'phClr', '150000', '102000', '93000', '98000'],
-            ['50000', 'phClr', '130000', '103000', '98000', '90000'],
-            ['100000', 'phClr', '120000', undefined, undefined, '63000'],
-            ['5400000', '0'],
-        ]),
-    ],
-});
-
-const formatScheme = {
-    getTemplate(): XmlTreeElement {
-        return {
-            name: 'a:fmtScheme',
-            properties: {
-                rawMap: {
-                    name: 'Office',
-                },
-            },
-            children: [getFillStyleList(), getLineStyleList(), getEffectStyleList(), getBgFillStyleList()],
-        };
+const getPropertyVal = (name: string, val: string, children?: XmlTreeElement[]): XmlTreeElement => ({
+    name: `a:${name}`,
+    properties: {
+        rawMap: {
+            val,
+        },
     },
-};
-
-export default formatScheme;
+    children,
+});

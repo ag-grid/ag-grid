@@ -23,12 +23,6 @@ const verticalAlignments: Record<NonNullable<CellAlignment['vertical']>, string 
     JustifyDistributed: 'justify',
 };
 
-const getReadingOrderId = (readingOrder: string): number => {
-    const order = ['Context', 'LeftToRight', 'RightToLeft'];
-    const pos = order.indexOf(readingOrder);
-    return Math.max(pos, 0);
-};
-
 const alignmentFactory = {
     getTemplate(alignment: CellAlignment): XmlTreeElement {
         const { horizontal, indent, readingOrder, rotate, shrinkToFit, vertical, wrapText } = alignment;
@@ -37,7 +31,7 @@ const alignmentFactory = {
             name: 'alignment',
             properties: {
                 rawMap: {
-                    // Unknown JavaScript values use General; an omitted alignment stays unset.
+                    // unknown JavaScript values use General; an omitted alignment stays unset.
                     horizontal: horizontal && (horizontalAlignments[horizontal] ?? 'general'),
                     indent,
                     readingOrder: readingOrder && getReadingOrderId(readingOrder),
@@ -52,3 +46,9 @@ const alignmentFactory = {
 };
 
 export default alignmentFactory;
+
+const getReadingOrderId = (readingOrder: string): number => {
+    const order = ['Context', 'LeftToRight', 'RightToLeft'];
+    const pos = order.indexOf(readingOrder);
+    return Math.max(pos, 0);
+};

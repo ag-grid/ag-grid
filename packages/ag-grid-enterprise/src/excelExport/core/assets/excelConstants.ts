@@ -4,7 +4,7 @@ export const DEFAULT_BASE_COLUMN_WIDTH = 10;
 export const SPREADSHEET_NAMESPACE = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 export const RELATIONSHIP_NAMESPACE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
-// MS-OI29500 pageSetup paperSize identifiers, not positions in the supported-size list.
+// use MS-OI29500 paperSize identifiers, not positions in the supported-size list.
 export const pageSizeMap = {
     Letter: 1,
     'Letter Small': 2,

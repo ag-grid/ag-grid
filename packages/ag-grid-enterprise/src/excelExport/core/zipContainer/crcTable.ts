@@ -1,45 +1,4 @@
-const getCrcFromCrc32TableAndByteArray = (content: Uint8Array): number => {
-    if (!content.length) {
-        return 0;
-    }
-
-    let crc = 0 ^ -1;
-    const length = content.length;
-    let i = 0;
-
-    // Slicing by eight breaks the byte-at-a-time dependency chain for large XML parts.
-    for (; i + 8 <= length; i += 8) {
-        crc ^= content[i] | (content[i + 1] << 8) | (content[i + 2] << 16) | (content[i + 3] << 24);
-        crc =
-            crcTables[0x700 + (crc & 0xff)] ^
-            crcTables[0x600 + ((crc >>> 8) & 0xff)] ^
-            crcTables[0x500 + ((crc >>> 16) & 0xff)] ^
-            crcTables[0x400 + (crc >>> 24)] ^
-            crcTables[0x300 + content[i + 4]] ^
-            crcTables[0x200 + content[i + 5]] ^
-            crcTables[0x100 + content[i + 6]] ^
-            crcTables[content[i + 7]];
-    }
-    for (; i < length; ++i) {
-        crc = (crc >>> 8) ^ crcTable[(crc ^ content[i]) & 0xff];
-    }
-
-    return crc ^ -1;
-};
-
-export const getCrcFromCrc32Table = (content: string | Uint8Array): number => {
-    if (!content.length) {
-        return 0;
-    }
-
-    if (typeof content === 'string') {
-        return getCrcFromCrc32TableAndByteArray(new TextEncoder().encode(content));
-    }
-
-    return getCrcFromCrc32TableAndByteArray(content);
-};
-
-// Table for crc calculation from:
+// source for the CRC lookup table:
 // https://referencesource.microsoft.com/#System/sys/System/IO/compression/Crc32Helper.cs,3b31978c7d7f7246,references
 const crcTable = /* #__PURE__ */ new Uint32Array([
     0x00000000, 0x77073096, 0xee0e612c, 0x990951ba, 0x076dc419, 0x706af48f, 0xe963a535, 0x9e6495a3, 0x0edb8832,
@@ -76,11 +35,53 @@ const crcTable = /* #__PURE__ */ new Uint32Array([
 const crcTables = /* #__PURE__ */ (() => {
     const tables = new Uint32Array(8 * 256);
     tables.set(crcTable);
-    for (let table = 1; table < 8; ++table) {
-        for (let i = 0; i < 256; ++i) {
-            const previous = tables[(table - 1) * 256 + i];
-            tables[table * 256 + i] = (previous >>> 8) ^ crcTable[previous & 0xff];
+    for (let i = 1; i < 8; i++) {
+        for (let j = 0; j < 256; j++) {
+            const previous = tables[(i - 1) * 256 + j];
+            tables[i * 256 + j] = (previous >>> 8) ^ crcTable[previous & 0xff];
         }
     }
     return tables;
 })();
+
+/** Computes the ZIP CRC-32 over the supplied bytes or the UTF-8 encoding of a string. */
+export const getCrcFromCrc32Table = (content: string | Uint8Array): number => {
+    if (!content.length) {
+        return 0;
+    }
+
+    if (typeof content === 'string') {
+        return getCrcFromCrc32TableAndByteArray(new TextEncoder().encode(content));
+    }
+
+    return getCrcFromCrc32TableAndByteArray(content);
+};
+
+const getCrcFromCrc32TableAndByteArray = (content: Uint8Array): number => {
+    if (!content.length) {
+        return 0;
+    }
+
+    let crc = 0 ^ -1;
+    const length = content.length;
+    let i = 0;
+
+    // slicing by eight breaks the byte-at-a-time dependency chain for large XML parts.
+    for (; i + 8 <= length; i += 8) {
+        crc ^= content[i] | (content[i + 1] << 8) | (content[i + 2] << 16) | (content[i + 3] << 24);
+        crc =
+            crcTables[0x700 + (crc & 0xff)] ^
+            crcTables[0x600 + ((crc >>> 8) & 0xff)] ^
+            crcTables[0x500 + ((crc >>> 16) & 0xff)] ^
+            crcTables[0x400 + (crc >>> 24)] ^
+            crcTables[0x300 + content[i + 4]] ^
+            crcTables[0x200 + content[i + 5]] ^
+            crcTables[0x100 + content[i + 6]] ^
+            crcTables[content[i + 7]];
+    }
+    for (; i < length; i++) {
+        crc = (crc >>> 8) ^ crcTable[(crc ^ content[i]) & 0xff];
+    }
+
+    return crc ^ -1;
+};

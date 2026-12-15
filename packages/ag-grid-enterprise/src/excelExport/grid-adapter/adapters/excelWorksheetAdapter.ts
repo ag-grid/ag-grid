@@ -109,6 +109,7 @@ export function getExcelSheetOptions(
     return options;
 }
 
+/** Normalises a requested table name before the workbook assigns its numeric suffix. */
 export function getTableName(name?: string): string {
     return (name || 'AG-GRID-TABLE')
         .replace(/^[^a-zA-Z_]+/, '_')
@@ -131,7 +132,7 @@ function getExcelTable(data: GridWorksheetData): WorksheetOptions['table'] {
     const { name, showColumnStripes, showRowStripes, showFilterButton, highlightFirstColumn, highlightLastColumn } =
         tableConfig;
     const { rows, columns: sheetColumns, columnsToExport, headerRowCount } = data;
-    // Custom rows can extend past the grid, but only exported grid columns have table headers.
+    // custom rows can extend past the grid, but only exported grid columns have table headers.
     const columns =
         columnsToExport.length < sheetColumns.length ? sheetColumns.slice(0, columnsToExport.length) : sheetColumns;
     const tableName = getTableName(name);

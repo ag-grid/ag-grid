@@ -21,28 +21,6 @@ const boldRunProperties: XmlTreeElement = {
     children: [{ name: 'b' }, ...defaultRunProperties.children!],
 };
 
-const buildTextElement = (value: string, preserveSpace: boolean): XmlTreeElement => ({
-    name: 't',
-    properties: preserveSpace ? { rawMap: { 'xml:space': 'preserve' } } : undefined,
-    textNode: _escapeString(replaceInvisibleCharacters(value) ?? ''),
-});
-
-const buildRichTextRun = (value: string, bold: boolean, preserveSpace: boolean): XmlTreeElement => ({
-    name: 'r',
-    children: [bold ? boldRunProperties : defaultRunProperties, buildTextElement(value, preserveSpace)],
-});
-
-const buildNoteTextChildren = (text: string, author: string | undefined, prependAuthor: boolean): XmlTreeElement[] => {
-    if (!author || !prependAuthor) {
-        return [buildRichTextRun(text, false, text.includes('\n') || text.trim().length !== text.length)];
-    }
-
-    return [
-        buildRichTextRun(`${author}:\n`, true, true),
-        buildRichTextRun(text, false, text.includes('\n') || text.trim().length !== text.length),
-    ];
-};
-
 const commentsFactory = {
     getTemplate(params: {
         comments: WorksheetComment[];
@@ -103,3 +81,25 @@ const commentsFactory = {
 };
 
 export default commentsFactory;
+
+const buildNoteTextChildren = (text: string, author: string | undefined, prependAuthor: boolean): XmlTreeElement[] => {
+    if (!author || !prependAuthor) {
+        return [buildRichTextRun(text, false, text.includes('\n') || text.trim().length !== text.length)];
+    }
+
+    return [
+        buildRichTextRun(`${author}:\n`, true, true),
+        buildRichTextRun(text, false, text.includes('\n') || text.trim().length !== text.length),
+    ];
+};
+
+const buildRichTextRun = (value: string, bold: boolean, preserveSpace: boolean): XmlTreeElement => ({
+    name: 'r',
+    children: [bold ? boldRunProperties : defaultRunProperties, buildTextElement(value, preserveSpace)],
+});
+
+const buildTextElement = (value: string, preserveSpace: boolean): XmlTreeElement => ({
+    name: 't',
+    properties: preserveSpace ? { rawMap: { 'xml:space': 'preserve' } } : undefined,
+    textNode: _escapeString(replaceInvisibleCharacters(value) ?? ''),
+});

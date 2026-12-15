@@ -26,6 +26,7 @@ import relationshipsFactory from './ooxml/relationships';
 import type { SharedStringTable } from './ooxml/sharedStrings';
 import type { Stylesheet } from './ooxml/styles/stylesheet';
 import { getTableDisplayName } from './ooxml/table';
+import type { PivotResource } from './pivotTable';
 import { uniquePivotName } from './pivotTable';
 import { WorkbookError } from './workbookError';
 import type {
@@ -38,6 +39,7 @@ import type {
 import { processWorksheetXml } from './worksheetXml';
 import { ZipContainer } from './zipContainer/zipContainer';
 
+/** Assembles the selected sheets and their dependent parts in output order, ready for ZIP encoding. */
 export function packageWorkbook(
     sheets: SerializedWorksheet[],
     xmlOverrides: WorksheetSelection['xmlOverrides'],
@@ -50,6 +52,38 @@ export function packageWorkbook(
         throw new WorkbookError('empty');
     }
 
+    const archive = createWorkbookArchive(sheets);
+    const { zip, media } = archive;
+    const { fontSize = 11, author = '', activeSheetIndex = 0, customMetadata } = options;
+    const subset = isSubset ? sharedStrings.createSubset() : undefined;
+    const pivotCount = addWorksheets(archive, sheets, xmlOverrides, sharedStrings, subset, options);
+    const hasCustomMetadata =
+        !!customMetadata && Object.keys(customMetadata).some((key) => customMetadata[key] != null);
+    const activeTab = Math.max(0, Math.min(activeSheetIndex, sheets.length - 1));
+    const { xml: workbookRels, cacheIds } = createXlsxWorkbookRels(sheets.length, pivotCount);
+    zip.addFile(
+        'xl/workbook.xml',
+        createXlsxWorkbook(
+            sheets.map((sheet) => sheet.handle),
+            activeTab,
+            cacheIds
+        )
+    );
+    zip.addFile('xl/styles.xml', createXlsxStylesheet(styles, fontSize));
+    zip.addFile('xl/sharedStrings.xml', createXlsxSharedStrings(subset?.table ?? sharedStrings));
+    zip.addFile('xl/theme/theme1.xml', createXlsxTheme());
+    zip.addFile('xl/_rels/workbook.xml.rels', workbookRels);
+    zip.addFile('docProps/core.xml', createXlsxCore(author));
+    if (hasCustomMetadata) {
+        zip.addFile('docProps/custom.xml', createXlsxCustomProperties(customMetadata));
+    }
+    zip.addFile('[Content_Types].xml', createXlsxContentTypes(sheets, media, hasCustomMetadata));
+    zip.addFile('_rels/.rels', createXlsxRels(hasCustomMetadata));
+    return zip;
+}
+
+// collect resources in output order so names and file numbers agree with the worksheet relationships.
+function createWorkbookArchive(sheets: SerializedWorksheet[]) {
     const zip = new ZipContainer();
     zip.addFolders(['_rels/', 'docProps/', 'xl/', 'xl/theme/', 'xl/_rels/', 'xl/worksheets/']);
 
@@ -104,21 +138,23 @@ export function packageWorkbook(
         }
     }
 
-    const {
-        fontSize = 11,
-        author = '',
-        noteAuthor = author,
-        activeSheetIndex = 0,
-        customMetadata,
-        suppressPrependAuthorToNotes,
-    } = options;
-    const subset = isSubset ? sharedStrings.createSubset() : undefined;
+    return { zip, tables, media };
+}
+
+function addWorksheets(
+    { zip, tables }: ReturnType<typeof createWorkbookArchive>,
+    sheets: SerializedWorksheet[],
+    xmlOverrides: WorksheetSelection['xmlOverrides'],
+    sharedStrings: SharedStringTable,
+    subset: ReturnType<SharedStringTable['createSubset']> | undefined,
+    { author = '', noteAuthor = author, suppressPrependAuthorToNotes }: WorkbookOptions
+): number {
     let drawingCount = 0;
     let commentCount = 0;
     let vmlCount = 0;
     let tableCount = 0;
     let pivotCount = 0;
-    for (let i = 0, len = sheets.length; i < len; ++i) {
+    for (let i = 0, len = sheets.length; i < len; i++) {
         const { handle: sheet, resources } = sheets[i];
         const override = xmlOverrides?.get(sheet);
         const xml =
@@ -143,19 +179,7 @@ export function packageWorkbook(
             if (!name || override !== undefined || xmlOverrides?.has(pivot.source)) {
                 throw new WorkbookError('sheetSelection');
             }
-            const index = ++pivotCount;
-            targets.pivotTable = `pivotTables/pivotTable${index}.xml`;
-            zip.addFile(`xl/${targets.pivotTable}`, createPivotTable(pivot, index - 1));
-            zip.addFile(
-                `xl/pivotTables/_rels/pivotTable${index}.xml.rels`,
-                pivotRelationship('pivotCacheDefinition', `../pivotCache/pivotCacheDefinition${index}.xml`)
-            );
-            zip.addFile(`xl/pivotCache/pivotCacheDefinition${index}.xml`, createPivotCacheDefinition(pivot, name));
-            zip.addFile(
-                `xl/pivotCache/_rels/pivotCacheDefinition${index}.xml.rels`,
-                pivotRelationship('pivotCacheRecords', `pivotCacheRecords${index}.xml`)
-            );
-            zip.addFile(`xl/pivotCache/pivotCacheRecords${index}.xml`, pivot.records);
+            targets.pivotTable = addPivotTable(zip, pivot, name, ++pivotCount);
         }
         if (references.has('drawing')) {
             const file = `drawing${++drawingCount}.xml`;
@@ -185,29 +209,23 @@ export function packageWorkbook(
         zip.addFile(`xl/worksheets/_rels/sheet${i + 1}.xml.rels`, createXlsxRelationships(references, targets));
     }
 
-    const hasCustomMetadata =
-        !!customMetadata && Object.keys(customMetadata).some((key) => customMetadata[key] != null);
-    const activeTab = Math.max(0, Math.min(activeSheetIndex, sheets.length - 1));
-    const { xml: workbookRels, cacheIds } = createXlsxWorkbookRels(sheets.length, pivotCount);
+    return pivotCount;
+}
+
+function addPivotTable(zip: ZipContainer, pivot: PivotResource, name: string, index: number): string {
+    const target = `pivotTables/pivotTable${index}.xml`;
+    zip.addFile(`xl/${target}`, createPivotTable(pivot, index - 1));
     zip.addFile(
-        'xl/workbook.xml',
-        createXlsxWorkbook(
-            sheets.map((sheet) => sheet.handle),
-            activeTab,
-            cacheIds
-        )
+        `xl/pivotTables/_rels/pivotTable${index}.xml.rels`,
+        pivotRelationship('pivotCacheDefinition', `../pivotCache/pivotCacheDefinition${index}.xml`)
     );
-    zip.addFile('xl/styles.xml', createXlsxStylesheet(styles, fontSize));
-    zip.addFile('xl/sharedStrings.xml', createXlsxSharedStrings(subset?.table ?? sharedStrings));
-    zip.addFile('xl/theme/theme1.xml', createXlsxTheme());
-    zip.addFile('xl/_rels/workbook.xml.rels', workbookRels);
-    zip.addFile('docProps/core.xml', createXlsxCore(author));
-    if (hasCustomMetadata) {
-        zip.addFile('docProps/custom.xml', createXlsxCustomProperties(customMetadata));
-    }
-    zip.addFile('[Content_Types].xml', createXlsxContentTypes(sheets, media, hasCustomMetadata));
-    zip.addFile('_rels/.rels', createXlsxRels(hasCustomMetadata));
-    return zip;
+    zip.addFile(`xl/pivotCache/pivotCacheDefinition${index}.xml`, createPivotCacheDefinition(pivot, name));
+    zip.addFile(
+        `xl/pivotCache/_rels/pivotCacheDefinition${index}.xml.rels`,
+        pivotRelationship('pivotCacheRecords', `pivotCacheRecords${index}.xml`)
+    );
+    zip.addFile(`xl/pivotCache/pivotCacheRecords${index}.xml`, pivot.records);
+    return target;
 }
 
 function pivotRelationship(type: string, Target: string): string {

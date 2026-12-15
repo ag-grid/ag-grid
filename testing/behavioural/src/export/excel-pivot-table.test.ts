@@ -126,6 +126,109 @@ describe('Excel native PivotTable', () => {
         expect((await read(api.getDataAsExcel(pivot))).names).toEqual(['ag-grid']);
     });
 
+    test('orders repeated items under each parent without changing shared cache indices', async () => {
+        const api = create({
+            groupDefaultExpanded: -1,
+            columnDefs: [
+                { field: 'region', rowGroup: true },
+                { field: 'product', rowGroup: true },
+                { field: 'sales', aggFunc: 'sum', sort: 'desc' },
+            ],
+            rowData: [
+                { region: 'North', product: 'B', sales: 2 },
+                { region: 'North', product: 'A', sales: 8 },
+                { region: 'South', product: 'A', sales: 1 },
+                { region: 'South', product: 'B', sales: 5 },
+            ],
+        });
+        const { rows, readXml } = await read(api.getDataAsExcel(pivot));
+        expect(rows(0).slice(1)).toEqual([
+            ['North', 10],
+            ['A', 8],
+            ['B', 2],
+            ['South', 6],
+            ['B', 5],
+            ['A', 1],
+        ]);
+        const children = readXml(table).querySelectorAll('rowItems i[r="1"] x');
+        expect(Array.from(children, (item) => item.getAttribute('v'))).toEqual(['0', '1', '1', '0']);
+        expect(rows(1)[1]).toEqual(['North', 'B', 2]);
+    });
+
+    test.each([true, false])('uses row reference captions only when formatting is enabled (%s)', async (format) => {
+        const api = create({
+            columnDefs: [
+                {
+                    field: 'country',
+                    rowGroup: true,
+                    refData: { US: 'United States' },
+                    useValueFormatterForExport: format,
+                },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            rowData: [{ country: 'US', gold: 7 }],
+        });
+        const { rows, readXml } = await read(api.getDataAsExcel(pivot));
+        expect(rows(0)[1]).toEqual([format ? 'United States' : 'US', 7]);
+        expect(rows(1)[1]).toEqual(['US', 7]);
+        expect(readXml(cache).querySelector('sharedItems s')?.getAttribute('v')).toBe('US');
+        const item = readXml(table).querySelector('pivotField[axis="axisRow"] item')!;
+        expect(item.getAttribute('n')).toBe(format ? 'United States' : null);
+    });
+
+    test('styles report fields, pivot column labels and measure captions as headers', async () => {
+        const api = create({
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true, headerClass: 'period', cellClass: 'body' },
+                { field: 'gold', aggFunc: 'sum', headerClass: 'medals' },
+            ],
+            excelStyles: [
+                { id: 'header', interior: { pattern: 'Solid', color: '#112233' } },
+                { id: 'period', interior: { pattern: 'Solid', color: '#445566' } },
+                { id: 'medals', interior: { pattern: 'Solid', color: '#778899' } },
+                { id: 'body', interior: { pattern: 'Solid', color: '#ABCDEF' } },
+            ],
+        });
+        const { data } = await readExcelWorkbook(api.getDataAsExcel(pivot));
+        const book = XLSX.read(data, { type: 'array', cellStyles: true });
+        const report = book.Sheets[book.SheetNames[0]];
+        const source = book.Sheets.Data;
+        expect(report.A1).toMatchObject({ v: 'Sum of Gold', s: { fgColor: { rgb: '778899' } } });
+        expect(report.B1).toMatchObject({ v: 'Year', s: { fgColor: { rgb: '445566' } } });
+        expect(report.A2).toMatchObject({ v: 'Country', s: { fgColor: { rgb: '112233' } } });
+        expect(report.B2).toMatchObject({ v: '2020', s: { fgColor: { rgb: '445566' } } });
+        expect(source.A1.s).toEqual(report.A2.s);
+        expect(source.B1.s).toEqual(report.B1.s);
+        expect(source.C1.s).toEqual(report.A1.s);
+        expect(source.B2.s.fgColor.rgb).toBe('ABCDEF');
+    });
+
+    test('matches each measure header to its value column and uses the default header for combined fields', async () => {
+        const api = create({
+            columnDefs: [
+                { field: 'region', rowGroup: true, headerClass: 'region' },
+                { field: 'country', rowGroup: true },
+                { field: 'year', pivot: true },
+                { field: 'gold', aggFunc: 'sum', headerClass: 'gold' },
+                { field: 'silver', aggFunc: 'count', headerClass: 'silver' },
+            ],
+            rowData: [{ region: 'North', country: 'Canada', year: 2024, gold: 2, silver: 3 }],
+            excelStyles: [
+                { id: 'header', interior: { pattern: 'Solid', color: '#112233' } },
+                { id: 'region', interior: { pattern: 'Solid', color: '#445566' } },
+                { id: 'gold', interior: { pattern: 'Solid', color: '#FFD700' } },
+                { id: 'silver', interior: { pattern: 'Solid', color: '#C0C0C0' } },
+            ],
+        });
+        const { data } = await readExcelWorkbook(api.getDataAsExcel(pivot));
+        const book = XLSX.read(data, { type: 'array', cellStyles: true });
+        const report = book.Sheets[book.SheetNames[0]];
+        expect(report.A3).toMatchObject({ v: 'Row Labels', s: { fgColor: { rgb: '112233' } } });
+        expect(report.B3).toMatchObject({ v: 'Sum of Gold', s: { fgColor: { rgb: 'FFD700' } } });
+        expect(report.C3).toMatchObject({ v: 'Count of Silver', s: { fgColor: { rgb: 'C0C0C0' } } });
+    });
+
     test('respects live order and explicit false, supports multiple measures and disambiguates names', async () => {
         const api = create({
             columnDefs: [

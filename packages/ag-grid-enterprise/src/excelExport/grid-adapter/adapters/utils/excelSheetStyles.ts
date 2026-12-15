@@ -27,7 +27,7 @@ export class ExcelSheetStyles {
             alignment: { vertical: 'Center' },
         };
         this.stylesByIds[spanningHeaderStyle.id] = spanningHeaderStyle;
-        // Register the spanning style only when a header spans multiple rows.
+        // register the spanning style only when a header spans multiple rows.
         this.styles = [...baseExcelStyles, quotePrefixStyle];
     }
 
@@ -53,15 +53,6 @@ export class ExcelSheetStyles {
         return this.stylesByIds[styleId] || null;
     }
 
-    private getUniqueStyleId(prefix: string): string {
-        let id = prefix;
-        let suffix = 0;
-        while (this.stylesByIds[id] != null) {
-            id = `${prefix}_${++suffix}`;
-        }
-        return id;
-    }
-
     public getStyleId(styleIds?: string[] | null): string | null {
         if (!styleIds?.length) {
             return null;
@@ -70,8 +61,7 @@ export class ExcelSheetStyles {
         let firstStyleId: string | null = null;
         let filteredStyleIds: string[] | undefined;
         const stylesByIds = this.stylesByIds;
-        for (let i = 0, len = styleIds.length; i < len; ++i) {
-            const styleId = styleIds[i];
+        for (const styleId of styleIds) {
             if (stylesByIds[styleId] == null) {
                 continue;
             }
@@ -88,6 +78,15 @@ export class ExcelSheetStyles {
 
         const key = JSON.stringify(filteredStyleIds);
         return this.mixedStyleIds.get(key) ?? this.addNewMixedStyle(filteredStyleIds, key);
+    }
+
+    private getUniqueStyleId(prefix: string): string {
+        let id = prefix;
+        let suffix = 0;
+        while (this.stylesByIds[id] != null) {
+            id = `${prefix}_${++suffix}`;
+        }
+        return id;
     }
 
     private addNewMixedStyle(styleIds: string[], key: string): string {

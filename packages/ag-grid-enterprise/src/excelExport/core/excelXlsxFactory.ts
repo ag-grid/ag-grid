@@ -27,6 +27,13 @@ import type {
     WorksheetTargets,
 } from './workbookTypes';
 
+const relationshipTypes: Record<WorksheetReference, string> = {
+    drawing: 'drawing',
+    legacyDrawing: 'vmlDrawing',
+    legacyDrawingHF: 'vmlDrawing',
+    tablePart: 'table',
+};
+
 export function createXlsxWorkbook(sheets: WorksheetHandle[], currentSheet: number, cacheIds: string[] = []): string {
     return createXmlPart(
         workbookFactory.getTemplate(
@@ -96,6 +103,7 @@ export function createXlsxTable(dataTable: OoxmlTable, index: number, displayNam
     return createXmlPart(tableFactory.getTemplate(dataTable, index, displayName));
 }
 
+/** Returns the workbook relationships and the IDs that workbook.xml must use for its pivot caches. */
 export function createXlsxWorkbookRels(sheetCount: number, pivotCount: number) {
     const relationships: OoxmlRelationship[] = [];
     function add(type: string, target: string) {
@@ -109,8 +117,8 @@ export function createXlsxWorkbookRels(sheetCount: number, pivotCount: number) {
     add('theme', 'theme/theme1.xml');
     add('styles', 'styles.xml');
     add('sharedStrings', 'sharedStrings.xml');
-    const cacheIds = Array.from({ length: pivotCount }, (_, i) =>
-        add('pivotCacheDefinition', `pivotCache/pivotCacheDefinition${i + 1}.xml`)
+    const cacheIds = Array.from({ length: pivotCount }, (_, cacheIndex) =>
+        add('pivotCacheDefinition', `pivotCache/pivotCacheDefinition${cacheIndex + 1}.xml`)
     );
     return { xml: createXmlPart(relationshipsFactory.getTemplate(relationships)), cacheIds };
 }
@@ -146,13 +154,7 @@ export function createXlsxNoteVmlDrawing(comments: WorksheetComment[]) {
     return createXml(noteVmlDrawingFactory.getTemplate(comments));
 }
 
-const relationshipTypes: Record<WorksheetReference, string> = {
-    drawing: 'drawing',
-    legacyDrawing: 'vmlDrawing',
-    legacyDrawingHF: 'vmlDrawing',
-    tablePart: 'table',
-};
-
+/** Binds worksheet reference IDs to package paths, including implicit links for comments and PivotTables. */
 export function createXlsxRelationships(references: WorksheetResources['references'], targets: WorksheetTargets) {
     const config: OoxmlRelationship[] = [];
     for (const [name, Id] of references) {
@@ -163,7 +165,7 @@ export function createXlsxRelationships(references: WorksheetResources['referenc
         config.push({ Id, Type: `${RELATIONSHIP_NAMESPACE}/${relationshipTypes[name]}`, Target: `../${target}` });
     }
 
-    // The comments part has no explicit worksheet element; legacyDrawing references its VML shapes.
+    // the comments part has no explicit worksheet element; legacyDrawing references its VML shapes.
     if (targets.comments) {
         config.push({
             Id: `rId${references.size + 1}`,

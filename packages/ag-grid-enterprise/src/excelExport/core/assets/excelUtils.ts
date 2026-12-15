@@ -7,9 +7,10 @@ export const pixelsToEMU = (value: number): number => {
     return Math.ceil(value * INCH_TO_EMU);
 };
 
+/** Converts a pixel width to the character-based width stored in an Excel column definition. */
 export const getExcelColumnWidth = (width = 1): number => (width > 1 ? Math.ceil((width - 12) / 7 + 1) : 1);
 
-// Excel counts the fictitious 29 February 1900 as day 60.
+/** Converts a serial from Excel's 1900 date system to UTC, accounting for the fictitious leap day. */
 export const dateFromExcelSerial = (serial: number): Date =>
     new Date(Math.round((serial - (serial < 60 ? 25568 : 25569)) * 86400000));
 
@@ -24,6 +25,7 @@ export const getFontFamilyId = (name?: string): number | undefined => {
     return Math.max(pos, 0);
 };
 
+/** Converts a one-based column number to its Excel label, for example 27 to AA. */
 export const getExcelColumnName = (colIdx: number): string => {
     const startCode = 65;
     const tableWidth = 26;
@@ -49,6 +51,7 @@ export const sanitizeTableName = (name: string): string => {
     return name.replaceAll('\n', '_x000a_');
 };
 
+/** Encodes control characters as Excel escapes. Set preserveXmlWhitespace to retain tabs and carriage returns. */
 export const replaceInvisibleCharacters = (str: string | null, preserveXmlWhitespace = false): string | null => {
     if (str == null) {
         return null;
@@ -70,10 +73,12 @@ export const replaceInvisibleCharacters = (str: string | null, preserveXmlWhites
     return newString;
 };
 
+/** Escapes spreadsheet text for an XML attribute without losing line breaks. */
 export function escapeExcelAttribute(value: string): string {
     return _escapeString(replaceInvisibleCharacters(value))!.replaceAll('\n', '&#10;');
 }
 
+/** Builds the text element shared by inline and shared strings, preserving leading and trailing whitespace. */
 export function buildCellText(value: string | null): XmlTreeElement {
     const text = value?.toString() ?? null;
     const preserveSpace = text != null && text.trim() !== text;
