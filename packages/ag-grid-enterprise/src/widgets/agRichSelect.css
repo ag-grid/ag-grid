@@ -68,17 +68,16 @@
 }
 
 .ag-rich-select-row-tick {
-    display: flex;
+    display: none;
     flex-shrink: 0;
     margin-inline-start: auto;
     padding-inline-start: var(--ag-spacing);
-    visibility: hidden;
 
     --ag-icon-color: var(--ag-list-item-selected-icon-color);
 }
 
 :where(.ag-rich-select-row-selected) .ag-rich-select-row-tick {
-    visibility: visible;
+    display: flex;
 }
 
 .ag-rich-select-row-selected {
