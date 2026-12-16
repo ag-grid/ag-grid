@@ -21,6 +21,8 @@ const DEFAULT_CHART_TRANSLATIONS = {
     aggregate: 'Aggregate',
     xyValues: 'X Y Values',
     paired: 'Paired Mode',
+    xyValueSize: '${column} (size)',
+    scatterSeriesTitle: '${y} vs ${x}',
     axis: 'Axis',
     xAxis: 'Horizontal Axis',
     yAxis: 'Vertical Axis',
