@@ -743,6 +743,7 @@ jobs:
         if: ${{ github.ref == 'refs/heads/latest' }}
         env:
           STAGING_INSTANCE_ID: i-082d1545ccbd99068
+          STAGING_BUNDLE_BUCKET: ag-grid-staging-deploys-116606402151
           SSH_PRIVATE_KEY: |
             ${{ secrets.STAGING_SSH_KEY }}
           SSH_HOST: ${{ secrets.STAGING_HOST }}
