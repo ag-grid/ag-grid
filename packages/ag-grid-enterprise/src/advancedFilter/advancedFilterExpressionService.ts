@@ -36,6 +36,7 @@ import {
     _filterCallbackParams,
     _getDefaultSimpleFilter,
     _isGridSuppliedFilterParam,
+    _isTimezoneConversionEnabled,
     _resolveFilter,
     _toFiniteNumber,
 } from 'ag-grid-community';
@@ -182,13 +183,7 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
             if (!column) {
                 return null;
             }
-            return this.valueSvc.formatValue(
-                column,
-                null,
-                _parseDateTimeFromString(_toStringOrNull(model.filter) ?? ''),
-                undefined,
-                true
-            );
+            return this.valueSvc.formatValue(column, null, this.parseModelDate(model.filter), undefined, true);
         },
         dateTime: (model) => this.filterOperandGetters.date(model),
         dateString: (model) => {
@@ -198,8 +193,7 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
             }
             const { filter } = model;
             const dateFormatFn = this.dataTypeSvc?.getDateFormatterFunction(column);
-            const dateStringStringValue =
-                dateFormatFn?.(_parseDateTimeFromString(_toStringOrNull(model.filter) ?? '') ?? undefined) ?? filter;
+            const dateStringStringValue = dateFormatFn?.(this.parseModelDate(filter) ?? undefined) ?? filter;
             return this.valueSvc.formatValue(column, null, dateStringStringValue);
         },
         dateTimeString: (model) => this.filterOperandGetters.dateString(model),
@@ -329,6 +323,16 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
         // `set` is an option a column adds, not a data type, so its operators live with the column's own.
         const { column, baseCellDataType } = this.getColumnDetails(model.colId);
         return this.getExpressionOperator(filterType === 'set' ? baseCellDataType : filterType, model.type, column);
+    }
+
+    /** A date the model holds: local time, or with `enableTimezoneConversion` the instant a `Z` or offset names. */
+    public parseModelDate(value: string | number | null | undefined): Date | null {
+        return _parseDateTimeFromString(
+            _toStringOrNull(value) ?? '',
+            undefined,
+            undefined,
+            _isTimezoneConversionEnabled(this.gos)
+        );
     }
 
     public getOperandModelValue(

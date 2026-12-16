@@ -24,6 +24,14 @@ const thisDir = path.dirname(fileURLToPath(import.meta.url));
 /** Files testing page-global state (module mocks, import order, the licence key): the `behavioural-isolated` project. */
 const ISOLATED_TEST_FILES = ['**/*.isolated.test.ts', '**/*.isolated.test.tsx'];
 
+/**
+ * Files that run in more than one timezone: the `behavioural-timezone` project. Each runs in a child process
+ * (`forks`), as `process.env.TZ` changes the local timezone only on a process's main thread, never in a worker thread.
+ */
+const TIMEZONE_TEST_FILES = ['**/*.timezone.test.ts', '**/*.timezone.test.tsx'];
+
+type BehaviouralProject = 'behavioural' | 'behavioural-isolated' | 'behavioural-timezone';
+
 /** Repo root — two levels up from testing/behavioural. Used to locate packages/ for source aliases. */
 const repoRoot = path.resolve(thisDir, '../..');
 
@@ -152,9 +160,12 @@ const cssInlinePlugin = {
 // Benchmarks run in a real Chromium (via Playwright) so layout-dependent work is measured against a real
 // layout engine. Tests (mode 'test') always use happy-dom — only benchmark runs go to the browser.
 // `BENCH_BROWSER_HEADED=1` (`./benches.sh --headed`) opens a visible window to watch the run.
-export const behaviouralConfig = (isolatedFiles: boolean) =>
+export const behaviouralConfig = (project: BehaviouralProject) =>
     defineConfig(async (env): Promise<ViteUserConfig> => {
         const isBench = env.mode === 'benchmark';
+        const isMain = project === 'behavioural';
+        const isolatedFiles = project === 'behavioural-isolated';
+        const timezoneFiles = project === 'behavioural-timezone';
         const browserHeadless = !process.env.BENCH_BROWSER_HEADED;
 
         // Imported here rather than at module scope: it pulls in playwright, which every `./behave.sh`
@@ -164,7 +175,13 @@ export const behaviouralConfig = (isolatedFiles: boolean) =>
         // None in a bench run: Vite pre-bundles from every included file, and one a base checkout cannot import fails.
         let testFiles: string[] = [];
         if (!isBench) {
-            testFiles = isolatedFiles ? ISOLATED_TEST_FILES : ['**/*.test.ts', '**/*.test.tsx'];
+            if (isolatedFiles) {
+                testFiles = ISOLATED_TEST_FILES;
+            } else if (timezoneFiles) {
+                testFiles = TIMEZONE_TEST_FILES;
+            } else {
+                testFiles = ['**/*.test.ts', '**/*.test.tsx'];
+            }
         }
 
         return {
@@ -186,7 +203,7 @@ export const behaviouralConfig = (isolatedFiles: boolean) =>
                   }
                 : undefined,
             test: {
-                name: isolatedFiles ? 'behavioural-isolated' : 'behavioural',
+                name: project,
                 globals: true,
                 environment: UNIT_TEST_ENVIRONMENT,
                 testTimeout: isBench ? BENCH_TEST_TIMEOUT_MS : TEST_TIMEOUT_MS,
@@ -195,20 +212,21 @@ export const behaviouralConfig = (isolatedFiles: boolean) =>
                 setupFiles: isBench ? [] : [outputSetupFile, path.resolve(thisDir, 'vitest.setup.ts')],
                 // One module graph per worker: importing the grid per file was most of the run's time.
                 // `vitest.setup.ts` resets what a file leaves behind; benches run in a browser and keep isolation.
-                isolate: isBench || isolatedFiles,
+                isolate: isBench || !isMain,
                 diff: diffConfigFile,
                 reporters: vitestReporters(),
                 watch: false,
-                pool: 'threads',
+                pool: timezoneFiles ? 'forks' : 'threads',
                 // One bench file at a time, so files don't contend for cores. (Tests keep the defaults.)
                 fileParallelism: isBench ? false : undefined,
                 maxWorkers: isBench ? 1 : undefined,
                 root: repoRoot,
                 dir: path.resolve(thisDir, 'src'),
                 include: testFiles,
-                exclude: isolatedFiles ? undefined : ['**/node_modules/**', ...ISOLATED_TEST_FILES],
+                // `behavioural` takes every test file the other two projects do not.
+                exclude: isMain ? ['**/node_modules/**', ...ISOLATED_TEST_FILES, ...TIMEZONE_TEST_FILES] : undefined,
                 benchmark: {
-                    include: isolatedFiles ? [] : ['**/*.bench.ts', '**/*.bench.tsx'],
+                    include: isMain ? ['**/*.bench.ts', '**/*.bench.tsx'] : [],
                     // `*.large.bench.ts` calls take seconds each, so they run only under `./benches.sh --large`.
                     exclude: ['**/node_modules/**', ...(process.env.AG_BENCH_LARGE ? [] : ['**/*.large.bench.ts'])],
                 },
@@ -248,4 +266,4 @@ export const behaviouralConfig = (isolatedFiles: boolean) =>
         };
     });
 
-export default behaviouralConfig(false);
+export default behaviouralConfig('behavioural');

@@ -17,13 +17,13 @@ The reference behind the testing rule (`.rulesync/rules/testing.md`, loaded besi
 
 ## The unit suite: `./behave.sh`
 
-One multi-project Vitest run of the package unit tests (`ag-stack`, `ag-grid-community`, `ag-grid-enterprise`, `locale`) and the `behavioural` and `behavioural-isolated` projects, no Nx needed. Run it in the background and from the repo root, as the rule's Running section says. Every script takes `--help`.
+One multi-project Vitest run of the package unit tests (`ag-stack`, `ag-grid-community`, `ag-grid-enterprise`, `locale`) and the `behavioural`, `behavioural-isolated` and `behavioural-timezone` projects, no Nx needed. Run it in the background and from the repo root, as the rule's Running section says. Every script takes `--help`.
 
 ```bash
 ./behave.sh                                         # the whole unit suite
 ./behave.sh "cell-editing-regression"               # files matching a pattern, in every project
 ./behave.sh "cell-editing-regression" -t "should handle"   # a test by name (positional patterns and -t: Vitest has no --testPathPattern)
-./behave.sh --project behavioural                   # one project: ag-stack, ag-grid-community, ag-grid-enterprise, locale, behavioural, behavioural-isolated
+./behave.sh --project behavioural                   # one project: ag-stack, ag-grid-community, ag-grid-enterprise, locale, behavioural, behavioural-isolated, behavioural-timezone
 ./behave.sh --project all                           # every workspace project, incl. docs and ag-website-shared
 ./behave.sh --watch
 ```
