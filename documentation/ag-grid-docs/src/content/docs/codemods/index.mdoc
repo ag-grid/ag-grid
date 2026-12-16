@@ -2,26 +2,15 @@
 title: "Codemods"
 ---
 
-## How to Upgrade AG Grid Version
-
-AG Grid releases from v31 to v35 come with an accompanying Codemod to help automate the upgrade process.
-Codemods are scripts that fix the project's source files to address the majority of breaking changes and deprecations when upgrading from an older version.
+Codemods are scripts that fix the project's source files to rapidly and deterministically fix breaking changes when upgrading from an older version.
 
 {% note %}
-We now recommend the [`ag-update` AI skill](./skills) to automate upgrades to any version. There is no Codemod for v36 or later.
+We recommend using the [ag-update AI skill](./skills/#ag-update) to update to new grid versions. When appropriate the skill will invoke the codemod, and can also run tests to check its work and perform many kinds of update beyond the capability of the codemod.
 {% /note %}
 
 ## Framework Coverage
 
-Codemods are fully supported for projects that use the following AG Grid implementations:
-
-- React
-- JavaScript
-
-Codemods are partially supported for the following frameworks (full support coming soon):
-
-- Angular - _currently doesn't apply edits within component template source_
-- Vue - _currently doesn't apply edits within component template source_
+Codemods are fully supported for projects that use React and JavaScript. For Angular and Vue projects the codemod can't automatically transform the content of template strings, but the [`ag-update` AI skill](./skills) can handle these.
 
 ## Notes
 
@@ -35,7 +24,7 @@ See the relevant migration documentation page for more information on the Codemo
 
 ## Usage
 
-To run the migration:
+The CLI requires Node.js 22.18 or later. To run the migration:
 
 ```
 npx @ag-grid-devtools/cli@latest migrate --from=$FROM_VERSION --to=$TO_VERSION
@@ -62,6 +51,10 @@ npx @ag-grid-devtools/cli@latest migrate --from=$FROM_VERSION --to=$TO_VERSION
     Show a comparison of the changes that would be made, without writing any file.
 
     Useful for reviewing the changes before applying them.
+
+- `--list-changed-files`
+
+    Output only the paths of the files that would be changed, one per line, relative to the current directory, without writing any file. No output means no changes are needed.
 
 - `--verbose`
 
@@ -103,38 +96,62 @@ A configuration file can also be used for advanced use cases:
 
 ### Configuration File
 
-A configuration file is a [commonJS](https://en.wikipedia.org/wiki/CommonJS) JavaScript or TypeScript module that exports a configuration object.
-
-JavaScript file with extension `.cjs` - `npx @ag-grid-devtools/cli migrate --from=30 --config=./my-migration-config.cjs`
-
-```js
-// my-migration-config.cjs
-
-const { defineUserConfig } = require('@ag-grid-devtools/cli/user-config');
-
-module.exports = defineUserConfig({
-    /// ... configuration here
-});
-```
-
-[TypeScript](https://www.typescriptlang.org/) file with extension `.cts` - `npx @ag-grid-devtools/cli migrate --from=30 --config=./my-migration-config.cts`
+A configuration file is an ES module whose default export is a configuration object. Use the `.mts` extension for TypeScript or `.mjs` for JavaScript.
 
 ```ts
-// my-migration-config.cts
+// my-migration-config.mts
 
-import { defineUserConfig } from '@ag-grid-devtools/cli/user-config';
+import type { UserConfig } from '@ag-grid-devtools/cli/user-config';
 
-export default defineUserConfig({
+export default {
     /// ... configuration here
-});
+} satisfies UserConfig;
+```
+
+```
+npx @ag-grid-devtools/cli@latest migrate --from=30 --config=./my-migration-config.mts
 ```
 
 {% note %}
-The `defineUserConfig` function is only used to provide typing support for the configuration.
-Configuration can be a plain object with the same shape, like `module.exports = { ... }`.
+The `UserConfig` type is optional. For it to work you will need to install `@ag-grid-devtools/cli` as a development dependency. Ensure that you continue to run the migration with `npx @ag-grid-devtools/cli@latest` as usual, so that you always use the latest version.
 {% /note %}
 
-### Custom Import Paths and Names
+#### Configuration API
+
+A configuration object can define any of these optional functions. The CLI calls them only for imports from packages other than AG Grid.
+
+- `matchGridImport(args): boolean`
+
+    Return `true` if the module at `args.importPath` should be treated as an AG Grid package, for example a package that wraps the grid.
+
+- `matchGridImportName(args): boolean`
+
+    Called for each import from a module that `matchGridImport` matched. Return `true` if `args.importName` is the AG Grid export `args.agGridExportName` under a different name. Return `args.importName === args.agGridExportName` to keep the default matching for other names.
+
+    If this function isn't defined, an import matches only the AG Grid export with the same name.
+
+- `getCreateGridName(args): string | null | undefined`
+
+    Used when migrating JavaScript code from v30, which replaces `new Grid(element, gridOptions)` with `createGrid(element, gridOptions)`. For a `Grid` export matched in a custom module, return the name of the module's replacement for `createGrid`. The CLI imports that name from the same module and calls it in place of the constructor. Return `null`, `undefined` or an empty string to use `createGrid`.
+
+    ```ts
+    getCreateGridName() {
+        return 'createMyGrid';
+    },
+    ```
+
+Each function receives an object with these properties:
+
+| Property           | Description                                                                                                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `importPath`       | The module path as written in the import, for example `'@my-org/my-grid'`.                                                                                                         |
+| `importType`       | The kind of import: `'esm'`, `'cjs'` or `'umd'`.                                                                                                                                   |
+| `framework`        | The AG Grid framework being migrated: `'vanilla'`, `'react'`, `'angular'` or `'vue'`.                                                                                              |
+| `sourceFilePath`   | The path of the source file being processed.                                                                                                                                       |
+| `agGridExportName` | `matchGridImportName` and `getCreateGridName` only. The AG Grid export being matched: `'Grid'`, `'createGrid'`, `'AgGridReact'`, `'AgGridAngular'` or `'AgGridVue'`.               |
+| `importName`       | `matchGridImportName` and `getCreateGridName` only. The name the module exports, not a local alias. For `import { MyGrid as CustomGrid } from '@my-org/my-grid'` it is `'MyGrid'`. |
+
+#### Custom Import Paths and Names
 
 In case of custom grid wrappers and custom libraries, it is possible to provide custom interceptors in the configuration file to
 handle the migration of these custom grid wrappers.
@@ -159,11 +176,11 @@ export { createGrid };
 Then the configuration file could be:
 
 ```ts
-// my-grid-migration-config.ts
+// my-grid-migration-config.mts
 
-import { defineUserConfig } from '@ag-grid-devtools/cli/user-config';
+import type { UserConfig } from '@ag-grid-devtools/cli/user-config';
 
-export default defineUserConfig({
+export default {
 
     matchGridImport({ importPath }): boolean {
         // This must return true if the import path is a custom grid wrapper
@@ -181,7 +198,7 @@ export default defineUserConfig({
         // Handle everything else (default case).
         return importName === agGridExportName;
     },
-});
+} satisfies UserConfig;
 ```
 
 {% /if %}
@@ -202,11 +219,11 @@ export const MyGrid = ({wrapperClassName, ...gridProps}: AgGridReactProps) =>
 Then the configuration file could be:
 
 ```ts
-// my-grid-migration-config.ts
+// my-grid-migration-config.mts
 
-import { defineUserConfig } from '@ag-grid-devtools/cli/user-config';
+import type { UserConfig } from '@ag-grid-devtools/cli/user-config';
 
-export default defineUserConfig({
+export default {
     matchGridImport({ importPath }): boolean {
         // This must return true if the import path is a custom grid wrapper
         // For example `import {...} from "@my-org/my-grid-react"`
@@ -222,7 +239,7 @@ export default defineUserConfig({
         // Handle everything else (default case).
         return importName === agGridExportName;
     },
-});
+} satisfies UserConfig;
 ```
 
 {% /if %}
@@ -234,11 +251,11 @@ Let's assume organisation "my-org" has a custom Angular grid wrapper in the pack
 Then the configuration file could be:
 
 ```ts
-// my-grid-migration-config.ts
+// my-grid-migration-config.mts
 
-import { defineUserConfig } from '@ag-grid-devtools/cli/user-config';
+import type { UserConfig } from '@ag-grid-devtools/cli/user-config';
 
-export default defineUserConfig({
+export default {
     matchGridImport({ importPath }): boolean {
         // This must return true if the import path is a custom grid wrapper
         // For example `import {...} from "@my-org/my-grid-angular"`
@@ -254,7 +271,7 @@ export default defineUserConfig({
         // Handle everything else (default case).
         return importName === agGridExportName;
     },
-});
+} satisfies UserConfig;
 ```
 
 {% /if %}
@@ -266,11 +283,11 @@ Let's assume organisation "my-org" has a custom vue grid wrapper in the package 
 Then the configuration file could be:
 
 ```ts
-// my-grid-migration-config.ts
+// my-grid-migration-config.mts
 
-import { defineUserConfig } from '@ag-grid-devtools/cli/user-config';
+import type { UserConfig } from '@ag-grid-devtools/cli/user-config';
 
-export default defineUserConfig({
+export default {
     matchGridImport({ importPath }): boolean {
         // This must return true if the import path is a custom grid wrapper
         // For example `import {...} from "@my-org/my-grid-vue"`
@@ -286,7 +303,7 @@ export default defineUserConfig({
         // Handle everything else (default case).
         return importName === agGridExportName;
     },
-});
+} satisfies UserConfig;
 ```
 
 {% /if %}
@@ -294,10 +311,5 @@ export default defineUserConfig({
 To execute the migration with the custom configuration file:
 
 ```
-npx @ag-grid-devtools/cli migrate --from=30 --config=./my-grid-migration-config.ts
+npx @ag-grid-devtools/cli@latest migrate --from=30 --config=./my-grid-migration-config.mts
 ```
-
-### Configuration API
-
-To see the full list of options available, see [user-config.ts](https://github.com/ag-grid/devtools/blob/develop/packages/types/src/user-config.ts) and
-[ag-grid-export-name.ts](https://github.com/ag-grid/devtools/blob/develop/packages/types/src/ag-grid-export-name.ts) source code.

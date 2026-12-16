@@ -109,7 +109,9 @@ export class SeriesDataPanel extends DragDataPanel {
                 axisLabel = isBubble && index % 2 === 0 ? 'size' : 'Y';
             }
 
-            return `${escapedLabel} (${axisLabel})`;
+            return axisLabel === 'size'
+                ? this.chartTranslation.translate('xyValueSize', { column: escapedLabel })
+                : `${escapedLabel} (${axisLabel})`;
         };
     }
 
