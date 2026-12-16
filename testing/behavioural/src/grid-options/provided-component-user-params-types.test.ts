@@ -67,6 +67,8 @@ import type {
     RichSelectCellEditorUserParams,
     ScalarFilterUserParams,
     SelectCellEditorUserParams,
+    SelectableFilterParams,
+    SelectableFilterUserParams,
     SetFilterUserParams,
     SimpleFilterUserParams,
     SparklineCellRendererUserParams,
@@ -569,6 +571,12 @@ describe('user params types for the existing user-only interfaces', () => {
         accept<DateFilterUserParams>({ browserDatePicker: true, includeTime: true, maxNumConditions: 2 });
         accept<SetFilterUserParams>({ values: ['a'], cellRenderer: 'x', cellRendererParams: { a: 1 }, treeList: true });
         accept<MultiFilterUserParams>({ filters: [{ filter: 'agTextColumnFilter' }], readOnly: true });
+        accept<SelectableFilterUserParams>({
+            filters: [{ filter: 'agSetColumnFilter' }, { filter: true, name: 'Default' }],
+            defaultFilterIndex: 1,
+            defaultFilterParams: { buttons: ['apply'] },
+        });
+        accept<SelectableFilterUserParams>({});
         accept<GroupCellRendererUserParams>({ suppressCount: true, checkbox: true, innerRenderer: 'x' });
         accept<AggregationStatusPanelUserParams>({});
         accept<AggregationStatusPanelUserParams>({ aggFuncs: ['sum'], valueFormatter: () => '' });
@@ -605,6 +613,7 @@ describe('user params types for the existing user-only interfaces', () => {
         expectTypeOf<keyof DateFilterUserParams>().toEqualTypeOf<keyof IDateFilterParams>();
         expectTypeOf<keyof SetFilterUserParams>().toEqualTypeOf<keyof ISetFilterParams | 'cellRendererParams'>();
         expectTypeOf<keyof MultiFilterUserParams>().toEqualTypeOf<keyof IMultiFilterParams>();
+        expectTypeOf<keyof SelectableFilterUserParams>().toEqualTypeOf<keyof SelectableFilterParams>();
         expectTypeOf<keyof GroupCellRendererUserParams>().toEqualTypeOf<keyof IGroupCellRendererParams>();
         expectTypeOf<keyof ProvidedStatusPanelUserParams>().toEqualTypeOf<keyof IProvidedStatusPanelParams>();
         expectTypeOf<keyof AggregationStatusPanelUserParams>().toEqualTypeOf<keyof IAggregationStatusPanelParams>();
@@ -623,6 +632,7 @@ describe('user params types for the existing user-only interfaces', () => {
         expectTypeOf<IDateFilterParams>().toExtend<DateFilterUserParams>();
         expectTypeOf<ISetFilterParams>().toExtend<SetFilterUserParams>();
         expectTypeOf<IMultiFilterParams>().toExtend<MultiFilterUserParams>();
+        expectTypeOf<SelectableFilterParams>().toExtend<SelectableFilterUserParams>();
         expectTypeOf<IGroupCellRendererParams>().toExtend<GroupCellRendererUserParams>();
     });
 

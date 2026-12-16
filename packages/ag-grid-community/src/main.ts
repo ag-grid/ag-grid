@@ -562,6 +562,7 @@ export type {
     ISelectableFilterService,
     SelectableFilterDef,
     SelectableFilterParams,
+    SelectableFilterUserParams,
 } from './interfaces/iNewFiltersToolPanel';
 export type {
     BaseToolPanelParams,
