@@ -30,7 +30,6 @@ const ISOLATED_TEST_FILES = ['**/*.isolated.test.ts', '**/*.isolated.test.tsx'];
  */
 const TIMEZONE_TEST_FILES = ['**/*.timezone.test.ts', '**/*.timezone.test.tsx'];
 
-/** `behavioural` takes every test file the other two projects do not. */
 type BehaviouralProject = 'behavioural' | 'behavioural-isolated' | 'behavioural-timezone';
 
 /** Repo root — two levels up from testing/behavioural. Used to locate packages/ for source aliases. */
@@ -224,6 +223,7 @@ export const behaviouralConfig = (project: BehaviouralProject) =>
                 root: repoRoot,
                 dir: path.resolve(thisDir, 'src'),
                 include: testFiles,
+                // `behavioural` takes every test file the other two projects do not.
                 exclude: isMain ? ['**/node_modules/**', ...ISOLATED_TEST_FILES, ...TIMEZONE_TEST_FILES] : undefined,
                 benchmark: {
                     include: isMain ? ['**/*.bench.ts', '**/*.bench.tsx'] : [],
