@@ -10,6 +10,7 @@ set -euo pipefail
 : "${WWW_ROOT_DIR:?WWW_ROOT_DIR is required}"
 : "${SSH_KNOWN_HOSTS:?SSH_KNOWN_HOSTS is required: the staging host key as a verified known_hosts line}"
 : "${STAGING_INSTANCE_ID:?STAGING_INSTANCE_ID is required: the build server instance ID, for Session Manager}"
+: "${STAGING_BUNDLE_BUCKET:?STAGING_BUNDLE_BUCKET is required: the S3 bucket the bundle is handed over through}"
 
 ZIP_PREFIX=`date +%Y%m%d`
 
@@ -51,12 +52,17 @@ SSH_OPTS=(-i "$SSH_KEY_LOCATION" -o StrictHostKeyChecking=yes -o UserKnownHostsF
 # address so the known_hosts check above still applies; the ProxyCommand only carries the connection.
 SSH_OPTS+=(-o "ProxyCommand=aws ssm start-session --region eu-west-1 --target $STAGING_INSTANCE_ID --document-name AWS-StartSSHSession --parameters portNumber=%p")
 
-echo "Uploading $FILENAME"
-scp "${SSH_OPTS[@]}" "$FILENAME" "$SSH_USER@$SSH_HOST:$WWW_ROOT_DIR/"
+# The bundle goes through S3 rather than the Session Manager tunnel, which is slow for large files. The
+# build server downloads it in the final step, as its instance role: never the ubuntu user's default
+# AWS keys (docs-branch-builds), which can't read this bucket.
+BUNDLE_URI="s3://$STAGING_BUNDLE_BUCKET/grid/${GITHUB_RUN_ID:-manual}-${GITHUB_RUN_ATTEMPT:-1}/$FILENAME"
+echo "Uploading $FILENAME to $BUNDLE_URI"
+aws s3 cp --only-show-errors "$FILENAME" "$BUNDLE_URI"
+FETCH_BUNDLE="env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN -u AWS_PROFILE AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_CONFIG_FILE=/dev/null aws s3 cp --only-show-errors --region eu-west-1 $BUNDLE_URI $FILENAME"
 
 sed "s#\@WWW_ROOT_DIR\@#$WWW_ROOT_DIR#g" ./scripts/deployments/updateGridStagingRemote.sh |  sed "s#\@FILENAME\@#$FILENAME#g" > "$REMOTE_SCRIPT"
 
 scp "${SSH_OPTS[@]}" "$REMOTE_SCRIPT" "$SSH_USER@$SSH_HOST:$WWW_ROOT_DIR/updateGridStagingRemote.sh"
 
 echo "Updating Grid Staging with $FILENAME"
-ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" "cd $WWW_ROOT_DIR && chmod +x updateGridStagingRemote.sh && ./updateGridStagingRemote.sh"
+ssh "${SSH_OPTS[@]}" "$SSH_USER@$SSH_HOST" "cd $WWW_ROOT_DIR && ${FETCH_BUNDLE} && chmod +x updateGridStagingRemote.sh && ./updateGridStagingRemote.sh"
