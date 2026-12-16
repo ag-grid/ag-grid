@@ -424,7 +424,7 @@ export class AdvancedFilterService extends BeanStub implements NamedBean, IAdvan
     }
 
     /**
-     * With `enableTimezoneConversion`, evaluates each `dateTime` operand of `model` as the instant it names, which its
+     * With `enableTimezoneConversion`, evaluates each `dateTime` and `dateTimeString` operand of `model` as the instant it names, which its
      * local text cannot spell in the hour a DST change repeats. The applied text and `getAdvancedFilterModel` stay
      * local, so a get→set or getState→setState round trip, editing the text or a column change reads the first of
      * the two.
@@ -448,7 +448,7 @@ export class AdvancedFilterService extends BeanStub implements NamedBean, IAdvan
         }
     }
 
-    /** One entry per operand the parse of `model` adds: the instant of a `dateTime` value, else `null`. */
+    /** One entry per operand the parse of `model` adds: the instant of a datetime value, else `null`. */
     private collectModelInstants(model: AdvancedFilterModel, instants: (Date | null)[]): void {
         if (model.filterType === 'join') {
             for (const condition of model.conditions) {
@@ -461,11 +461,14 @@ export class AdvancedFilterService extends BeanStub implements NamedBean, IAdvan
             instants.push(null);
             return;
         }
+        const { filterType } = model;
         for (const key of OPERAND_KEYS) {
             const value = (model as Partial<Record<(typeof OPERAND_KEYS)[number], string | number>>)[key];
             if (value != null) {
                 instants.push(
-                    model.filterType === 'dateTime' ? this.advFilterExpSvc.parseModelDate(value, 'dateTime') : null
+                    filterType === 'dateTime' || filterType === 'dateTimeString'
+                        ? this.advFilterExpSvc.parseModelDate(value, filterType)
+                        : null
                 );
             }
         }

@@ -89,29 +89,35 @@ describeInTimezones('Advanced Filter model values with enableTimezoneConversion 
         expect(displayedIds(api)).toEqual(idsWhere(rows, (t) => t > from && t < to));
     });
 
-    test('equals with Z keeps the instant in the hour a DST change repeats', async () => {
-        // In America/New_York both instants are 01:30 local time on 2020-11-01.
-        const first = Date.UTC(2020, 10, 1, 5, 30);
-        const second = Date.UTC(2020, 10, 1, 6, 30);
-        const api = await gridsManager.createGridAndWait('grid', {
-            columnDefs: [{ field: 'when', cellDataType: 'dateTime', filter: true }],
-            rowData: [
-                { id: 'first', when: new Date(first) },
-                { id: 'second', when: new Date(second) },
-            ],
-            getRowId: ({ data }) => data.id,
-            enableAdvancedFilter: true,
-            enableTimezoneConversion: true,
-        });
-        for (const [filter, expected] of [
-            ['2020-11-01T05:30:00Z', ['first']],
-            ['2020-11-01T06:30:00Z', ['second']],
-        ] as const) {
-            api.setAdvancedFilterModel({ filterType: 'dateTime', colId: 'when', type: 'equals', filter });
-            await asyncSetTimeout(0);
-            expect(displayedIds(api)).toEqual(expected);
+    test.each([
+        ['dateTime', (time: number): unknown => new Date(time)],
+        ['dateTimeString', (time: number): unknown => new Date(time).toISOString()],
+    ] as const)(
+        '%s: equals with Z keeps the instant in the hour a DST change repeats',
+        async (cellDataType, toCell) => {
+            // In America/New_York both instants are 01:30 local time on 2020-11-01.
+            const first = Date.UTC(2020, 10, 1, 5, 30);
+            const second = Date.UTC(2020, 10, 1, 6, 30);
+            const api = await gridsManager.createGridAndWait('grid', {
+                columnDefs: [{ field: 'when', cellDataType, filter: true }],
+                rowData: [
+                    { id: 'first', when: toCell(first) },
+                    { id: 'second', when: toCell(second) },
+                ],
+                getRowId: ({ data }) => data.id,
+                enableAdvancedFilter: true,
+                enableTimezoneConversion: true,
+            });
+            for (const [filter, expected] of [
+                ['2020-11-01T05:30:00Z', ['first']],
+                ['2020-11-01T06:30:00Z', ['second']],
+            ] as const) {
+                api.setAdvancedFilterModel({ filterType: cellDataType, colId: 'when', type: 'equals', filter });
+                await asyncSetTimeout(0);
+                expect(displayedIds(api)).toEqual(expected);
+            }
         }
-    });
+    );
 
     describe.each(['date', 'dateString'] as const)('%s column', (cellDataType) => {
         test('a Z value is the date it names, as in v36', async () => {
