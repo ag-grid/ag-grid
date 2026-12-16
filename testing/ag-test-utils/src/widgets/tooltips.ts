@@ -1,4 +1,5 @@
 import { waitFor } from '@testing-library/dom';
+import type { TooltipSourceEntry } from 'ag-stack';
 
 const TOOLTIP_SELECTOR = '.ag-tooltip, .ag-tooltip-custom';
 
@@ -23,3 +24,24 @@ export const waitForTooltips = async (count: number): Promise<void> =>
  */
 export const waitForTooltipsDestroyed = async (): Promise<void> =>
     await waitFor(() => expect(getAttachedTooltips()).toEqual([]), { timeout: 4000 });
+
+/** The tooltip sources each element holds or receives focus for, once each, any grid: a released source is gone. */
+export const getRegisteredTooltipSources = (elements: Iterable<Element>): TooltipSourceEntry[] => {
+    const sources = new Set<TooltipSourceEntry>();
+    for (const element of elements) {
+        for (const key of Object.getOwnPropertySymbols(element)) {
+            if (key.description === 'agTooltipSource') {
+                let source: TooltipSourceEntry | undefined = Reflect.get(element, key);
+                for (; source; source = source.nextTooltipSource) {
+                    sources.add(source);
+                }
+            } else if (key.description === 'agTooltipFocusSource') {
+                let source: TooltipSourceEntry | undefined = Reflect.get(element, key);
+                for (; source; source = source.nextFocusSource) {
+                    sources.add(source);
+                }
+            }
+        }
+    }
+    return [...sources];
+};

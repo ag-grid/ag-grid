@@ -1,9 +1,22 @@
 import { getByTestId, waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { userEvent } from '@testing-library/user-event';
-import { TestGridsManager, asyncSetTimeout, getVisibleTooltips as getTooltips, waitForTooltips } from 'ag-test-utils';
+import {
+    TestGridsManager,
+    asyncSetTimeout,
+    getVisibleTooltips as getTooltips,
+    mockGridLayout,
+    waitForTooltips,
+} from 'ag-test-utils';
 
-import { RenderApiModule, TooltipModule, agTestIdFor, getGridElement, setupAgTestIds } from 'ag-grid-community';
+import {
+    RenderApiModule,
+    SelectEditorModule,
+    TooltipModule,
+    agTestIdFor,
+    getGridElement,
+    setupAgTestIds,
+} from 'ag-grid-community';
 import type {
     GridOptions,
     ICellRendererComp,
@@ -39,7 +52,9 @@ function dispatchTouchEvent(
 }
 
 function touchStart(element: HTMLElement, identifier = 1): Touch {
-    const touch = { identifier, target: element, clientX: 5, clientY: 5 } as unknown as Touch;
+    // The mocked layout sizes a tooltip as the grid; a real one leaves the finger uncovered.
+    const clientX = mockGridLayout.gridWidth + 5;
+    const touch = { identifier, target: element, clientX, clientY: 5 } as unknown as Touch;
     dispatchTouchEvent(element, 'touchstart', touch);
     return touch;
 }
@@ -51,7 +66,7 @@ function touchEnd(touch: Touch): void {
 describe('Unified tooltip API', () => {
     const gridMgr = new TestGridsManager({
         includeDefaultModules: true,
-        modules: [TooltipModule, RenderApiModule] as Module[],
+        modules: [TooltipModule, RenderApiModule, SelectEditorModule] as Module[],
     });
 
     beforeAll(() => setupAgTestIds());
@@ -115,6 +130,40 @@ describe('Unified tooltip API', () => {
         await waitForTooltips(1);
         expect(getTooltips()[0]).toHaveTextContent('$14.00 from callback');
         expect(callbackParams.at(-1)).toMatchObject({ value: 14, valueFormatted: '$14.00', location: 'cell' });
+    });
+
+    test('a Select option tooltip goes away when a press outside closes its picker', async () => {
+        const api = await gridMgr.createGridAndWait('tooltip-select-option-close', {
+            columnDefs: [
+                {
+                    field: 'value',
+                    editable: true,
+                    cellEditor: 'agSelectCellEditor',
+                    cellEditorParams: { values: ['Short', 'A long option'] },
+                },
+            ],
+            rowData: [{ value: 'Short' }],
+            tooltipTrigger: 'hoverOrFocus',
+            tooltipShowDelay: 0,
+        });
+        api.startEditingCell({ rowIndex: 0, colKey: 'value', key: 'Enter' });
+        await waitFor(() => expect(document.querySelectorAll('.ag-list-item[role=option]')).toHaveLength(2));
+        for (const text of document.querySelectorAll('.ag-list-item[role=option] .ag-list-item-text')) {
+            vi.spyOn(text, 'scrollWidth', 'get').mockReturnValue(2000);
+        }
+        await userEvent.keyboard('{ArrowDown}');
+        await waitForTooltips(1);
+        expect(getTooltips().map((tooltip) => tooltip.textContent)).toEqual(['A long option']);
+
+        const wrapper = document.querySelector('.ag-cell .ag-picker-field-wrapper');
+        expect(wrapper).toHaveAttribute('aria-expanded', 'true');
+
+        // A press outside the picker closes it while the cell stays in edit.
+        document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+
+        await waitFor(() => expect(wrapper).toHaveAttribute('aria-expanded', 'false'));
+        expect(api.getEditingCells()).toHaveLength(1);
+        expect(getTooltips()).toEqual([]);
     });
 
     test('tooltip false disables Column Definition content without changing renderer tooltip components', async () => {

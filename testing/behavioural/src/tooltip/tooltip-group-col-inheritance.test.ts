@@ -6,6 +6,7 @@ import {
     GridColumns,
     GridRows,
     TestGridsManager,
+    getGridHTMLElement,
     getVisibleTooltips as getTooltips,
     waitForTooltips,
 } from 'ag-test-utils';
@@ -777,6 +778,41 @@ describe('Tooltip inheritance in group columns', () => {
         await waitForTooltips(1);
         expect(getTooltips()[0]).toHaveTextContent('Getter: Australia');
     });
+
+    test.each(['groupRows', 'singleColumn'] as const)(
+        'a group row with tooltip true shows its formatted group value (%s)',
+        async (groupDisplayType) => {
+            const gridOptions: GridOptions = {
+                columnDefs: [
+                    {
+                        field: 'country',
+                        rowGroup: true,
+                        hide: true,
+                        tooltip: true,
+                        valueFormatter: (params) => `Country ${params.value}`,
+                    },
+                    { field: 'athlete' },
+                ],
+                rowData: [{ country: 'Australia', athlete: 'Alice' }],
+                groupDisplayType,
+                tooltipShowDelay: TOOLTIP_SHOW_DELAY,
+                tooltipSwitchShowDelay: TOOLTIP_SHOW_DELAY,
+            };
+
+            const api = await gridMgr.createGridAndWait(
+                'tooltip-group-true-formatted-' + groupDisplayType,
+                gridOptions
+            );
+            const gridDiv = getGridHTMLElement(api)!;
+            const testId =
+                groupDisplayType === 'groupRows'
+                    ? agTestIdFor.rowNode('row-group-country-Australia')
+                    : agTestIdFor.autoGroupCell('row-group-country-Australia');
+            await userEvent.hover(await waitFor(() => getByTestId(gridDiv, testId)));
+            await waitForTooltips(1);
+            expect(getTooltips().map((element) => element.textContent)).toEqual(['Country Australia']);
+        }
+    );
 
     // TC3 – groupDisplayType: 'groupRows': full-width row reads tooltipField from node.data,
     // not from the group display value — verified with tree data where the two differ

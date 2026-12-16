@@ -26,6 +26,7 @@ describe('Numeric cell class (react)', () => {
         const cell = (colId: string) => container.querySelector(`.ag-row[row-index="0"] .ag-cell[col-id="${colId}"]`);
 
         await waitFor(() => expect(cell('num')).toHaveClass('ag-numeric-cell'));
+        await waitFor(() => expect(api?.isDestroyed()).toBe(false));
         expect(cell('text')).toHaveClass('ag-right-aligned-cell');
         expect(cell('text')).not.toHaveClass('ag-numeric-cell');
 
