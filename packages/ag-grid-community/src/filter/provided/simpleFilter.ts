@@ -944,7 +944,7 @@ export abstract class SimpleFilter<
 
     // puts model values into the UI
     private setConditionIntoUi(model: M | null, position: number): void {
-        const values = this.mapValuesFromModel(model, this.optionsFactory);
+        const values = this.mapValuesFromModel(model, this.optionsFactory, this.beans.gos);
         this.forEachInput((element, index, elPosition) => {
             if (elPosition !== position) {
                 return;

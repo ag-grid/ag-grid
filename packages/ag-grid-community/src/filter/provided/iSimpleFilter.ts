@@ -1,3 +1,4 @@
+import type { GridOptionsService } from '../../gridOptionsService';
 import type { AdvancedFilterOnlyOptionKey } from '../../interfaces/advancedFilterModel';
 import type { IAutoCompleteComponentParams } from '../../interfaces/iAutoComplete';
 import type { FilterDisplayParams, FilterInputCallbackParams, IFilterParams } from '../../interfaces/iFilter';
@@ -170,5 +171,6 @@ export type Tuple<T> = (T | null)[];
 
 export type MapValuesFromSimpleFilterModel<TModel extends ISimpleFilterModel, TValue> = (
     filterModel: TModel | null,
-    optionsFactory: OptionsFactory
+    optionsFactory: OptionsFactory,
+    gos: GridOptionsService
 ) => Tuple<TValue>;

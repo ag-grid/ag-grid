@@ -3,6 +3,7 @@ import {
     _ADVANCED_FILTER_ONLY_OPTIONS,
     _classifyFilterOptions,
     _getDisplayHandler,
+    _isTimezoneConversionEnabled,
     _resolveFilter,
 } from 'ag-grid-community';
 
@@ -114,8 +115,14 @@ function buildColumnFilterSchema(
             ? [..._classifyFilterOptions(userFilterOptions, () => {}, _ADVANCED_FILTER_ONLY_OPTIONS).offered.keys()]
             : undefined;
         const useIsoSeparator = filterParams?.useIsoSeparator || false;
+        // With `enableTimezoneConversion`, a filter whose model holds a time writes it as ISO 8601 UTC.
+        const includesTime =
+            filterParams?.includeTime ??
+            beans.dataTypeSvc?.getDateIncludesTimeFlag(beans.dataTypeSvc.getBaseDataType(column)) ??
+            true;
+        const useIsoUtc = filterKey === DateFilterKey && includesTime && _isTimezoneConversionEnabled(beans.gos);
 
-        return buildSimpleFilterSchema(filterKey, { maxConditions, filterOptions, useIsoSeparator });
+        return buildSimpleFilterSchema(filterKey, { maxConditions, filterOptions, useIsoSeparator, useIsoUtc });
     } else if (filterKey === SetFilterKey) {
         return buildSetFilterSchema(getKeys);
     } else if (filterKey === MultiFilterKey) {
@@ -129,6 +136,8 @@ type SimpleFilterSchemaParams = {
     filterOptions?: string[];
     maxConditions?: number;
     useIsoSeparator: boolean;
+    /** `enableTimezoneConversion` on a filter with time: `dateFrom` / `dateTo` are `Date.toISOString()` values. */
+    useIsoUtc?: boolean;
 };
 
 const buildSimpleFilterSchema = (filterKey: string, params: SimpleFilterSchemaParams) => {
@@ -221,20 +230,26 @@ const buildDateFilterSchema = (params: SimpleFilterSchemaParams) => {
         'notBlank',
     ];
 
-    const pattern = params.useIsoSeparator
-        ? String.raw`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$`
-        : String.raw`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$`;
+    let pattern: string;
+    let format: string;
+    if (params.useIsoUtc) {
+        pattern = String.raw`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$`;
+        format = 'ISO 8601 UTC format (YYYY-MM-DDTHH:mm:ss.sssZ)';
+    } else {
+        pattern = params.useIsoSeparator
+            ? String.raw`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$`
+            : String.raw`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$`;
+        format = 'YYYY-MM-DD HH:mm:ss format';
+    }
 
     const schema = s.object({
         filterType: s.literal('date', 'Filter type identifier for date filters'),
         type: s.enum(options, 'Date filter operation type'),
-        dateFrom: s
-            .string({ pattern, description: 'Primary date filter value in YYYY-MM-DD HH:mm:ss format' })
-            .nullable(),
+        dateFrom: s.string({ pattern, description: `Primary date filter value in ${format}` }).nullable(),
         dateTo: s
             .string({
                 pattern,
-                description: 'Secondary date filter value for range operations in YYYY-MM-DD HH:mm:ss format',
+                description: `Secondary date filter value for range operations in ${format}`,
             })
             .nullable(),
     });
