@@ -106,6 +106,5 @@ export interface IBigIntFloatingFilterParams extends ITextInputFloatingFilterPar
 
 /**
  * Options for the provided bigint floating filter that you set in `colDef.floatingFilterComponentParams`.
- * The floating filter receives these, merged with the grid-supplied fields, as `IBigIntFloatingFilterParams`.
  */
 export interface BigIntFloatingFilterUserParams extends TextInputFloatingFilterUserParams {}

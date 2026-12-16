@@ -128,6 +128,5 @@ export interface INumberFloatingFilterParams extends ITextInputFloatingFilterPar
 
 /**
  * Options for the provided number floating filter that you set in `colDef.floatingFilterComponentParams`.
- * The floating filter receives these, merged with the grid-supplied fields, as `INumberFloatingFilterParams`.
  */
 export interface NumberFloatingFilterUserParams extends TextInputFloatingFilterUserParams {}

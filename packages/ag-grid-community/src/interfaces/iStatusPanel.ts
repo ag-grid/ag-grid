@@ -28,7 +28,6 @@ export interface IProvidedStatusPanelParams {
 
 /**
  * Options shared by the provided status panels that you set in `statusPanelParams`.
- * The panel receives these, merged with the grid-supplied `IStatusPanelParams` fields, as `IProvidedStatusPanelParams`.
  */
 export interface ProvidedStatusPanelUserParams {
     valueFormatter?: (params: IStatusPanelValueFormatterParams) => string;
@@ -47,7 +46,6 @@ export interface IAggregationStatusPanelParams extends IProvidedStatusPanelParam
 
 /**
  * Options for the provided aggregation status panel that you set in `statusPanelParams`.
- * The component receives these, merged with the grid-supplied fields, as `AggregationStatusPanelParams`.
  */
 export interface AggregationStatusPanelUserParams extends ProvidedStatusPanelUserParams {
     aggFuncs?: AggregationStatusPanelAggFunc[];

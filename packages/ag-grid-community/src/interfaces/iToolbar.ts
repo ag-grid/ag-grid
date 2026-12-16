@@ -73,7 +73,7 @@ export interface ToolbarButtonItemDef<TData = any, TContext = any> extends Toolb
 /**
  * Params accepted by the `agMenuToolbarItem` built-in toolbar item.
  *
- * To type the options you set in `toolbarItemParams`, use `MenuToolbarItemUserParams`.
+ * `toolbarItemParams` on a menu item definition is already typed as this. To type options you define separately, use `MenuToolbarItemUserParams`.
  */
 export interface ToolbarMenuItemParams<TData = any, TContext = any> {
     /** Items shown in the dropdown. Accepts `MenuItemDef` objects or built-in string names (e.g. `'copy'`, `'export'`, `'separator'`). */
@@ -181,7 +181,7 @@ export type ToolbarItemDef<TData = any, TContext = any, TParams = any, TCustom =
  * Params accepted by the provided input toolbar items (`agFindToolbarItem`, `agQuickFilterToolbarItem`),
  * supplied via the item definition's `toolbarItemParams`.
  *
- * To type the options you set in `toolbarItemParams`, use `InputToolbarItemUserParams`.
+ * `toolbarItemParams` on an input item definition is already typed as this. To type options you define separately, use `InputToolbarItemUserParams`.
  */
 export interface IInputToolbarItemParams extends IAutoCompleteComponentParams {}
 

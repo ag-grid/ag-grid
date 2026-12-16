@@ -168,6 +168,5 @@ export interface TextInputFloatingFilterUserParams extends IAutoCompleteComponen
 
 /**
  * Options for the provided text floating filter that you set in `colDef.floatingFilterComponentParams`.
- * The floating filter receives these, merged with the grid-supplied fields, as `ITextFloatingFilterParams`.
  */
 export interface TextFloatingFilterUserParams extends TextInputFloatingFilterUserParams {}

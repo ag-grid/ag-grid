@@ -28,7 +28,6 @@ export interface IDateStringCellEditorParams<TData = any, TContext = any>
 
 /**
  * Options for the provided date string cell editor that you set in `colDef.cellEditorParams`.
- * The editor receives these, merged with the grid-supplied fields, as `IDateStringCellEditorParams`.
  */
 export interface DateStringCellEditorUserParams<TData = any, TContext = any> extends IAutoCompleteComponentParams {
     /** Min allowed value. Either `Date` object or string in format `'yyyy-mm-dd'`. */

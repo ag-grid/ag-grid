@@ -88,7 +88,7 @@ export interface IHeaderParams<TData = any, TContext = any> extends AgGridCommon
 
 /**
  * Options for the provided header component that you set in `colDef.headerComponentParams`.
- * The header component receives these, merged with the grid-supplied fields, as `IHeaderParams`.
+ * A custom `innerHeaderComponent` receives these merged with the grid-supplied fields, as `IHeaderParams`.
  */
 export interface HeaderUserParams {
     /** Custom header template. See [Custom Template](https://www.ag-grid.com/javascript-data-grid/column-headers-components/#custom-template) */

@@ -2,7 +2,6 @@ import type { IErrorValidationParams } from '../../interfaces/iCellEditor';
 
 /**
  * Options for the provided checkbox cell editor that you set in `colDef.cellEditorParams`.
- * The editor receives these, merged with the grid-supplied fields, as `ICellEditorParams`.
  */
 export interface CheckboxCellEditorUserParams<TData = any, TContext = any> {
     /**

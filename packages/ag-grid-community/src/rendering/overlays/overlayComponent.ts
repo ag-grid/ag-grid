@@ -78,7 +78,7 @@ export interface IFileInputOverlayParams<TData = any, TContext = any> extends Ag
 
 /**
  * Options for the provided overlays that you set in `gridOptions.overlayComponentParams`, keyed by overlay.
- * Each provided overlay receives the whole object, merged with the grid-supplied fields of its `I…OverlayParams` type.
+ * Each provided overlay reads the entry for its own key.
  */
 export interface OverlayComponentUserParams {
     /** Parameters to customise the provided loading overlay. */

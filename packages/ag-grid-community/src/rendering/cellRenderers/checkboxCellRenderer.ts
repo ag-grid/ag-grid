@@ -30,7 +30,6 @@ export interface ICheckboxCellRendererParams<TData = any, TContext = any> extend
 
 /**
  * Options for the provided checkbox cell renderer that you set in `colDef.cellRendererParams`.
- * The renderer receives these, merged with the grid-supplied fields, as `ICheckboxCellRendererParams`.
  */
 export interface CheckboxCellRendererUserParams {
     /** Set to `true` for the input to be disabled. */

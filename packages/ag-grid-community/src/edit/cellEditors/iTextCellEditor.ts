@@ -19,7 +19,6 @@ export interface ITextCellEditorParams<TData = any, TValue = any, TContext = any
 
 /**
  * Options for the provided text cell editor that you set in `colDef.cellEditorParams`.
- * The editor receives these, merged with the grid-supplied fields, as `ITextCellEditorParams`.
  */
 export interface TextCellEditorUserParams<
     TData = any,

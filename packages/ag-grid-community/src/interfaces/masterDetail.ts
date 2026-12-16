@@ -37,7 +37,6 @@ export interface IDetailCellRendererParams<TData = any, TDetail = any>
 
 /**
  * Options for the provided detail cell renderer that you set in `gridOptions.detailCellRendererParams`.
- * The renderer receives these, merged with the grid-supplied fields, as `IDetailCellRendererParams`.
  */
 export interface DetailCellRendererUserParams<
     TData = any,

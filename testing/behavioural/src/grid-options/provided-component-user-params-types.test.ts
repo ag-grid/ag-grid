@@ -635,10 +635,10 @@ describe('user params types for the existing user-only interfaces', () => {
         expectTypeOf<RequiredKeys<FiltersToolPanelUserParams>>().toEqualTypeOf<never>();
 
         expectTypeOf<
-            ValidationParams<RichSelectCellEditorUserParams<Row, string, Ctx, number>>['value']
+            ValidationParams<RichSelectCellEditorUserParams<Row, string, number, Ctx>>['value']
         >().toEqualTypeOf<number | null | undefined>();
         expectTypeOf<
-            ValidationParams<RichSelectCellEditorUserParams<Row, string, Ctx>>['cellEditorParams']['context']
+            ValidationParams<RichSelectCellEditorUserParams<Row, string, number, Ctx>>['cellEditorParams']['context']
         >().toEqualTypeOf<Ctx>();
         expectTypeOf<
             ValidationParams<SelectCellEditorUserParams<Row, string, Ctx>>['cellEditorParams']['data']

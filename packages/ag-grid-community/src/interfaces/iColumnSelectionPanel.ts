@@ -5,7 +5,7 @@ import type { AgGridCommon } from './iCommon';
 
 export type ColumnSelectionPanelSource = 'columnsToolPanel' | 'columnChooser';
 
-/** To type the options you set in `toolPanelParams` or `colDef.columnChooserParams`, use `ColumnSelectionPanelUserParams`. */
+/** To type the options you set in `toolPanelParams`, use `ColumnsToolPanelUserParams`. `colDef.columnChooserParams` is already typed as `ColumnChooserParams`. */
 export interface IColumnSelectionPanelParams {
     /** To suppress updating the layout of columns as they are rearranged in the grid. */
     suppressSyncLayoutWithGrid?: boolean;
@@ -33,7 +33,7 @@ export interface IColumnSelectionPanelParams {
 
 /**
  * Options shared by the columns tool panel (`toolPanelParams`) and the column chooser (`colDef.columnChooserParams`).
- * The columns tool panel also receives these as part of `IToolPanelColumnCompParams`.
+ * The column chooser also accepts `columnLayout`, which `ColumnChooserParams` adds.
  */
 export interface ColumnSelectionPanelUserParams {
     /** To suppress updating the layout of columns as they are rearranged in the grid. */

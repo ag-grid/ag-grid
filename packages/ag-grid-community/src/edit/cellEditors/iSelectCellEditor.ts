@@ -1,6 +1,9 @@
 import type { IErrorValidationParams } from '../../interfaces/iCellEditor';
 
-/** To type the options you set in `colDef.cellEditorParams`, use `SelectCellEditorUserParams`. */
+/**
+ * To type the options you set in `colDef.cellEditorParams`, use `SelectCellEditorUserParams`.
+ * Its generics are ordered `TData, TValue, TContext`, so `TValue` and `TData` are swapped compared with this type.
+ */
 export interface ISelectCellEditorParams<TValue = any, TData = any, TContext = any> {
     /** List of values to display */
     values: TValue[];
@@ -27,7 +30,6 @@ export interface ISelectCellEditorParams<TValue = any, TData = any, TContext = a
 
 /**
  * Options for the provided select cell editor that you set in `colDef.cellEditorParams`.
- * The editor receives these, merged with the grid-supplied `ICellEditorParams` fields, as `ISelectCellEditorParams`.
  */
 export interface SelectCellEditorUserParams<TData = any, TValue = any, TContext = any> {
     /** List of values to display */

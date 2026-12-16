@@ -22,7 +22,6 @@ export interface ILargeTextEditorParams extends ICellEditorParams, IAutoComplete
 
 /**
  * Options for the provided large text cell editor that you set in `colDef.cellEditorParams`.
- * The editor receives these, merged with the grid-supplied fields, as `ILargeTextEditorParams`.
  */
 export interface LargeTextCellEditorUserParams<
     TData = any,

@@ -31,7 +31,6 @@ export interface INumberCellEditorParams<TData = any, TContext = any>
 
 /**
  * Options for the provided number cell editor that you set in `colDef.cellEditorParams`.
- * The editor receives these, merged with the grid-supplied fields, as `INumberCellEditorParams`.
  */
 export interface NumberCellEditorUserParams<TData = any, TContext = any> extends IAutoCompleteComponentParams {
     /** Min allowed value. */

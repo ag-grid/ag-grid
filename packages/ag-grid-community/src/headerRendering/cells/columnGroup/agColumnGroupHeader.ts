@@ -63,7 +63,7 @@ export interface IHeaderGroupParams<TData = any, TContext = any> extends AgGridC
 
 /**
  * Options for the provided header group component that you set in `colGroupDef.headerGroupComponentParams`.
- * The header group component receives these, merged with the grid-supplied fields, as `IHeaderGroupParams`.
+ * A custom `innerHeaderGroupComponent` receives these merged with the grid-supplied fields, as `IHeaderGroupParams`.
  */
 export interface HeaderGroupUserParams {
     /** The component to use for inside the header group (replaces the text value and leaves the remainder of the Grid's original component). */

@@ -14,7 +14,6 @@ export interface ISparklineCellRendererParams<TData = any, TContext = any> exten
 
 /**
  * Options for the provided sparkline cell renderer that you set in `colDef.cellRendererParams`.
- * The renderer receives these, merged with the grid-supplied fields, as `ISparklineCellRendererParams`.
  */
 export interface SparklineCellRendererUserParams {
     /** Options for the sparkline drawn in each cell. */

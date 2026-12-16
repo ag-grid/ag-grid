@@ -16,7 +16,6 @@ export interface IFormulaCellEditorParams<TData = any, TValue = any, TContext = 
 
 /**
  * Options for the provided formula cell editor that you set in `colDef.cellEditorParams`.
- * The editor receives these, merged with the grid-supplied fields, as `IFormulaCellEditorParams`.
  */
 export interface FormulaCellEditorUserParams<TData = any, TValue = any, TContext = any> {
     /**

@@ -46,7 +46,7 @@ export interface IGroupCellRendererParams<TData = any, TValue = any> {
 
 /**
  * Options for the provided group cell renderer that you set in `colDef.cellRendererParams` or `gridOptions.groupRowRendererParams`.
- * The component receives these, merged with the grid-supplied fields, as `GroupCellRendererParams`.
+ * A custom `innerRenderer` receives these merged with the grid-supplied fields, as `GroupCellRendererParams`.
  */
 export interface GroupCellRendererUserParams<TData = any, TValue = any> {
     /** Set to `true` to not include any padding (indentation) in the child rows. */
