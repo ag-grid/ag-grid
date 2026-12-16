@@ -46,8 +46,8 @@ export class DateFilterHandler extends ScalarFilterHandler<DateFilterModel, Date
     }
 
     protected override isModelTimezoneAware(): boolean {
-        const { filterParams, colDef } = this.params;
-        return isDateFilterModelTimezoneAware(this.beans, filterParams, colDef);
+        const { filterParams, column } = this.params;
+        return isDateFilterModelTimezoneAware(this.beans, filterParams, column);
     }
 
     protected override isValid(value: Date): boolean {

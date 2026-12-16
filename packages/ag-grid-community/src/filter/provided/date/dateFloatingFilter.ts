@@ -88,18 +88,18 @@ export class DateFloatingFilter extends SimpleFloatingFilter<IFloatingFilterPara
         this.updateCompOnModelChange(params.currentParentModel());
     }
 
+    private isModelTimezoneAware(): boolean {
+        const { filterParams, column } = this.params;
+        return isDateFilterModelTimezoneAware(this.beans, filterParams as IDateFilterParams, column);
+    }
+
     private updateCompOnModelChange(model: any): void {
         // Update the read-only text field
         const allowEditing = !this.readOnly && this.canWeEditAfterModelFromParentFilter(model);
         this.setEditable(allowEditing);
 
         if (allowEditing) {
-            const { filterParams } = this.params;
-            const timezoneAware = isDateFilterModelTimezoneAware(
-                this.beans,
-                filterParams as IDateFilterParams,
-                filterParams.colDef
-            );
+            const timezoneAware = this.isModelTimezoneAware();
             const dateModel = (model as DateFilterModel)
                 ? parseDateFilterModelValue(timezoneAware, model.dateFrom)
                 : null;
@@ -145,7 +145,7 @@ export class DateFloatingFilter extends SimpleFloatingFilter<IFloatingFilterPara
             const { filterParams } = this.params;
             const filterValueText = _isTimezoneConversionEnabled(this.gos)
                 ? serialiseDateFilterModelValue(
-                      this.gos,
+                      this.isModelTimezoneAware(),
                       filterValueDate,
                       getDateFilterIncludesTime(this.beans, filterParams as IDateFilterParams, filterParams.colDef)
                   )

@@ -269,7 +269,7 @@ export class DateFilter extends SimpleFilter<DateFilterModel, Date, DateCompWrap
     }
 
     protected override isModelTimezoneAware(): boolean {
-        return isDateFilterModelTimezoneAware(this.beans, this.params, this.params.colDef);
+        return isDateFilterModelTimezoneAware(this.beans, this.params, this.params.column);
     }
 
     protected createCondition(position: number): DateFilterModel {
@@ -278,13 +278,14 @@ export class DateFilter extends SimpleFilter<DateFilterModel, Date, DateCompWrap
         const { params, filterType, beans } = this;
         const values = this.getValues(position);
         const includeDateTime = getDateFilterIncludesTime(beans, params, params.colDef);
+        const timezoneAware = this.isModelTimezoneAware();
 
         const separator = params.useIsoSeparator ? 'T' : ' ';
         if (values.length > 0) {
-            model.dateFrom = serialiseDateFilterModelValue(beans.gos, values[0], includeDateTime, separator);
+            model.dateFrom = serialiseDateFilterModelValue(timezoneAware, values[0], includeDateTime, separator);
         }
         if (values.length > 1) {
-            model.dateTo = serialiseDateFilterModelValue(beans.gos, values[1], includeDateTime, separator);
+            model.dateTo = serialiseDateFilterModelValue(timezoneAware, values[1], includeDateTime, separator);
         }
 
         return {

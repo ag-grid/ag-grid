@@ -33,7 +33,7 @@ export class DateFilterModelFormatter extends SimpleFilterModelFormatter<
 
         const { filterParams } = this;
         const column = (filterParams as SharedFilterParams).column as AgColumn;
-        const timezoneAware = isDateFilterModelTimezoneAware(this.beans, filterParams, column.getColDef());
+        const timezoneAware = isDateFilterModelTimezoneAware(this.beans, filterParams, column);
         const dateFrom = parseDateFilterModelValue(timezoneAware, condition.dateFrom);
         const dateTo = parseDateFilterModelValue(timezoneAware, condition.dateTo);
 

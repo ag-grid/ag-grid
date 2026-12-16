@@ -1,9 +1,10 @@
 import { _parseDateTimeFromString, _serialiseDate } from 'ag-stack';
 
 import type { BeanCollection } from '../../../context/context';
+import type { AgColumn } from '../../../entities/agColumn';
 import type { ColDef } from '../../../entities/colDef';
-import type { GridOptionsService } from '../../../gridOptionsService';
 import { _isTimezoneConversionEnabled } from '../../../gridOptionsUtils';
+import type { Column } from '../../../interfaces/iColumn';
 import type { Tuple } from '../iSimpleFilter';
 import type { OptionsFactory } from '../optionsFactory';
 import { getNumberOfInputs } from '../simpleFilterUtils';
@@ -15,15 +16,24 @@ export function getDateFilterIncludesTime(beans: BeanCollection, params: IDateFi
 }
 
 /**
- * Whether this filter reads a model value ending in `Z` or an offset as that instant: with `enableTimezoneConversion`,
- * when its values hold a time. A `date` or `dateString` filter reads the date such a value names, as in v36.
+ * Whether this filter's model holds instants: with `enableTimezoneConversion`, when its values hold a time, by
+ * `includeTime`, else by the column's base data type, inferred or extended. It then writes ISO 8601 UTC and reads a
+ * value ending in `Z` or an offset as that instant; a `date` or `dateString` filter reads the date it names, as in v36.
  */
 export function isDateFilterModelTimezoneAware(
     beans: BeanCollection,
     params: IDateFilterParams,
-    colDef: ColDef
+    column: Column
 ): boolean {
-    return _isTimezoneConversionEnabled(beans.gos) && getDateFilterIncludesTime(beans, params, colDef);
+    const { gos, dataTypeSvc } = beans;
+    if (!_isTimezoneConversionEnabled(gos)) {
+        return false;
+    }
+    return (
+        params.includeTime ??
+        dataTypeSvc?.getDateIncludesTimeFlag(dataTypeSvc.getBaseDataType(column as AgColumn)) ??
+        true
+    );
 }
 
 /**
@@ -39,16 +49,16 @@ export function parseDateFilterModelValue(
 }
 
 /**
- * Writes a date as a `dateFrom` / `dateTo` value of a Date Filter model. With `enableTimezoneConversion`, a value with a
- * time is the ISO 8601 UTC string of `Date.toISOString()`.
+ * Writes a date as a `dateFrom` / `dateTo` value of a Date Filter model: when `timezoneAware`, the ISO 8601 UTC string
+ * of `Date.toISOString()`.
  */
 export function serialiseDateFilterModelValue(
-    gos: GridOptionsService,
+    timezoneAware: boolean,
     date: Date | null,
     includeTime: boolean,
     separator?: string
 ): string | null {
-    if (date && includeTime && _isTimezoneConversionEnabled(gos)) {
+    if (date && timezoneAware) {
         return date.toISOString();
     }
     return _serialiseDate(date, includeTime, separator);
