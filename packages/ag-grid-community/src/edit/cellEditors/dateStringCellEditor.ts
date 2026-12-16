@@ -125,7 +125,7 @@ class DateStringCellEditorInput implements CellEditorInput<string, IDateStringCe
         const errors: string[] = [];
 
         if (min) {
-            const minDate = min instanceof Date ? min : _parseDateTimeFromString(min);
+            const minDate = min instanceof Date ? min : this.parseBound(min);
             if (minDate && date < minDate) {
                 const minDateString = minDate.toLocaleDateString();
                 errors.push(translate('minDateValidation', `Date must be after ${minDateString}`, [minDateString]));
@@ -133,7 +133,7 @@ class DateStringCellEditorInput implements CellEditorInput<string, IDateStringCe
         }
 
         if (max) {
-            const maxDate = max instanceof Date ? max : _parseDateTimeFromString(max);
+            const maxDate = max instanceof Date ? max : this.parseBound(max);
             if (maxDate && date > maxDate) {
                 const maxDateString = maxDate.toLocaleDateString();
                 errors.push(translate('maxDateValidation', `Date must be before ${maxDateString}`, [maxDateString]));
@@ -141,6 +141,11 @@ class DateStringCellEditorInput implements CellEditorInput<string, IDateStringCe
         }
 
         return errors.length ? errors : null;
+    }
+
+    private parseBound(value: string): Date | null {
+        const timezoneAware = this.getDataTypeService()?.isTimezoneAware(this.params.column as AgColumn);
+        return _parseDateTimeFromString(value, false, false, timezoneAware);
     }
 
     private parseDate(value: string | undefined): Date | undefined {

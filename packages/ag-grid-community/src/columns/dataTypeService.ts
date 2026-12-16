@@ -33,7 +33,7 @@ import type {
 } from '../entities/dataType';
 import type { ColumnEventType } from '../events';
 import type { GridOptionsService } from '../gridOptionsService';
-import { _isClientSideRowModel } from '../gridOptionsUtils';
+import { _isClientSideRowModel, _isTimezoneConversionEnabled } from '../gridOptionsUtils';
 import type { IClientSideRowModel } from '../interfaces/iClientSideRowModel';
 import type { IRowNode } from '../interfaces/iRowNode';
 import type { GridOptionReactions, ReactionSlot } from '../reactions';
@@ -554,6 +554,11 @@ export class DataTypeService extends BeanStub implements NamedBean {
         return cellDataType === 'dateTime' || cellDataType === 'dateTimeString';
     }
 
+    /** Whether the column's datetime strings are read with their timezone (`enableTimezoneConversion`). */
+    public isTimezoneAware(column: AgColumn): boolean {
+        return _isTimezoneConversionEnabled(this.gos) && this.getDateIncludesTimeFlag(this.getBaseDataType(column));
+    }
+
     public getDataTypeDefinition(column: AgColumn): DataTypeDefinition | CoreDataTypeDefinition | undefined {
         const colDef = column.colDef;
         if (!colDef.cellDataType) {
@@ -766,10 +771,11 @@ export class DataTypeService extends BeanStub implements NamedBean {
     private getDateObjectTypeDef<T extends 'date' | 'dateTime'>(baseDataType: T) {
         const translate = this.getLocaleTextFunc();
         const includeTime = this.getDateIncludesTimeFlag(baseDataType);
+        const timezoneAware = includeTime && _isTimezoneConversionEnabled(this.gos);
         return {
             baseDataType,
             valueParser: (params: ValueParserLiteParams<any, Date>) =>
-                _parseDateTimeFromString(params.newValue && String(params.newValue)),
+                _parseDateTimeFromString(params.newValue && String(params.newValue), false, false, timezoneAware),
             valueFormatter: (params: ValueFormatterLiteParams<any, Date>) => {
                 if (params.value == null) {
                     return '';
@@ -785,12 +791,17 @@ export class DataTypeService extends BeanStub implements NamedBean {
 
     private getDateStringTypeDef<T extends 'dateString' | 'dateTimeString'>(baseDataType: T) {
         const includeTime = this.getDateIncludesTimeFlag(baseDataType);
+        const timezoneAware = includeTime && _isTimezoneConversionEnabled(this.gos);
+        const isValid = timezoneAware
+            ? (value: string) => _parseDateTimeFromString(value, false, false, true) != null
+            : _isValidDate;
         return {
             baseDataType,
-            dateParser: (value: string | undefined) => _parseDateTimeFromString(value) ?? undefined,
+            dateParser: (value: string | undefined) =>
+                _parseDateTimeFromString(value, false, false, timezoneAware) ?? undefined,
             dateFormatter: (value: Date | undefined) => _serialiseDate(value ?? null, includeTime) ?? undefined,
             valueParser: (params: ValueParserLiteParams<any, string>) =>
-                _isValidDate(String(params.newValue)) ? params.newValue : null,
+                isValid(String(params.newValue)) ? params.newValue : null,
             valueFormatter: (params: ValueFormatterLiteParams<any, string>) =>
                 _isValidDate(String(params.value)) ? String(params.value) : '',
             dataTypeMatcher: (value: any) => typeof value === 'string' && _isValidDate(value),
