@@ -89,11 +89,48 @@ test.agExample(import.meta, () => {
         await cell.dblclick();
         await expect(page.locator('.ag-popup img')).toHaveCount(2);
         // The editor handles the arrow keys only once it has focus, which some frameworks give it a tick late.
-        await expect(page.locator('.ag-popup img').first().locator('..')).toBeFocused();
+        await expect(page.locator('.ag-popup').getByRole('radio', { checked: true })).toBeFocused();
 
         await page.keyboard.press('ArrowRight');
         await page.keyboard.press('Enter');
 
         await expect(cell.locator('img')).toHaveAttribute('src', /sad\.png/);
+    });
+
+    // Row 1 mood is 'Sad'.
+    test.eachFramework('each mood cell has a text alternative', async ({ agIdFor }) => {
+        await expect(agIdFor.cell('0', 'mood').getByRole('img', { name: 'Happy' })).toBeVisible();
+        await expect(agIdFor.cell('1', 'mood').getByRole('img', { name: 'Sad' })).toBeVisible();
+    });
+
+    test.eachFramework(
+        'the popup mood editor is a radio group operated with the keyboard',
+        async ({ agIdFor, page }) => {
+            const cell = agIdFor.cell('0', 'mood');
+            await cell.click();
+            await page.keyboard.press('Enter');
+
+            const moodGroup = page.locator('.ag-popup').getByRole('radiogroup', { name: 'Mood' });
+            await expect(moodGroup.getByRole('radio', { name: 'Happy', checked: true })).toBeFocused();
+
+            await page.keyboard.press('ArrowLeft');
+            await expect(moodGroup.getByRole('radio', { name: 'Sad', checked: true })).toBeFocused();
+
+            await page.keyboard.press('Escape');
+            await expect(moodGroup).toHaveCount(0);
+            await expect(cell).toBeFocused();
+            await expect(cell.getByRole('img', { name: 'Happy' })).toBeVisible();
+        }
+    );
+
+    test.eachFramework('clicking a mood radio commits that mood', async ({ agIdFor, page }) => {
+        const cell = agIdFor.cell('0', 'mood');
+        await cell.dblclick();
+
+        const moodGroup = page.locator('.ag-popup').getByRole('radiogroup', { name: 'Mood' });
+        await moodGroup.getByRole('radio', { name: 'Sad' }).click();
+
+        await expect(moodGroup).toHaveCount(0);
+        await expect(cell.getByRole('img', { name: 'Sad' })).toBeVisible();
     });
 });

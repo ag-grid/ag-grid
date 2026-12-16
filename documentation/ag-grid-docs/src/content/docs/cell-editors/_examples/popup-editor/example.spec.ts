@@ -70,7 +70,7 @@ test.agExample(import.meta, () => {
         await expect(popupEditor).toBeVisible();
         // Row 0 is Happy, so the happy smiley starts selected.
         await expect(popupEditor.locator('img.selected')).toHaveAttribute('src', /happy\.png/);
-        await expect(popupEditor).toBeFocused();
+        await expect(popupEditor.getByRole('radio', { checked: true })).toBeFocused();
 
         await page.keyboard.press('ArrowRight');
         await expect(popupEditor.locator('img.selected')).toHaveAttribute('src', /sad\.png/);
@@ -110,5 +110,74 @@ test.agExample(import.meta, () => {
 
         await page.keyboard.press('Escape');
         await expect(page.locator('.ag-popup .mood')).toHaveCount(0);
+    });
+
+    // Row 1 mood is 'Sad'.
+    test.eachFramework('each mood cell has a text alternative', async ({ agIdFor }) => {
+        await expect(agIdFor.cell('0', 'mood').getByRole('img', { name: 'Happy' })).toBeVisible();
+        await expect(agIdFor.cell('1', 'mood').getByRole('img', { name: 'Sad' })).toBeVisible();
+    });
+
+    test.eachFramework('the popup editor is a radio group operated with the keyboard', async ({ agIdFor, page }) => {
+        const cell = agIdFor.cell('0', 'mood_1');
+        await cell.click();
+        await page.keyboard.press('Enter');
+
+        const moodGroup = page.locator('.ag-popup').getByRole('radiogroup', { name: 'Mood' });
+        const happy = moodGroup.getByRole('radio', { name: 'Happy' });
+        const sad = moodGroup.getByRole('radio', { name: 'Sad' });
+        await expect(happy).toBeChecked();
+        await expect(happy).toBeFocused();
+
+        await page.keyboard.press('ArrowLeft');
+        await expect(sad).toBeChecked();
+        await expect(sad).toBeFocused();
+        await expect(happy).not.toBeChecked();
+
+        await page.keyboard.press('Enter');
+        await expect(moodGroup).toHaveCount(0);
+        await expect(cell.getByRole('img', { name: 'Sad' })).toBeVisible();
+    });
+
+    test.eachFramework('Escape cancels the popup editor and returns focus to the cell', async ({ agIdFor, page }) => {
+        const cell = agIdFor.cell('0', 'mood_1');
+        await cell.click();
+        await page.keyboard.press('Enter');
+
+        const moodGroup = page.locator('.ag-popup').getByRole('radiogroup', { name: 'Mood' });
+        await expect(moodGroup.getByRole('radio', { name: 'Happy' })).toBeFocused();
+        await page.keyboard.press('ArrowRight');
+        await expect(moodGroup.getByRole('radio', { name: 'Sad' })).toBeFocused();
+
+        await page.keyboard.press('Escape');
+        await expect(moodGroup).toHaveCount(0);
+        await expect(cell).toBeFocused();
+        await expect(cell.getByRole('img', { name: 'Happy' })).toBeVisible();
+    });
+
+    test.eachFramework('the inline editor is a radio group operated with the keyboard', async ({ agIdFor, page }) => {
+        const cell = agIdFor.cell('0', 'mood');
+        await cell.click();
+        await page.keyboard.press('Enter');
+
+        const moodGroup = cell.getByRole('radiogroup', { name: 'Mood' });
+        await expect(moodGroup.getByRole('radio', { name: 'Happy', checked: true })).toBeFocused();
+
+        await page.keyboard.press('ArrowLeft');
+        await expect(moodGroup.getByRole('radio', { name: 'Sad', checked: true })).toBeFocused();
+
+        await page.keyboard.press('Enter');
+        await expect(cell.getByRole('img', { name: 'Sad' })).toBeVisible();
+    });
+
+    test.eachFramework('clicking a mood radio commits that mood', async ({ agIdFor, page }) => {
+        const cell = agIdFor.cell('0', 'mood_1');
+        await cell.dblclick();
+
+        const moodGroup = page.locator('.ag-popup').getByRole('radiogroup', { name: 'Mood' });
+        await moodGroup.getByRole('radio', { name: 'Sad' }).click();
+
+        await expect(moodGroup).toHaveCount(0);
+        await expect(cell.getByRole('img', { name: 'Sad' })).toBeVisible();
     });
 });
