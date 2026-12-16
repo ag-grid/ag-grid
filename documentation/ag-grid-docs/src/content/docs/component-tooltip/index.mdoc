@@ -50,6 +50,10 @@ Automatic truncated-text previews, enabled with `tooltipShowMode: 'auto'`, use t
 
 `ITooltipParams<TData, TValue, TContext, TTooltipValue>` contains the resolved tooltip `value` and optional `hideTooltipCallback`. `TValue` describes column cells; the optional fourth generic describes a different tooltip payload and defaults to `TValue`. Tooltip component selectors receive arbitrary resolved content, which need not match the column's cell value type.
 
+An open tooltip does not update while it is showing. If the grid refreshes and the tooltip's value has changed, or the row has been given new data, the tooltip closes. Otherwise it stays open.
+
+If your `tooltip` callback returns an object, return the same one until its content changes. Returning a new object each time closes the tooltip on every refresh.
+
 ## Arrows
 
 Each tooltip element receives an `ag-tooltip-position-<position>` class for its resolved placement. `--ag-tooltip-arrow-offset` gives the physical distance to the arrow centre, measured from the **left** edge for top/bottom placements or the **top** edge for left/right placements, including in RTL. Use these in custom arrow CSS; placement is not passed to the component's params. Custom components must clamp the offset to suit their own dimensions, arrow size and corner radius, as the example above does.
