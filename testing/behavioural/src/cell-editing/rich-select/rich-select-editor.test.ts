@@ -999,6 +999,31 @@ describe('Rich Select cell editor', () => {
 
                 await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('New Delhi'));
             });
+
+            test('the pause after a character typed while the values load is timed from its key press', async () => {
+                vi.useFakeTimers({ toFake: ['Date'] });
+                let resolveValues!: (values: string[]) => void;
+                const api = await createGrid({
+                    columnDefs: [
+                        baseColDef({ values: () => new Promise<string[]>((resolve) => (resolveValues = resolve)) }),
+                    ],
+                    rowData: [{ id: '0', a: 'Ant' }],
+                    getRowId: (p) => p.data.id,
+                });
+                const gridDiv = getGridElement(api)! as HTMLElement;
+                const popup = await openEditor(api, gridDiv, 0, 'a');
+                const highlighted = () => getHighlightedRow(popup)?.textContent?.trim();
+
+                pressKey(gridDiv, 'b');
+                vi.setSystemTime(Date.now() + 900);
+                resolveValues(['Ant', 'Bloom', 'Lemur']);
+                await waitFor(() => expect(highlighted()).toBe('Bloom'));
+
+                vi.setSystemTime(Date.now() + 200);
+                pressKey(gridDiv, 'l');
+
+                expect(highlighted()).toBe('Lemur');
+            });
         });
 
         test('an explicit searchType keeps its own search', async () => {
