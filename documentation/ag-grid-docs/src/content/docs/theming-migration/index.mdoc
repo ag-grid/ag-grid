@@ -130,31 +130,27 @@ Optionally, you may move CSS variables to theme parameters using `withParams()` 
 
 Replace the old name with the new name, the value may stay the same.
 
-| Old name                                       | New name                                          |
-| ---------------------------------------------- | ------------------------------------------------- |
-| `--ag-active-color`                            | `--ag-accent-color`                               |
-| `--ag-alpine-active-color`                     | `--ag-accent-color`                               |
-| `--ag-balham-active-color`                     | `--ag-accent-color`                               |
-| `--ag-material-accent-color`                   | `--ag-accent-color`                               |
-| `--ag-material-active-color`                   | `--ag-accent-color`                               |
-| `--ag-material-primary-color`                  | `--ag-primary-color`                              |
-| `--ag-advanced-filter-column-pill-color`       | `--ag-advanced-filter-builder-column-pill-color`  |
-| `--ag-advanced-filter-join-pill-color`         | `--ag-advanced-filter-builder-join-pill-color`    |
-| `--ag-advanced-filter-option-pill-color`       | `--ag-advanced-filter-builder-option-pill-color`  |
-| `--ag-advanced-filter-value-pill-color`        | `--ag-advanced-filter-builder-value-pill-color`   |
-| `--ag-card-radius`                             | `--ag-border-radius`                              |
-| `--ag-chip-background-color`                   | `--ag-column-drop-cell-background-color`          |
-| `--ag-control-panel-background-color`          | `--ag-chrome-background-color`                    |
-| `--ag-data-color`                              | `--ag-cell-text-color`                            |
-| `--ag-full-row-invalid-background-color`       | `--ag-full-row-edit-invalid-background-color`     |
-| `--ag-header-column-separator-height`          | `--ag-header-column-border-height`                |
-| `--ag-header-foreground-color`                 | `--ag-header-text-color`                          |
-| `--ag-input-focus-box-shadow`                  | `--ag-input-focus-shadow`                         |
-| `--ag-input-error-focus-box-shadow`            | `--ag-focus-error-shadow`                         |
-| `--ag-quartz-icon-hover-color`                 | `--ag-icon-button-hover-background-color`         |
-| `--ag-selected-tab-underline-color`            | `--ag-tab-selected-underline-color`               |
-| `--ag-selected-tab-underline-transition-speed` | `--ag-tab-selected-underline-transition-duration` |
-| `--ag-selected-tab-underline-width`            | `--ag-tab-selected-underline-width`               |
+| Old name                                 | New name                                         |
+| ---------------------------------------- | ------------------------------------------------ |
+| `--ag-active-color`                      | `--ag-accent-color`                              |
+| `--ag-alpine-active-color`               | `--ag-accent-color`                              |
+| `--ag-balham-active-color`               | `--ag-accent-color`                              |
+| `--ag-material-accent-color`             | `--ag-accent-color`                              |
+| `--ag-material-active-color`             | `--ag-accent-color`                              |
+| `--ag-material-primary-color`            | `--ag-primary-color`                             |
+| `--ag-advanced-filter-column-pill-color` | `--ag-advanced-filter-builder-column-pill-color` |
+| `--ag-advanced-filter-join-pill-color`   | `--ag-advanced-filter-builder-join-pill-color`   |
+| `--ag-advanced-filter-option-pill-color` | `--ag-advanced-filter-builder-option-pill-color` |
+| `--ag-advanced-filter-value-pill-color`  | `--ag-advanced-filter-builder-value-pill-color`  |
+| `--ag-card-radius`                       | `--ag-border-radius`                             |
+| `--ag-control-panel-background-color`    | `--ag-chrome-background-color`                   |
+| `--ag-data-color`                        | `--ag-cell-text-color`                           |
+| `--ag-full-row-invalid-background-color` | `--ag-full-row-edit-invalid-background-color`    |
+| `--ag-header-column-separator-height`    | `--ag-header-column-border-height`               |
+| `--ag-header-foreground-color`           | `--ag-header-text-color`                         |
+| `--ag-input-focus-box-shadow`            | `--ag-input-focus-shadow`                        |
+| `--ag-input-error-focus-box-shadow`      | `--ag-focus-error-shadow`                        |
+| `--ag-quartz-icon-hover-color`           | `--ag-icon-button-hover-background-color`        |
 
 #### Replaced by a single border variable
 
@@ -167,9 +163,7 @@ These legacy variables held a colour, width or style. Combine their values into 
 | `--ag-input-disabled-border-color`                                                                                 | `--ag-input-disabled-border`    |
 | `--ag-input-focus-border-color`                                                                                    | `--ag-input-focus-border`       |
 | `--ag-input-read-only-border-color`                                                                                | `--ag-input-read-only-border`   |
-| `--ag-chip-border-color`                                                                                           | `--ag-column-drop-cell-border`  |
 | `--ag-panel-border-color`                                                                                          | `--ag-dialog-border`            |
-| `--ag-menu-border-color`                                                                                           | `--ag-menu-border`              |
 | `--ag-header-column-separator-color`, `--ag-header-column-separator-width`, `--ag-header-column-separator-display` | `--ag-header-column-border`     |
 | `--ag-row-border-color`, `--ag-row-border-style`, `--ag-row-border-width`                                          | `--ag-row-border`               |
 | `--ag-toolbar-separator-color`, `--ag-toolbar-separator-width`                                                     | `--ag-toolbar-separator-border` |
@@ -177,6 +171,21 @@ These legacy variables held a colour, width or style. Combine their values into 
 | `--ag-formula-token-N-border-color` (N is 1 to 7)                                                                  | `--ag-formula-token-N-border`   |
 | `--ag-borders-side-button`                                                                                         | `--ag-side-button-border`       |
 | `--ag-cell-horizontal-border` (legacy themes forced the width to 1px; Theming API allows any border width)         | `--ag-column-border`            |
+
+#### Split between several variables
+
+Each of these legacy variables styled several parts of the grid. In the Theming API, those parts have separate variables. Set the replacement for each part your app uses.
+
+- `--ag-selected-tab-underline-color`, `--ag-selected-tab-underline-width` and `--ag-selected-tab-underline-transition-speed` styled the selected tab and the selected side bar button:
+    - Tabs: `--ag-tab-selected-underline-color`, `--ag-tab-selected-underline-width` and `--ag-tab-selected-underline-transition-duration`.
+    - Side bar buttons: `--ag-side-button-selected-underline-color`, `--ag-side-button-selected-underline-width` and `--ag-side-button-selected-underline-transition-duration`. Other side bar tab styles also have their own `--ag-side-bar-*` and `--ag-side-button-*` variables. See [Customising Tool Panels](./theming-tool-panels/).
+- `--ag-chip-background-color` and `--ag-chip-border-color` styled column drop cells and the selected-value pills (`.ag-pill`) in the multi-select Rich Select Cell Editor and the chart Set Up Panel:
+    - Column drop cells: `--ag-column-drop-cell-background-color` and `--ag-column-drop-cell-border`.
+    - Selected-value pills: `--ag-select-cell-background-color` and `--ag-select-cell-border`.
+- `--ag-card-shadow` set the shadow of the in-cell editor, the autocomplete list, the drag-and-drop image and the exporting, error and file input overlays. In the Theming API, `--ag-card-shadow` still sets the default for the in-cell editor (`--ag-cell-editing-shadow`) and dropdowns (`--ag-dropdown-shadow`). The overlays use `--ag-popup-shadow` and the drag-and-drop image uses `--ag-drag-and-drop-image-shadow`.
+- `--ag-menu-border-color` set the border of menus and the Advanced Filter builder's picker (`.ag-advanced-filter-builder-set-picker`). Use `--ag-menu-border` for menus. The picker uses `--ag-border-color`.
+- `--ag-checkbox-border-radius` also rounded radio buttons and the range slider track. In the Theming API it only applies to checkboxes. Radio buttons are always round.
+- Range slider: legacy themes styled it with `--ag-border-color`, `--ag-checkbox-border-radius`, `--ag-icon-size`, `--ag-checkbox-unchecked-color`, `--ag-checkbox-checked-color` and `--ag-input-focus-box-shadow`. Use the `--ag-slider-*` variables instead, such as `--ag-slider-track-color`, `--ag-slider-thumb-size` and `--ag-slider-thumb-border`.
 
 #### Replaced by a different system
 
@@ -190,7 +199,6 @@ There is no one-to-one replacement. If you are using these old variables you nee
 - `--ag-header-column-resize-handle-display` → set `--ag-header-column-resize-handle-color` to `transparent` to hide the resize handle.
 - `--ag-quartz-icon-active-color` → `--ag-focus-shadow`, which styles every focused element in the grid.
 - `--ag-toggle-button-border-width`, `--ag-toggle-button-off-border-color`, `--ag-toggle-button-on-border-color`, `--ag-toggle-button-switch-border-color`, `--ag-toggle-button-switch-border-width` → `--ag-toggle-button-switch-inset`, or CSS rules. See [Styling Toggle Buttons](./theming-widgets/#styling-toggle-buttons).
-- Side bar tabs used the horizontal tab variables in legacy themes → the `--ag-side-bar-*` and `--ag-side-button-*` variables. See [Customising Tool Panels](./theming-tool-panels/).
 
 #### Removed, no replacement
 
@@ -252,20 +260,14 @@ body {
 
 Because the Theming API is a new codebase, custom CSS rules written for the old codebase may produce different results. Class names on elements are unchanged, so most CSS that worked in legacy themes will continue to work the same way. But rules that specifically override a value set by the old codebase may need updating.
 
-For example, legacy themes spaced the pagination buttons by giving each one a margin. The Theming API removes the margin and sets `gap` on the container instead. A rule that changed the margin may need adjustment to have the same visual effect:
+The Theming API styles the features below differently: a style has moved to a different element, or is drawn a different way. Search your CSS for the selectors listed. If a rule matches, test it against a Theming API theme and update it so that it has the same visual effect.
 
-```css
-/* In legacy themes, this halves the space between buttons; in the Theming API, which uses a CSS `gap` and
-   has zero margin, this increases the space between buttons */
-.ag-theme-quartz .ag-paging-button {
-    margin: 0 4px;
-}
-
-/* For the Theming API, set the gap */
-.ag-paging-page-summary-panel {
-    gap: 8px;
-}
-```
+- **Margins and padding on containers and children**: Theming API often achieves similar visual results using different properties, eg putting margins or padding on different elements or using flex gap on a container instead of margins on its children. Where application CSS sets margins and padding, check that the result is the same after migration.
+- **Icons** (`.ag-icon`, `.ag-icon-*`): legacy themes drew icons as icon font characters, sized with `font-size` and set with `content` on `::before`. The Theming API draws them as masked images on `::before`, sized with `width` and `height` on `.ag-icon`. Rules that set `font-family`, `font-size`, `line-height` or `content` have no effect. See [Styling Icons Using CSS](./custom-icons/#styling-icons-using-css).
+- **Checkboxes and radio buttons** (`.ag-checkbox-input-wrapper`, `.ag-radio-button-input-wrapper`): legacy themes drew them as icon font characters on `::after`. The Theming API draws them with a background and border on the wrapper, and a masked image on `::after`.
+- **Toggle buttons** (`.ag-toggle-button-input-wrapper`): legacy themes put a border on the wrapper and positioned the switch (`::before`) over it. The Theming API has no wrapper border and insets the switch with `--ag-toggle-button-switch-inset`.
+- **Side bar buttons** (`.ag-side-button`, `.ag-side-button-button`): the border and selected background moved from the `button` element to the `.ag-side-button` wrapper.
+- **Tabs** (`.ag-tab`, `.ag-tab-selected`): the selected underline moved from `border-bottom` on the tab to its `::after` pseudo-element.
 
 ### 6. Verification
 
