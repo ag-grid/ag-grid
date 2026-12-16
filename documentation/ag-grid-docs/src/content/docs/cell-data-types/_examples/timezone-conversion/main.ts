@@ -1,4 +1,10 @@
-import type { FilterChangedEvent, GridApi, GridOptions, GridReadyEvent, ValueFormatterParams } from 'ag-grid-community';
+import type {
+    FilterChangedEvent,
+    FirstDataRenderedEvent,
+    GridApi,
+    GridOptions,
+    ValueFormatterParams,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     DateFilterModule,
@@ -63,7 +69,7 @@ const gridOptions: GridOptions<IEvent> = {
             },
         },
     },
-    onGridReady: onGridReady,
+    onFirstDataRendered: onFirstDataRendered,
     onFilterChanged: onFilterChanged,
 };
 
@@ -91,7 +97,7 @@ function showFilterModel(api: GridApi<IEvent>) {
     document.querySelector<HTMLElement>('#filterModel')!.textContent = JSON.stringify(api.getFilterModel());
 }
 
-function onGridReady(params: GridReadyEvent<IEvent>) {
+function onFirstDataRendered(params: FirstDataRenderedEvent<IEvent>) {
     showFilterModel(params.api);
 }
 

@@ -37,15 +37,15 @@ test.agExample(import.meta, () => {
     test.eachFramework('a filter entered in local time produces an ISO 8601 UTC model', async ({ agIdFor, page }) => {
         await waitForGridContent(page);
 
-        await agIdFor.headerFilterButton('local').click();
+        await agIdFor.floatingFilterButton('local').click();
         const from = agIdFor.dateFilterInstanceInput({ source: 'column-filter', index: 0 });
         const to = agIdFor.dateFilterInstanceInput({ source: 'column-filter', index: 1 });
         await expect(from).toBeVisible();
 
         // 08:00:00 to 10:00:00 local is 02:30:00Z to 04:30:00Z: it keeps the 09:00:00 local row only
-        await from.fill('2024-03-10T08:00:00');
+        await from.fill('2024-03-10T08:00');
         await from.dispatchEvent('input');
-        await to.fill('2024-03-10T10:00:00');
+        await to.fill('2024-03-10T10:00');
         await to.dispatchEvent('input');
 
         await expect(page.locator('#filterModel')).toContainText('"dateFrom":"2024-03-10T02:30:00.000Z"');
