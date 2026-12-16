@@ -13,12 +13,19 @@ import type {
     _GridOptionReactions,
     _ReactionSlot,
 } from 'ag-grid-community';
-import { BeanStub, _getServerSideRowModel, _isClientSideRowModel, _isServerSideRowModel } from 'ag-grid-community';
+import {
+    BeanStub,
+    _getServerSideRowModel,
+    _isClientSideRowModel,
+    _isServerSideRowModel,
+    _isTimezoneConversionEnabled,
+} from 'ag-grid-community';
 
 import { AdvancedFilterCtrl } from './advancedFilterCtrl';
 import type { AdvancedFilterExpressionService } from './advancedFilterExpressionService';
 import type { AutocompleteEntry } from './autocomplete/autocompleteParams';
 import { FilterExpressionParser } from './filterExpressionParser';
+import { OPERAND_KEYS } from './filterExpressionUtils';
 import type {
     ExpressionProxy,
     FilterExpressionFunction,
@@ -242,6 +249,7 @@ export class AdvancedFilterService extends BeanStub implements NamedBean, IAdvan
 
         this.setExpressionDisplayValue(expression);
         this.applyText();
+        this.keepModelInstants(model);
         // Applying clears the flag, since text normally comes from the input; here it came from `model`.
         this.appliedTextUnresolved = unresolved;
         this.ctrl.refreshComp();
@@ -413,6 +421,54 @@ export class AdvancedFilterService extends BeanStub implements NamedBean, IAdvan
         ctrl.refreshComp();
         ctrl.refreshBuilderComp();
         return this.appliedExpression !== wasApplied || !!this.expressionFunction !== wasPresent;
+    }
+
+    /**
+     * With `enableTimezoneConversion`, evaluates each `dateTime` operand of `model` as the instant it names, which its
+     * local text cannot spell in the hour a DST change repeats. The applied text and `getAdvancedFilterModel` stay
+     * local, so a get→set or getState→setState round trip, editing the text or a column change reads the first of
+     * the two.
+     */
+    private keepModelInstants(model: AdvancedFilterModel | null): void {
+        const operands = this.expressionParams?.operands;
+        if (!model || !operands || !_isTimezoneConversionEnabled(this.gos)) {
+            return;
+        }
+        const instants: (Date | null)[] = [];
+        this.collectModelInstants(model, instants);
+        // the parse added one operand per value, in model order; any other shape keeps the parse
+        if (instants.length !== operands.length) {
+            return;
+        }
+        for (let i = 0; i < instants.length; ++i) {
+            const instant = instants[i];
+            if (instant && operands[i] instanceof Date) {
+                operands[i] = instant;
+            }
+        }
+    }
+
+    /** One entry per operand the parse of `model` adds: the instant of a `dateTime` value, else `null`. */
+    private collectModelInstants(model: AdvancedFilterModel, instants: (Date | null)[]): void {
+        if (model.filterType === 'join') {
+            for (const condition of model.conditions) {
+                this.collectModelInstants(condition, instants);
+            }
+            return;
+        }
+        // a set condition adds one operand, the row test its values resolve to
+        if (model.filterType === 'set') {
+            instants.push(null);
+            return;
+        }
+        for (const key of OPERAND_KEYS) {
+            const value = (model as Partial<Record<(typeof OPERAND_KEYS)[number], string | number>>)[key];
+            if (value != null) {
+                instants.push(
+                    model.filterType === 'dateTime' ? this.advFilterExpSvc.parseModelDate(value, 'dateTime') : null
+                );
+            }
+        }
     }
 
     /**

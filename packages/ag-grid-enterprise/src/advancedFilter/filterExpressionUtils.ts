@@ -149,7 +149,7 @@ function getModelOperandBound(
     if (baseCellDataType === 'number') {
         return typeof value === 'number' ? _toFiniteNumber(value) : advFilterExpSvc.getNumberParser(column)(value);
     }
-    return advFilterExpSvc.parseModelDate(value);
+    return advFilterExpSvc.parseModelDate(value, baseCellDataType);
 }
 
 /** A condition the Builder is still assembling: each slot is absent until the user has chosen it. */

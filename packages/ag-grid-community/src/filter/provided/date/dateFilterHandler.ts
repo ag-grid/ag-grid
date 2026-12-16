@@ -7,7 +7,7 @@ import type { OptionsFactory } from '../optionsFactory';
 import { ScalarFilterHandler } from '../scalarFilterHandler';
 import { DEFAULT_DATE_FILTER_OPTIONS } from './dateFilterConstants';
 import { DateFilterModelFormatter } from './dateFilterModelFormatter';
-import { mapValuesFromDateFilterModel } from './dateFilterUtils';
+import { isDateFilterModelTimezoneAware, mapValuesFromDateFilterModel } from './dateFilterUtils';
 import type { DateFilterModel, IDateFilterParams } from './iDateFilter';
 import { RelativeDateRangeCache, presetDateFilterTypeRelativeFromToMap } from './relativeDateRanges';
 
@@ -43,6 +43,11 @@ export class DateFilterHandler extends ScalarFilterHandler<DateFilterModel, Date
 
     protected override comparator(): Comparator<Date> {
         return this.params.filterParams.comparator ?? defaultDateComparator;
+    }
+
+    protected override isModelTimezoneAware(): boolean {
+        const { filterParams, colDef } = this.params;
+        return isDateFilterModelTimezoneAware(this.beans, filterParams, colDef);
     }
 
     protected override isValid(value: Date): boolean {

@@ -60,6 +60,11 @@ function displayedIds(api: GridApi<Row>): string[] {
 
 const LOCAL_10_10_10 = () => new Date(2020, 9, 10, 10, 10, 10);
 const UTC_10_10_10 = Date.UTC(2020, 9, 10, 10, 10, 10);
+/** Whether `time` falls on 2020-10-10 in local time. */
+/** `date` at local midnight, as a `date` cell holds it. */
+const toLocalMidnight = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+const isLocal_2020_10_10 = (time: number) => toLocalString(new Date(time)).startsWith('2020-10-10');
 
 /**
  * Guards `describeInTimezones`: each test must really run in its timezone. `process.env.TZ` is ignored in a worker
@@ -275,6 +280,19 @@ describeInTimezones('Date Filter model with enableTimezoneConversion', () => {
             expect(displayedIds(api)).toEqual(idsWhere(rows, (t) => t > from && t < to));
         });
 
+        test.each([
+            ['date', toLocalMidnight],
+            ['dateString', (when: Date) => toLocalString(when).slice(0, 10)],
+        ] as const)('%s column: a Z value is the date it names, as in v36', async (cellDataType, toCell) => {
+            const { api, rows } = await createGrid(
+                true,
+                { cellDataType },
+                { rowData: buildRows().map((row) => ({ ...row, when: toCell(row.when) as unknown as Date })) }
+            );
+            api.setFilterModel({ when: { filterType: 'date', type: 'equals', dateFrom: '2020-10-10T00:00:00Z' } });
+            expect(displayedIds(api)).toEqual(idsWhere(rows, isLocal_2020_10_10));
+        });
+
         test('date-only value is local midnight', async () => {
             const { api, rows } = await createGrid(true);
             api.setFilterModel({ when: { filterType: 'date', type: 'equals', dateFrom: '2020-10-10' } });
@@ -384,14 +402,20 @@ describeInTimezones('Advanced Filter model values with enableTimezoneConversion 
 
     afterEach(() => gridsManager.reset());
 
-    async function createGrid(enableTimezoneConversion: boolean, cellDataType: 'dateTime' | 'dateTimeString') {
+    async function createGrid(
+        enableTimezoneConversion: boolean,
+        cellDataType: 'date' | 'dateTime' | 'dateString' | 'dateTimeString'
+    ) {
         const rows = buildRows();
+        const toCell = {
+            date: toLocalMidnight,
+            dateTime: (when: Date) => when,
+            dateString: (when: Date) => toLocalString(when).slice(0, 10),
+            dateTimeString: (when: Date) => toLocalString(when),
+        }[cellDataType];
         const api = await gridsManager.createGridAndWait('grid', {
             columnDefs: [{ field: 'when', cellDataType, filter: true }],
-            rowData:
-                cellDataType === 'dateTime'
-                    ? rows
-                    : rows.map((row) => ({ ...row, when: toLocalString(row.when) as unknown as Date })),
+            rowData: rows.map((row) => ({ ...row, when: toCell(row.when) as unknown as Date })),
             getRowId: ({ data }) => data.id,
             enableAdvancedFilter: true,
             enableTimezoneConversion,
@@ -437,6 +461,44 @@ describeInTimezones('Advanced Filter model values with enableTimezoneConversion 
         const from = Date.UTC(2020, 9, 10, 9);
         const to = Date.UTC(2020, 9, 10, 11);
         expect(displayedIds(api)).toEqual(idsWhere(rows, (t) => t > from && t < to));
+    });
+
+    test('equals with Z keeps the instant in the hour a DST change repeats', async () => {
+        // In America/New_York both instants are 01:30 local time on 2020-11-01.
+        const first = Date.UTC(2020, 10, 1, 5, 30);
+        const second = Date.UTC(2020, 10, 1, 6, 30);
+        const api = await gridsManager.createGridAndWait('grid', {
+            columnDefs: [{ field: 'when', cellDataType: 'dateTime', filter: true }],
+            rowData: [
+                { id: 'first', when: new Date(first) },
+                { id: 'second', when: new Date(second) },
+            ],
+            getRowId: ({ data }) => data.id,
+            enableAdvancedFilter: true,
+            enableTimezoneConversion: true,
+        });
+        for (const [filter, expected] of [
+            ['2020-11-01T05:30:00Z', ['first']],
+            ['2020-11-01T06:30:00Z', ['second']],
+        ] as const) {
+            api.setAdvancedFilterModel({ filterType: 'dateTime', colId: 'when', type: 'equals', filter });
+            await asyncSetTimeout(0);
+            expect(displayedIds(api)).toEqual(expected);
+        }
+    });
+
+    describe.each(['date', 'dateString'] as const)('%s column', (cellDataType) => {
+        test('a Z value is the date it names, as in v36', async () => {
+            const { api, rows } = await createGrid(true, cellDataType);
+            api.setAdvancedFilterModel({
+                filterType: cellDataType,
+                colId: 'when',
+                type: 'equals',
+                filter: '2020-10-10T00:00:00Z',
+            });
+            await asyncSetTimeout(0);
+            expect(displayedIds(api)).toEqual(idsWhere(rows, isLocal_2020_10_10));
+        });
     });
 });
 

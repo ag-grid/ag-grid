@@ -24,7 +24,7 @@ export interface DateFilterModel extends ISimpleFilterModel {
      * If `useIsoSeparator = true`, the format is instead `YYYY-MM-DDThh:mm:ss`.
      * If `includeTime = false`, or `cellDataType = 'date'` (and `includeTime` is not set), the time part is omitted and the format is `YYYY-MM-DD`, e.g. 2019-05-24.
      * If the grid option `enableTimezoneConversion = true` and the value has a time, the format is ISO 8601 UTC as produced by `Date.toISOString()`, e.g. 2019-05-24T09:10:10.000Z, and `useIsoSeparator` has no effect.
-     * Values without a timezone are read as local time. With `enableTimezoneConversion = true`, values ending in `Z` or an offset (`±hh:mm`, `±hhmm` or `±hh`) are read as that instant.
+     * Values without a timezone are read as local time. With `enableTimezoneConversion = true`, a filter that includes time reads values ending in `Z` or an offset (`±hh:mm`, `±hhmm` or `±hh`) as that instant; one without time reads the date they name.
      * Custom filters can have no values (hence both are optional). Range filter has two values (from and to).
      */
     dateFrom: string | null | undefined;

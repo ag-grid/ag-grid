@@ -4,7 +4,7 @@ import type { AgColumn } from '../../../entities/agColumn';
 import type { SharedFilterParams } from '../../../interfaces/iFilter';
 import { translateFilterOptionKey } from '../../filterLocaleText';
 import { SCALAR_FILTER_TYPE_KEYS, SimpleFilterModelFormatter } from '../simpleFilterModelFormatter';
-import { parseDateFilterModelValue } from './dateFilterUtils';
+import { isDateFilterModelTimezoneAware, parseDateFilterModelValue } from './dateFilterUtils';
 import type { DateFilterModel, IDateFilterParams } from './iDateFilter';
 
 export class DateFilterModelFormatter extends SimpleFilterModelFormatter<
@@ -31,9 +31,11 @@ export class DateFilterModelFormatter extends SimpleFilterModelFormatter<
     ): string {
         const { type } = condition;
 
-        const { gos } = this.beans;
-        const dateFrom = parseDateFilterModelValue(gos, condition.dateFrom);
-        const dateTo = parseDateFilterModelValue(gos, condition.dateTo);
+        const { filterParams } = this;
+        const column = (filterParams as SharedFilterParams).column as AgColumn;
+        const timezoneAware = isDateFilterModelTimezoneAware(this.beans, filterParams, column.getColDef());
+        const dateFrom = parseDateFilterModelValue(timezoneAware, condition.dateFrom);
+        const dateTo = parseDateFilterModelValue(timezoneAware, condition.dateTo);
 
         const format = this.filterParams.inRangeFloatingFilterDateFormat;
 

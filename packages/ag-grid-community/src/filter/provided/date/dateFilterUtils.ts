@@ -15,15 +15,27 @@ export function getDateFilterIncludesTime(beans: BeanCollection, params: IDateFi
 }
 
 /**
- * Reads a `dateFrom` / `dateTo` value of a Date Filter model. With `enableTimezoneConversion`, a value ending in `Z`
- * or an offset is read as that instant; any other value is local time.
+ * Whether this filter reads a model value ending in `Z` or an offset as that instant: with `enableTimezoneConversion`,
+ * when its values hold a time. A `date` or `dateString` filter reads the date such a value names, as in v36.
+ */
+export function isDateFilterModelTimezoneAware(
+    beans: BeanCollection,
+    params: IDateFilterParams,
+    colDef: ColDef
+): boolean {
+    return _isTimezoneConversionEnabled(beans.gos) && getDateFilterIncludesTime(beans, params, colDef);
+}
+
+/**
+ * Reads a `dateFrom` / `dateTo` value of a Date Filter model. When `timezoneAware`, a value ending in `Z` or an offset
+ * is read as that instant; any other value is local time.
  */
 export function parseDateFilterModelValue(
-    gos: GridOptionsService,
+    timezoneAware: boolean,
     value: string | null | undefined,
     skipValidation?: boolean
 ): Date | null {
-    return _parseDateTimeFromString(value, undefined, skipValidation, _isTimezoneConversionEnabled(gos));
+    return _parseDateTimeFromString(value, undefined, skipValidation, timezoneAware);
 }
 
 /**
@@ -45,7 +57,7 @@ export function serialiseDateFilterModelValue(
 export function mapValuesFromDateFilterModel(
     filterModel: DateFilterModel | null,
     optionsFactory: OptionsFactory,
-    gos: GridOptionsService
+    timezoneAware: boolean
 ): Tuple<Date> {
     // unlike the other filters, we do two things here:
     // 1) allow for different attribute names (same as done for other filters) (eg the 'from' and 'to'
@@ -53,11 +65,11 @@ export function mapValuesFromDateFilterModel(
     // 2) convert the type (because Date filter uses Dates, however model is 'string')
     //
     // NOTE: Without `enableTimezoneConversion`, the model holds local time with no timezone, so the
-    //       dates recreated here are local. With it, a model value ending in `Z` or an offset is read
-    //       as that instant.
+    //       dates recreated here are local. With it, a datetime filter reads a model value ending in `Z`
+    //       or an offset as that instant.
     const { dateFrom, dateTo, type } = filterModel ?? {};
     return [
-        (dateFrom && parseDateFilterModelValue(gos, dateFrom, true)) || null,
-        (dateTo && parseDateFilterModelValue(gos, dateTo, true)) || null,
+        (dateFrom && parseDateFilterModelValue(timezoneAware, dateFrom, true)) || null,
+        (dateTo && parseDateFilterModelValue(timezoneAware, dateTo, true)) || null,
     ].slice(0, getNumberOfInputs(type, optionsFactory));
 }

@@ -12,6 +12,7 @@ import { DateCompWrapper } from './dateCompWrapper';
 import { DEFAULT_DATE_FILTER_OPTIONS } from './dateFilterConstants';
 import {
     getDateFilterIncludesTime,
+    isDateFilterModelTimezoneAware,
     mapValuesFromDateFilterModel,
     serialiseDateFilterModelValue,
 } from './dateFilterUtils';
@@ -265,6 +266,10 @@ export class DateFilter extends SimpleFilter<DateFilterModel, Date, DateCompWrap
         return (
             aSimple.dateFrom === bSimple.dateFrom && aSimple.dateTo === bSimple.dateTo && aSimple.type === bSimple.type
         );
+    }
+
+    protected override isModelTimezoneAware(): boolean {
+        return isDateFilterModelTimezoneAware(this.beans, this.params, this.params.colDef);
     }
 
     protected createCondition(position: number): DateFilterModel {

@@ -18,7 +18,12 @@ import { DateCompWrapper } from './dateCompWrapper';
 import type { DateFilter } from './dateFilter';
 import { DEFAULT_DATE_FILTER_OPTIONS } from './dateFilterConstants';
 import { DateFilterModelFormatter } from './dateFilterModelFormatter';
-import { getDateFilterIncludesTime, parseDateFilterModelValue, serialiseDateFilterModelValue } from './dateFilterUtils';
+import {
+    getDateFilterIncludesTime,
+    isDateFilterModelTimezoneAware,
+    parseDateFilterModelValue,
+    serialiseDateFilterModelValue,
+} from './dateFilterUtils';
 import type { DateFilterModel, IDateFilterParams } from './iDateFilter';
 
 const DateFloatingFilterElement: ElementParams = {
@@ -89,7 +94,15 @@ export class DateFloatingFilter extends SimpleFloatingFilter<IFloatingFilterPara
         this.setEditable(allowEditing);
 
         if (allowEditing) {
-            const dateModel = (model as DateFilterModel) ? parseDateFilterModelValue(this.gos, model.dateFrom) : null;
+            const { filterParams } = this.params;
+            const timezoneAware = isDateFilterModelTimezoneAware(
+                this.beans,
+                filterParams as IDateFilterParams,
+                filterParams.colDef
+            );
+            const dateModel = (model as DateFilterModel)
+                ? parseDateFilterModelValue(timezoneAware, model.dateFrom)
+                : null;
             this.dateComp.setDate(dateModel);
 
             this.eReadOnlyText.setValue('');

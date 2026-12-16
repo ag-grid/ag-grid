@@ -178,25 +178,10 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
                 this.bindBigIntParser(column, params)
             );
         },
-        date: (model) => {
-            const column = this.colModel.getNonPivotCol(model.colId);
-            if (!column) {
-                return null;
-            }
-            return this.valueSvc.formatValue(column, null, this.parseModelDate(model.filter), undefined, true);
-        },
-        dateTime: (model) => this.filterOperandGetters.date(model),
-        dateString: (model) => {
-            const column = this.colModel.getNonPivotCol(model.colId);
-            if (!column) {
-                return null;
-            }
-            const { filter } = model;
-            const dateFormatFn = this.dataTypeSvc?.getDateFormatterFunction(column);
-            const dateStringStringValue = dateFormatFn?.(this.parseModelDate(filter) ?? undefined) ?? filter;
-            return this.valueSvc.formatValue(column, null, dateStringStringValue);
-        },
-        dateTimeString: (model) => this.filterOperandGetters.dateString(model),
+        date: (model) => this.getDateOperand(model, 'date'),
+        dateTime: (model) => this.getDateOperand(model, 'dateTime'),
+        dateString: (model) => this.getDateStringOperand(model, 'dateString'),
+        dateTimeString: (model) => this.getDateStringOperand(model, 'dateTimeString'),
         boolean: () => null,
         object: () => null,
         text: () => null,
@@ -325,14 +310,41 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
         return this.getExpressionOperator(filterType === 'set' ? baseCellDataType : filterType, model.type, column);
     }
 
-    /** A date the model holds: local time, or with `enableTimezoneConversion` the instant a `Z` or offset names. */
-    public parseModelDate(value: string | number | null | undefined): Date | null {
-        return _parseDateTimeFromString(
-            _toStringOrNull(value) ?? '',
-            undefined,
-            undefined,
-            _isTimezoneConversionEnabled(this.gos)
-        );
+    /**
+     * Reads a date model value. With `enableTimezoneConversion`, a `dateTime` or `dateTimeString` value ending in `Z`
+     * or an offset is that instant; a `date` or `dateString` value is the date it names, as in v36.
+     */
+    public parseModelDate(value: string | number | null | undefined, baseCellDataType: BaseCellDataType): Date | null {
+        const timezoneAware =
+            _isTimezoneConversionEnabled(this.gos) && !!this.dataTypeSvc?.getDateIncludesTimeFlag(baseCellDataType);
+        return _parseDateTimeFromString(_toStringOrNull(value) ?? '', undefined, undefined, timezoneAware);
+    }
+
+    private getDateOperand(
+        model: { filter?: string | number; colId: string },
+        baseCellDataType: 'date' | 'dateTime'
+    ): string | null {
+        const column = this.colModel.getNonPivotCol(model.colId);
+        if (!column) {
+            return null;
+        }
+        const date = this.parseModelDate(model.filter, baseCellDataType);
+        return this.valueSvc.formatValue(column, null, date, undefined, true);
+    }
+
+    private getDateStringOperand(
+        model: { filter?: string | number; colId: string },
+        baseCellDataType: 'dateString' | 'dateTimeString'
+    ): string | null {
+        const column = this.colModel.getNonPivotCol(model.colId);
+        if (!column) {
+            return null;
+        }
+        const { filter } = model;
+        const dateFormatFn = this.dataTypeSvc?.getDateFormatterFunction(column);
+        const dateStringStringValue =
+            dateFormatFn?.(this.parseModelDate(filter, baseCellDataType) ?? undefined) ?? filter;
+        return this.valueSvc.formatValue(column, null, dateStringStringValue);
     }
 
     public getOperandModelValue(
