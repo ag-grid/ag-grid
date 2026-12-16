@@ -191,7 +191,7 @@ The following properties are set:
 
 ### Timezone Conversion
 
-By default, `'dateTime'` and `'dateTimeString'` values are read as local time, and a trailing `Z` or offset in a datetime string is ignored. Set the grid option `enableTimezoneConversion` to read the timezone instead:
+By default, `'dateTime'` and `'dateTimeString'` values, including custom Cell Data Types that extend them, are read as local time, and a trailing `Z` or offset in a datetime string is ignored. Set the grid option `enableTimezoneConversion` to read the timezone instead:
 
 ```{% frameworkTransform=true %}
 const gridOptions = {

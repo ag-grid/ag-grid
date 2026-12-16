@@ -141,7 +141,7 @@ The format of `dateFrom` and `dateTo` depends on the column's [Cell Data Type](.
 
 With `enableTimezoneConversion`, `useIsoSeparator` has no effect, and a `'date'` column with `filterParams.includeTime = true` also produces `Date.toISOString()` values. The filter popup and the Floating Filter still show local time.
 
-When a filter model is set (`api.setFilterModel`, `initialState` or `api.setState`), datetime values without a timezone are read as local time, and a date-only value as local midnight. With `enableTimezoneConversion`, a value ending in `Z` is read as UTC, and one ending in an offset (`±hh:mm`, `±hhmm` or `±hh`) is read at that offset. Without it, the timezone is ignored. Filter models saved without the option keep working with it.
+When a filter model is set (`api.setFilterModel`, `initialState` or `api.setState`), datetime values without a timezone are read as local time, and a date-only value as local midnight. With `enableTimezoneConversion`, a datetime filter (a `'dateTime'` or `'dateTimeString'` column, including custom types that extend them, or a column with `filterParams.includeTime = true`) reads a value ending in `Z` as UTC, and one ending in an offset (`±hh:mm`, `±hhmm` or `±hh`) at that offset. A `'date'` or `'dateString'` filter reads the date it names and ignores the timezone, as does any filter without the option. Filter models saved without the option keep working with it.
 
 {% warning %}
 Turning `enableTimezoneConversion` on changes the filter model that a server (such as the [Server-Side Row Model](./server-side-model-filtering/#date-filters)) and saved grid state receive. Update the code that reads them.
