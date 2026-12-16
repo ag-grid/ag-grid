@@ -27,7 +27,7 @@ const coreFactory = {
             children: [
                 {
                     name: 'dc:creator',
-                    // Core properties use XML text, not spreadsheet escapes. Preserve CR across XML newline normalisation.
+                    // use a character reference so XML newline normalisation preserves carriage returns.
                     textNode: _escapeString(replaceInvisibleCharacters(author, true))?.replaceAll('\r', '&#13;'),
                 },
                 {

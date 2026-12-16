@@ -2,17 +2,6 @@ import type { XmlTreeElement } from '../../assets/xmlFactory';
 import { ARGB_BLACK } from './styleMapping';
 import type { OoxmlBorders } from './styleTypes';
 
-const getBorderColor = (color?: string): XmlTreeElement => {
-    return {
-        name: 'color',
-        properties: {
-            rawMap: {
-                rgb: color || ARGB_BLACK,
-            },
-        },
-    };
-};
-
 const borderFactory = {
     getTemplate(border: OoxmlBorders): XmlTreeElement {
         const { left, right, top, bottom, diagonal } = border;
@@ -55,3 +44,14 @@ const borderFactory = {
 };
 
 export default borderFactory;
+
+const getBorderColor = (color?: string): XmlTreeElement => {
+    return {
+        name: 'color',
+        properties: {
+            rawMap: {
+                rgb: color || ARGB_BLACK,
+            },
+        },
+    };
+};

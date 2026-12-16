@@ -9,4 +9,5 @@ export interface IAggFuncService {
     getFuncNames(column: AgColumn): string[];
     getDefaultFuncLabel(fctName: string): string;
     getAggFunc(name: string): IAggFunc;
+    isBuiltIn(name: string): boolean;
 }

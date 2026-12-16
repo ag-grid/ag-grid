@@ -1,4 +1,22 @@
+import type { PivotReportInput } from '../pivotTable';
 import { Workbook } from '../workbook';
+
+export const pivotFixture: PivotReportInput = {
+    name: 'Sales',
+    reportSheet: 'Report',
+    sourceSheet: 'Data',
+    tableName: 'Orders',
+    fields: [{ header: 'Product' }, { header: 'Active' }, { header: 'Amount' }],
+    rows: [{ field: 0, subtotals: false }],
+    columns: [{ field: 1, subtotals: false }],
+    values: [{ field: 2, caption: 'Sales', summary: 'sum' }],
+    layout: 'tabular',
+    rowGrandTotals: true,
+    columnGrandTotals: true,
+    fieldHeaders: true,
+    drillIndicators: true,
+    style: 'PivotStyleLight16',
+};
 
 export function createReport(): Workbook {
     const book = new Workbook();

@@ -1,8 +1,6 @@
 import type { ProcessedZipFile } from './zipContainerHelper';
 import { buildCentralDirectoryEnd, getHeaderAndContent, getHeaders, preprocessFileForZip } from './zipContainerHelper';
 
-const MAX_CONCURRENT_COMPRESSIONS = 4;
-
 export interface ZipFile {
     path: string;
     created: Date;
@@ -11,22 +9,16 @@ export interface ZipFile {
     content?: string | Uint8Array<ArrayBuffer>;
 }
 
+const MAX_CONCURRENT_COMPRESSIONS = 4;
+
 export class ZipContainer {
     private folders: ZipFile[] = [];
     private files: ZipFile[] = [];
 
     public addFolders(paths: string[]): void {
-        paths.forEach(this.addFolder.bind(this));
-    }
-
-    private addFolder(path: string): void {
-        this.folders.push({
-            // Some ZIP readers identify directories by name rather than the external attributes.
-            path: path.endsWith('/') ? path : `${path}/`,
-            created: new Date(),
-            isBase64: false,
-            type: 'folder',
-        });
+        for (const path of paths) {
+            this.addFolder(path);
+        }
     }
 
     public addFile(path: string, content: string, isBase64 = false): void {
@@ -55,27 +47,14 @@ export class ZipContainer {
         }
     }
 
-    private clearStream(): void {
-        this.folders = [];
-        this.files = [];
-    }
-
-    private packageFiles(files: ProcessedZipFile[], mimeType: string): Blob {
-        let fileLen: number = 0;
-        let folderLen: number = 0;
-        const fileData: Uint8Array<ArrayBuffer>[] = [];
-        const folderData: Uint8Array<ArrayBuffer>[] = [];
-
-        for (const currentFile of files) {
-            const { localFileHeader, centralDirectoryHeader, content } = currentFile;
-            fileLen += localFileHeader.length + content.length;
-            folderLen += centralDirectoryHeader.length;
-            fileData.push(localFileHeader, content);
-            folderData.push(centralDirectoryHeader);
-        }
-
-        const folderEnd = buildCentralDirectoryEnd(files.length, folderLen, fileLen);
-        return new Blob([...fileData, ...folderData, folderEnd], { type: mimeType });
+    private addFolder(path: string): void {
+        this.folders.push({
+            // some ZIP readers identify directories by name rather than the external attributes.
+            path: path.endsWith('/') ? path : `${path}/`,
+            created: new Date(),
+            isBase64: false,
+            type: 'folder',
+        });
     }
 
     private async buildCompressedFileStream(mimeType: string): Promise<Blob> {
@@ -83,12 +62,12 @@ export class ZipContainer {
         const processed: ProcessedZipFile[] = [];
 
         let offset = 0;
-        for (let start = 0, len = totalFiles.length; start < len; start += MAX_CONCURRENT_COMPRESSIONS) {
-            const batch = totalFiles.slice(start, start + MAX_CONCURRENT_COMPRESSIONS);
+        for (let i = 0, len = totalFiles.length; i < len; i += MAX_CONCURRENT_COMPRESSIONS) {
+            const batch = totalFiles.slice(i, i + MAX_CONCURRENT_COMPRESSIONS);
             const preprocessed = await Promise.all(batch.map(preprocessFileForZip));
-            for (let i = 0, batchSize = batch.length; i < batchSize; ++i) {
-                const currentFile = batch[i];
-                const { rawContent, rawSize, deflatedContent, deflatedSize, isCompressed } = preprocessed[i];
+            for (let j = 0, batchSize = batch.length; j < batchSize; j++) {
+                const currentFile = batch[j];
+                const { rawContent, rawSize, deflatedContent, deflatedSize, isCompressed } = preprocessed[j];
                 const headers = getHeaders(currentFile, isCompressed, offset, rawSize, rawContent, deflatedSize);
                 const contentToUse = deflatedContent ?? rawContent;
                 processed.push({ ...headers, content: contentToUse, isCompressed });
@@ -113,5 +92,28 @@ export class ZipContainer {
         }
 
         return this.packageFiles(readyFiles, mimeType);
+    }
+
+    private packageFiles(files: ProcessedZipFile[], mimeType: string): Blob {
+        let fileLen: number = 0;
+        let folderLen: number = 0;
+        const fileData: Uint8Array<ArrayBuffer>[] = [];
+        const folderData: Uint8Array<ArrayBuffer>[] = [];
+
+        for (const currentFile of files) {
+            const { localFileHeader, centralDirectoryHeader, content } = currentFile;
+            fileLen += localFileHeader.length + content.length;
+            folderLen += centralDirectoryHeader.length;
+            fileData.push(localFileHeader, content);
+            folderData.push(centralDirectoryHeader);
+        }
+
+        const folderEnd = buildCentralDirectoryEnd(files.length, folderLen, fileLen);
+        return new Blob([...fileData, ...folderData, folderEnd], { type: mimeType });
+    }
+
+    private clearStream(): void {
+        this.folders = [];
+        this.files = [];
     }
 }

@@ -5,9 +5,10 @@ import { sharedWorkbookSession } from './sharedWorkbookSession';
 
 describe('shared Excel workbook session', () => {
     afterEach(() => {
-        if (sharedWorkbookSession.isActive()) {
-            sharedWorkbookSession.prepare().dispose();
+        if (!sharedWorkbookSession.isActive()) {
+            return;
         }
+        sharedWorkbookSession.prepare().dispose();
     });
 
     test.each(['comment', 'element'])('handles a note reference in a %s on a sheet with header images', (kind) => {

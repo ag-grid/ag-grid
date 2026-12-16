@@ -3,15 +3,11 @@ import { inflateRawSync } from 'node:zlib';
 import { ZipEncodingError } from '../workbookError';
 import { ZipContainer } from './zipContainer';
 
-const readUInt16LE = (buffer: Uint8Array, offset: number): number => buffer[offset] | (buffer[offset + 1] << 8);
-const readUInt32LE = (buffer: Uint8Array, offset: number): number =>
-    buffer[offset] | (buffer[offset + 1] << 8) | (buffer[offset + 2] << 16) | (buffer[offset + 3] << 24);
-
-/** The archive's first `count` local entries, each inflated from the compressed size its header records. */
+// inflate each entry using the compressed size in its local header.
 const readLocalEntries = (archive: Uint8Array, count: number) => {
     const entries: { name: string; content: string; compressedSize: number; end: number }[] = [];
     let offset = 0;
-    for (let i = 0; i < count; ++i) {
+    for (let i = 0; i < count; i++) {
         const nameLength = readUInt16LE(archive, offset + 26);
         const compressedSize = readUInt32LE(archive, offset + 18);
         const contentStart = offset + 30 + nameLength + readUInt16LE(archive, offset + 28);
@@ -29,6 +25,10 @@ const readLocalEntries = (archive: Uint8Array, count: number) => {
     }
     return entries;
 };
+
+const readUInt16LE = (buffer: Uint8Array, offset: number): number => buffer[offset] | (buffer[offset + 1] << 8);
+const readUInt32LE = (buffer: Uint8Array, offset: number): number =>
+    buffer[offset] | (buffer[offset + 1] << 8) | (buffer[offset + 2] << 16) | (buffer[offset + 3] << 24);
 
 describe('When adding a file to a zip container with deflation', () => {
     describe.each([false, true])('Unicode entry names (compressed: %s)', (compressed) => {
@@ -72,7 +72,7 @@ describe('When adding a file to a zip container with deflation', () => {
         expect(entries.map((entry) => entry.content)).toEqual(['', '', '', '<Relationships/>', '<Relationships/>']);
 
         let cursor = readUInt32LE(archive, archive.length - 22 + 16);
-        for (let i = 0; i < entries.length; ++i) {
+        for (let i = 0; i < entries.length; i++) {
             const length = readUInt16LE(archive, cursor + 28);
             const name = new TextDecoder().decode(archive.subarray(cursor + 46, cursor + 46 + length));
             expect(name).toBe(entries[i].name);
@@ -86,7 +86,7 @@ describe('When adding a file to a zip container with deflation', () => {
     it('preserves entry order and contents across compression batches', async () => {
         const zipContainer = new ZipContainer();
         const contents = Array.from({ length: 9 }, (_, index) => `${index}:\u00e9`.repeat(30000));
-        for (let i = 0; i < contents.length; ++i) {
+        for (let i = 0; i < contents.length; i++) {
             zipContainer.addFile(`sheet${i}\u00e9.xml`, contents[i]);
         }
         const archive = new Uint8Array(await (await zipContainer.getZipFile()).arrayBuffer());
@@ -111,7 +111,7 @@ describe('When adding a file to a zip container with deflation', () => {
         const expectedCentralDirectoryHeader =
             4 + // bytes - signature: PK\x01\x02
             16 + // bytes - central directory header
-            expectedCommonHeaderSize + // Re-inserted inside the central directory
+            expectedCommonHeaderSize + // repeated in the central directory
             testPath.length;
 
         const expectedCentralDirectoryEndSize =
@@ -145,7 +145,7 @@ describe('When adding a file to a zip container with deflation', () => {
         const expectedCentralDirectoryHeader =
             4 + // bytes - signature: PK\x01\x02
             16 + // bytes - central directory header
-            expectedCommonHeaderSize + // Re-inserted inside the central directory
+            expectedCommonHeaderSize + // repeated in the central directory
             testPath.length;
 
         const expectedCentralDirectoryEndSize =
@@ -186,13 +186,13 @@ describe('When adding a file to a zip container with deflation', () => {
         const expectedCentralDirectoryHeader1 =
             4 + // bytes - signature: PK\x01\x02
             16 + // bytes - central directory header
-            expectedCommonHeaderSize + // Re-inserted inside the central directory
+            expectedCommonHeaderSize + // repeated in the central directory
             testPath2.length;
 
         const expectedCentralDirectoryHeader2 =
             4 + // bytes - signature: PK\x01\x02
             16 + // bytes - central directory header
-            expectedCommonHeaderSize + // Re-inserted inside the central directory
+            expectedCommonHeaderSize + // repeated in the central directory
             testPath.length;
 
         const expectedCentralDirectoryEndSize =

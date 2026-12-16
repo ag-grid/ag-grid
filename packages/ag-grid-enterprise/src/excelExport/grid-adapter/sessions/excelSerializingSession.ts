@@ -32,17 +32,8 @@ import { excelImageAdapter } from '../adapters/excelImageAdapter';
 import type { GridStyleAdapter } from '../adapters/excelStyleAdapter';
 import type { GridExportColumn, GridWorksheetConfig, PreparedExcelWorksheet } from '../adapters/excelWorksheetAdapter';
 import { excelColumnAdapter, excelWorksheetAdapter } from '../adapters/excelWorksheetAdapter';
+import { ExcelSheetStyles } from '../adapters/utils/excelSheetStyles';
 import type { ExcelSession } from '../gridAdapterTypes';
-import { ExcelSheetStyles } from './utils/excelSheetStyles';
-
-const MAX_EXCEL_COLUMNS = 16384;
-
-function getHeightFromProperty(rowIndex: number, height: ExcelExportParams['rowHeight']): number | undefined {
-    if (!height) {
-        return;
-    }
-    return typeof height === 'number' ? height : height({ rowIndex });
-}
 
 interface VerticallySpannedHeaderStyle {
     styleId: string | undefined;
@@ -55,6 +46,8 @@ export interface ExcelGridSessionConfig extends GridWorksheetConfig, GridSeriali
     baseExcelStyles: ExcelStyle[];
     styleAdapter: GridStyleAdapter;
 }
+
+const MAX_EXCEL_COLUMNS = 16384;
 
 export class ExcelSerializingSession
     extends BaseGridSerializingSession<ExcelRow[]>
@@ -140,7 +133,7 @@ export class ExcelSerializingSession
 
     public override isSpanColumnHeader(): boolean {
         const { exportAsExcelTable, pivotModeActive } = this.config;
-        // Excel tables require an unmerged header row. Pivot exports do not create tables.
+        // only Excel tables require an unmerged header row; pivot snapshots do not create tables.
         return !exportAsExcelTable || !!pivotModeActive;
     }
 
@@ -150,88 +143,6 @@ export class ExcelSerializingSession
 
     public onNewHeaderRow(): HeaderRowAccumulator {
         return this.createHeaderRow();
-    }
-
-    private createHeaderRow(): HeaderRowAccumulator {
-        this.assertCollecting();
-        const currentCells: WorksheetCell[] = [];
-        const { freezeRows, headerRowHeight } = this.config;
-        this.emittedHeaderRowCount += 1;
-
-        this.rows.push({
-            cells: currentCells,
-            height: getHeightFromProperty(this.rows.length + 1, headerRowHeight),
-        });
-
-        if (freezeRows) {
-            this.frozenRowCount++;
-        }
-
-        return {
-            onCell: (cell: GridHeaderCell) => {
-                const { columnSpan, rowSpan } = cell;
-                if (cell.type === 'covered') {
-                    const spanningStyle = this.verticallySpannedHeaderStyles.get(cell.columnIndex);
-                    currentCells.push({
-                        styleId: spanningStyle?.styleId,
-                        data: { type: 'empty', value: null },
-                    });
-                    if (spanningStyle) {
-                        spanningStyle.remainingRows -= 1;
-                        if (!spanningStyle.remainingRows) {
-                            this.verticallySpannedHeaderStyles.delete(cell.columnIndex);
-                        }
-                    }
-                    return;
-                }
-
-                if (cell.type === 'column') {
-                    const column = cell.column;
-                    const header = this.extractHeaderValue(column);
-                    const styleIds = this.config.styleAdapter.adapt({
-                        rowType: 'HEADER',
-                        column,
-                    });
-                    const styleId = this.sheetStyles.getHeaderStyleId(styleIds, rowSpan);
-                    currentCells.push({
-                        ...this.createCell({
-                            source: 'grid',
-                            type: 's',
-                            value: header,
-                            style: this.sheetStyles.getStyleById(styleId),
-                        }),
-                        mergeDown: rowSpan > 1 ? rowSpan - 1 : undefined,
-                    });
-                    if (rowSpan > 1) {
-                        this.verticallySpannedHeaderStyles.set(cell.columnIndex, {
-                            styleId,
-                            remainingRows: rowSpan - 1,
-                        });
-                    }
-                    return;
-                }
-
-                const columnGroup = cell.column;
-                const header = columnGroup ? this.extractGroupHeaderValue(columnGroup) : '';
-                const styleIds: string[] = this.config.styleAdapter.adapt({
-                    rowType: 'HEADER_GROUPING',
-                    columnGroup,
-                });
-                currentCells.push({
-                    ...this.createCell(
-                        {
-                            source: 'grid',
-                            type: 's',
-                            value: header,
-                            style: this.sheetStyles.getStyleById(this.sheetStyles.getStyleId(styleIds)),
-                        },
-                        undefined,
-                        columnSpan - 1
-                    ),
-                    collapsibleRanges: cell.collapsibleGroupRanges,
-                });
-            },
-        };
     }
 
     public onNewBodyRow(node?: RowNode): RowAccumulator {
@@ -281,42 +192,17 @@ export class ExcelSerializingSession
         this.frozenColumnCount = this.countFrozenColumns(columnsToExport);
     }
 
-    /** Leading columns `freezeColumns` freezes; counted on the columns, since a body cell can span several. */
-    private countFrozenColumns(columnsToExport: AgColumn[]): number {
-        const { freezeColumns, rightToLeft } = this.config;
-        if (!freezeColumns) {
-            return 0;
-        }
-        const frozenLane = rightToLeft ? 2 : 0;
-        const len = columnsToExport.length;
-        for (let i = 0; i < len; ++i) {
-            const column = columnsToExport[i];
-            const frozen =
-                freezeColumns === 'pinned'
-                    ? column.pinnedLane === frozenLane
-                    : typeof freezeColumns === 'function' && freezeColumns(_addGridCommonParams(this.gos, { column }));
-            if (!frozen) {
-                return i;
-            }
-        }
-        return len;
-    }
-
+    /** Finishes the session and registers the worksheet, returning its XML to the Grid serializer. */
     public parse(): string {
         return this.registerSheet(this.finish());
     }
 
-    private assertCollecting(): void {
-        if (this.state !== 'collecting') {
-            throw new WorkbookError('state', this.state);
-        }
-    }
-
+    /** Transfers the collected rows and styles to the caller without registering a worksheet. Call only once. */
     public finish(): PreparedExcelWorksheet {
         this.assertCollecting();
-        // Mark the rows as consumed before invoking any remaining user callbacks.
+        // mark the rows as consumed before invoking any remaining user callbacks.
         this.state = 'finished';
-        // Custom content can extend beyond the exported Grid columns.
+        // custom content can extend beyond the exported Grid columns.
         while (this.cols.length < this.customColumnCount) {
             this.cols.push(
                 excelColumnAdapter.adapt({
@@ -340,6 +226,134 @@ export class ExcelSerializingSession
         });
     }
 
+    private assertCollecting(): void {
+        if (this.state === 'collecting') {
+            return;
+        }
+        throw new WorkbookError('state', this.state);
+    }
+
+    private addImage(
+        rowIndex: number,
+        columnIndex: number,
+        value: string
+    ): { image: ExcelImage; value?: string } | undefined {
+        if (!this.config.addImageToCell) {
+            return;
+        }
+
+        const addedImage = this.config.addImageToCell(rowIndex, this.columnsToExport[columnIndex], value);
+
+        if (!addedImage) {
+            return;
+        }
+
+        this.images.push(excelImageAdapter.adapt({ image: addedImage.image, rowIndex, columnIndex: columnIndex + 1 }));
+        return addedImage;
+    }
+
+    private createCell(input: ExcelCellInput, note?: ExcelNote, mergeAcross?: number): WorksheetCell {
+        const { type, value, escaped } = this.cellAdapter.adapt(input);
+        const styleId = input.style?.id;
+        const cell: WorksheetCell = {
+            styleId: styleId || undefined,
+            data: { type, value },
+            note: note?.text ? note : undefined,
+        };
+        if (mergeAcross != null) {
+            cell.mergeAcross = mergeAcross;
+        } else if (escaped) {
+            cell.styleId = this.sheetStyles.withQuotePrefix(styleId) ?? undefined;
+        }
+        return cell;
+    }
+
+    private createHeaderRow(): HeaderRowAccumulator {
+        this.assertCollecting();
+        const currentCells: WorksheetCell[] = [];
+        const { freezeRows, headerRowHeight } = this.config;
+        this.emittedHeaderRowCount += 1;
+
+        this.rows.push({
+            cells: currentCells,
+            height: getHeightFromProperty(this.rows.length + 1, headerRowHeight),
+        });
+
+        if (freezeRows) {
+            this.frozenRowCount++;
+        }
+
+        return {
+            onCell: (cell: GridHeaderCell) => {
+                currentCells.push(this.createHeaderCell(cell));
+            },
+        };
+    }
+
+    private createHeaderCell(cell: GridHeaderCell): WorksheetCell {
+        const { columnSpan, rowSpan } = cell;
+        if (cell.type === 'covered') {
+            const spanningStyle = this.verticallySpannedHeaderStyles.get(cell.columnIndex);
+            const covered: WorksheetCell = {
+                styleId: spanningStyle?.styleId,
+                data: { type: 'empty', value: null },
+            };
+            if (spanningStyle) {
+                spanningStyle.remainingRows -= 1;
+                if (!spanningStyle.remainingRows) {
+                    this.verticallySpannedHeaderStyles.delete(cell.columnIndex);
+                }
+            }
+            return covered;
+        }
+
+        if (cell.type === 'column') {
+            const column = cell.column;
+            const header = this.extractHeaderValue(column);
+            const styleIds = this.config.styleAdapter.adapt({
+                rowType: 'HEADER',
+                column,
+            });
+            const styleId = this.sheetStyles.getHeaderStyleId(styleIds, rowSpan);
+            const heading: WorksheetCell = {
+                ...this.createCell({
+                    source: 'grid',
+                    type: 's',
+                    value: header,
+                    style: this.sheetStyles.getStyleById(styleId),
+                }),
+                mergeDown: rowSpan > 1 ? rowSpan - 1 : undefined,
+            };
+            if (rowSpan > 1) {
+                this.verticallySpannedHeaderStyles.set(cell.columnIndex, {
+                    styleId,
+                    remainingRows: rowSpan - 1,
+                });
+            }
+            return heading;
+        }
+
+        const columnGroup = cell.column;
+        const header = columnGroup ? this.extractGroupHeaderValue(columnGroup) : '';
+        const styleIds: string[] = this.config.styleAdapter.adapt({
+            rowType: 'HEADER_GROUPING',
+            columnGroup,
+        });
+        return {
+            ...this.createCell(
+                {
+                    source: 'grid',
+                    type: 's',
+                    value: header,
+                    style: this.sheetStyles.getStyleById(this.sheetStyles.getStyleId(styleIds)),
+                },
+                undefined,
+                columnSpan - 1
+            ),
+            collapsibleRanges: cell.collapsibleGroupRanges,
+        };
+    }
+
     private addRowOutlineIfNecessary(node: RowNode): void {
         const { gos, suppressRowOutline, rowGroupExpandState = 'expanded' } = this.config;
         const isGroupHideOpenParents = gos.get('groupHideOpenParents');
@@ -352,7 +366,7 @@ export class ExcelSerializingSession
         const padding = node.footer && node.level !== -1 ? 1 : 0;
         const currentRow = _last(this.rows);
 
-        // Excel only supports up to 7 levels of outline
+        // limit outline depth to the seven levels Excel supports
         currentRow.outlineLevel = Math.min(this.getExportedLevel(node) + padding, 7);
 
         if (rowGroupExpandState === 'expanded') {
@@ -374,12 +388,7 @@ export class ExcelSerializingSession
             (collapseAll || this.isAnyParentCollapsed(node.parent));
     }
 
-    /**
-     * Depth counting only ancestor group rows that are exported (parents hidden by
-     * `groupHideParentOfSingleChild` are skipped, matching the serializer's row skipping).
-     * `uiLevel` cannot be used here: it is only maintained for currently displayed rows,
-     * so it is stale for rows inside collapsed groups.
-     */
+    // count exported ancestors because uiLevel can be stale inside collapsed groups.
     private getExportedLevel(node: RowNode): number {
         const gos = this.gos;
         let level = 0;
@@ -418,7 +427,7 @@ export class ExcelSerializingSession
                 return;
             }
 
-            const { value: valueForCell, valueFormatted } = this.extractRowCellValue({
+            const { value: rawValue, valueFormatted } = this.extractRowCellValue({
                 column,
                 node,
                 currentColumnIndex: index,
@@ -426,34 +435,22 @@ export class ExcelSerializingSession
                 type: 'excel',
                 useRawFormula: true,
             });
-            const rawValueForCell = valueForCell;
-            const valueForCellString =
-                typeof rawValueForCell === 'bigint' ? rawValueForCell.toString() : rawValueForCell;
+            const cellValue = typeof rawValue === 'bigint' ? rawValue.toString() : rawValue;
             const styleIds: string[] = this.config.styleAdapter.adapt({
                 rowType: 'BODY',
                 rowIndex,
-                value: rawValueForCell,
+                value: rawValue,
                 column,
                 node,
             });
             const excelStyleId: string | null = this.sheetStyles.getStyleId(styleIds);
             const colSpan = _getDrawnColSpan(this.columnsToExport, index, node);
-            const addedImage = this.addImage(rowIndex, index, valueForCellString);
+            const addedImage = this.addImage(rowIndex, index, cellValue);
             const note = this.resolveBodyCellNote({
                 accumulatedRowIndex: rowIndex,
                 column,
                 node,
             });
-
-            // A "Show Values As" cell shows a presentation string (e.g. `25.00%`, or `#N/A` when dormant): export
-            // that displayed text, like CSV, not the raw number (which Excel would render as a bare decimal). The
-            // cheap `column.showValuesAs` check (null for every ordinary column) short-circuits before the group
-            // node's expansion is evaluated — mirroring `getValueForDisplay`'s gate.
-            const showValuesAsText =
-                !addedImage &&
-                this.transformValues &&
-                column.showValuesAs != null &&
-                (!node.group || !this.valueSvc.displayIgnoresAggData(node));
 
             const style = this.sheetStyles.getStyleById(excelStyleId);
             if (addedImage) {
@@ -471,77 +468,18 @@ export class ExcelSerializingSession
                 return;
             }
 
-            const merged = colSpan > 1;
-            if (merged) {
-                skipCols = colSpan - 1;
-            }
-            const isFormula =
-                !merged &&
-                !showValuesAsText &&
-                column.allowFormula &&
-                this.config.formulaSvc?.isFormula(valueForCellString);
-            let value = valueForCellString;
-            if (isFormula) {
-                value = this.config.formulaSvc?.updateFormulaByOffset({
-                    value: valueForCellString,
-                    rowDelta: rowIndex - (node.formulaRowIndex! + 1),
-                    useRefFormat: false,
-                });
-            } else if (showValuesAsText) {
-                // A style's dataType can otherwise bypass the formatted value.
-                value = valueFormatted ?? valueForCellString;
-            }
-
-            currentCells.push(
-                this.createCell(
-                    {
-                        source: 'grid',
-                        style,
-                        value: merged ? (value ?? '') : value,
-                        rawValue: rawValueForCell,
-                        type: isFormula ? 'f' : showValuesAsText ? 's' : undefined,
-                        valueFormatted: merged ? undefined : valueFormatted,
-                    },
-                    note,
-                    merged ? colSpan - 1 : undefined
-                )
-            );
+            const mergeAcross = colSpan > 1 ? colSpan - 1 : undefined;
+            skipCols = mergeAcross ?? 0;
+            const input: Extract<ExcelCellInput, { source: 'grid' }> = {
+                source: 'grid',
+                style,
+                rawValue,
+                value: cellValue,
+                valueFormatted,
+            };
+            this.applyBodyCellFormat(input, column, node, rowIndex, mergeAcross != null);
+            currentCells.push(this.createCell(input, note, mergeAcross));
         };
-    }
-
-    private addImage(
-        rowIndex: number,
-        columnIndex: number,
-        value: string
-    ): { image: ExcelImage; value?: string } | undefined {
-        if (!this.config.addImageToCell) {
-            return;
-        }
-
-        const addedImage = this.config.addImageToCell(rowIndex, this.columnsToExport[columnIndex], value);
-
-        if (!addedImage) {
-            return;
-        }
-
-        this.images.push(excelImageAdapter.adapt({ image: addedImage.image, rowIndex, columnIndex: columnIndex + 1 }));
-        return addedImage;
-    }
-
-    private createCell(input: ExcelCellInput, note?: ExcelNote, mergeAcross?: number): WorksheetCell {
-        const { type, value, escaped } = this.cellAdapter.adapt(input);
-        const styleId = input.style?.id;
-        const cell: WorksheetCell = {
-            styleId: styleId || undefined,
-            data: { type, value },
-            note: note?.text ? note : undefined,
-        };
-        if (mergeAcross != null) {
-            cell.mergeAcross = mergeAcross;
-        } else if (escaped) {
-            cell.styleId = this.sheetStyles.withQuotePrefix(styleId) ?? undefined;
-        }
-        return cell;
     }
 
     private resolveBodyCellNote(params: {
@@ -609,4 +547,65 @@ export class ExcelSerializingSession
             excelNote,
         });
     }
+
+    private applyBodyCellFormat(
+        input: Extract<ExcelCellInput, { source: 'grid' }>,
+        column: AgColumn,
+        node: RowNode,
+        rowIndex: number,
+        merged: boolean
+    ): void {
+        // export the displayed percentage or #N/A rather than a bare decimal.
+        const showValuesAsText =
+            this.transformValues &&
+            column.showValuesAs != null &&
+            (!node.group || !this.valueSvc.displayIgnoresAggData(node));
+
+        const { formulaSvc } = this.config;
+        if (showValuesAsText) {
+            // a style's dataType can otherwise bypass the formatted value.
+            input.type = 's';
+            input.value = input.valueFormatted ?? input.value;
+        } else if (!merged && column.allowFormula && formulaSvc?.isFormula(input.value)) {
+            input.type = 'f';
+            input.value = formulaSvc.updateFormulaByOffset({
+                value: input.value,
+                rowDelta: rowIndex - (node.formulaRowIndex! + 1),
+                useRefFormat: false,
+            });
+        }
+
+        if (merged) {
+            input.value ??= '';
+            input.valueFormatted = undefined;
+        }
+    }
+
+    // count frozen columns independently of body cells, which may span several columns.
+    private countFrozenColumns(columnsToExport: AgColumn[]): number {
+        const { freezeColumns, rightToLeft } = this.config;
+        if (!freezeColumns) {
+            return 0;
+        }
+        const frozenLane = rightToLeft ? 2 : 0;
+        const len = columnsToExport.length;
+        for (let i = 0; i < len; i++) {
+            const column = columnsToExport[i];
+            const frozen =
+                freezeColumns === 'pinned'
+                    ? column.pinnedLane === frozenLane
+                    : typeof freezeColumns === 'function' && freezeColumns(_addGridCommonParams(this.gos, { column }));
+            if (!frozen) {
+                return i;
+            }
+        }
+        return len;
+    }
+}
+
+function getHeightFromProperty(rowIndex: number, height: ExcelExportParams['rowHeight']): number | undefined {
+    if (!height) {
+        return;
+    }
+    return typeof height === 'number' ? height : height({ rowIndex });
 }

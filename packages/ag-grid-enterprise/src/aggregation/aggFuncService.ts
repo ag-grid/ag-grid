@@ -20,6 +20,7 @@ export class AggFuncService extends BeanStub implements NamedBean, IAggFuncServi
     beanName = 'aggFuncSvc' as const;
 
     private readonly aggFuncsMap = new Map<string, IAggFunc>();
+    private readonly builtIns = new Set<string>();
     private orderedFuncNames: string[] = [];
     private initialised = false;
 
@@ -46,6 +47,9 @@ export class AggFuncService extends BeanStub implements NamedBean, IAggFuncServi
         funcMap.set('max', (params: IAggFuncParams) => aggMinMax(params, true, getDateStringParser));
         funcMap.set('count', aggCount);
         funcMap.set('avg', aggAvg);
+        for (const name of funcMap.keys()) {
+            this.builtIns.add(name);
+        }
         this.initialised = true;
         this.updateOrderedFuncNames();
     }
@@ -93,10 +97,15 @@ export class AggFuncService extends BeanStub implements NamedBean, IAggFuncServi
         }
         for (const key of Object.keys(aggFuncs)) {
             if (aggFuncs[key]) {
+                this.builtIns.delete(key);
                 this.aggFuncsMap.set(key, aggFuncs[key]);
             }
         }
         this.updateOrderedFuncNames();
+    }
+
+    public isBuiltIn(name: string): boolean {
+        return this.builtIns.has(name);
     }
 
     public getAggFunc(name: string): IAggFunc {
@@ -124,6 +133,7 @@ export class AggFuncService extends BeanStub implements NamedBean, IAggFuncServi
     }
 
     public clear(): void {
+        this.builtIns.clear();
         this.aggFuncsMap.clear();
         this.orderedFuncNames = [];
     }

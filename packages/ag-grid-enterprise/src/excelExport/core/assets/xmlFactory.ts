@@ -1,7 +1,3 @@
-const XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>';
-const LINE_SEPARATOR = '\r\n';
-const XML_CHUNK_SIZE = 65536;
-
 type XmlAttributeMap = Record<string, string | number | boolean | null | undefined>;
 
 export interface XmlFactoryElement {
@@ -19,29 +15,20 @@ export interface XmlTreeElement extends XmlFactoryElement {
     children?: XmlTreeElement[];
 }
 
-function attribute(key: string, value: unknown): string {
-    if (!value && value !== '' && value !== 0) {
-        return '';
-    }
+const XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>';
+const LINE_SEPARATOR = '\r\n';
+const XML_CHUNK_SIZE = 65536;
 
-    return ` ${key}="${value}"`;
+/** Serialises an XML fragment. Callers must escape text and attribute values before passing them in. */
+export function createXml(xmlElement: XmlFactoryElement): string {
+    const writer = new XmlWriter();
+    writer.writeElement(xmlElement);
+    return writer.toString();
 }
 
-function getAttributes({ properties }: XmlFactoryElement): string {
-    let props: string = '';
-    if (properties?.prefixedAttributes) {
-        for (const { prefix, map } of properties.prefixedAttributes) {
-            for (const key of Object.keys(map)) {
-                props += attribute(prefix + key, map[key]);
-            }
-        }
-    }
-    if (properties?.rawMap) {
-        for (const key of Object.keys(properties.rawMap)) {
-            props += attribute(key, properties.rawMap[key]);
-        }
-    }
-    return props;
+/** Serialises an XML part with a UTF-8 declaration. The caller supplies pre-escaped values. */
+export function createXmlPart(element: XmlFactoryElement): string {
+    return XML_DECLARATION + createXml(element);
 }
 
 class XmlWriter {
@@ -87,12 +74,27 @@ class XmlWriter {
     }
 }
 
-export function createXml(xmlElement: XmlFactoryElement): string {
-    const writer = new XmlWriter();
-    writer.writeElement(xmlElement);
-    return writer.toString();
+function getAttributes({ properties }: XmlFactoryElement): string {
+    let props: string = '';
+    if (properties?.prefixedAttributes) {
+        for (const { prefix, map } of properties.prefixedAttributes) {
+            for (const key of Object.keys(map)) {
+                props += attribute(prefix + key, map[key]);
+            }
+        }
+    }
+    if (properties?.rawMap) {
+        for (const key of Object.keys(properties.rawMap)) {
+            props += attribute(key, properties.rawMap[key]);
+        }
+    }
+    return props;
 }
 
-export function createXmlPart(element: XmlFactoryElement): string {
-    return XML_DECLARATION + createXml(element);
+function attribute(key: string, value: unknown): string {
+    if (!value && value !== '' && value !== 0) {
+        return '';
+    }
+
+    return ` ${key}="${value}"`;
 }
