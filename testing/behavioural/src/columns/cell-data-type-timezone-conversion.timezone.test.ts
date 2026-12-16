@@ -18,6 +18,8 @@ import {
 } from 'ag-grid-community';
 import { SetFilterModule } from 'ag-grid-enterprise';
 
+import { describeInTimezones } from '../timezone-test-utils';
+
 interface Row {
     id: string;
     when: string | Date | null;
@@ -47,7 +49,7 @@ function toLocalString(date: Date): string {
  * process timezone, so every case runs east of UTC, west of UTC and in UTC, with the option on and off. Off must
  * match v36: a trailing `Z` or offset is dropped and the time is read as local wall time.
  */
-describe.each(['America/New_York', 'Asia/Kolkata', 'UTC'])('enableTimezoneConversion in %s', (timezone) => {
+describeInTimezones('enableTimezoneConversion', () => {
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, DateFilterModule, DateEditorModule, SetFilterModule],
     });
@@ -58,13 +60,7 @@ describe.each(['America/New_York', 'Asia/Kolkata', 'UTC'])('enableTimezoneConver
     });
     afterAll(() => uninstallFilterLayoutMock());
 
-    beforeEach(() => {
-        process.env.TZ = timezone;
-    });
-    afterEach(() => {
-        gridsManager.reset();
-        process.env.TZ = 'UTC';
-    });
+    afterEach(() => gridsManager.reset());
 
     // built in the test, after TZ is set, so `local(...)` is read in the timezone under test
     const cases = (): Case[] => [
@@ -73,6 +69,8 @@ describe.each(['America/New_York', 'Asia/Kolkata', 'UTC'])('enableTimezoneConver
         { value: '2020-10-10T10:10:10-0500', on: utc(2020, 9, 10, 15, 10, 10), off: local(2020, 9, 10, 10, 10, 10) },
         { value: '2020-10-10T10:10:10+05', on: utc(2020, 9, 10, 5, 10, 10), off: local(2020, 9, 10, 10, 10, 10) },
         { value: '2020-10-10T10:10:10.500Z', on: utc(2020, 9, 10, 10, 10, 10), off: local(2020, 9, 10, 10, 10, 10) },
+        // after the 12:00 local filter threshold as local wall time, before it as UTC west of UTC
+        { value: '2020-10-10T14:00:00Z', on: utc(2020, 9, 10, 14, 0, 0), off: local(2020, 9, 10, 14, 0, 0) },
         { value: '2020-10-10T13:00:00', on: local(2020, 9, 10, 13, 0, 0), off: local(2020, 9, 10, 13, 0, 0) },
         { value: '2020-10-10', on: local(2020, 9, 10, 0, 0, 0), off: local(2020, 9, 10, 0, 0, 0) },
         { value: '2020-10-10T24:00:00Z', on: null, off: local(2020, 9, 10, 0, 0, 0) },
@@ -164,30 +162,36 @@ describe.each(['America/New_York', 'Asia/Kolkata', 'UTC'])('enableTimezoneConver
             expect(years).toEqual(expectedYears.sort());
         });
 
-        test('the dateTimeString editor opens on the local time and writes back without a timezone', async () => {
-            const value = '2020-10-10T10:10:10Z';
-            const instant = mode === 'on' ? utc(2020, 9, 10, 10, 10, 10) : local(2020, 9, 10, 10, 10, 10);
-            const api = createGrid(
-                enableTimezoneConversion,
-                { cellDataType: 'dateTimeString', editable: true, cellEditor: 'agDateStringCellEditor' },
-                rowsOf([value])
-            );
+        // `Z`, and an offset so the value moves in UTC too
+        test.each([
+            ['2020-10-10T10:10:10Z', utc(2020, 9, 10, 10, 10, 10)],
+            ['2020-10-10T10:10:10+02:00', utc(2020, 9, 10, 8, 10, 10)],
+        ])(
+            'the dateTimeString editor opens %s on the local time and writes back without a timezone',
+            async (value, onInstant) => {
+                const instant = mode === 'on' ? onInstant : local(2020, 9, 10, 10, 10, 10);
+                const api = createGrid(
+                    enableTimezoneConversion,
+                    { cellDataType: 'dateTimeString', editable: true, cellEditor: 'agDateStringCellEditor' },
+                    rowsOf([value])
+                );
 
-            api.startEditingCell({ rowIndex: 0, colKey: 'when' });
-            const input = getGridElement(api)!.querySelector<HTMLInputElement>(
-                '[row-index="0"] [col-id="when"] input'
-            )!;
-            expect(input.value).toBe(toLocalString(instant));
+                api.startEditingCell({ rowIndex: 0, colKey: 'when' });
+                const input = getGridElement(api)!.querySelector<HTMLInputElement>(
+                    '[row-index="0"] [col-id="when"] input'
+                )!;
+                expect(input.value).toBe(toLocalString(instant));
 
-            const edited = new Date(instant);
-            edited.setMinutes(45);
-            input.value = toLocalString(edited);
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            api.stopEditing();
-            await asyncSetTimeout(0);
+                const edited = new Date(instant);
+                edited.setMinutes(45);
+                input.value = toLocalString(edited);
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                api.stopEditing();
+                await asyncSetTimeout(0);
 
-            expect(api.getRowNode('0')!.data!.when).toBe(toLocalString(edited));
-        });
+                expect(api.getRowNode('0')!.data!.when).toBe(toLocalString(edited));
+            }
+        );
 
         test('editor min and max strings with a timezone are read at that timezone', () => {
             const api = createGrid(
@@ -196,15 +200,15 @@ describe.each(['America/New_York', 'Asia/Kolkata', 'UTC'])('enableTimezoneConver
                     cellDataType: 'dateTimeString',
                     editable: true,
                     cellEditor: 'agDateStringCellEditor',
-                    // 10:00Z: east of UTC that is later than the 10:10 local value, west of UTC earlier
-                    cellEditorParams: { min: '2020-10-10T10:00:00Z' },
+                    // 15:00Z is after the 10:10 local value in every zone tested; read as local 10:00 it is before
+                    cellEditorParams: { min: '2020-10-10T10:00:00-05:00' },
                 },
                 rowsOf(['2020-10-10T10:10:00']),
                 { invalidEditValueMode: 'block' }
             );
             api.startEditingCell({ rowIndex: 0, colKey: 'when' });
 
-            const min = mode === 'on' ? utc(2020, 9, 10, 10, 0, 0) : local(2020, 9, 10, 10, 0, 0);
+            const min = mode === 'on' ? utc(2020, 9, 10, 15, 0, 0) : local(2020, 9, 10, 10, 0, 0);
             const belowMin = local(2020, 9, 10, 10, 10, 0) < min;
             expect((api.getEditValidationErrors()?.length ?? 0) > 0).toBe(belowMin);
         });
