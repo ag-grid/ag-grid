@@ -311,22 +311,26 @@ export class GridCtrl extends BeanStub {
         this.additionalFocusableContainers.delete(container);
     }
 
-    public allowFocusForNextCoreContainer(up?: boolean): void {
+    /** @returns `true` if focus moved into a core container, `false` if it was pushed out of the grid. */
+    public allowFocusForNextCoreContainer(up?: boolean): boolean {
         const coreContainers = this.inTabOrder(this.view.getFocusableContainers());
         const { indexWithFocus, nextIndex } = this.getNextFocusableIndex(coreContainers, up);
 
         // browser default tabbing can focus unmanaged scrollable elements and lose focus context.
         // move focus to the next reachable core container first; if none can take focus, push focus out.
         if (
-            !this.focusNextInnerContainerDefault({
+            this.focusNextInnerContainerDefault({
                 backwards: !!up,
                 focusableContainers: coreContainers,
                 indexWithFocus,
                 nextIndex,
             })
         ) {
-            this.forceFocusOutOfContainer(up);
+            return true;
         }
+
+        this.forceFocusOutOfContainer(up);
+        return false;
     }
 
     public isFocusable(): boolean {

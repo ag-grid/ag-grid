@@ -428,13 +428,14 @@ export class NavigationService extends BeanStub implements NamedBean {
         const { ctrlsSvc, pageBounds, focusSvc, gos } = beans;
 
         if (movedToNextCell !== false) {
-            // only prevent default if we found a cell. so if user is on last cell and hits tab, then we default
-            // to the normal tabbing so user can exit the grid.
             if (movedToNextCell) {
                 keyboardEvent.preventDefault();
-            } else if (movedToNextCell === null) {
-                // want to let browser handle, however some of the containers prevent browser focus
-                ctrlsSvc.get('gridCtrl')?.allowFocusForNextCoreContainer(backwards);
+                return;
+            }
+
+            // the grid moves focus into the next container itself, so the browser's own tab must not move it again
+            if (ctrlsSvc.get('gridCtrl')?.allowFocusForNextCoreContainer(backwards)) {
+                keyboardEvent.preventDefault();
             }
             return;
         }
