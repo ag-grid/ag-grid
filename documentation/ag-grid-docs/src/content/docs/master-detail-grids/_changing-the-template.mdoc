@@ -35,7 +35,7 @@ To change the Detail Template, set the `template` inside the Detail Cell Rendere
 
 {% if isFramework("javascript", "angular", "vue") %}
 
-```js
+```ts
     // example override using string template
     detailCellRendererParams: {
         template:
@@ -43,7 +43,7 @@ To change the Detail Template, set the `template` inside the Detail Cell Rendere
             '  <div style="height: 10%;">Call Details</div>' +
             '  <div data-ref="eDetailGrid" style="height: 90%;"></div>' +
             '</div>'
-    }
+    } as DetailCellRendererUserParams
 ```
 
 {% /if %}
@@ -56,7 +56,7 @@ To change the Detail Template, set the `template` inside the Detail Cell Rendere
 
 {% if isFramework("javascript", "angular", "vue") %}
 
-```js
+```ts
     // override using template callback
     detailCellRendererParams: {
         template: params => {
@@ -66,7 +66,7 @@ To change the Detail Template, set the `template` inside the Detail Cell Rendere
             '  <div data-ref="eDetailGrid" style="height: 90%;"></div>' +
             '</div>';
         }
-    }
+    } as DetailCellRendererUserParams
 ```
 
 {% /if %}

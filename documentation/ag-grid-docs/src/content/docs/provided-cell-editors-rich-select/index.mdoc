@@ -13,13 +13,13 @@ Edit any cell in the grid below to see the Rich Select Cell Editor.
 
 Enabled with `agRichSelectCellEditor` and configured with `RichSelectCellEditorUserParams`.
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agRichSelectCellEditor',
         cellEditorParams: {
             values: ['English', 'Spanish', 'French', 'Portuguese', '(other)'],
-        }
+        } as RichSelectCellEditorUserParams
         // ...other props
     }
 ]

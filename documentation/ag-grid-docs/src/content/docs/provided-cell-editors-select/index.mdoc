@@ -12,13 +12,13 @@ Edit any cell in the grid below to see the Select Cell Editor.
 
 Enabled with `agSelectCellEditor` and configured with `SelectCellEditorUserParams`.
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agSelectCellEditor',
         cellEditorParams: {
             values: ['English', 'Spanish', 'French', 'Portuguese', '(other)'],
-        }
+        } as SelectCellEditorUserParams
         // ...other props
     }
 ]
@@ -38,14 +38,14 @@ It is possible to customise the space between the editor input and the popup whe
 
 This can be customised by setting the `valueListGap` parameter as shown below:
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agSelectCellEditor',
         cellEditorParams: {
             values: ['English', 'Spanish', 'French', 'Portuguese', '(other)'],
             valueListGap: 10
-        }
+        } as SelectCellEditorUserParams
         // ...other props
     }
 ]
@@ -59,7 +59,7 @@ It is possible to customise the size of the list popup when opened. In the grid 
 
 This can be customised by setting the `valueListMaxHeight` and `valueListMaxWidth` parameters as shown below:
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agSelectCellEditor',
@@ -67,7 +67,7 @@ columnDefs: [
             values: ['AliceBlue', 'AntiqueWhite', 'Aqua', /* .... many colours */ ],
             valueListMaxHeight: 120,
             valueListMaxWidth: 120
-        }
+        } as SelectCellEditorUserParams
         // ...other props
     }
 ]

@@ -12,9 +12,12 @@ import type {
     ICellRendererParams,
     IRowNode,
     MenuItemDef,
+    RichSelectCellEditorUserParams,
     RowSelectedEvent,
     RowSelectionOptions,
+    SelectCellEditorUserParams,
     SelectionChangedEvent,
+    SetFilterUserParams,
     StatusPanelDef,
     ValueSetterParams,
 } from 'ag-grid-community';
@@ -115,7 +118,7 @@ function createDefaultCols(): (ColDef | ColGroupDef)[] {
                     enablePivot: true,
                     cellEditorParams: {
                         values: currentLang.editorLanguages,
-                    },
+                    } as SelectCellEditorUserParams,
                     pinned: 'right',
                     headerTooltip: currentLang.headers.languageTooltip,
                 },
@@ -131,7 +134,7 @@ function createDefaultCols(): (ColDef | ColGroupDef)[] {
                     cellEditorParams: {
                         cellRenderer: CountryCellRenderer,
                         values: currentLang.editorCountries,
-                    },
+                    } as RichSelectCellEditorUserParams,
                     filterParams: {
                         cellRenderer: CountryCellRenderer,
                     },
@@ -171,7 +174,7 @@ function createDefaultCols(): (ColDef | ColGroupDef)[] {
                     cellRenderer: booleanCellRenderer,
                     cellStyle: { textAlign: 'center' },
                     comparator: booleanComparator,
-                    filterParams: { cellRenderer: booleanFilterCellRenderer },
+                    filterParams: { cellRenderer: booleanFilterCellRenderer } as SetFilterUserParams,
                 },
             ],
         },

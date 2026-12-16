@@ -27,14 +27,14 @@ Invalid formulas already surface via the formula engine: the cell displays the e
 
 To opt into validation while editing, set `validateFormulas: true` on the editor params. Validation will also run if you provide a custom [getValidationErrors](./cell-editing-validation/#overriding-validation) callback. For more details on validation behaviour and presentation, see [Cell Editing Validation](./cell-editing-validation/).
 
-```js
+```ts
 const columnDefs = [
     {
         field: 'total',
         allowFormula: true,
         cellEditorParams: {
             validateFormulas: true,
-        },
+        } as FormulaCellEditorUserParams,
     },
 ];
 ```

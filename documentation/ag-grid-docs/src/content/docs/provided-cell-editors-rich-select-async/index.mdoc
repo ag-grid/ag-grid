@@ -15,14 +15,14 @@ When `values` is provided as a callback function, the callback receives `params`
 
 {% gridExampleRunner title="Rich Select Async Values" name="rich-select-async-values" /%}
 
-```js
+```ts
 columnDefs: [
     {
         field: 'language',
         cellEditor: 'agRichSelectCellEditor',
         cellEditorParams: {
             values: (_params) => fetch('/api/languages').then((res) => res.json()),
-        }
+        } as RichSelectCellEditorUserParams
     }
 ]
 ```
@@ -35,7 +35,7 @@ For large datasets, `valuesPage` avoids loading all items at once and instead lo
 
 {% gridExampleRunner title="Rich Select Paged Async Values" name="rich-select-paged-async-values" /%}
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agRichSelectCellEditor',
@@ -49,7 +49,7 @@ columnDefs: [
             valuesPageInitialStartRow: (value) => getRowForSelectedValue(value),
             valuesPageSize: 100,
             valuesPageLoadThreshold: 10
-        }
+        } as RichSelectCellEditorUserParams
     }
 ]
 ```
@@ -72,7 +72,7 @@ This is shown in the example below:
 
 {% gridExampleRunner title="Rich Select Async Filtering" name="rich-select-full-async-values" /%}
 
-```js
+```ts
 columnDefs: [
     {
         field: 'language',
@@ -86,7 +86,7 @@ columnDefs: [
                     .then((res) => res.json())
                     .then((data) => data.items);
             }
-        }
+        } as RichSelectCellEditorUserParams
     }
 ]
 ```
@@ -106,7 +106,7 @@ In this mode each request includes:
 
 {% gridExampleRunner title="Rich Select Paged Async Filtering" name="rich-select-paged-async-filtering" /%}
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agRichSelectCellEditor',
@@ -123,7 +123,7 @@ columnDefs: [
                             &endRow=${params.endRow}`
                     ).then((res) => res.json());
             },
-        }
+        } as RichSelectCellEditorUserParams
     }
 ]
 ```

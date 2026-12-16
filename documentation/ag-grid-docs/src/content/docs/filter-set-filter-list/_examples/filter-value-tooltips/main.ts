@@ -40,7 +40,7 @@ const gridOptions: GridOptions = {
             field: 'colA',
             tooltip: true,
             filter: 'agSetColumnFilter',
-            filterParams: { showTooltips: false },
+            filterParams: { showTooltips: false } as SetFilterUserParams,
         },
         {
             field: 'colB',

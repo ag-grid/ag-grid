@@ -2,6 +2,8 @@ import type {
     CellValueChangedEvent,
     GridApi,
     GridOptions,
+    RichSelectCellEditorUserParams,
+    SelectCellEditorUserParams,
     SetFilterUserParams,
     TextCellEditorUserParams,
     ValueFormatterParams,
@@ -72,7 +74,7 @@ const gridOptions: GridOptions = {
             cellEditor: 'agSelectCellEditor',
             cellEditorParams: {
                 values: carCodes,
-            },
+            } as SelectCellEditorUserParams,
             filterParams: {
                 valueFormatter: (params: ValueFormatterParams) => {
                     return lookupValue(carMappings, params.value);
@@ -89,7 +91,7 @@ const gridOptions: GridOptions = {
             cellEditorParams: {
                 values: colourCodes,
                 cellRenderer: ColourCellRenderer,
-            },
+            } as RichSelectCellEditorUserParams,
             filter: 'agSetColumnFilter',
             filterParams: {
                 values: colourCodes,
@@ -120,7 +122,7 @@ const gridOptions: GridOptions = {
                     return lookupValue(colourMappings, params.value);
                 },
                 cellRenderer: ColourCellRenderer,
-            },
+            } as SetFilterUserParams,
             valueFormatter: (params) => {
                 return lookupValue(colourMappings, params.value);
             },

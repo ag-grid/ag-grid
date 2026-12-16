@@ -217,7 +217,7 @@ the other header group functionality such as the expand / collapse.
 
 {% if isFramework("javascript", "angular", "react") %}
 
-```js
+```ts
 colDef = {
     ...
     headerGroupComponentParams : {
@@ -225,7 +225,7 @@ colDef = {
         innerHeaderGroupComponentParams: {
             currencySymbol: '£' // the pound symbol will be placed into params
         }
-    }
+    } as HeaderGroupUserParams
 }
 ```
 
@@ -233,7 +233,7 @@ colDef = {
 
 {% if isFramework("vue") %}
 
-```js
+```ts
 colDef = {
     ...
     headerGroupComponentParams : {
@@ -241,7 +241,7 @@ colDef = {
         innerHeaderGroupComponentParams: {
             currencySymbol: '£' // the pound symbol will be placed into params
         }
-    }
+    } as HeaderGroupUserParams
 }
 ```
 

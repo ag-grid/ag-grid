@@ -109,7 +109,7 @@ the whole header functionality (sorting, filter, menu, etc...).
 
 {% if isFramework("javascript", "angular", "react") %}
 
-```js
+```ts
 colDef = {
     ...
     headerComponentParams : {
@@ -117,7 +117,7 @@ colDef = {
         innerHeaderComponentParams: {
             currencySymbol: '£' // the pound symbol will be placed into params
         }
-    }
+    } as HeaderUserParams
 }
 ```
 
@@ -125,15 +125,15 @@ colDef = {
 
 {% if isFramework("vue") %}
 
-```js
+```ts
 colDef = {
     ...
-        headerComponentParams : {
+    headerComponentParams : {
         innerHeaderComponent: 'MyInnerHeaderComponent',
         innerHeaderComponentParams: {
             currencySymbol: '£' // the pound symbol will be placed into params
         }
-    }
+    } as HeaderUserParams
 }
 ```
 

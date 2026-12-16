@@ -1,7 +1,14 @@
 import React, { StrictMode, useCallback, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import type { ColDef, GetRowIdParams, GridReadyEvent, IDatasource } from 'ag-grid-community';
+import type {
+    ColDef,
+    GetRowIdParams,
+    GridReadyEvent,
+    IDatasource,
+    NumberFilterUserParams,
+    SetFilterUserParams,
+} from 'ag-grid-community';
 import { InfiniteRowModelModule, NumberFilterModule, PaginationModule, enableDevValidations } from 'ag-grid-community';
 import { ColumnMenuModule, ColumnsToolPanelModule, ContextMenuModule, SetFilterModule } from 'ag-grid-enterprise';
 import type { CustomCellRendererProps } from 'ag-grid-react';
@@ -130,7 +137,7 @@ const GridExample = () => {
             filter: 'agNumberColumnFilter',
             filterParams: {
                 filterOptions: ['equals', 'lessThan', 'greaterThan'],
-            },
+            } as NumberFilterUserParams,
         },
         {
             field: 'country',
@@ -140,7 +147,7 @@ const GridExample = () => {
         {
             field: 'year',
             filter: 'agSetColumnFilter',
-            filterParams: { values: ['2000', '2004', '2008', '2012'] },
+            filterParams: { values: ['2000', '2004', '2008', '2012'] } as SetFilterUserParams,
         },
         { field: 'date' },
         { field: 'sport', suppressHeaderMenuButton: true },

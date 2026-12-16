@@ -12,13 +12,13 @@ Edit any cell in the grid below to see the Text Cell Editor:
 
 Enabled with `agTextCellEditor` and configured with `TextCellEditorUserParams`.
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agTextCellEditor',
         cellEditorParams: {
             maxLength: 20
-        },
+        } as TextCellEditorUserParams,
     },
 ]
 ```

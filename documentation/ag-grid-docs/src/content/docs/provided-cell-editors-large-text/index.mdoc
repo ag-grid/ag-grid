@@ -12,14 +12,14 @@ Edit any cell in the grid below to see the Large Text Cell Editor.
 
 Enabled with `agLargeTextCellEditor` and configured with `LargeTextCellEditorUserParams`.
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agLargeTextCellEditor',
         cellEditorPopup: true,
         cellEditorParams: {
             maxLength: 100
-        }
+        } as LargeTextCellEditorUserParams
         // ...other props
     }
 ]
@@ -38,7 +38,7 @@ To customise the size, there are two options:
 - `cols`: The average number of characters displayed.
 - `rows`: The number of lines of text displayed.
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agLargeTextCellEditor',
@@ -46,7 +46,7 @@ columnDefs: [
         cellEditorParams: {
             rows: 15,
             cols: 50
-        }
+        } as LargeTextCellEditorUserParams
         // ...other props
     }
 ]

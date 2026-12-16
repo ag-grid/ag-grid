@@ -14,14 +14,14 @@ The Date Cell Editor is a simple date editor that uses the standard HTML date in
 
 Enabled with `agDateCellEditor` and configured with `DateCellEditorUserParams`.
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agDateCellEditor',
         cellEditorParams: {
             min: '2000-01-01',
             max: '2019-12-31',
-        }
+        } as DateCellEditorUserParams
         // ...other props
     }
 ]
@@ -43,14 +43,14 @@ The date format is controlled via [Cell Data Types](./cell-data-types/) and the 
 
 Enabled with `agDateStringCellEditor` and configured with `DateStringCellEditorUserParams`.
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agDateStringCellEditor',
         cellEditorParams: {
             min: '2000-01-01',
             max: '2019-12-31',
-        }
+        } as DateStringCellEditorUserParams
         // ...other props
     }
 ]

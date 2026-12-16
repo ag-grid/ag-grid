@@ -1,4 +1,9 @@
-import type { DetailCellRendererUserParams, GridApi, GridOptions } from 'ag-grid-community';
+import type {
+    DetailCellRendererUserParams,
+    GridApi,
+    GridOptions,
+    GroupCellRendererUserParams,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -49,7 +54,7 @@ const gridOptions: GridOptions<VegetableNode> = {
         flex: 1,
         cellRendererParams: {
             suppressCount: true,
-        },
+        } as GroupCellRendererUserParams,
     },
     masterDetail: true,
     detailCellRendererParams: {

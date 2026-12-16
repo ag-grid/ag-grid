@@ -57,7 +57,7 @@ const gridOptions: GridOptions<IOlympicData> = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 // no cell renderer!
-            },
+            } as SetFilterUserParams,
         },
         {
             headerName: 'With Cell Renderers',

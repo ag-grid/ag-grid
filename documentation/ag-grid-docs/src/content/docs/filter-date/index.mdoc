@@ -238,7 +238,7 @@ const columnDefs: ColDef[] = [
         // ... All other preset ranges
       ],
       // Other filter settings...
-    },
+    } as DateFilterUserParams,
   },
 ];
 ```
@@ -325,8 +325,8 @@ Applying the Date Filter is described in more detail in the following sections:
 
 If the row data contains blanks (i.e. `null`, `undefined`, or an empty or whitespace-only string), by default the row won't be included in filter results. To change this, use the filter params `includeBlanksInEquals`, `includeBlanksInNotEqual`, `includeBlanksInLessThan`, `includeBlanksInGreaterThan` and `includeBlanksInRange`. For example, the code snippet below configures a filter to include `null` for equals, but not for less than, greater than or in range (between):
 
-```js
-const filterParams = {
+```ts
+const filterParams: DateFilterUserParams = {
     includeBlanksInEquals: true,
     includeBlanksInNotEqual: false,
     includeBlanksInLessThan: false,

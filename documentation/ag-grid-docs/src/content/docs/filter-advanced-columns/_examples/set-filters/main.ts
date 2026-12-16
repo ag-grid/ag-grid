@@ -48,7 +48,7 @@ const gridOptions: GridOptions<IOlympicDataTypes> = {
             filterParams: {
                 valueFormatter: ({ value }: ValueFormatterParams<IOlympicDataTypes, string>) =>
                     value == null ? '(Blanks)' : value.toUpperCase(),
-            },
+            } as SetFilterUserParams,
         },
         {
             field: 'dateObject',
@@ -56,7 +56,7 @@ const gridOptions: GridOptions<IOlympicDataTypes> = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 treeList: true,
-            },
+            } as SetFilterUserParams,
         },
         { field: 'sport', filter: 'agTextColumnFilter' },
         { field: 'gold', filter: 'agNumberColumnFilter' },

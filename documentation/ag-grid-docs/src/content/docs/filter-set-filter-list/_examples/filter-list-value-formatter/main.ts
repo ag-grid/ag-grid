@@ -39,7 +39,7 @@ const gridOptions: GridOptions<IOlympicData> = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 // no value formatter!
-            },
+            } as SetFilterUserParams,
         },
         {
             headerName: 'With Value Formatter',

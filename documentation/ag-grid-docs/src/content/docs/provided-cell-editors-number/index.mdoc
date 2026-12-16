@@ -14,14 +14,14 @@ Edit any cell in the grid below to see the Number Cell Editor.
 
 Enabled with `agNumberCellEditor` and configured with `NumberCellEditorUserParams`.
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agNumberCellEditor',
         cellEditorParams: {
             min: 0,
             max: 100
-        }
+        } as NumberCellEditorUserParams
         // ...other props
     }
 ]
@@ -37,7 +37,7 @@ It is possible to configure the step and precision of the stepping behaviour tha
 
 The stepping behaviour to increment/decrement the numeric value can be customised using the properties below:
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agNumberCellEditor',
@@ -45,7 +45,7 @@ columnDefs: [
             precision: 2,
             step: 0.25,
             showStepperButtons: true
-        }
+        } as NumberCellEditorUserParams
         // ...other props
     }
 ]
@@ -59,13 +59,13 @@ The stepping behaviour can be disabled. Edit any cell in the grid below to see t
 
 The stepping behaviour to increment/decrement the numeric value can be disabled as shown below:
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agNumberCellEditor',
         cellEditorParams: {
             preventStepping: true
-        }
+        } as NumberCellEditorUserParams
         // ...other props
     }
 ]

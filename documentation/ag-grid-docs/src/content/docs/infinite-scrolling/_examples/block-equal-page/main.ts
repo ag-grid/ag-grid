@@ -6,6 +6,8 @@ import type {
     ICellRendererParams,
     IDatasource,
     IGetRowsParams,
+    NumberFilterUserParams,
+    SetFilterUserParams,
     SortModelItem,
 } from 'ag-grid-community';
 import {
@@ -60,7 +62,7 @@ const columnDefs: ColDef[] = [
         filter: 'agNumberColumnFilter',
         filterParams: {
             filterOptions: ['equals', 'lessThan', 'greaterThan'],
-        },
+        } as NumberFilterUserParams,
     },
     {
         field: 'country',
@@ -70,7 +72,7 @@ const columnDefs: ColDef[] = [
     {
         field: 'year',
         filter: 'agSetColumnFilter',
-        filterParams: { values: ['2000', '2004', '2008', '2012'] },
+        filterParams: { values: ['2000', '2004', '2008', '2012'] } as SetFilterUserParams,
     },
     { field: 'date' },
     { field: 'sport', suppressHeaderMenuButton: true },

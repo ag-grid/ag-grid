@@ -1,6 +1,7 @@
 import type {
     GridApi,
     GridOptions,
+    GroupCellRendererUserParams,
     KeyCreatorParams,
     SetFilterUserParams,
     ValueFormatterParams,
@@ -53,7 +54,7 @@ const gridOptions: GridOptions = {
         field: 'path',
         cellRendererParams: {
             suppressCount: true,
-        },
+        } as GroupCellRendererUserParams,
         filter: 'agSetColumnFilter',
         filterParams: {
             treeList: true,

@@ -1,4 +1,10 @@
-import type { GridApi, GridOptions, KeyCreatorParams, SetFilterUserParams } from 'ag-grid-community';
+import type {
+    GridApi,
+    GridOptions,
+    GroupCellRendererUserParams,
+    KeyCreatorParams,
+    SetFilterUserParams,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -56,7 +62,7 @@ const gridOptions: GridOptions = {
         field: 'employeeName',
         cellRendererParams: {
             suppressCount: true,
-        },
+        } as GroupCellRendererUserParams,
         filter: 'agSetColumnFilter',
         filterParams: {
             treeList: true,

@@ -1,7 +1,7 @@
 import React, { StrictMode, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import type { ColDef, RowSelectionOptions } from 'ag-grid-community';
+import type { ColDef, RowSelectionOptions, SelectCellEditorUserParams } from 'ag-grid-community';
 import { AllCommunityModule } from 'ag-grid-community';
 import { AgGridProvider, AgGridReact } from 'ag-grid-react';
 
@@ -57,7 +57,7 @@ const GridExample = () => {
             cellEditor: 'agSelectCellEditor',
             cellEditorParams: {
                 values: ['Tesla', 'Ford', 'Toyota', 'Mercedes', 'Fiat', 'Nissan', 'Vauxhall', 'Volvo', 'Jaguar'],
-            },
+            } as SelectCellEditorUserParams,
         },
         { field: 'model' },
         { field: 'price', filter: 'agNumberColumnFilter' },

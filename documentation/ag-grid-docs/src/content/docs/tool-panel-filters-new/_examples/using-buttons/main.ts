@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, SelectableFilterParams } from 'ag-grid-community';
+import type { GridApi, GridOptions, NewFiltersToolPanelUserParams, SelectableFilterParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     DateFilterModule,
@@ -56,7 +56,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                 toolPanel: 'agNewFiltersToolPanel',
                 toolPanelParams: {
                     buttons: ['cancel', 'apply'],
-                },
+                } as NewFiltersToolPanelUserParams,
             },
         ],
         defaultToolPanel: 'filters-new',

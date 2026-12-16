@@ -1,4 +1,10 @@
-import type { GridApi, GridOptions, KeyCreatorParams } from 'ag-grid-community';
+import type {
+    GridApi,
+    GridOptions,
+    GroupCellRendererUserParams,
+    KeyCreatorParams,
+    SetFilterUserParams,
+} from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import {
     ColumnMenuModule,
@@ -57,12 +63,12 @@ const gridOptions: GridOptions = {
     autoGroupColumnDef: {
         cellRendererParams: {
             suppressCount: true,
-        },
+        } as GroupCellRendererUserParams,
         filter: 'agSetColumnFilter',
         filterParams: {
             treeList: true,
             keyCreator: (params: KeyCreatorParams) => (params.value ? params.value.join('#') : null),
-        },
+        } as SetFilterUserParams,
     },
     treeData: true,
     groupDefaultExpanded: -1,

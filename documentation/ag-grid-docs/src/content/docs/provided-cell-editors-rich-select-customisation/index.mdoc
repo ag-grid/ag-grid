@@ -11,7 +11,7 @@ The cell renderer used within the editor can be customised as shown below:
 
 {% gridExampleRunner title="Rich Select with Cell Renderer" name="rich-select-cell-renderer" /%}
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agRichSelectCellEditor',
@@ -20,7 +20,7 @@ columnDefs: [
             values: ['AliceBlue', 'AntiqueWhite', 'Aqua', /* .... many colours */ ],
             cellRenderer: ColourCellRenderer,
             valueListMaxHeight: 220
-        }
+        } as RichSelectCellEditorUserParams
         // ...other props
     }
 ]
@@ -41,14 +41,14 @@ Different types of search are possible within the editor list as shown below:
 
 {% gridExampleRunner title="Rich Select Editor" name="rich-select-search-values" /%}
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agRichSelectCellEditor',
         cellEditorParams: {
             values: ['AliceBlue', 'AntiqueWhite', 'Aqua', /* .... many colours */ ],
             searchType: 'match',
-        }
+        } as RichSelectCellEditorUserParams
         // ...other props
     }
 ]
@@ -62,7 +62,7 @@ The editor input can be configured to allow text input, which is used to match d
 
 {% gridExampleRunner title="Rich Select Editor" name="rich-select-allow-typing" /%}
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agRichSelectCellEditor',
@@ -72,7 +72,7 @@ columnDefs: [
             allowTyping: true,
             filterList: true,
             highlightMatch: true,
-        }
+        } as RichSelectCellEditorUserParams
         // ...other props
     }
 ]
@@ -86,14 +86,14 @@ Items in the editor list can be formatted as shown below:
 
 {% gridExampleRunner title="Rich Select Format Values" name="rich-select-format-values" /%}
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agRichSelectCellEditor',
         cellEditorParams: {
             values: ['English', 'Spanish', 'French', 'Portuguese', '(other)'],
             formatValue: value => value.toUpperCase()
-        }
+        } as RichSelectCellEditorUserParams
         // ...other props
     }
 ]
@@ -107,14 +107,14 @@ The editor can be configured to allow the selection of multiple values as shown 
 
 {% gridExampleRunner title="Rich Select Editor" name="rich-select-multi-select" /%}
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agRichSelectCellEditor',
         cellEditorParams: {
             values: ['AliceBlue', 'AntiqueWhite', 'Aqua', /* .... many colours */ ],
             multiSelect: true,
-        }
+        } as RichSelectCellEditorUserParams
         // ...other props
     }
 ]
@@ -135,7 +135,7 @@ relies on string values such as `allowTyping`.
 
 {% gridExampleRunner title="Rich Select Editor" name="rich-select-complex-objects" exampleHeight=300 /%}
 
-```js
+```ts
 const colors = [
   { name: "Pink", code: "#FFC0CB" },
   // ...other values
@@ -150,7 +150,7 @@ columnDefs: [
         cellEditorParams: {
             values: colors,
             formatValue: (v) => v.name,
-        }
+        } as RichSelectCellEditorUserParams
         // ...other props
     }
 ]
