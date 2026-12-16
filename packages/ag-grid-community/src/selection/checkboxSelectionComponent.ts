@@ -110,7 +110,7 @@ export class CheckboxSelectionComponent extends Component {
         this.addManagedPropertyListener('rowSelection', ({ currentValue, previousValue }) => {
             const curr = typeof currentValue === 'object' ? currentValue : undefined;
             const prev = typeof previousValue === 'object' ? previousValue : undefined;
-            // an override's owner makes a new checkbox for new `checkboxes`
+            // the group cell renderer, which passes overrides, recreates its checkbox for new `checkboxes`
             const checkboxesChanged =
                 !this.overrides && (curr && _getCheckboxes(curr)) !== (prev && _getCheckboxes(prev));
             if (checkboxesChanged) {
@@ -135,7 +135,10 @@ export class CheckboxSelectionComponent extends Component {
         this.addDestroyFunc(() => beans.selectionSvc?.unregisterCheckbox(rowNode, this));
     }
 
-    /** Follows what a dynamic visibility reads, once it is dynamic; returns whether it is. */
+    /**
+     * Once visibility depends on the row (an `isRowSelectable` or `checkboxes` callback), listens for changes that can
+     * alter it. Idempotent; returns whether it does.
+     */
     private setupDynamicVisibility(): boolean {
         if (this.visibilityIsDynamic) {
             return true;
