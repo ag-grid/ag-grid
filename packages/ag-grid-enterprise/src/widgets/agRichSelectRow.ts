@@ -1,4 +1,4 @@
-import type { HighlightTooltipEventType } from 'ag-stack';
+import type { ITooltipFeature } from 'ag-stack';
 import { _clearElement, _exists, _isElementOverflowingCallback, _setAriaSelected, _toString } from 'ag-stack';
 
 import type {
@@ -9,7 +9,6 @@ import type {
     ICellRendererComp,
     IRichCellEditorRendererParams,
     RichSelectParams,
-    TooltipFeature,
     UserCompDetails,
     UserComponentFactory,
 } from 'ag-grid-community';
@@ -24,9 +23,10 @@ import {
 
 import type { AgRichSelect } from './agRichSelect';
 import { _bindCellRendererToHtmlElement, resolveRichSelectValueFormatter } from './agRichSelect';
+import { RichSelectTooltipSource } from './richSelectTooltipSource';
 
 const RichSelectRowElement: ElementParams = { tag: 'div', cls: 'ag-rich-select-row', role: 'presentation' };
-export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> {
+export class RichSelectRow<TValue> extends Component {
     private userCompFactory: UserComponentFactory;
 
     public wireBeans(beans: BeanCollection) {
@@ -34,10 +34,9 @@ export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> 
     }
 
     private value: TValue;
-    private valueFormatted: string | undefined;
     private parsedValue: string | null;
-    private tooltipFeature?: TooltipFeature;
-    private shouldDisplayTooltip?: () => boolean;
+    private readonly tooltipSource = new RichSelectTooltipSource<TValue>(this, 'richSelectListItem');
+    private tooltipFeature?: ITooltipFeature;
     private cellRenderer?: ICellRendererComp;
     private readonly rendererGuard = new ComponentInstanceGuard();
     private readonly valueFormatter: (value: TValue | TValue[] | null | undefined) => string;
@@ -48,27 +47,17 @@ export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> 
     }
 
     public postConstruct(): void {
-        this.tooltipFeature = this.createOptionalManagedBean(
-            this.beans.tooltipSvc?.createHighlightTooltip(
-                {
-                    getGui: () => this.getGui(),
-                    getAriaElement: () => this.getGui().parentElement!,
-                    getLocation: () => 'richSelectListItem',
-                    getTooltip: () => ({ sourceValues: { value: this.value, valueFormatted: this.valueFormatted } }),
-                    shouldDisplayTooltip: () => this.shouldDisplayTooltip?.() ?? true,
-                },
-                this
-            )
-        );
+        this.tooltipFeature = this.beans.tooltipSourceSvc?.addTooltip(this, this.tooltipSource);
     }
 
     public setState(value: TValue): void {
         const formattedValue = this.valueFormatter(value);
+        const tooltipSource = this.tooltipSource;
         this.value = value;
-        this.valueFormatted = formattedValue;
+        tooltipSource.valueFormatted = formattedValue;
         const rendererClaim = this.rendererGuard.claim();
         this.cellRenderer = this.destroyBean(this.cellRenderer);
-        this.shouldDisplayTooltip = undefined;
+        tooltipSource.shouldDisplay = undefined;
         this.tooltipFeature?.setTooltipAndRefresh(null);
         const eGui = this.getGui();
         _clearElement(eGui);
@@ -147,10 +136,7 @@ export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> 
 
     public toggleHighlighted(highlighted: boolean): void {
         this.toggleCss('ag-rich-select-row-highlighted', highlighted);
-        this.dispatchLocalEvent({
-            type: 'itemHighlighted',
-            highlighted,
-        });
+        this.tooltipFeature?.setTooltipFocused(highlighted);
     }
 
     private populateWithoutRenderer(value: any, valueFormatted: any, eContent: HTMLElement) {
@@ -162,7 +148,7 @@ export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> 
 
         eContent.appendChild(span);
         this.renderValueWithoutRenderer(parsedValue);
-        this.shouldDisplayTooltip = _isElementOverflowingCallback(() => span);
+        this.tooltipSource.shouldDisplay = this.tooltipFeature && _isElementOverflowingCallback(() => span);
         this.tooltipFeature?.setTooltipAndRefresh(this.parsedValue);
     }
 
@@ -199,7 +185,7 @@ export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> 
                     setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => {
                         this.gos.assertModuleRegistered('Tooltip', 3);
                         if (rendererClaim.isCurrent()) {
-                            this.shouldDisplayTooltip = shouldDisplayTooltip;
+                            this.tooltipSource.shouldDisplay = shouldDisplayTooltip;
                             this.tooltipFeature?.setTooltipAndRefresh(value);
                         }
                     },

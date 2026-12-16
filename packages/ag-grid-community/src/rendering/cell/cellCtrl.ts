@@ -206,8 +206,10 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
 
     private addFeatures(compBean: BeanStub): void {
         const { beans } = this;
-
-        this.enableTooltipFeature();
+        const tooltipSvc = beans.tooltipSvc;
+        if (tooltipSvc?.eagerFeatures) {
+            tooltipSvc.addCellTooltip(this);
+        }
 
         const { rangeSvc } = beans;
         const cellSelectionEnabled = rangeSvc && _isCellSelectionEnabled(beans.gos);
@@ -230,10 +232,6 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         this.notesFeature = context.destroyBean(this.notesFeature);
 
         this.disableTooltipFeature();
-    }
-
-    private enableTooltipFeature(): void {
-        this.tooltipFeature = this.beans.tooltipSvc?.enableCellTooltipFeature(this);
     }
 
     private disableTooltipFeature() {
@@ -259,7 +257,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         if (this.editorTooltipFeature) {
             this.disableEditorTooltipFeature();
         }
-        this.editorTooltipFeature = this.beans.tooltipSvc?.setupCellEditorTooltip(this, editor);
+        this.editorTooltipFeature = this.beans.tooltipSvc?.addCellEditorTooltip(this, editor);
 
         // Cell identity lets a delayed framework editor consume only its own preflight validation snapshot.
         this.editSvc?.populateModelValidationErrors(this);
@@ -318,7 +316,6 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
             this.beans.cellStyles?.setupCellCustomStyle(this);
             this.editSvc?.applyCellEditStyles(this);
         }
-        this.tooltipFeature?.refreshTooltip();
         this.rangeFeature?.setComp(comp);
         this.rowResizeFeature?.refreshRowResizer();
 

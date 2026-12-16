@@ -1,10 +1,11 @@
-import type { ITooltipFeature } from 'ag-stack';
 import { RefPlaceholder, _clearElement, _setDisplayed } from 'ag-stack';
 
 import type { AgColumn } from '../entities/agColumn';
 import { _getDisplaySortForColumn } from '../entities/agColumn';
 import type { SortDef } from '../interfaces/iSort';
-import type { TooltipLocation } from '../tooltip/tooltipComponent';
+import type { ControlTooltipHost } from '../tooltip/controlTooltipSource';
+import type { BuiltInTooltipControl, TooltipLocation } from '../tooltip/tooltipComponent';
+import type { TooltipSourceParams } from '../tooltip/tooltipFeature';
 import type { ElementParams } from '../utils/element';
 import type { IconName } from '../utils/icon';
 import { _createIconNoSpan } from '../utils/icon';
@@ -32,7 +33,7 @@ const SortIndicatorElement: ElementParams = {
     ],
 };
 
-export class SortIndicatorComp extends Component {
+export class SortIndicatorComp extends Component implements ControlTooltipHost {
     // Elements might by undefined when the user provides a custom template
     private eSortOrder?: HTMLElement = RefPlaceholder;
     private eSortAsc?: HTMLElement = RefPlaceholder;
@@ -44,8 +45,9 @@ export class SortIndicatorComp extends Component {
     private column: AgColumn;
     private suppressOrder: boolean;
     private getSortDefOverride?: () => SortDef | null | undefined;
-    private sortTooltips?: ITooltipFeature[];
-    private tooltipIcon?: HTMLElement;
+    private tooltipLocation: TooltipLocation;
+    /** The drawn sort's icon, which its tooltip names. */
+    private sortIcon: HTMLElement | undefined;
 
     constructor(skipTemplate?: boolean) {
         super();
@@ -95,38 +97,42 @@ export class SortIndicatorComp extends Component {
         this.addInIcon('sortAbsoluteAscending', this.eSortAbsoluteAsc, column);
         this.addInIcon('sortAbsoluteDescending', this.eSortAbsoluteDesc, column);
 
+        this.tooltipLocation = tooltipLocation;
+        this.setupTooltips();
         this.updateSort();
-        this.setupSortTooltips(tooltipLocation);
     }
 
-    private setupSortTooltips(location: TooltipLocation): void {
+    private setupTooltips(): void {
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
         const eGui = this.getGui();
-        const elements = eGui ? [eGui] : [this.eSortAsc, this.eSortDesc, this.eSortAbsoluteAsc, this.eSortAbsoluteDesc];
-        for (const element of elements) {
-            if (!element) {
-                continue;
-            }
-            const tooltip = this.addTooltip({
-                control: 'sort',
-                getGui: () => element,
-                getLocation: () => location,
-                getTooltip: () => {
-                    const icon = this.tooltipIcon;
-                    let value: string | undefined;
-                    if (icon && (element === eGui || element === icon)) {
-                        const ascending = icon === this.eSortAsc || icon === this.eSortAbsoluteAsc;
-                        value = ascending
-                            ? this.getLocaleTextFunc()('tooltipSortedAscending', 'Sorted ascending')
-                            : this.getLocaleTextFunc()('tooltipSortedDescending', 'Sorted descending');
-                    }
-                    return { value, params: { column: this.column } };
-                },
-            });
-            if (tooltip) {
-                this.sortTooltips ??= [];
-                this.sortTooltips.push(tooltip);
-            }
+        if (eGui) {
+            tooltipSourceSvc?.addControlTooltip(this, eGui, 'sort');
+            return;
         }
+        // A custom template has no element of its own, so each of its direction icons gets a tooltip.
+        const icons = [this.eSortAsc, this.eSortDesc, this.eSortAbsoluteAsc, this.eSortAbsoluteDesc];
+        for (const icon of icons.filter((el) => el != null)) {
+            tooltipSourceSvc?.addControlTooltip(this, icon, 'sort');
+        }
+    }
+
+    public getTooltipLocation(): TooltipLocation {
+        return this.tooltipLocation;
+    }
+
+    public getTooltipParams(): TooltipSourceParams {
+        return { column: this.column };
+    }
+
+    public getControlTooltip(_control: BuiltInTooltipControl, element: HTMLElement): string | undefined {
+        const icon = this.sortIcon;
+        if (!icon || (element !== icon && element !== this.getGui())) {
+            return undefined;
+        }
+        const translate = this.getLocaleTextFunc();
+        return icon === this.eSortAsc || icon === this.eSortAbsoluteAsc
+            ? translate('tooltipSortedAscending', 'Sorted ascending')
+            : translate('tooltipSortedDescending', 'Sorted descending');
     }
 
     private addInIcon(iconName: IconName, eParent: HTMLElement | undefined, column: AgColumn): void {
@@ -177,18 +183,24 @@ export class SortIndicatorComp extends Component {
             _setDisplayed(eSortAbsoluteDesc, isDescending && isAbsoluteSort, { skipAriaHidden: true });
         }
 
-        let tooltipIcon: HTMLElement | undefined;
+        let icon: HTMLElement | undefined;
         if (isAscending) {
-            tooltipIcon = isAbsoluteSort ? eSortAbsoluteAsc : eSortAsc;
+            icon = isAbsoluteSort ? eSortAbsoluteAsc : eSortAsc;
         } else if (isDescending) {
-            tooltipIcon = isAbsoluteSort ? eSortAbsoluteDesc : eSortDesc;
+            icon = isAbsoluteSort ? eSortAbsoluteDesc : eSortDesc;
         }
-        if (this.tooltipIcon !== tooltipIcon) {
-            this.tooltipIcon = tooltipIcon;
-            for (const tooltip of this.sortTooltips ?? []) {
-                tooltip.attemptToHideTooltip();
-                tooltip.refreshTooltip();
-            }
+        const previousIcon = this.sortIcon;
+        if (previousIcon === icon) {
+            return;
+        }
+        this.sortIcon = icon;
+        const tooltipSourceSvc = beans.tooltipSourceSvc;
+        const eGui = this.getGui();
+        if (eGui) {
+            tooltipSourceSvc?.refreshControlTooltip(eGui);
+        } else {
+            tooltipSourceSvc?.refreshControlTooltip(previousIcon);
+            tooltipSourceSvc?.refreshControlTooltip(icon);
         }
     }
 

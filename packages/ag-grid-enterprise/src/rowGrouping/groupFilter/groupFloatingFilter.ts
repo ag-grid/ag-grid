@@ -15,10 +15,11 @@ import {
     AgInputTextField,
     AgPromise,
     Component,
-    _addFloatingFilterValueTooltip,
+    _FloatingFilterValueTooltipSource,
     _addReadOnlyFilterInputListeners,
     _getDisplayHandler,
     _getFloatingFilterAriaLabel,
+    _isFloatingFilterValueTooltipEnabled,
     _isGroupMultiAutoColumn,
 } from 'ag-grid-community';
 
@@ -41,8 +42,9 @@ export class GroupFloatingFilterComp extends Component implements IFloatingFilte
     private underlyingFloatingFilter: IFloatingFilterComp | undefined;
     private showingUnderlyingFloatingFilter: boolean;
     private haveAddedColumnListeners: boolean = false;
-    private getTooltipValue?: () => string;
-    private refreshValueTooltip?: () => void;
+    private tooltipSource?: _FloatingFilterValueTooltipSource;
+    private tooltipFilter: Pick<FilterHandler, 'getModelAsString'> | null | undefined;
+    private tooltipModel: any;
 
     constructor() {
         super(GroupFloatingFilterElement);
@@ -127,13 +129,18 @@ export class GroupFloatingFilterComp extends Component implements IFloatingFilte
             );
 
             this.setParams();
-            this.refreshValueTooltip = _addFloatingFilterValueTooltip(
-                this,
-                this.beans,
-                () => this.params.column,
-                this.eFloatingFilterText,
-                () => this.getTooltipValue?.()
-            );
+            const beans = this.beans;
+            if (_isFloatingFilterValueTooltipEnabled(beans)) {
+                const field = this.eFloatingFilterText;
+                this.tooltipSource = new _FloatingFilterValueTooltipSource(
+                    field,
+                    beans,
+                    this.params.column,
+                    () =>
+                        beans.setFilterSvc?.getFloatingFilterTooltip(this.tooltipFilter, this.tooltipModel) ??
+                        field.getValue()
+                );
+            }
         }
 
         this.updateDisplayedValue();
@@ -216,19 +223,18 @@ export class GroupFloatingFilterComp extends Component implements IFloatingFilte
         const colFilter = this.beans.colFilter!;
         const column = this.getSelectedColumn();
         const updateText = (filterOrHandler?: Pick<FilterHandler, 'getModelAsString'> | null) => {
+            this.tooltipFilter = filterOrHandler;
             if (!filterOrHandler) {
-                this.getTooltipValue = undefined;
                 eFloatingFilterText.setValue('');
                 eFloatingFilterText.setDisplayed(false);
             } else {
                 const model = column ? colFilter.getModelForColumn(column) : null;
                 const summary = model == null ? '' : (filterOrHandler.getModelAsString?.(model) ?? '');
-                this.getTooltipValue = () =>
-                    this.beans.setFilterSvc?.getFloatingFilterTooltip(filterOrHandler, model) ?? summary;
+                this.tooltipModel = model;
                 eFloatingFilterText.setValue(summary);
                 eFloatingFilterText.setDisplayed(true);
             }
-            this.refreshValueTooltip?.();
+            this.tooltipSource?.refresh();
         };
         if (!column) {
             updateText();

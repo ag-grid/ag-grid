@@ -1,21 +1,14 @@
+import type { ITooltipFeature } from 'ag-stack';
 import { RefPlaceholder, _clearElement, _setAriaLabel, _setAriaRole } from 'ag-stack';
 
 import type {
     AgColumn,
     AgProvidedColumnGroup,
     FilterOpenedEvent,
-    HeaderTooltipCallbackParams,
+    HeaderTooltipSourceParams,
     IconName,
-    TooltipFeature,
 } from 'ag-grid-community';
-import {
-    Component,
-    _addGridCommonParams,
-    _createIconNoSpan,
-    _isHeaderNameChangeForGroup,
-    _resolveHeaderTooltip,
-    isProvidedColumnGroup,
-} from 'ag-grid-community';
+import { Component, _createIconNoSpan, _isHeaderNameChangeForGroup, isProvidedColumnGroup } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../agStack/agGroupComponent';
 import { getGridColumnGroup, getProvidedGroupDisplayName } from '../columns/providedColumnGroupUtils';
@@ -29,7 +22,7 @@ export class ToolPanelFilterGroupComp extends Component {
     private readonly filterGroupComp: GroupComponent = RefPlaceholder;
 
     private filterGroupName: string | null;
-    private tooltipFeature?: TooltipFeature;
+    private tooltipFeature?: ITooltipFeature;
 
     constructor(
         private readonly columnGroup: AgColumn | AgProvidedColumnGroup,
@@ -66,7 +59,7 @@ export class ToolPanelFilterGroupComp extends Component {
         );
 
         this.setGroupTitle();
-        const { filterGroupComp, depth, childFilterComps, gos } = this;
+        const { filterGroupComp, depth, childFilterComps } = this;
         filterGroupComp.setAlignItems('stretch');
 
         filterGroupComp.addCss(`ag-filter-toolpanel-group-level-${depth}`);
@@ -79,48 +72,39 @@ export class ToolPanelFilterGroupComp extends Component {
             filterComp.getGui().style.setProperty('--ag-indentation-level', String(depth + 1));
         }
 
-        const column = this.showingColumn ? (this.columnGroup as AgColumn) : undefined;
-        const getColDef = () => column?.colDef ?? (this.columnGroup as AgProvidedColumnGroup).getColGroupDef();
-        this.tooltipFeature = this.createOptionalManagedBean(
-            this.beans.tooltipSvc?.createTooltip({
-                getGui: () => filterGroupComp.getTitleBarGui(),
-                getLocation: () => 'filterToolPanelColumnGroup',
-                getTooltip: () => {
-                    const colDef = getColDef();
-                    const displayName = this.filterGroupName;
-                    const params = {
-                        ...(colDef ? { colDef } : {}),
-                        column: this.callbackColumn,
-                        value: displayName,
-                        valueFormatted: displayName,
-                    };
-                    return _resolveHeaderTooltip(
-                        gos,
-                        _addGridCommonParams<HeaderTooltipCallbackParams>(gos, {
-                            location: 'filterToolPanelColumnGroup',
-                            ...params,
-                        })
-                    );
-                },
-                getTextElement: () =>
-                    filterGroupComp.getGui().querySelector<HTMLElement>('.ag-group-title') ?? undefined,
-            })
-        );
-
         this.refreshFilterClass();
         this.addExpandCollapseListeners();
         this.addFilterChangedListeners();
         this.addHeaderNameChangedListener();
-        this.setupTooltip();
+        this.beans.tooltipSourceSvc?.deferTooltip(this, this.filterGroupComp.getTitleBarGui());
         this.addInIcon('filterActive');
     }
 
-    private setupTooltip(): void {
-        const refresh = () => this.tooltipFeature?.refreshTooltip();
+    public createTooltip(): void {
+        const beans = this.beans;
+        this.tooltipFeature = beans.tooltipSourceSvc?.addColumnItemTooltip(
+            this,
+            'filterToolPanelColumnGroup',
+            this.filterGroupComp.getTitleBarGui()
+        );
+        this.addManagedEventListeners({ newColumnsLoaded: () => this.tooltipFeature?.refreshTooltip() });
+    }
 
-        refresh();
+    public getHeaderTooltipParams(): HeaderTooltipSourceParams {
+        const { columnGroup, filterGroupName } = this;
+        const colDef = this.showingColumn
+            ? (columnGroup as AgColumn).colDef
+            : (columnGroup as AgProvidedColumnGroup).getColGroupDef();
+        return {
+            ...(colDef ? { colDef } : {}),
+            column: this.callbackColumn,
+            value: filterGroupName,
+            valueFormatted: filterGroupName,
+        };
+    }
 
-        this.addManagedEventListeners({ newColumnsLoaded: refresh });
+    public getTooltipTextElement(): HTMLElement | undefined {
+        return this.filterGroupComp.getGui().querySelector<HTMLElement>('.ag-group-title') ?? undefined;
     }
 
     public addCssClassToTitleBar(cssClass: string) {

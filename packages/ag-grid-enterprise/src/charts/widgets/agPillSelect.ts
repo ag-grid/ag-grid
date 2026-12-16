@@ -7,7 +7,6 @@ import type {
     GridDraggingEvent,
     GridSelect,
     ListOption,
-    ResolvedTooltip,
 } from 'ag-grid-community';
 import { AgSelect, Component, DragSourceType } from 'ag-grid-community';
 
@@ -206,10 +205,6 @@ class PillSelectDragComp<TValue> extends PillDragComp<TValue> {
 
     protected getAriaDisplayName(): string {
         return this.getDisplayName();
-    }
-
-    protected getTooltip(): ResolvedTooltip {
-        return {};
     }
 
     protected createGetDragItem(): () => DragItem<TValue> {

@@ -76,7 +76,7 @@ export abstract class AbstractHeaderCellCtrl<
 
     public eGui: HTMLElement;
     protected resizeFeature: TFeature | null = null;
-    protected comp: TComp;
+    public comp: TComp;
     public compBean: BeanStub | undefined = undefined;
 
     public lastFocusEvent: KeyboardEvent | null = null;

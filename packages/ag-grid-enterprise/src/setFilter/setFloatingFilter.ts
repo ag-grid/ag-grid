@@ -14,10 +14,11 @@ import type {
 import {
     AgInputTextFieldSelector,
     Component,
-    _addFloatingFilterValueTooltip,
+    _FloatingFilterValueTooltipSource,
     _addReadOnlyFilterInputListeners,
     _clearFloatingFilterModel,
     _getFloatingFilterAriaLabel,
+    _isFloatingFilterValueTooltipEnabled,
 } from 'ag-grid-community';
 
 import { SetFilter } from './setFilter';
@@ -38,8 +39,9 @@ export class SetFloatingFilterComp<V = string> extends Component implements IFlo
     private readonly eFloatingFilterText: GridInputTextField = RefPlaceholder;
 
     private params: IFloatingFilterParams;
-    private getTooltipValue?: () => string;
-    private refreshValueTooltip?: () => void;
+    private tooltipSource?: _FloatingFilterValueTooltipSource;
+    private tooltipFilter?: Pick<FilterHandler, 'getModelAsString'>;
+    private tooltipModel: SetFilterModel | null = null;
 
     constructor() {
         super(SetFloatingFilterElement, [AgInputTextFieldSelector]);
@@ -55,13 +57,15 @@ export class SetFloatingFilterComp<V = string> extends Component implements IFlo
 
         this.setParams(params);
         this.addManagedListeners(params.column as AgColumn, { headerNameChanged: () => this.refreshAriaLabel() });
-        this.refreshValueTooltip = _addFloatingFilterValueTooltip(
-            this,
-            this.beans,
-            () => this.params.column,
-            this.eFloatingFilterText,
-            () => this.getTooltipValue?.()
-        );
+        const beans = this.beans;
+        if (_isFloatingFilterValueTooltipEnabled(beans)) {
+            this.tooltipSource = new _FloatingFilterValueTooltipSource(
+                this.eFloatingFilterText,
+                beans,
+                params.column,
+                () => beans.setFilterSvc?.getFloatingFilterTooltip(this.tooltipFilter, this.tooltipModel) ?? ''
+            );
+        }
     }
 
     private setParams(params: IFloatingFilterParams): void {
@@ -102,10 +106,10 @@ export class SetFloatingFilterComp<V = string> extends Component implements IFlo
 
     private updateFloatingFilterText(parentModel: SetFilterModel | null): void {
         const updateText = (filterOrHandler?: Pick<FilterHandler, 'getModelAsString'>) => {
-            this.getTooltipValue = () =>
-                this.beans.setFilterSvc?.getFloatingFilterTooltip(filterOrHandler, parentModel) ?? '';
+            this.tooltipFilter = filterOrHandler;
+            this.tooltipModel = parentModel;
             this.eFloatingFilterText.setValue(filterOrHandler?.getModelAsString?.(parentModel) ?? '');
-            this.refreshValueTooltip?.();
+            this.tooltipSource?.refresh();
         };
         if (parentModel == null) {
             updateText();

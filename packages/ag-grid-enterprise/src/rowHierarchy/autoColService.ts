@@ -13,6 +13,7 @@ import type {
     RowNode,
     TooltipCallbackParams,
     TooltipComponentSelectorResult,
+    TooltipSource,
     _GridOptionReactions,
     _ReactionSlot,
 } from 'ag-grid-community';
@@ -23,7 +24,6 @@ import {
     _addColumnDefaultAndTypes,
     _applyColumnState,
     _getColumnStateFromColDef,
-    _getLegacyTooltipFieldValue,
     _isCellTooltipConfigured,
     _isClientSideRowModel,
     _isGroupHideColumnsUntilExpanded,
@@ -31,9 +31,10 @@ import {
     _isGroupUseEntireRow,
     _mergeDeep,
     _mergedEqual,
-    _resolveGroupTooltipValue,
 } from 'ag-grid-community';
 
+import { CallbackParamsDefinitionSource } from './callbackParamsDefinitionSource';
+import { GroupRowTooltipSource, resolveGroupTooltipValue } from './groupRowTooltipSource';
 import { isGroupFilterDef } from './rowHierarchyUtils';
 
 const AUTO_COLS_NONE = 0;
@@ -450,6 +451,31 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
         return getGroupedColDef(node) ?? this.singleColumnLeafTooltipDef ?? colDef;
     }
 
+    public createGroupRowTooltipSource(
+        eGui: HTMLElement,
+        rowNode: RowNode,
+        rendererValue: string | undefined,
+        rendererShouldDisplay: (() => boolean) | undefined
+    ): TooltipSource | undefined {
+        const { beans, gos } = this;
+        // tree data has no row group column, so reads the auto group column def
+        const colDef = rowNode.rowGroupColumn?.colDef ?? gos.get('autoGroupColumnDef');
+        if (rendererValue != null) {
+            // a renderer's tooltip is not gated by `tooltip: false`
+            return new GroupRowTooltipSource(beans, eGui, rowNode, colDef, rendererValue, rendererShouldDisplay);
+        }
+        const groupColDef = colDef ?? {};
+        if (
+            groupColDef.tooltip === false ||
+            (!_isCellTooltipConfigured(groupColDef) &&
+                !hasTooltipComponent(groupColDef) &&
+                gos.get('tooltipShowMode') !== 'auto')
+        ) {
+            return undefined;
+        }
+        return new GroupRowTooltipSource(beans, eGui, rowNode, groupColDef, undefined, undefined);
+    }
+
     // Each group row's `rowGroupColumn` differs per row, so tooltips must dispatch at render time.
     private applyDynamicSingleColumnTooltips(res: ColDef): void {
         this.singleColumnLeafTooltipDef = undefined;
@@ -474,48 +500,28 @@ export class AutoColService extends BeanStub implements NamedBean, IAutoColServi
         res.tooltipComponentSelector = undefined;
 
         if (anyGroupColHasTooltip || leafHasTooltip) {
-            res.tooltip = (params) => this.resolveDynamicSingleColumnTooltip(params, leafColDef);
+            res.tooltip = (params) =>
+                this.resolveSingleColumnTooltip(params, getGroupedColDef(params.node), leafColDef);
         }
 
         if (!anyGroupColHasTooltipComponent && !leafHasTooltipComponent) {
             return;
         }
 
-        res.tooltipComponentSelector = (params) => this.resolveDynamicSingleColumnTooltipComponent(params, leafColDef);
+        res.tooltipComponentSelector = (params) =>
+            selectTooltipComponent(params, getGroupedColDef(params.node) ?? leafColDef);
     }
 
-    private resolveDynamicSingleColumnTooltip(params: TooltipCallbackParams, leafColDef: ColDef): any {
-        const groupedColDef = getGroupedColDef(params.node);
-        const colDef = groupedColDef ?? leafColDef;
-
-        return _resolveGroupTooltipValue(colDef, params, () => {
-            if (groupedColDef) {
-                return { resolved: true, value: params.value };
-            }
-            const { tooltipField } = colDef;
-            if (!tooltipField || !params.data) {
-                return { resolved: false };
-            }
-            const containsDots = !this.gos.get('suppressFieldDotNotation') && tooltipField.includes('.');
-            return {
-                resolved: true,
-                value: _getLegacyTooltipFieldValue(params.data, tooltipField, containsDots),
-            };
-        });
-    }
-
-    private resolveDynamicSingleColumnTooltipComponent(
-        params: ITooltipParams,
+    /** The single auto column's tooltip on a row: its grouped column's when grouped, else its leaf columns'. */
+    private resolveSingleColumnTooltip(
+        params: TooltipCallbackParams,
+        groupedColDef: ColDef | undefined,
         leafColDef: ColDef
-    ): TooltipComponentSelectorResult | undefined {
-        const colDef = getGroupedColDef(params.node) ?? leafColDef;
-        if (!hasTooltipComponent(colDef)) {
-            return undefined;
-        }
-        if (colDef.tooltipComponentSelector) {
-            return colDef.tooltipComponentSelector(params);
-        }
-        return { component: colDef.tooltipComponent, params: colDef.tooltipComponentParams };
+    ): any {
+        return resolveGroupTooltipValue(
+            groupedColDef ?? leafColDef,
+            new CallbackParamsDefinitionSource(this.beans, params, !!groupedColDef)
+        );
     }
 
     private createBaseColDef(rowGroupCol?: AgColumn): ColDef {
@@ -632,3 +638,13 @@ const addRowGroupCols = (
         }
     }
 };
+
+/** The tooltip component `colDef` picks, by its selector or its component and params. */
+function selectTooltipComponent(params: ITooltipParams, colDef: ColDef): TooltipComponentSelectorResult | undefined {
+    const selector = colDef.tooltipComponentSelector;
+    if (selector) {
+        return selector(params);
+    }
+    const component = colDef.tooltipComponent;
+    return component == null ? undefined : { component, params: colDef.tooltipComponentParams };
+}

@@ -3,7 +3,6 @@ import {
     _findNextFocusableElement,
     _focusInto,
     _getActiveDomElement,
-    _getAriaLabel,
     _isElementChildOfClass,
     _setAriaLabel,
 } from 'ag-stack';
@@ -20,7 +19,9 @@ import type { HeaderChanges } from '../../../gridChanges';
 import { _addGridCommonParams, _isLegacyMenuEnabled } from '../../../gridOptionsUtils';
 import type { UserCompDetails } from '../../../interfaces/iUserCompDetails';
 import type { PopupToggleResult } from '../../../misc/menu/menuService';
-import type { TooltipSource } from '../../../tooltip/tooltipFeature';
+import type { ControlTooltipHost } from '../../../tooltip/controlTooltipSource';
+import type { TooltipLocation } from '../../../tooltip/tooltipComponent';
+import type { TooltipSourceParams } from '../../../tooltip/tooltipFeature';
 import { _stopPropagationForAgGrid } from '../../../utils/gridEvent';
 import { _createIconNoSpan } from '../../../utils/icon';
 import { ManagedFocusFeature } from '../../../widgets/managedFocusFeature';
@@ -45,7 +46,10 @@ function consumesArrowKeys(element: HTMLElement): boolean {
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCellComp, AgColumn> {
+export class HeaderFilterCellCtrl
+    extends AbstractHeaderCellCtrl<IHeaderFilterCellComp, AgColumn>
+    implements ControlTooltipHost
+{
     private eButtonShowMainFilter: HTMLElement;
     private eFloatingFilterBody: HTMLElement;
 
@@ -94,6 +98,19 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
 
         _addPopupToggleButtonListeners(compBean, this.eButtonShowMainFilter, () => this.toggleParentFilter());
         this.setupFilterChangedListener(compBean);
+        this.beans.tooltipSourceSvc?.addControlTooltip(this, this.eButtonShowMainFilter, 'filter', compBean);
+    }
+
+    public getTooltipLocation(): TooltipLocation {
+        return 'floatingFilter';
+    }
+
+    public getControlTooltip(): string {
+        return this.getLocaleTextFunc()('tooltipFilter', 'Open filter');
+    }
+
+    public getTooltipParams(): TooltipSourceParams {
+        return { column: this.column };
     }
 
     protected override releaseComp(): void {
@@ -106,20 +123,6 @@ export class HeaderFilterCellCtrl extends AbstractHeaderCellCtrl<IHeaderFilterCe
 
     protected resizeHeader(): void {
         // empty abstract method
-    }
-
-    public getFilterButtonTooltip(): TooltipSource {
-        const eButton = this.eButtonShowMainFilter;
-        return {
-            control: 'filter',
-            getGui: () => eButton,
-            getTooltipAccessibleName: () => _getAriaLabel(eButton),
-            getLocation: () => 'floatingFilter',
-            getTooltip: () => ({
-                value: this.getLocaleTextFunc()('tooltipFilter', 'Open filter'),
-                params: { column: this.column },
-            }),
-        };
     }
 
     protected override moveHeader(): void {

@@ -1,4 +1,4 @@
-import type { _SpaceKeyAction } from 'ag-stack';
+import type { ITooltipFeature, _SpaceKeyAction } from 'ag-stack';
 import {
     RefPlaceholder,
     _addManagedElementListeners,
@@ -18,19 +18,16 @@ import type {
     ElementParams,
     GridCheckbox,
     GridDragSource,
-    HeaderTooltipCallbackParams,
+    HeaderTooltipSourceParams,
     LongTapEvent,
-    TooltipFeature,
 } from 'ag-grid-community';
 import {
     AgCheckboxSelector,
     Component,
     KeyCode,
     TouchListener,
-    _addGridCommonParams,
     _createIconNoSpan,
     _getToolPanelClassesFromColDef,
-    _resolveHeaderTooltip,
 } from 'ag-grid-community';
 
 import { ColumnIndicatorIconsFeature } from '../widgets/columnIndicatorIconsFeature';
@@ -64,7 +61,7 @@ export class ToolPanelColumnComp extends Component {
     private eDragHandle: Element;
     private processingColumnStateChange = false;
     private renderedName: string | null = null;
-    private tooltipFeature?: TooltipFeature;
+    private tooltipFeature?: ITooltipFeature;
 
     private labelRendererFeature?: ColumnSelectionLabelRendererFeature;
     private touchListener: TouchListener | null = null;
@@ -105,7 +102,7 @@ export class ToolPanelColumnComp extends Component {
 
     public postConstruct(): void {
         this.setTemplate(ToolPanelColumnElement, [AgCheckboxSelector]);
-        const { beans, cbSelect, eLabel, columnDepth: indent, groupsExist, column, gos, focusWrapper } = this;
+        const { beans, cbSelect, eLabel, columnDepth: indent, groupsExist, column, focusWrapper } = this;
         const eDragHandle = _createIconNoSpan('columnDrag', beans)!;
         this.eDragHandle = eDragHandle;
         eDragHandle.classList.add('ag-drag-handle', 'ag-column-select-column-drag-handle');
@@ -139,32 +136,6 @@ export class ToolPanelColumnComp extends Component {
         }
         this.addCss(`ag-column-select-indent-${indent}`);
         this.getGui().style.setProperty('--ag-indentation-level', String(indent));
-
-        this.tooltipFeature = this.createOptionalManagedBean(
-            beans.tooltipSvc?.createTooltip({
-                getGui: () => this.focusWrapper,
-                getPositionElement: () => eLabel,
-                getLocation: () => 'columnToolPanelColumn',
-                getTooltip: () => {
-                    const colDef = column.colDef;
-                    const displayName = this.displayName;
-                    const params = {
-                        colDef,
-                        column,
-                        value: displayName,
-                        valueFormatted: displayName,
-                    };
-                    return _resolveHeaderTooltip(
-                        gos,
-                        _addGridCommonParams<HeaderTooltipCallbackParams>(gos, {
-                            location: 'columnToolPanelColumn',
-                            ...params,
-                        })
-                    );
-                },
-                getTextElement: () => (this.labelRendererFeature?.hasRenderer() ? undefined : eLabel),
-            })
-        );
 
         this.setupDragging();
 
@@ -210,7 +181,7 @@ export class ToolPanelColumnComp extends Component {
         this.refreshAriaLabel();
         this.refreshAriaChecked();
 
-        this.setupTooltip();
+        this.beans.tooltipSourceSvc?.deferTooltip(this, this.focusWrapper);
 
         const classes = _getToolPanelClassesFromColDef(column.colDef, this.beans, column, null);
         for (const c of classes) {
@@ -222,11 +193,24 @@ export class ToolPanelColumnComp extends Component {
         return this.column;
     }
 
-    private setupTooltip(): void {
-        const refresh = () => this.tooltipFeature?.refreshTooltip();
-        refresh();
+    public createTooltip(): void {
+        const { beans, focusWrapper, eLabel } = this;
+        this.tooltipFeature = beans.tooltipSourceSvc?.addColumnItemTooltip(
+            this,
+            'columnToolPanelColumn',
+            focusWrapper,
+            eLabel
+        );
+        this.addManagedEventListeners({ newColumnsLoaded: () => this.tooltipFeature?.refreshTooltip() });
+    }
 
-        this.addManagedEventListeners({ newColumnsLoaded: refresh });
+    public getHeaderTooltipParams(): HeaderTooltipSourceParams {
+        const { column, displayName } = this;
+        return { colDef: column.colDef, column, value: displayName, valueFormatted: displayName };
+    }
+
+    public getTooltipTextElement(): HTMLElement | undefined {
+        return this.labelRendererFeature?.hasRenderer() ? undefined : this.eLabel;
     }
 
     private onContextMenu(e: MouseEvent | Touch | KeyboardEvent): void {

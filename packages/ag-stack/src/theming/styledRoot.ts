@@ -8,17 +8,31 @@ export function _initDetachedStyledRoot(
 ): [element: HTMLElement, destroy: () => void] {
     const [outer, inner] = _createStyledRootElements();
     inner.appendChild(child);
-    const destroy = _initStyledRootFromInnerOfThreeElements(env, inner);
-    return [outer, destroy];
+    return [outer, initStyledRootElements(env, outer, inner)];
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _initStyledRoot(env: IEnvironment, parent: HTMLElement | ShadowRoot, child: HTMLElement): () => void {
-    const [element, destroy] = _initDetachedStyledRoot(env, child);
-    parent.appendChild(element);
+    const [outer, inner] = _createStyledRootElements();
+    inner.appendChild(child);
+    // Attached first, as one inside the root needs no event routing of its own.
+    parent.appendChild(outer);
+    const destroy = initStyledRootElements(env, outer, inner);
     return () => {
         destroy();
-        element.remove();
+        outer.remove();
+    };
+}
+
+function initStyledRootElements(env: IEnvironment, outer: HTMLElement, inner: HTMLElement): () => void {
+    const removeRoute = env.addDetachedRoot(outer);
+    const removeTheme = _initStyledRootFromInnerOfThreeElements(env, inner);
+    if (!removeRoute) {
+        return removeTheme;
+    }
+    return () => {
+        removeRoute();
+        removeTheme();
     };
 }
 

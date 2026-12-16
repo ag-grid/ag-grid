@@ -512,7 +512,7 @@ export class AgColumn<TValue = any>
     }
 
     private initTooltip(): void {
-        this.beans.tooltipSvc?.initCol(this);
+        this.beans.tooltipSourceSvc?.initCol(this);
     }
 
     /** Kept apart from `resetActualWidth`, which `sizeColumnsToFit` also uses and must not change ownership. */

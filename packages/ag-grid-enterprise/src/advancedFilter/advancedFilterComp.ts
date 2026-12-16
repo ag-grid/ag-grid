@@ -1,18 +1,13 @@
+import type { ITooltipFeature } from 'ag-stack';
 import { RefPlaceholder, _addManagedElementListeners, _makeNull, _setDisabled, _setDisplayed } from 'ag-stack';
 
-import type {
-    BeanCollection,
-    ElementParams,
-    FilterAction,
-    FilterButtonComp,
-    FilterManager,
-    TooltipFeature,
-} from 'ag-grid-community';
+import type { BeanCollection, ElementParams, FilterAction, FilterButtonComp, FilterManager } from 'ag-grid-community';
 import { AgFilterButtonSelector, Component, _createIconNoSpan } from 'ag-grid-community';
 
 import type { AdvancedFilterExpressionService } from './advancedFilterExpressionService';
 import type { ADVANCED_FILTER_LOCALE_TEXT } from './advancedFilterLocaleText';
 import type { AdvancedFilterService } from './advancedFilterService';
+import { AdvancedFilterTooltipSource } from './advancedFilterTooltipSource';
 import type {
     AgAutocomplete,
     AutocompleteOptionSelectedEvent,
@@ -83,20 +78,14 @@ export class AdvancedFilterComp extends Component {
     private expressionParser: FilterExpressionParser | null = null;
     private isApplyDisabled = true;
     private builderOpen = false;
-    private tooltipFeature?: TooltipFeature;
+    private tooltipFeature?: ITooltipFeature;
 
     constructor() {
         super(AdvancedFilterElement, [AgAutocompleteSelector, AgFilterButtonSelector]);
     }
 
     public postConstruct(): void {
-        this.tooltipFeature = this.createOptionalManagedBean(
-            this.beans.tooltipSvc?.createTooltip({
-                getGui: () => this.getGui(),
-                getTooltipShowDelayOverride: () => 1000,
-                getLocation: () => 'advancedFilter',
-            })
-        );
+        this.tooltipFeature = this.beans.tooltipSvc?.addTooltip(this, new AdvancedFilterTooltipSource(this.getGui()));
         this.eAutocomplete
             .setListGenerator((_value, position) => this.generateAutocompleteListParams(position))
             .setValidator(() => this.validateValue())

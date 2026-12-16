@@ -19,6 +19,9 @@ export interface IEnvironment {
     /** Subscribes to theme-change events. Returns an unsubscribe fn. */
     onThemeChanged(handler: () => void): () => void;
 
+    /** Routes the instance's UI events in `element`, a styled root it mounts on its own; returns the remover. */
+    addDetachedRoot(element: HTMLElement): (() => void) | undefined;
+
     /** Tags `element` as belonging to this instance. */
     setInstanceDomData(element: HTMLElement): void;
 

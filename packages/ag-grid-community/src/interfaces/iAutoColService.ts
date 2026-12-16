@@ -1,8 +1,10 @@
 import type { ColumnTreeBuild } from '../columns/columnTree/columnTreeBuilder';
 import type { AgColumn } from '../entities/agColumn';
 import type { ColDef } from '../entities/colDef';
+import type { RowNode } from '../entities/rowNode';
 import type { ColumnEventType } from '../events';
 import type { ReactionSlot } from '../reactions';
+import type { TooltipSource } from '../tooltip/tooltipFeature';
 import type { IRowNode } from './iRowNode';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
@@ -36,4 +38,12 @@ export interface IAutoColService {
     updateColumnVisibility(): void;
 
     getTooltipColDef(column: AgColumn, node: IRowNode): ColDef;
+
+    /** A full-width group row's tooltip source: `rendererValue` when set, else its group column's tooltip. */
+    createGroupRowTooltipSource(
+        eGui: HTMLElement,
+        rowNode: RowNode,
+        rendererValue: string | undefined,
+        rendererShouldDisplay: (() => boolean) | undefined
+    ): TooltipSource | undefined;
 }

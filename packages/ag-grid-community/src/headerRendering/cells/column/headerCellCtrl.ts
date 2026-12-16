@@ -27,7 +27,7 @@ import type { DisplaySortDef, SortDef, SortDirection } from '../../../interfaces
 import type { UserCompDetails } from '../../../interfaces/iUserCompDetails';
 import type { SelectAllFeature } from '../../../selection/selectAllFeature';
 import { CSS_COLUMN_HEADER_EDIT_HIGHLIGHTED } from '../../../styling/columnHeaderEditCss';
-import type { ComponentTooltip } from '../../../tooltip/headerTooltipSource';
+import type { ComponentTooltip } from '../../../tooltip/columnHeaderTooltipSource';
 import type { TooltipFeature } from '../../../tooltip/tooltipFeature';
 import { ManagedFocusFeature } from '../../../widgets/managedFocusFeature';
 import {
@@ -52,8 +52,7 @@ export interface IHeaderCellComp extends IAbstractHeaderCellComp {
 
 type HeaderAriaDescriptionKey =
     'filter' | 'menu' | 'sort' | 'selectAll' | 'filterButton' | 'cellSelection' | 'showValuesAs' | 'calculatedColumn';
-type RefreshFunction =
-    'updateSortable' | 'tooltip' | 'headerClasses' | 'headerStyles' | 'wrapText' | 'measuring' | 'resize';
+type RefreshFunction = 'updateSortable' | 'headerClasses' | 'headerStyles' | 'wrapText' | 'measuring' | 'resize';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgColumn, ResizeFeature> {
@@ -69,13 +68,13 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
     private openFilterEnabled: boolean;
     private dragSourceElement: HTMLElement | undefined;
 
-    private userCompDetails: UserCompDetails;
+    public userCompDetails: UserCompDetails;
 
     private userHeaderClasses: Set<string> | undefined;
     private readonly ariaDescriptionProperties = new Map<HeaderAriaDescriptionKey, string>();
-    private tooltipFeature: TooltipFeature | undefined;
+    public tooltipFeature: TooltipFeature | undefined = undefined;
     /** Tooltip supplied by a custom header component via `setTooltip`. */
-    private componentTooltip: ComponentTooltip = {};
+    public readonly componentTooltip: ComponentTooltip = {};
     private readonly headerCompGuard = new ComponentInstanceGuard();
 
     public override wireComp(
@@ -85,10 +84,11 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         eHeaderCompWrapper: HTMLElement,
         compBeanInput: BeanStub | undefined
     ): void {
+        this.tooltipFeature = this.destroyBean(this.tooltipFeature);
         this.comp = comp;
 
         const { column, beans } = this;
-        const { colResize, colHover, rangeSvc } = beans;
+        const { colResize, colHover, rangeSvc, tooltipSvc } = beans;
         const compBean = setupCompBean(this, compBeanInput);
 
         this.setGui(eGui, compBean);
@@ -113,7 +113,9 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         this.setupFilterClass(compBean);
         this.setupStylesFromColDef();
         this.setupClassesFromColDef();
-        this.setupTooltip();
+        if (tooltipSvc?.eagerFeatures) {
+            beans.tooltipSourceSvc?.addHeaderTooltip(this);
+        }
         this.addActiveHeaderMouseListeners(compBean);
         this.setupSelectAll(compBean);
         this.setupUserComp();
@@ -145,6 +147,7 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
     }
 
     protected override releaseComp(): void {
+        this.tooltipFeature = this.destroyBean(this.tooltipFeature);
         this.headerCompGuard.invalidate();
         this.clearComponentTooltip();
         this.refreshFunctions = {};
@@ -411,40 +414,17 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         this.setActiveHeader(false);
     }
 
-    public getTooltipTextElement(): HTMLElement | undefined {
-        const headerComp = this.comp?.getUserCompInstance();
-        const compDetails = this.userCompDetails;
-        // A pending replacement must not expose the previous component's text.
-        if (
-            !compDetails ||
-            compDetails.componentFromFramework ||
-            compDetails.componentClass !== headerComp?.constructor ||
-            compDetails.params.innerHeaderComponent
-        ) {
-            return undefined;
-        }
-        return (headerComp as AgColumnHeader).getTooltipTextElement?.();
-    }
-
-    private setupTooltip(): void {
-        const feature = this.beans.tooltipSvc?.setupHeaderTooltip(
-            this,
-            this.tooltipFeature,
-            () => this.componentTooltip
-        );
-        this.tooltipFeature = feature;
-        if (feature) {
-            this.setRefreshFunction('tooltip', () => feature.refreshTooltip());
-        }
-    }
-
     private setComponentTooltip(value?: string, shouldDisplayTooltip?: () => boolean): void {
-        this.componentTooltip = { value, shouldDisplay: shouldDisplayTooltip };
+        const componentTooltip = this.componentTooltip;
+        componentTooltip.value = value;
+        componentTooltip.shouldDisplay = shouldDisplayTooltip;
         this.tooltipFeature?.refreshTooltip();
     }
 
     private clearComponentTooltip(): void {
-        this.componentTooltip = {};
+        const componentTooltip = this.componentTooltip;
+        componentTooltip.value = undefined;
+        componentTooltip.shouldDisplay = undefined;
     }
 
     private setupStylesFromColDef(): void {
@@ -496,6 +476,7 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         for (const f of Object.values(this.refreshFunctions)) {
             f();
         }
+        this.tooltipFeature?.refreshTooltip();
         return compKept;
     }
 
@@ -875,11 +856,6 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
             return headerComp.getAnchorElementForMenu(isFilter);
         }
         return this.eGui;
-    }
-
-    public override destroy(): void {
-        this.tooltipFeature = this.destroyBean(this.tooltipFeature);
-        super.destroy();
     }
 }
 

@@ -66,7 +66,7 @@ export type {
     AgPropertyValueChangedListener,
     IPropertiesService,
 } from './interfaces/iProperties';
-export type { ComponentTooltipSource, ITooltipFeature, TooltipCtrl, TooltipDetails } from './interfaces/iTooltip';
+export type { ITooltipFeature, TooltipCtrl, TooltipDetails } from './interfaces/iTooltip';
 export { AgPopupComponent } from './popup/agPopupComponent';
 export { BasePopupService } from './popup/basePopupService';
 export {
@@ -78,11 +78,7 @@ export {
     toRelativeRect as _toRelativeRect,
 } from './popup/popupPositionUtils';
 export type { Alignment, Anchor } from './popup/popupPositionUtils';
-export {
-    isTooltipPosition as _isTooltipPosition,
-    TOOLTIP_POSITIONS as _TOOLTIP_POSITIONS,
-} from './popup/tooltipPositionUtils';
-export type { TooltipSidePlacement } from './popup/tooltipPositionUtils';
+export { TOOLTIP_POSITION_ALIGNMENTS as _TOOLTIP_POSITION_ALIGNMENTS } from './popup/tooltipPositionUtils';
 export { AgPositionableFeature } from './rendering/agPositionableFeature';
 export type { PositionableOptions, ResizableSides, ResizableStructure } from './rendering/agPositionableFeature';
 export { AutoScrollService } from './rendering/autoScrollService';
@@ -137,12 +133,12 @@ export {
     foregroundMix,
     paramToVariableName,
 } from './theming/themeUtils';
-export { AgHighlightTooltipFeature } from './tooltip/agHighlightTooltipFeature';
-export type { HighlightTooltipEvent, HighlightTooltipEventType } from './tooltip/agHighlightTooltipFeature';
+export { AgComponentTooltipSource } from './tooltip/agComponentTooltipSource';
 export { AgTooltipComponent } from './tooltip/agTooltipComponent';
 export { AgTooltipFeature } from './tooltip/agTooltipFeature';
-export { BaseTooltipStateManager } from './tooltip/baseTooltipStateManager';
-export type { BaseTooltipParams } from './tooltip/baseTooltipStateManager';
+export type { TooltipSourceEntry } from './tooltip/baseTooltipService';
+export { BaseTooltipService } from './tooltip/baseTooltipService';
+export type { BaseTooltipParams } from './tooltip/baseTooltipService';
 export {
     _getAriaCheckboxStateName,
     _getAriaDescribedBy,

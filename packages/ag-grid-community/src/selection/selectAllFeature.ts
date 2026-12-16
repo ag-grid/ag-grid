@@ -1,4 +1,4 @@
-import type { ITooltipFeature, _SpaceKeyAction } from 'ag-stack';
+import type { _SpaceKeyAction } from 'ag-stack';
 import { _getActiveDomElement, _getAriaCheckboxStateName, _getAriaLabelWithState, _setAriaRole } from 'ag-stack';
 
 import { AgCheckbox } from '../agWidgets/agCheckbox';
@@ -18,17 +18,17 @@ import {
     _isServerSideRowModel,
 } from '../gridOptionsUtils';
 import type { HeaderCellCtrl } from '../headerRendering/cells/column/headerCellCtrl';
+import type { ControlTooltipHost } from '../tooltip/controlTooltipSource';
+import type { TooltipLocation } from '../tooltip/tooltipComponent';
+import type { TooltipSourceParams } from '../tooltip/tooltipFeature';
 import type { GridCheckbox } from '../widgets/gridWidgetTypes';
 
-export class SelectAllFeature extends BeanStub {
+export class SelectAllFeature extends BeanStub implements ControlTooltipHost {
     private cbSelectAllVisible = false;
     private processingEventFromCheckbox = false;
     private headerCellCtrl: HeaderCellCtrl;
 
     private cbSelectAll: GridCheckbox;
-    private selectionTooltip?: ITooltipFeature;
-    private tooltipSelected = false;
-    private tooltipSelectAllMode: SelectAllMode = 'all';
 
     constructor(private readonly column: AgColumn) {
         super();
@@ -68,17 +68,8 @@ export class SelectAllFeature extends BeanStub {
 
         this.addManagedListeners(cbSelectAll, { fieldValueChanged: this.onCbSelectAll.bind(this) });
         cbSelectAll.getInputElement().setAttribute('tabindex', '-1');
+        this.beans.tooltipSourceSvc?.addControlTooltip(this, cbSelectAll.getGui(), 'selectAll');
         this.refreshSelectAllLabel();
-        const eInput = cbSelectAll.getInputElement();
-        this.selectionTooltip = cbSelectAll.addTooltip({
-            control: 'selectAll',
-            getAriaElement: () => eInput,
-            getLocation: () => 'header',
-            getTooltip: () => ({
-                value: this.getTooltipText(),
-                params: { column: this.column },
-            }),
-        });
     }
 
     /** Called by the header cell as its column is redefined or the displayed columns change. */
@@ -115,6 +106,37 @@ export class SelectAllFeature extends BeanStub {
         this.processingEventFromCheckbox = false;
     }
 
+    public getTooltipLocation(): TooltipLocation {
+        return 'header';
+    }
+
+    public getControlTooltip(): string {
+        const translate = this.getLocaleTextFunc();
+        const selected = this.cbSelectAll.getValue() === true;
+        switch (this.getSelectAllMode()) {
+            case 'filtered':
+                return selected
+                    ? translate('tooltipDeselectAllFilteredRows', 'Deselect all filtered rows')
+                    : translate('tooltipSelectAllFilteredRows', 'Select all filtered rows');
+            case 'currentPage':
+                return selected
+                    ? translate('tooltipDeselectAllPageRows', 'Deselect all rows on this page')
+                    : translate('tooltipSelectAllPageRows', 'Select all rows on this page');
+            default:
+                return selected
+                    ? translate('tooltipDeselectAllRows', 'Deselect all rows')
+                    : translate('tooltipSelectAllRows', 'Select all rows');
+        }
+    }
+
+    public getTooltipParams(): TooltipSourceParams {
+        return { column: this.column };
+    }
+
+    public getTooltipAriaElement(): HTMLElement {
+        return this.cbSelectAll.getInputElement();
+    }
+
     private refreshSelectAllLabel(fromColumnMoved: boolean = false): void {
         const translate = this.getLocaleTextFunc();
         const { headerCellCtrl, cbSelectAll, cbSelectAllVisible } = this;
@@ -128,36 +150,11 @@ export class SelectAllFeature extends BeanStub {
         );
 
         cbSelectAll.setInputAriaLabel(translate('ariaHeaderSelection', 'Column with Header Selection'));
-        const selected = checked === true;
-        const selectAllMode = this.getSelectAllMode();
-        if (this.tooltipSelected !== selected || this.tooltipSelectAllMode !== selectAllMode) {
-            this.tooltipSelected = selected;
-            this.tooltipSelectAllMode = selectAllMode;
-            this.selectionTooltip?.refreshTooltip();
-        }
+        this.beans.tooltipSourceSvc?.refreshControlTooltip(cbSelectAll.getGui());
 
         // skip repetitive announcements during column move
         if (!fromColumnMoved) {
             headerCellCtrl.announceAriaDescription();
-        }
-    }
-
-    private getTooltipText(): string {
-        const translate = this.getLocaleTextFunc();
-        const selected = this.tooltipSelected;
-        switch (this.tooltipSelectAllMode) {
-            case 'filtered':
-                return selected
-                    ? translate('tooltipDeselectAllFilteredRows', 'Deselect all filtered rows')
-                    : translate('tooltipSelectAllFilteredRows', 'Select all filtered rows');
-            case 'currentPage':
-                return selected
-                    ? translate('tooltipDeselectAllPageRows', 'Deselect all rows on this page')
-                    : translate('tooltipSelectAllPageRows', 'Select all rows on this page');
-            default:
-                return selected
-                    ? translate('tooltipDeselectAllRows', 'Deselect all rows')
-                    : translate('tooltipSelectAllRows', 'Select all rows');
         }
     }
 

@@ -172,7 +172,10 @@ export {
     _clearFloatingFilterModel,
     _getFloatingFilterAriaLabel,
 } from './filter/floating/floatingFilterUtils';
-export { _addFloatingFilterValueTooltip } from './filter/floating/provided/floatingFilterValueTooltip';
+export {
+    FloatingFilterValueTooltipSource as _FloatingFilterValueTooltipSource,
+    _isFloatingFilterValueTooltipEnabled,
+} from './filter/floating/provided/floatingFilterValueTooltipSource';
 export { _isUseApplyButton } from './filter/provided/providedFilterUtils';
 export {
     _ADVANCED_FILTER_ONLY_OPTIONS,
@@ -450,24 +453,23 @@ export {
     themeMaterialParams as _themeMaterialParams,
     themeQuartzParams as _themeQuartzParams,
 } from './theming/parts/theme/themes';
+export type { ControlTooltipHost } from './tooltip/controlTooltipSource';
+export type { HeaderTooltipSourceParams } from './tooltip/columnHeaderTooltipSource';
 export {
-    _getCellTooltipComponentDefinition,
-    _getHeaderTooltipComponentDefinition,
-    _isAutomaticTooltipEnabled,
-    _resolveTextTooltip,
     type TooltipFeature,
     type TooltipSource,
     type TooltipSourceParams,
     type ResolvedTooltip,
+    type TooltipCallbackValues,
 } from './tooltip/tooltipFeature';
+export { TextTooltipSource as _TextTooltipSource } from './tooltip/textTooltipSource';
+export { getGroupTooltipTextElement as _getGroupTooltipTextElement } from './tooltip/cellTooltipSource';
+export { FullWidthRowTooltipSource as _FullWidthRowTooltipSource } from './tooltip/fullWidthRowTooltipSource';
 export {
+    _evaluateTooltipDefinition,
     _getLegacyTooltipFieldValue,
     _isCellTooltipConfigured,
-    _resolveCellTooltipValue,
-    _resolveGroupTooltipValue,
-    _resolveHeaderTooltipValue,
-    _resolveHeaderTooltip,
-    type LegacyTooltipFieldResolution,
+    type TooltipDefinitionSource,
 } from './tooltip/tooltipValueUtils';
 export type { ChangedCellsPath, ChangedPath, ChangedRowsPath, IChangedPathFactory } from './utils/changedPath';
 export { _forEachChangedGroupDepthFirst } from './utils/changedPath';

@@ -18,7 +18,10 @@ import {
     _clearFloatingFilterModel,
     _getFloatingFilterAriaLabel,
 } from '../floatingFilterUtils';
-import { _addFloatingFilterValueTooltip } from './floatingFilterValueTooltip';
+import {
+    FloatingFilterValueTooltipSource,
+    _isFloatingFilterValueTooltipEnabled,
+} from './floatingFilterValueTooltipSource';
 
 const ReadOnlyFloatingFilterElement: ElementParams = {
     tag: 'div',
@@ -39,6 +42,7 @@ export class ReadOnlyFloatingFilter extends Component implements IFloatingFilter
     private readonly eFloatingFilterText: GridInputTextField = RefPlaceholder;
 
     private params: IFloatingFilterParams;
+    private tooltipSource?: FloatingFilterValueTooltipSource;
 
     constructor() {
         super(ReadOnlyFloatingFilterElement, [AgInputTextFieldSelector]);
@@ -49,10 +53,18 @@ export class ReadOnlyFloatingFilter extends Component implements IFloatingFilter
         if (!this.params) {
             this.addManagedListeners(params.column as AgColumn, { headerNameChanged: () => this.refreshAriaLabel() });
             this.params = params;
-            _addFloatingFilterValueTooltip(this, this.beans, () => this.params.column, this.eFloatingFilterText);
-            this.eFloatingFilterText
-                .setReadOnly(true)
-                .onValueClear(() => _clearFloatingFilterModel(this.beans, this.params));
+            const beans = this.beans;
+            if (_isFloatingFilterValueTooltipEnabled(beans)) {
+                this.tooltipSource = new FloatingFilterValueTooltipSource(
+                    this.eFloatingFilterText,
+                    beans,
+                    params.column
+                );
+            }
+            this.eFloatingFilterText.setReadOnly(true).onValueClear(() => {
+                this.tooltipSource?.refresh();
+                _clearFloatingFilterModel(this.beans, this.params);
+            });
             _addReadOnlyFilterInputListeners(this, this.getGui(), () => this.params.showParentFilter());
         }
         this.params = params;
@@ -63,7 +75,7 @@ export class ReadOnlyFloatingFilter extends Component implements IFloatingFilter
             const handler = reactiveParams.getHandler();
             if (handler.getModelAsString) {
                 const modelAsString = handler.getModelAsString(reactiveParams.model);
-                this.eFloatingFilterText.setValue(modelAsString);
+                this.setText(modelAsString);
             }
         }
     }
@@ -76,7 +88,7 @@ export class ReadOnlyFloatingFilter extends Component implements IFloatingFilter
 
     public onParentModelChanged(parentModel: any): void {
         if (parentModel == null) {
-            this.eFloatingFilterText.setValue('');
+            this.setText('');
             return;
         }
 
@@ -86,10 +98,14 @@ export class ReadOnlyFloatingFilter extends Component implements IFloatingFilter
             // AFTER the filter is created, not allowing inspection before this (we create floating filters as columns
             // are drawn, but the parent filters are only created when needed).
             if (filterInstance.getModelAsString) {
-                const modelAsString = filterInstance.getModelAsString(parentModel);
-                this.eFloatingFilterText.setValue(modelAsString);
+                this.setText(filterInstance.getModelAsString(parentModel));
             }
         });
+    }
+
+    private setText(text: string): void {
+        this.eFloatingFilterText.setValue(text);
+        this.tooltipSource?.refresh();
     }
 
     public refresh(params: IFloatingFilterParams): void {

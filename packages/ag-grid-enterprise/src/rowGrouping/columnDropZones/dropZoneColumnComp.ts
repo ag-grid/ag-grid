@@ -1,26 +1,20 @@
-import type { ITooltipFeature } from 'ag-stack';
 import { RefPlaceholder, _translateTokens } from 'ag-stack';
 
 import type {
     AgColumn,
+    ControlTooltipHost,
     DragAndDropIcon,
     DragItem,
     DropTarget,
-    HeaderTooltipCallbackParams,
-    ResolvedTooltip,
+    HeaderTooltipSourceParams,
     SortDef,
     SortDirection,
     SortIndicatorComp,
+    TooltipFeature,
     TooltipLocation,
+    TooltipSourceParams,
 } from 'ag-grid-community';
-import {
-    DragSourceType,
-    KeyCode,
-    _createIconNoSpan,
-    _isLegacyMenuEnabled,
-    _resolveHeaderTooltip,
-    _resolvePivotSort,
-} from 'ag-grid-community';
+import { DragSourceType, KeyCode, _createIconNoSpan, _isLegacyMenuEnabled, _resolvePivotSort } from 'ag-grid-community';
 
 import { _getAggFuncColumnName } from '../../aggregation/aggColumnNameService';
 import type { ColumnToolPanelChildParams } from '../../columnToolPanel/columnToolPanel';
@@ -32,10 +26,10 @@ import type { TDropZone } from './baseDropZonePanel';
 
 const OPEN_MENU_CLASS = 'ag-has-menu-open';
 
-export class DropZoneColumnComp extends PillDragComp<AgColumn> {
+export class DropZoneColumnComp extends PillDragComp<AgColumn> implements ControlTooltipHost {
     private readonly eSortIndicator: SortIndicatorComp = RefPlaceholder;
     private readonly eMenuButton?: HTMLElement = RefPlaceholder;
-    private menuButtonTooltip?: ITooltipFeature;
+    private tooltipFeature?: TooltipFeature;
     private readonly deferApply: boolean;
     /** Whether click and ENTER on the chip progress its sort, its indicator then following the sort. */
     private sortOnClick = false;
@@ -83,6 +77,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         this.displayName = colNames.getDisplayNameForColumn(this.column, 'columnDrop');
 
         super.postConstruct();
+        this.beans.tooltipSourceSvc?.deferTooltip(this, this.getGui());
 
         this.createManagedBean(new ColumnIndicatorIconsFeature(this.column, this.eText));
 
@@ -97,6 +92,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
             headerNameChanged: () => {
                 this.displayName = colNames.getDisplayNameForColumn(this.column, 'columnDrop');
                 this.refreshDisplay();
+                this.tooltipFeature?.refreshTooltip();
             },
         });
 
@@ -126,10 +122,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
             return;
         }
         this.eMenuButton?.classList.toggle(OPEN_MENU_CLASS, open);
-        if (open) {
-            this.menuButtonTooltip?.attemptToHideTooltip();
-        }
-        this.menuButtonTooltip?.refreshTooltip();
+        this.beans.tooltipSourceSvc?.refreshControlTooltip(this.eMenuButton);
     }
 
     private setupMenuButton(): void {
@@ -139,27 +132,40 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         }
         const iconName = _isLegacyMenuEnabled(this.gos) ? 'menu' : 'menuAlt';
         eMenuButton.appendChild(_createIconNoSpan(iconName, beans, this.column)!);
-        this.menuButtonTooltip = this.addTooltip({
-            control: 'columnMenu',
-            getGui: () => eMenuButton,
-            shouldDisplayTooltip: () => !eMenuButton.classList.contains(OPEN_MENU_CLASS),
-            getLocation: () => this.getTooltipLocation(),
-            getTooltip: () => ({
-                value: this.getLocaleTextFunc()('tooltipOpenMenu', 'Open menu'),
-                params: this.getTooltipParams(),
-            }),
-        });
+        beans.tooltipSourceSvc?.addControlTooltip(this, eMenuButton, 'columnMenu');
     }
 
-    protected getDisplayName(): string {
+    public getDisplayName(): string {
         return this.displayName!;
     }
 
-    protected getTooltip(params: HeaderTooltipCallbackParams): ResolvedTooltip {
-        return _resolveHeaderTooltip(this.gos, params);
+    public createTooltip(): void {
+        this.tooltipFeature = this.beans.tooltipSourceSvc?.addColumnItemTooltip(
+            this,
+            this.getTooltipLocation(),
+            this.getGui(),
+            this.eText
+        );
+        this.addManagedEventListeners({ newColumnsLoaded: () => this.tooltipFeature?.refreshTooltip() });
     }
 
-    protected override getTooltipLocation(): TooltipLocation {
+    public getHeaderTooltipParams(): HeaderTooltipSourceParams {
+        return { ...this.getTooltipParams(), value: this.getDisplayName() };
+    }
+
+    public getTooltipTextElement(): HTMLElement {
+        return this.eText;
+    }
+
+    public getControlTooltip(): string {
+        return this.getLocaleTextFunc()('tooltipOpenMenu', 'Open menu');
+    }
+
+    public isControlTooltipHidden(): boolean {
+        return !!this.eMenuButton?.classList.contains(OPEN_MENU_CLASS);
+    }
+
+    public getTooltipLocation(): TooltipLocation {
         switch (this.dropZonePurpose) {
             case 'rowGroup':
                 return 'rowGroupColumnsList';
@@ -170,7 +176,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> {
         }
     }
 
-    protected override getTooltipParams() {
+    public getTooltipParams(): TooltipSourceParams {
         return {
             colDef: this.column.colDef,
             column: this.column,

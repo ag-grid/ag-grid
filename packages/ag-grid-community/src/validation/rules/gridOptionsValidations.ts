@@ -1,10 +1,11 @@
-import { _TOOLTIP_POSITIONS, _isStaticCssTheme, _isTooltipPosition } from 'ag-stack';
+import { _TOOLTIP_POSITION_ALIGNMENTS, _isStaticCssTheme } from 'ag-stack';
 
 import { _isSortDefValid, isSortDirectionValid } from '../../entities/agColumn';
 import type { DomLayoutType, GridOptions } from '../../entities/gridOptions';
 import type { CalculatedColumnsOptions } from '../../interfaces/iCalculatedColumns';
 import { _BOOLEAN_GRID_OPTIONS, _GET_ALL_GRID_OPTIONS, _NUMBER_GRID_OPTIONS } from '../../propertyKeys';
 import { _PUBLIC_EVENT_HANDLERS_MAP } from '../../publicEventHandlersMap';
+import { isTooltipPosition } from '../../tooltip/tooltipValueUtils';
 import { _mergeDeep } from '../../utils/mergeDeep';
 import { _errMsg, getValidationDocLink } from '../logging';
 import type {
@@ -718,13 +719,13 @@ const GRID_OPTION_VALIDATIONS: () => Validations<GridOptions> = () => {
                 if (
                     tooltipPosition == null ||
                     typeof tooltipPosition === 'function' ||
-                    _isTooltipPosition(tooltipPosition)
+                    isTooltipPosition(tooltipPosition)
                 ) {
                     return null;
                 }
                 return _createValidationWarning(320, {
                     property: 'tooltipPosition',
-                    allowed: _TOOLTIP_POSITIONS,
+                    allowed: Object.keys(_TOOLTIP_POSITION_ALIGNMENTS),
                     value: tooltipPosition,
                 });
             },

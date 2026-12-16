@@ -1,5 +1,4 @@
 import type { BaseCoreProperties } from '../interfaces/baseCoreProperties';
-import { _hasOwn } from '../utils/generic';
 import type { Alignment, Rect } from './popupPositionUtils';
 import { findBestPlacement, getEffectivePlacements } from './popupPositionUtils';
 
@@ -7,7 +6,8 @@ type TooltipSide = 'top' | 'bottom' | 'left' | 'right';
 
 export type TooltipPosition = TooltipSide | `${TooltipSide}-${'start' | 'end'}`;
 
-const ALIGNMENTS: Record<TooltipPosition, Alignment> = {
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export const TOOLTIP_POSITION_ALIGNMENTS: Readonly<Record<TooltipPosition, Alignment>> = {
     top: 'bc-tc',
     'top-start': 'bl-tl',
     'top-end': 'br-tr',
@@ -22,14 +22,6 @@ const ALIGNMENTS: Record<TooltipPosition, Alignment> = {
     'right-end': 'bl-br',
 };
 const OPPOSITE: Record<TooltipSide, TooltipSide> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
-
-/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export const TOOLTIP_POSITIONS = Object.keys(ALIGNMENTS);
-
-/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export function isTooltipPosition(value: unknown): value is TooltipPosition {
-    return typeof value === 'string' && _hasOwn(ALIGNMENTS, value);
-}
 
 export function findTooltipPosition(
     reference: { top: number; left: number; right: number; bottom: number },
@@ -55,7 +47,10 @@ export function findTooltipPosition(
         ? { ...reference, left: reference.left + inset, right: reference.right + inset }
         : { ...reference, top: reference.top + inset, bottom: reference.bottom + inset };
     const opposite = (align ? `${OPPOSITE[side]}-${align}` : OPPOSITE[side]) as TooltipPosition;
-    const placements = getEffectivePlacements([ALIGNMENTS[position], ALIGNMENTS[opposite]], enableRtl && vertical);
+    const placements = getEffectivePlacements(
+        [TOOLTIP_POSITION_ALIGNMENTS[position], TOOLTIP_POSITION_ALIGNMENTS[opposite]],
+        enableRtl && vertical
+    );
     const preferredSize = typeof size === 'function' ? size(position) : size;
     let oppositeSize = preferredSize;
     const result = findBestPlacement(
@@ -90,18 +85,12 @@ export function findTooltipPosition(
     };
 }
 
-/**
- * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
- *
- * Keeps a tooltip beside its source where it fits, so it does not cover the source's neighbours.
- */
+/** Keeps a tooltip beside its source where it fits, so it does not cover the source's neighbours. */
 export interface TooltipSidePlacement {
     /** The widest the tooltip may grow. */
     maxWidth: number;
     /** The narrowest a wrapping tooltip may be squeezed beside the source before another side is tried. */
     minWidth: number;
-    /** Neighbouring content the above / below fallback must clear, e.g. the other inputs of a range. */
-    getGroupRect?: () => Rect;
 }
 
 /**
@@ -116,7 +105,7 @@ export function findTooltipSidePlacement(
     options: {
         position: 'left' | 'right';
         offset: BaseCoreProperties['tooltipOffset'];
-        placement: Pick<TooltipSidePlacement, 'maxWidth' | 'minWidth'>;
+        placement: TooltipSidePlacement;
         measureWidth: (maxWidth: number, position: TooltipPosition) => number;
     }
 ): { position: TooltipPosition; reference: Rect; maxWidth: number } {

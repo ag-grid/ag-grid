@@ -192,7 +192,7 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
         // `(Blanks)` is substituted in `showRowGroupColValueSvc`, and does not propagate down for [showOpenedGroup].
         const innerCompDetails = this.getInnerCompDetails();
         // Automatic text tooltips must not infer truncation inside a custom component.
-        if (this.beans.tooltipSvc) {
+        if (this.beans.tooltipSourceSvc) {
             this.comp.toggleCss('ag-group-default-inner-renderer', !innerCompDetails);
         }
         this.comp.setInnerRenderer(innerCompDetails ?? this.getFindCompDetails(), valueFormatted ?? value ?? null);
