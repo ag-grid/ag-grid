@@ -656,6 +656,14 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * or can be custom data types.
      */
     @Input() public dataTypeDefinitions: DataTypeDefinitions<TData> | undefined = undefined;
+    /** Set to `true` to read the timezone in datetime strings for `dateTime` and `dateTimeString` cell data types.
+     * A value ending in `Z` is read as UTC and one ending in an offset (`±hh:mm`, `±hhmm` or `±hh`) is read at that offset,
+     * then shown, edited and filtered as the equivalent local time.
+     * Values without a timezone are read as local time either way.
+     * @default false
+     * @initial
+     */
+    @Input({ transform: booleanAttribute }) public enableTimezoneConversion: boolean | undefined = undefined;
     /** Enables and configures Calculated Columns.
      * @agModule `CalculatedColumnsModule`
      */

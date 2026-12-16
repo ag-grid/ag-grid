@@ -487,6 +487,14 @@ export interface Props<TData> {
          * or can be custom data types.
          */
     dataTypeDefinitions?: DataTypeDefinitions<TData>,
+    /** Set to `true` to read the timezone in datetime strings for `dateTime` and `dateTimeString` cell data types.
+         * A value ending in `Z` is read as UTC and one ending in an offset (`±hh:mm`, `±hhmm` or `±hh`) is read at that offset,
+         * then shown, edited and filtered as the equivalent local time.
+         * Values without a timezone are read as local time either way.
+         * @default false
+         * @initial
+         */
+    enableTimezoneConversion?: boolean,
     /** Enables and configures Calculated Columns.
          * @agModule `CalculatedColumnsModule`
          */
@@ -2366,6 +2374,7 @@ export function getProps() {
         defaultColGroupDef: undefined,
         columnTypes: undefined,
         dataTypeDefinitions: undefined,
+        enableTimezoneConversion: undefined,
         calculatedColumns: undefined,
         columnHeaderEdit: undefined,
         maintainColumnOrder: undefined,

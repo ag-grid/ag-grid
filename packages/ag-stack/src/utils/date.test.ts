@@ -117,6 +117,57 @@ describe('_parseDateTimeFromString', () => {
         expect(result!.getMonth()).toBe(0);
         expect(result!.getDate()).toBe(1);
     });
+
+    describe('timezoneAware', () => {
+        const parse = (value: string) => _parseDateTimeFromString(value, false, false, true);
+
+        it.each([
+            ['2020-10-10T10:10:10Z', Date.UTC(2020, 9, 10, 10, 10, 10)],
+            ['2020-10-10 10:10:10Z', Date.UTC(2020, 9, 10, 10, 10, 10)],
+            ['2020-10-10T10:10Z', Date.UTC(2020, 9, 10, 10, 10, 0)],
+            ['2020-10-10T00:00:00Z', Date.UTC(2020, 9, 10, 0, 0, 0)],
+            ['2020-10-10T10:10:10.500Z', Date.UTC(2020, 9, 10, 10, 10, 10)],
+            ['2020-10-10T10:10:10+02:00', Date.UTC(2020, 9, 10, 8, 10, 10)],
+            ['2020-10-10T10:10:10-05:00', Date.UTC(2020, 9, 10, 15, 10, 10)],
+            ['2020-10-10T10:10:10+0530', Date.UTC(2020, 9, 10, 4, 40, 10)],
+            ['2020-10-10T10:10:10+02', Date.UTC(2020, 9, 10, 8, 10, 10)],
+            ['2020-10-10T23:30:00-01:00', Date.UTC(2020, 9, 11, 0, 30, 0)],
+        ])('reads %s at its timezone', (value, expected) => {
+            expect(parse(value)?.getTime()).toBe(expected);
+        });
+
+        it.each([
+            ['2020-10-10T10:10:10', new Date(2020, 9, 10, 10, 10, 10)],
+            ['2020-10-10 10:10', new Date(2020, 9, 10, 10, 10, 0)],
+            ['2020-10-10', new Date(2020, 9, 10)],
+            ['2020-03-30T25:61:61', new Date(2020, 2, 30)],
+        ])('reads %s without a timezone as local time, as without the flag', (value, expected) => {
+            expect(parse(value)).toStrictEqual(expected);
+            expect(_parseDateTimeFromString(value)).toStrictEqual(expected);
+        });
+
+        it.each([
+            '2020-02-30T10:10:10Z',
+            '2020-10-10T24:00:00Z',
+            '2020-10-10T10:60:00+02:00',
+            '2020-10-10T10:10:60Z',
+            '2020-10-10T10:10:10+24:00',
+            '2020-10-10T10:10:10+02:60',
+            'not-a-date',
+        ])('returns null for %s', (value) => {
+            expect(parse(value)).toBeNull();
+        });
+
+        it('keeps a year before 100AD', () => {
+            expect(parse('0087-01-01T00:00:00Z')?.getUTCFullYear()).toBe(87);
+        });
+
+        it('applies with skipValidation, as the filter model parsing calls it', () => {
+            expect(_parseDateTimeFromString('2020-10-10T10:10:10Z', undefined, true, true)?.getTime()).toBe(
+                Date.UTC(2020, 9, 10, 10, 10, 10)
+            );
+        });
+    });
 });
 
 describe('isValidDateTime', () => {

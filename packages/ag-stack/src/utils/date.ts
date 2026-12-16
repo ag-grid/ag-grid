@@ -13,6 +13,30 @@ const DATE_TIME_REGEXP = new RegExp(
     String.raw`^\d{4}-\d{2}-\d{2}([${DATE_TIME_SEPARATOR} ]\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}(:?\d{2})?)?)?$`
 );
 
+/** `HH:MM[:SS][.fff]` followed by `Z` or a `±hh[[:]mm]` offset. */
+const TIME_WITH_TIMEZONE_REGEXP = /^(\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:(Z)|([+-])(\d{2})(?::?(\d{2}))?)$/;
+
+/** Builds the instant for a date and a time that has a timezone; returns null when the time or offset is out of range. */
+function parseZonedTime(year: number, month: number, day: number, zoned: RegExpExecArray): Date | null {
+    const [, hoursStr, minutesStr, secondsStr, utc, sign, offsetHoursStr, offsetMinutesStr] = zoned;
+    const hours = Number(hoursStr);
+    const minutes = Number(minutesStr);
+    const seconds = secondsStr ? Number(secondsStr) : 0;
+    const offsetHours = utc ? 0 : Number(offsetHoursStr);
+    const offsetMinutes = utc || !offsetMinutesStr ? 0 : Number(offsetMinutesStr);
+
+    if (hours > 23 || minutes > 59 || seconds > 59 || offsetHours > 23 || offsetMinutes > 59) {
+        return null;
+    }
+
+    // setUTCFullYear rather than Date.UTC, which maps years 0..99 into the 1900s
+    const date = new Date(0);
+    date.setUTCFullYear(year, month - 1, day);
+    date.setUTCHours(hours, minutes, seconds, 0);
+    const offsetMs = (offsetHours * 60 + offsetMinutes) * 60_000;
+    return new Date(date.getTime() + (sign === '-' ? offsetMs : -offsetMs));
+}
+
 function _padStartWidthZeros(value: number, totalStringSize: number): string {
     return value.toString().padStart(totalStringSize, '0');
 }
@@ -169,12 +193,18 @@ export function _isValidDateTime(value?: string | null): boolean {
  * Per MDN:
  *   When the time zone offset is absent, **date-only** forms are interpreted as a UTC time and **date-time** forms are interpreted as a local time.
  *   The interpretation as a UTC time is due to a historical spec error that was not consistent with ISO 8601 but could not be changed due to web compatibility.
+ *
+ * Without `timezoneAware`, a trailing `Z` or offset is ignored and the time is read as local time.
+ * With `timezoneAware`, a time ending in `Z` is read as UTC and one ending in `±hh:mm`, `±hhmm` or `±hh` is read
+ * at that offset; the result is the same instant. Such a time must be in range, and milliseconds are ignored.
+ * Values without a timezone, including date-only values, are read as local time either way.
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
 export function _parseDateTimeFromString(
     value?: string | null,
     bailIfInvalidTime = false,
-    skipValidation?: boolean
+    skipValidation?: boolean,
+    timezoneAware?: boolean
 ): Date | null {
     if (!value) {
         return null;
@@ -211,6 +241,13 @@ export function _parseDateTimeFromString(
 
     if (!timeStr && bailIfInvalidTime) {
         return null;
+    }
+
+    if (timezoneAware && timeStr) {
+        const zoned = TIME_WITH_TIMEZONE_REGEXP.exec(timeStr);
+        if (zoned) {
+            return parseZonedTime(year, month, day, zoned);
+        }
     }
 
     if (!timeStr || timeStr === '00:00:00') {

@@ -259,6 +259,7 @@ export {
     _isRowSelection,
     _isServerSideRowModel,
     _isSetFilterByDefault,
+    _isTimezoneConversionEnabled,
     _isUsingNewCellSelectionAPI,
     _isUsingNewRowSelectionAPI,
     _processOnChange,
