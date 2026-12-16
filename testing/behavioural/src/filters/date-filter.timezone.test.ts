@@ -14,6 +14,7 @@ import {
 } from 'ag-grid-community';
 import { AdvancedFilterModule, AiToolkitModule } from 'ag-grid-enterprise';
 
+import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
 
 /**
@@ -60,6 +61,26 @@ function displayedIds(api: GridApi<Row>): string[] {
 const LOCAL_10_10_10 = () => new Date(2020, 9, 10, 10, 10, 10);
 const UTC_10_10_10 = Date.UTC(2020, 9, 10, 10, 10, 10);
 
+/**
+ * Guards `describeInTimezones`: each test must really run in its timezone. `process.env.TZ` is ignored in a worker
+ * thread, so if this project ever ran in one, every timezone would silently be the one the run started in.
+ */
+const EXPECTED_OFFSET_MINUTES: Record<TestTimezone, { summer: number; winter: number }> = {
+    // `getTimezoneOffset()` is UTC minus local, so west of UTC is positive.
+    'America/New_York': { summer: 240, winter: 300 },
+    'Asia/Tokyo': { summer: -540, winter: -540 },
+    UTC: { summer: 0, winter: 0 },
+};
+
+describeInTimezones('timezone guard', (timezone) => {
+    test('local time uses the timezone the test runs in', () => {
+        const { summer, winter } = EXPECTED_OFFSET_MINUTES[timezone];
+        expect(new Date(2020, 9, 10, 10, 10, 10).getTimezoneOffset()).toBe(summer);
+        expect(new Date(2020, 0, 10, 10, 10, 10).getTimezoneOffset()).toBe(winter);
+        expect(new Date(2020, 9, 10, 10, 10, 10).getTime() - Date.UTC(2020, 9, 10, 10, 10, 10)).toBe(summer * 60_000);
+    });
+});
+
 describeInTimezones('Date Filter model with enableTimezoneConversion', () => {
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, DateFilterModule, GridStateModule],
@@ -88,7 +109,11 @@ describeInTimezones('Date Filter model with enableTimezoneConversion', () => {
     async function typeIntoPopup(api: GridApi<Row>, values: string[]): Promise<void> {
         const gridDiv = getGridElement(api)! as HTMLElement;
         await asyncSetTimeout(0);
-        await userEvent.setup().click(getByTestId(gridDiv, agTestIdFor.headerFilterButton('when')));
+        // With a floating filter the popup button moves from the header cell to the floating filter.
+        const buttonTestId = api.getColumnDef('when')?.floatingFilter
+            ? agTestIdFor.floatingFilterButton('when')
+            : agTestIdFor.headerFilterButton('when');
+        await userEvent.setup().click(getByTestId(gridDiv, buttonTestId));
         await asyncSetTimeout(0);
         const inputs = gridDiv.ownerDocument.querySelectorAll<HTMLInputElement>('.ag-filter .ag-filter-body input');
         values.forEach((value, index) => {
@@ -102,6 +127,12 @@ describeInTimezones('Date Filter model with enableTimezoneConversion', () => {
 
     function whenModel(api: GridApi<Row>): DateFilterModel {
         return api.getFilterModel().when as DateFilterModel;
+    }
+
+    function floatingInput(api: GridApi<Row>): HTMLInputElement {
+        return (getGridElement(api) as HTMLElement).querySelector<HTMLInputElement>(
+            '.ag-floating-filter-body input[type="datetime-local"]'
+        )!;
     }
 
     describe('model the filter produces (AG-17194)', () => {
@@ -165,6 +196,21 @@ describeInTimezones('Date Filter model with enableTimezoneConversion', () => {
                 .api;
             await typeIntoPopup(withTime, ['2020-10-10T10:10:10']);
             await waitFor(() => expect(whenModel(withTime)?.dateFrom).toBe(LOCAL_10_10_10().toISOString()));
+        });
+
+        test('dateString column stays YYYY-MM-DD (TC5)', async () => {
+            const { api } = await createGrid(
+                true,
+                { cellDataType: 'dateString' },
+                {
+                    rowData: buildRows().map((row) => ({
+                        ...row,
+                        when: toLocalString(row.when).slice(0, 10) as unknown as Date,
+                    })),
+                }
+            );
+            await typeIntoPopup(api, ['2020-10-10']);
+            await waitFor(() => expect(whenModel(api)?.dateFrom).toBe('2020-10-10'));
         });
 
         test('reactive floating filter (enableFilterHandlers) gives Date.toISOString() and shows local time', async () => {
@@ -236,14 +282,21 @@ describeInTimezones('Date Filter model with enableTimezoneConversion', () => {
             expect(displayedIds(api)).toEqual(idsWhere(rows, (t) => t === midnight));
         });
 
+        test('floating filter shows a v36 value without a timezone as that local time (TC1), with or without the option', async () => {
+            for (const enabled of [true, false]) {
+                const { api } = await createGrid(enabled, { floatingFilter: true });
+                api.setFilterModel({ when: { filterType: 'date', type: 'equals', dateFrom: '2020-10-10 10:10:10' } });
+                await asyncSetTimeout(0);
+                expect(floatingInput(api).value).toBe('2020-10-10T10:10:10');
+                gridsManager.reset();
+            }
+        });
+
         test('floating filter shows the local time of a Z value', async () => {
             const { api } = await createGrid(true, { floatingFilter: true });
             api.setFilterModel({ when: { filterType: 'date', type: 'equals', dateFrom: '2020-10-10T10:10:10Z' } });
             await asyncSetTimeout(0);
-            const input = (getGridElement(api) as HTMLElement).querySelector<HTMLInputElement>(
-                '.ag-floating-filter-body input[type="datetime-local"]'
-            )!;
-            expect(input.value).toBe(toLocalString(new Date(UTC_10_10_10)));
+            expect(floatingInput(api).value).toBe(toLocalString(new Date(UTC_10_10_10)));
         });
 
         test('initialState with a Z value keeps that instant', async () => {
@@ -285,6 +338,41 @@ describeInTimezones('Date Filter model with enableTimezoneConversion', () => {
             api.setState(state);
             await asyncSetTimeout(0);
             expect(displayedIds(api)).toEqual(kept);
+        });
+
+        test('the floating filter shows the typed local time after the produced model is restored (TC6)', async () => {
+            const { api } = await createGrid(true, { floatingFilter: true });
+            await typeIntoPopup(api, ['2020-10-10T10:10:10']);
+            await waitFor(() => expect(whenModel(api)?.dateFrom).toBe(LOCAL_10_10_10().toISOString()));
+            const model = api.getFilterModel();
+
+            api.setFilterModel(null);
+            await asyncSetTimeout(0);
+            expect(floatingInput(api).value).toBe('');
+            api.setFilterModel(model);
+            await asyncSetTimeout(0);
+            expect(floatingInput(api).value).toBe('2020-10-10T10:10:10');
+        });
+
+        test('dateTimeString: the produced model restores to the same rows', async () => {
+            const { api } = await createGrid(
+                true,
+                { cellDataType: 'dateTimeString' },
+                {
+                    rowData: buildRows().map((row) => ({ ...row, when: toLocalString(row.when) as unknown as Date })),
+                }
+            );
+            await typeIntoPopup(api, ['2020-10-10T10:10:10']);
+            await waitFor(() => expect(whenModel(api)?.dateFrom).toBe(LOCAL_10_10_10().toISOString()));
+            const model = api.getFilterModel();
+            const kept = displayedIds(api);
+            expect(kept).toContain('r4');
+
+            api.setFilterModel(null);
+            expect(displayedIds(api)).toHaveLength(5);
+            api.setFilterModel(model);
+            expect(displayedIds(api)).toEqual(kept);
+            expect(api.getFilterModel()).toEqual(model);
         });
     });
 });
