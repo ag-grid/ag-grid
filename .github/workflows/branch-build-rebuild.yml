@@ -1,0 +1,50 @@
+name: Branch build rebuild
+
+# Rebuilds the branch build that the Branch Builds extension made for a branch when new commits are
+# pushed to it, so its deploy on testing.ag-grid.com stays up to date. The rebuild reports to the PR's
+# "Branch build" check, as any build of it does.
+#
+# GitHub reads a push workflow from the commit pushed, so a branch made before this file was on latest
+# isn't rebuilt until it merges latest; its build can still be rebuilt from the extension or
+# branch-builds.ag-grid.com.
+
+on:
+    push:
+        branches:
+            - '**'
+            # Pushed to often, and never the head of a PR.
+            - '!latest'
+            - '!gh-pages'
+
+permissions:
+    contents: read
+    pull-requests: read
+
+jobs:
+    branch_build_rebuild:
+        runs-on: ubuntu-latest
+        name: Rebuild branch build
+        # Nothing to build once the branch is deleted.
+        if: ${{ !github.event.deleted }}
+        # One queued build covers every push before it starts, so a newer push makes an older run redundant.
+        concurrency:
+            group: branch-build-rebuild-${{ github.ref_name }}
+            cancel-in-progress: true
+        timeout-minutes: 10
+        steps:
+            - name: Checkout the shared action
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 1
+                  persist-credentials: false
+                  sparse-checkout: |
+                      external/ag-shared/github/actions/branch-build-rebuild
+                      external/ag-shared/github/actions/branch-build-lib
+
+            - name: Rebuild branch build
+              uses: ./external/ag-shared/github/actions/branch-build-rebuild
+              with:
+                  product: grid
+                  branch: ${{ github.ref_name }}
+                  commit: ${{ github.sha }}
+                  teamcity_token: ${{ secrets.TEAMCITY_BRANCH_BUILD_TOKEN }}
