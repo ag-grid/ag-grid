@@ -3,6 +3,7 @@ import { _exists, _parseDateTimeFromString, _serialiseDate } from 'ag-stack';
 
 import { AgInputDateFieldSelector } from '../../agWidgets/agInputDateField';
 import type { DataTypeService } from '../../columns/dataTypeService';
+import type { AgColumn } from '../../entities/agColumn';
 import type { ElementParams } from '../../utils/element';
 import type { GridInputDateField } from '../../widgets/gridWidgetTypes';
 import {
@@ -91,7 +92,7 @@ class DateCellEditorInput implements CellEditorInput<Date, IDateCellEditorParams
         // Bounds parse with the same parser as the input, or a `yyyy-mm-dd` string would be read as UTC
         // and compared against a local-time entry.
         if (min) {
-            const minValue = min instanceof Date ? min : _parseDateTimeFromString(min);
+            const minValue = min instanceof Date ? min : this.parseBound(min);
             if (minValue && date < minValue) {
                 const minDateString = minValue.toLocaleDateString();
                 errors.push(translate('minDateValidation', `Date must be after ${minDateString}`, [minDateString]));
@@ -99,7 +100,7 @@ class DateCellEditorInput implements CellEditorInput<Date, IDateCellEditorParams
         }
 
         if (max) {
-            const maxValue = max instanceof Date ? max : _parseDateTimeFromString(max);
+            const maxValue = max instanceof Date ? max : this.parseBound(max);
             if (maxValue && date > maxValue) {
                 const maxDateString = maxValue.toLocaleDateString();
                 errors.push(translate('maxDateValidation', `Date must be before ${maxDateString}`, [maxDateString]));
@@ -120,6 +121,11 @@ class DateCellEditorInput implements CellEditorInput<Date, IDateCellEditorParams
             return params.value;
         }
         return value ?? null;
+    }
+
+    private parseBound(value: string): Date | null {
+        const timezoneAware = this.getDataTypeService()?.isTimezoneAware(this.params.column as AgColumn);
+        return _parseDateTimeFromString(value, false, false, timezoneAware);
     }
 
     public getStartValue(): string | null | undefined {
