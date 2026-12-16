@@ -88,9 +88,10 @@ test.agExample(import.meta, () => {
             // appear briefly; what the claim guarantees on every framework is that no edit takes effect.
             // Mounting it with Number('a') also makes the React development build warn about a NaN value -
             // a defect in the React example rather than in the grid, so the warning is opted into here.
+            // Matched by prefix: Firefox fills in the `%s` that Chromium and WebKit report raw.
             await expect(cell).toHaveText('14');
         },
-        { allowedConsoleMessages: ['Received NaN for the `%s` attribute'] }
+        { allowedConsoleMessages: ['Received NaN for the `'] }
     );
 
     // NumericCellEditor.isCancelAfterEnd rejects a value containing '007'. Only the vanilla/typescript
