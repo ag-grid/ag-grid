@@ -498,8 +498,10 @@ export interface GridOptions<TData = any> {
     /**
      * Set to `true` to read the timezone in datetime strings for `dateTime` and `dateTimeString` cell data types.
      * A value ending in `Z` is read as UTC and one ending in an offset (`±hh:mm`, `±hhmm` or `±hh`) is read at that offset,
-     * then shown, edited and filtered as the equivalent local time.
+     * then edited and filtered as the equivalent local time.
      * Values without a timezone are read as local time either way.
+     * Date Filter models for these columns are then produced as ISO 8601 UTC strings (`Date.toISOString()`),
+     * and filter model values with a timezone are read at that timezone.
      * @default false
      * @initial
      */
