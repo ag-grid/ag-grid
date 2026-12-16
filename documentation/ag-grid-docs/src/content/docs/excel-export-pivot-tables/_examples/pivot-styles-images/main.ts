@@ -29,7 +29,12 @@ const gridOptions: GridOptions = {
     columnDefs: [
         { field: 'country', rowGroup: true, cellClass: 'countryFlag' },
         { field: 'year', pivot: true },
-        { field: 'gold', aggFunc: 'sum' },
+        {
+            field: 'sales',
+            aggFunc: 'sum',
+            cellClass: 'currency',
+            cellClassRules: { low: ({ value }) => typeof value === 'number' && value < 50 },
+        },
     ],
     defaultColDef: { flex: 1, minWidth: 100 },
     autoGroupColumnDef: {
@@ -42,9 +47,13 @@ const gridOptions: GridOptions = {
             paddingLeft: '40px',
         }),
     },
-    excelStyles: [{ id: 'countryFlag', alignment: { indent: 3, vertical: 'Center' } }],
+    excelStyles: [
+        { id: 'countryFlag', alignment: { indent: 3, vertical: 'Center' } },
+        { id: 'currency', numberFormat: { format: '[$$-409]#,##0' } },
+        { id: 'low', interior: { pattern: 'Solid', color: '#FFC7CE' } },
+    ],
     defaultExcelExportParams: {
-        sheetName: 'Medals',
+        sheetName: 'Sales',
         exportAsExcelPivotTable: true,
         rowHeight: 30,
         addImageToCell: (rowIndex, column, value) => {
@@ -64,12 +73,13 @@ const gridOptions: GridOptions = {
         },
     },
     rowData: [
-        { country: 'France', year: 2020, gold: 2 },
-        { country: 'France', year: 2024, gold: 3 },
-        { country: 'Germany', year: 2020, gold: 1 },
-        { country: 'Germany', year: 2024, gold: 2 },
-        { country: 'Italy', year: 2020, gold: 3 },
-        { country: 'Italy', year: 2024, gold: 2 },
+        { country: 'France', year: 2023, sales: 40 },
+        { country: 'France', year: 2023, sales: 35 },
+        { country: 'France', year: 2024, sales: 120 },
+        { country: 'Germany', year: 2023, sales: 25 },
+        { country: 'Germany', year: 2024, sales: 60 },
+        { country: 'Italy', year: 2023, sales: 45 },
+        { country: 'Italy', year: 2024, sales: 30 },
     ],
 };
 
