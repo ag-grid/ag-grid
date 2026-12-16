@@ -9,6 +9,7 @@ set -euo pipefail
 : "${SSH_HOST:?SSH_HOST is required}"
 : "${WWW_ROOT_DIR:?WWW_ROOT_DIR is required}"
 : "${SSH_KNOWN_HOSTS:?SSH_KNOWN_HOSTS is required: the staging host key as a verified known_hosts line}"
+: "${STAGING_INSTANCE_ID:?STAGING_INSTANCE_ID is required: the build server instance ID, for Session Manager}"
 
 ZIP_PREFIX=`date +%Y%m%d`
 
@@ -46,6 +47,9 @@ trap 'rm -f "$KNOWN_HOSTS_FILE" "$REMOTE_SCRIPT"' EXIT
 # server can't receive the bundle or report a deploy that never happened
 printf '%s\n' "$SSH_KNOWN_HOSTS" > "$KNOWN_HOSTS_FILE"
 SSH_OPTS=(-i "$SSH_KEY_LOCATION" -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$KNOWN_HOSTS_FILE")
+# Reach the build server through AWS Session Manager rather than port 22. SSH_HOST stays the server's
+# address so the known_hosts check above still applies; the ProxyCommand only carries the connection.
+SSH_OPTS+=(-o "ProxyCommand=aws ssm start-session --region eu-west-1 --target $STAGING_INSTANCE_ID --document-name AWS-StartSSHSession --parameters portNumber=%p")
 
 echo "Uploading $FILENAME"
 scp "${SSH_OPTS[@]}" "$FILENAME" "$SSH_USER@$SSH_HOST:$WWW_ROOT_DIR/"
