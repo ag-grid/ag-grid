@@ -37,7 +37,7 @@ ModuleRegistry.registerModules([
     NumberFilterModule,
 ]);
 
-const filterParams = { values: countries() };
+const filterParams: SetFilterUserParams = { values: countries() };
 const columnDefs: ColDef[] = [
     // this row just shows the row index, doesn't use any data from the row
     {

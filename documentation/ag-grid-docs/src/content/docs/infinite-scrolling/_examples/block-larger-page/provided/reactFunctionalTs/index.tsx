@@ -31,7 +31,7 @@ const modules = [
     ColumnsToolPanelModule,
 ];
 
-const filterParams = { values: countries() };
+const filterParams: SetFilterUserParams = { values: countries() };
 
 const sortAndFilter = (allOfTheData: any[], sortModel: any, filterModel: any) => {
     return sortData(sortModel, filterData(filterModel, allOfTheData));
