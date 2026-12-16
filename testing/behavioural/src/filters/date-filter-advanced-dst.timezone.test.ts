@@ -201,4 +201,33 @@ describeInTimezones('Advanced Filter datetime values in the hour a DST change re
             });
         });
     });
+
+    test('a dateTime formatter whose text already names its zone gets no second offset', async () => {
+        const api = await gridsManager.createGridAndWait<Row>('grid', {
+            columnDefs: [
+                {
+                    field: 'when',
+                    cellDataType: 'dateTime',
+                    filter: true,
+                    valueFormatter: ({ value }) => (value as Date | null)?.toISOString() ?? '',
+                },
+            ],
+            rowData: [
+                { id: 'first', when: new Date(FIRST) },
+                { id: 'second', when: new Date(SECOND) },
+            ],
+            getRowId: ({ data }) => data.id,
+            enableAdvancedFilter: true,
+            enableTimezoneConversion: true,
+        });
+        api.setAdvancedFilterModel({ filterType: 'dateTime', colId: 'when', type: 'equals', filter: SECOND_Z });
+        await asyncSetTimeout(0);
+        expect(AdvancedFilterHarness.get(api).value).not.toMatch(/Z[+-]\d{2}:\d{2}/);
+        expect(displayedIds(api)).toEqual(['second']);
+        const model = api.getAdvancedFilterModel();
+        api.setAdvancedFilterModel(null);
+        api.setAdvancedFilterModel(model);
+        await asyncSetTimeout(0);
+        expect(displayedIds(api)).toEqual(['second']);
+    });
 });

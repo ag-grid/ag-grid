@@ -358,7 +358,7 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
         }
         const date = this.parseModelDate(model.filter, baseCellDataType);
         const operand = this.valueSvc.formatValue(column, null, date, undefined, true);
-        return this.withRepeatedHourOffset(operand, date, baseCellDataType);
+        return this.withRepeatedHourOffset(operand, date, baseCellDataType, column);
     }
 
     private getDateStringOperand(
@@ -374,29 +374,39 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
         const dateFormatFn = this.dataTypeSvc?.getDateFormatterFunction(column);
         const dateStringStringValue = dateFormatFn?.(date ?? undefined) ?? filter;
         const operand = this.valueSvc.formatValue(column, null, dateStringStringValue);
-        return this.withRepeatedHourOffset(operand, date, baseCellDataType);
+        return this.withRepeatedHourOffset(operand, date, baseCellDataType, column);
     }
 
     /**
      * With `enableTimezoneConversion`, a datetime value whose local time a DST change repeats names two instants, so
      * its text, written as local time, gets its `±hh:mm` offset; the timezone-aware column parser reads it back as that
-     * instant. Every other value is written as before.
+     * instant. Every other value is written as before. Given the `column` whose formatter wrote `text`, the offset is
+     * written only where the expression reads the result back as `date`, which text that already names its zone, or
+     * that a custom parser cannot read with an offset, is not.
      */
     private withRepeatedHourOffset<T extends string | null>(
         text: T,
         date: Date | null | undefined,
-        baseCellDataType: BaseCellDataType
+        baseCellDataType: BaseCellDataType,
+        column?: AgColumn
     ): T {
         if (
-            text &&
-            date &&
-            (baseCellDataType === 'dateTime' || baseCellDataType === 'dateTimeString') &&
-            _isTimezoneConversionEnabled(this.gos) &&
-            isRepeatedLocalTime(date)
+            !text ||
+            !date ||
+            (baseCellDataType !== 'dateTime' && baseCellDataType !== 'dateTimeString') ||
+            !_isTimezoneConversionEnabled(this.gos) ||
+            !isRepeatedLocalTime(date)
         ) {
-            return `${text}${formatTimezoneOffset(date)}` as T;
+            return text;
         }
-        return text;
+        const withOffset = `${text}${formatTimezoneOffset(date)}`;
+        if (column) {
+            const modelValue = this.operandModelValueGetters[baseCellDataType](withOffset, column, baseCellDataType);
+            if (this.parseModelDate(modelValue, baseCellDataType)?.getTime() !== date.getTime()) {
+                return text;
+            }
+        }
+        return withOffset as T;
     }
 
     public getOperandModelValue(
