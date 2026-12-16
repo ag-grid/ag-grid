@@ -676,6 +676,11 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+      # The staging deploy reaches the build server through Session Manager as gh-staging-deployer.
+      id-token: write
     name: Docs Build & Link Checker
     needs: [ detect-changes, init ]
     if: ${{ (needs.detect-changes.outputs.run_code_ci == 'true' ||
@@ -726,10 +731,18 @@ jobs:
           echo "sha=${sha}" >> $GITHUB_OUTPUT
           echo "Commit currently on staging: ${sha:-<unknown>}"
 
+      - name: AWS credentials for the staging deploy
+        if: ${{ github.ref == 'refs/heads/latest' }}
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::116606402151:role/gh-staging-deployer
+          aws-region: eu-west-1
+
       - name: Deploy to Staging
         id: deploy_to_staging
         if: ${{ github.ref == 'refs/heads/latest' }}
         env:
+          STAGING_INSTANCE_ID: i-082d1545ccbd99068
           SSH_PRIVATE_KEY: |
             ${{ secrets.STAGING_SSH_KEY }}
           SSH_HOST: ${{ secrets.STAGING_HOST }}
