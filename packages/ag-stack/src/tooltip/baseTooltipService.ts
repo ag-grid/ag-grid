@@ -598,8 +598,11 @@ export abstract class BaseTooltipService<
     }
 
     private onElementLeave(event: MouseEvent): void {
-        let entry = this.readSources(event.target as Node);
-        if (!entry) {
+        const element = event.target as Node;
+        const related = event.relatedTarget as Node | null;
+        let entry = this.readSources(element);
+        // Chrome can report leaving an element for its own descendant, though the pointer is still on it.
+        if (!entry || element.contains(related)) {
             return;
         }
         const hovered = this.hovered;
@@ -617,14 +620,13 @@ export abstract class BaseTooltipService<
             }
         }
         // Returning from a nested tooltip fires no mouseenter on the source containing it.
-        const related = event.relatedTarget as Node | null;
         for (let i = hovered.length - 1; i >= 0; --i) {
             const outer = hovered[i];
             if (
                 outer !== this.owner &&
                 outer.ctrl.getGui().contains(related) &&
                 !this.hasNestedSource(outer, related) &&
-                this.findShowableSource(event.target as Node)
+                this.findShowableSource(element)
             ) {
                 this.onSourceEnter(outer, event);
             }

@@ -90,6 +90,34 @@ describe('Tooltip lifecycle', () => {
         expect(visibleText()).toEqual(['B']);
     });
 
+    test('a header entered from a header showing its tooltip shows its own, though the browser reports leaving it for its own text', async () => {
+        const api = gridMgr.createGrid('leave-into-child', {
+            columnDefs: [
+                { field: 'a', headerTooltip: 'A' },
+                { field: 'b', headerTooltip: 'B' },
+            ],
+            rowData: [{ a: 1, b: 2 }],
+            tooltipShowDelay: 0,
+            tooltipSwitchShowDelay: 0,
+        });
+        const grid = getGridElement(api)!;
+        const headerA = grid.querySelector<HTMLElement>('.ag-header-cell[col-id="a"]')!;
+        const headerB = grid.querySelector<HTMLElement>('.ag-header-cell[col-id="b"]')!;
+        const textB = headerB.querySelector<HTMLElement>('.ag-header-cell-text')!;
+        vi.useFakeTimers();
+        enter(headerA);
+        await vi.advanceTimersByTimeAsync(10);
+        expect(visibleText()).toEqual(['A']);
+
+        // The events Chrome dispatches as the pointer moves from header A onto header B's text.
+        headerA.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: headerB }));
+        headerB.dispatchEvent(new MouseEvent('mouseenter', { relatedTarget: headerA }));
+        headerB.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: textB }));
+        textB.dispatchEvent(new MouseEvent('mouseenter', { relatedTarget: headerB }));
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(visibleText()).toEqual(['B']);
+    });
+
     test('a slow gap crossing protects its tooltip from an intervening source, but not sideways movement', async () => {
         const { api, first, second } = await createGrid();
         const viewport = getGridElement(api)!.querySelector<HTMLElement>('.ag-grid-viewport')!;
