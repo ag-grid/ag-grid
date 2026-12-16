@@ -15,13 +15,17 @@ The feature root wires the module and Grid APIs. Dependencies run from `grid-ada
 | `grid-adapter/excelCreator.ts`                                            | Export defaults, worksheet registration, diagnostics, events and browser downloads.           |
 | `grid-adapter/gridAdapterTypes.ts`                                        | Shared conversion and lifecycle contracts for adapters and sessions.                          |
 | `grid-adapter/sessions/excelSerializingSession.ts`                        | One Grid traversal: headers, rows, grouping, notes and frozen panes.                          |
-| `grid-adapter/sessions/utils/excelSheetStyles.ts`                         | Generated style IDs and mixed-style cache for one worksheet.                                  |
 | `grid-adapter/sessions/sharedWorkbookSession.ts`                          | Shared workbook ownership and export mode for the multi-sheet APIs.                           |
 | `grid-adapter/adapters/worksheetSelectionAdapter.ts`                      | Match caller-supplied worksheet XML to prepared sheet handles.                                |
 | `grid-adapter/adapters/excelWorksheetAdapter.ts`                          | Grid columns, sheet options, table and filter policy.                                         |
 | `grid-adapter/adapters/excelCellAdapter.ts`                               | Value types, conversions, escaping and formula text.                                          |
 | `grid-adapter/adapters/excelStyleAdapter.ts`                              | Header and cell classes mapped to ordered Excel style IDs.                                    |
+| `grid-adapter/adapters/utils/excelSheetStyles.ts`                         | Generated style IDs and mixed-style cache for regular and pivot exports.                      |
 | `grid-adapter/adapters/excelImageAdapter.ts`                              | Image snapshots, positions and legacy span measurements.                                      |
+| `grid-adapter/adapters/excelPivotTableAdapter.ts`                         | Applied pivot fields, eligible leaf records, Grid options and fallback policy.                |
+| `grid-adapter/adapters/utils/excelPivotCells.ts`, `excelPivotStyles.ts`   | Map source and report cells to Grid columns and nodes for styles and images.                  |
+| `core/pivotTable.ts`                                                      | Typed source data, cache dictionaries, aggregation and the populated report.                  |
+| `core/ooxml/pivotTable.ts`, `pivotCache.ts`                               | Native PivotTable definition, cache definition and records.                                   |
 | `core/workbook.ts`                                                        | Headless entry point. Owns the workbook lifecycle, worksheet handles and resource registries. |
 | `core/workbookTypes.ts`, `core/worksheetStyle.ts`, `core/drawingTypes.ts` | Document input, generated records, style inputs and drawing geometry.                         |
 | `core/excelWorkbookWriter.ts`, `core/worksheetXml.ts`                     | Package assembly, validation of edited XML and shared-string remapping for subsets.           |
@@ -58,6 +62,14 @@ Keep single-consumer helpers beside their implementation. Import private types d
 `excelTypeBoundaries.test.ts` guards the core's imports, declaration names and package exports. Documentation generation is also part of verification: its declaration lookup is name-based, so different private and public declarations must not share a name.
 
 The declaration scan is limited to `excelExport` and the three Community contract files above. The package-export check follows re-export paths from the entry points, including imported bindings that are re-exported, but skips ordinary implementation imports. Each candidate path is read at most once per export graph. Do not limit export traversal to the Excel directory: a barrel elsewhere can also leak an Excel implementation symbol.
+
+## PivotTable Refresh Checks
+
+The worksheet contains the initial report, but Excel rebuilds it from the PivotTable definition and source table on refresh. A workbook reader that only checks cell values cannot validate that second layout.
+
+1. Export with only `pivotRowTotals: 'after'`, then only `grandTotalRow: 'bottom'`. Open each workbook in Excel, refresh the PivotTable and save a copy. The first must retain its totals column and the second its totals row. Check the field captions as well as the numbers.
+2. Expand three row groups. Compare compact layout with subtotals on and off, and outline and tabular layouts with bottom subtotals. After refreshing, check that parent labels appear once and only separate subtotal rows use `t="default"` in `rowItems` in the saved PivotTable XML.
+3. Export Count without column groups. Add a row to the source table, check that Excel fills `RecordCount` with `=1`, and refresh. The count must increase by one even if the counted field is blank.
 
 ## Multi-Sheet Export Mode
 

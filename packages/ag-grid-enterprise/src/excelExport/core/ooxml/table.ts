@@ -5,13 +5,16 @@ import { getExcelColumnName, sanitizeTableName } from '../assets/excelUtils';
 import type { XmlTreeElement } from '../assets/xmlFactory';
 import type { OoxmlTable } from '../workbookTypes';
 
+export function getTableDisplayName(displayName: string, index: number): string {
+    return index ? `${displayName}_${index + 1}` : displayName;
+}
+
 const tableFactory = {
-    getTemplate(dataTable: OoxmlTable, idx: number): XmlTreeElement {
+    getTemplate(dataTable: OoxmlTable, idx: number, displayNameToUse: string): XmlTreeElement {
         const {
             name,
             columns,
             rowRange,
-            displayName,
             showRowStripes,
             showColumnStripes,
             showFilterButtons,
@@ -28,7 +31,7 @@ const tableFactory = {
             name: 'filterColumn',
             properties: {
                 rawMap: {
-                    colId: idx.toString(), // For filters, this should start with 0
+                    colId: idx.toString(), // for filters, this should start with 0
                     hiddenButton: showFilterButtons[idx] ? 0 : 1,
                 },
             },
@@ -38,7 +41,6 @@ const tableFactory = {
         const lastCell = `${getExcelColumnName(columns.length)}${rowRange[1]}`;
         const ref = `${firstCell}:${lastCell}`;
         const id: string = `${idx + 1}`;
-        const displayNameToUse = idx ? `${displayName}_${id}` : displayName;
 
         return {
             name: 'table',
@@ -75,6 +77,10 @@ const tableFactory = {
                     },
                     children: columns.map((col: string, idx: number) => ({
                         name: 'tableColumn',
+                        children:
+                            idx === dataTable.recordCountColumn
+                                ? [{ name: 'calculatedColumnFormula', textNode: '1' }]
+                                : undefined,
                         properties: {
                             rawMap: {
                                 id: (idx + 1).toString(),

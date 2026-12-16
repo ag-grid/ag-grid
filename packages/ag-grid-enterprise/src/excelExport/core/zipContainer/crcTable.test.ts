@@ -4,7 +4,7 @@ function referenceCrc(bytes: Uint8Array): number {
     let crc = -1;
     for (const byte of bytes) {
         crc ^= byte;
-        for (let bit = 0; bit < 8; ++bit) {
+        for (let i = 0; i < 8; i++) {
             crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
         }
     }
@@ -23,7 +23,7 @@ describe('ZIP CRC-32', () => {
         (length) => {
             const buffer = new Uint8Array(length + 5);
             let seed = 0x12345678;
-            for (let i = 0; i < buffer.length; ++i) {
+            for (let i = 0; i < buffer.length; i++) {
                 seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
                 buffer[i] = seed >>> 24;
             }

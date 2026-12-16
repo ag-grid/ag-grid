@@ -7,15 +7,7 @@ interface WorksheetSelectionInput {
     data: unknown;
 }
 
-function unwrapWorksheet(entry: unknown): string {
-    // Some JavaScript callers collect each sheet in its own single-element array.
-    const xml = Array.isArray(entry) && entry.length === 1 ? entry[0] : entry;
-    if (typeof xml !== 'string') {
-        throw new WorkbookError('sheetData');
-    }
-    return xml;
-}
-
+/** Matches worksheet XML to its original resources, reserving exact matches before assigning edited sheets. */
 export const worksheetSelectionAdapter: ExcelAdapter<WorksheetSelectionInput, WorksheetSelection> = {
     adapt({ sheets, data: input }) {
         if (input == null || (Array.isArray(input) && !input.length)) {
@@ -24,7 +16,7 @@ export const worksheetSelectionAdapter: ExcelAdapter<WorksheetSelectionInput, Wo
         if (!Array.isArray(input) || input.length > sheets.length) {
             throw new WorkbookError('sheetData');
         }
-        if (input.length === sheets.length && sheets.every((sheet, i) => sheet.xml === input[i])) {
+        if (input.length === sheets.length && sheets.every((sheet, sheetIndex) => sheet.xml === input[sheetIndex])) {
             return { sheets };
         }
 
@@ -40,8 +32,8 @@ export const worksheetSelectionAdapter: ExcelAdapter<WorksheetSelectionInput, Wo
         }
 
         const selected = new Array<WorksheetHandle>(data.length);
-        // An edit can equal another sheet's XML. Prefer that sheet's original slot in a tie.
-        for (let i = 0; i < data.length; ++i) {
+        // an edit can equal another sheet's XML. Prefer that sheet's original slot in a tie.
+        for (let i = 0; i < data.length; i++) {
             const matches = byXml.get(data[i]);
             if (matches?.sheets.length === 1 && matches.sheets[0] === sheets[i]) {
                 selected[i] = sheets[i];
@@ -49,7 +41,7 @@ export const worksheetSelectionAdapter: ExcelAdapter<WorksheetSelectionInput, Wo
             }
         }
         const edits: number[] = [];
-        for (let i = 0; i < data.length; ++i) {
+        for (let i = 0; i < data.length; i++) {
             if (selected[i]) {
                 continue;
             }
@@ -64,11 +56,11 @@ export const worksheetSelectionAdapter: ExcelAdapter<WorksheetSelectionInput, Wo
             return { sheets: selected };
         }
 
-        // Where edits are ambiguous, retain preparation order among the unmatched handles.
+        // where edits are ambiguous, retain preparation order among the unmatched handles.
         const reserved = new Set(selected);
         const remaining = sheets.filter((sheet) => !reserved.has(sheet));
         const xmlOverrides = new Map<WorksheetHandle, string>();
-        for (let i = 0; i < edits.length; ++i) {
+        for (let i = 0; i < edits.length; i++) {
             const index = edits[i];
             const sheet = remaining[i];
             const xml = data[index];
@@ -78,3 +70,12 @@ export const worksheetSelectionAdapter: ExcelAdapter<WorksheetSelectionInput, Wo
         return { sheets: selected, xmlOverrides };
     },
 };
+
+function unwrapWorksheet(entry: unknown): string {
+    // some JavaScript callers collect each sheet in its own single-element array.
+    const xml = Array.isArray(entry) && entry.length === 1 ? entry[0] : entry;
+    if (typeof xml !== 'string') {
+        throw new WorkbookError('sheetData');
+    }
+    return xml;
+}

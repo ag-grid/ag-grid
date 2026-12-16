@@ -19,7 +19,7 @@ describe('When adding a file to a zip container without deflation', () => {
         const expectedCentralDirectoryHeader =
             4 + // bytes - signature: PK\x01\x02
             16 + // bytes - central directory header
-            expectedCommonHeaderSize + // Re-inserted inside the central directory
+            expectedCommonHeaderSize + // repeated in the central directory
             testPath.length;
 
         const expectedCentralDirectoryEndSize =
@@ -49,7 +49,7 @@ describe('When adding a file to a zip container without deflation', () => {
         const expectedCentralDirectoryHeader =
             4 + // bytes - signature: PK\x01\x02
             16 + // bytes - central directory header
-            expectedCommonHeaderSize + // Re-inserted inside the central directory
+            expectedCommonHeaderSize + // repeated in the central directory
             testPath.length;
 
         const expectedCentralDirectoryEndSize =
@@ -86,13 +86,13 @@ describe('When adding a file to a zip container without deflation', () => {
         const expectedCentralDirectoryHeader1 =
             4 + // bytes - signature: PK\x01\x02
             16 + // bytes - central directory header
-            expectedCommonHeaderSize + // Re-inserted inside the central directory
+            expectedCommonHeaderSize + // repeated in the central directory
             testPath2.length;
 
         const expectedCentralDirectoryHeader2 =
             4 + // bytes - signature: PK\x01\x02
             16 + // bytes - central directory header
-            expectedCommonHeaderSize + // Re-inserted inside the central directory
+            expectedCommonHeaderSize + // repeated in the central directory
             testPath.length;
 
         const expectedCentralDirectoryEndSize =

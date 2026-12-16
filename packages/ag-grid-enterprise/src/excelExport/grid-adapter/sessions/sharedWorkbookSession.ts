@@ -16,12 +16,14 @@ class SharedWorkbookSession implements ExcelSession<void, void, Workbook> {
     }
 
     public finish(owner: Workbook): void {
-        if (this.workbook === owner) {
-            this.workbook = undefined;
-            this.mode = 'SINGLE_SHEET';
+        if (this.workbook !== owner) {
+            return;
         }
+        this.workbook = undefined;
+        this.mode = 'SINGLE_SHEET';
     }
 
+    /** Allows single-sheet exports after a failure while keeping any prepared sheets available for retry. */
     public recover(owner: Workbook): void {
         if (this.workbook !== owner) {
             return;
@@ -29,7 +31,6 @@ class SharedWorkbookSession implements ExcelSession<void, void, Workbook> {
         if (!owner.getSheetCount()) {
             owner.dispose();
         } else {
-            // Keep completed sheets available without blocking single-sheet exports.
             this.mode = 'SINGLE_SHEET';
         }
     }
@@ -38,7 +39,7 @@ class SharedWorkbookSession implements ExcelSession<void, void, Workbook> {
         if (mode === 'MULTI_SHEET') {
             this.prepare();
         }
-        // The mode only controls the export guard. Switching modes does not discard sheets.
+        // the mode only controls the export guard. Switching modes does not discard sheets.
         this.mode = mode;
     }
 
@@ -51,5 +52,5 @@ class SharedWorkbookSession implements ExcelSession<void, void, Workbook> {
     }
 }
 
-// The multi-sheet XML API shares one session across Grid instances.
+/** Shares the multi-sheet XML export session across Grid instances. */
 export const sharedWorkbookSession = /* #__PURE__ */ new SharedWorkbookSession();

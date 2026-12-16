@@ -1,24 +1,5 @@
 import type { XmlTreeElement } from '../../../assets/xmlFactory';
 
-const getColorChildren = (props: [string, string, string, string?]): XmlTreeElement => {
-    const [type, innerType, val, lastClr] = props;
-
-    return {
-        name: `a:${type}`,
-        children: [
-            {
-                name: `a:${innerType}`,
-                properties: {
-                    rawMap: {
-                        val,
-                        lastClr,
-                    },
-                },
-            },
-        ],
-    };
-};
-
 const colorScheme = {
     getTemplate(): XmlTreeElement {
         return {
@@ -47,3 +28,22 @@ const colorScheme = {
 };
 
 export default colorScheme;
+
+const getColorChildren = (props: [string, string, string, string?]): XmlTreeElement => {
+    const [type, innerType, val, lastClr] = props;
+
+    return {
+        name: `a:${type}`,
+        children: [
+            {
+                name: `a:${innerType}`,
+                properties: {
+                    rawMap: {
+                        val,
+                        lastClr,
+                    },
+                },
+            },
+        ],
+    };
+};

@@ -5,6 +5,56 @@ import type { XmlFactoryElement, XmlTreeElement } from '../assets/xmlFactory';
 import type { ImageAnchor, ImageAnchorBox, ImageColor, WorksheetImage } from '../drawingTypes';
 import type { WorksheetResources } from '../workbookTypes';
 
+const drawingFactory = {
+    getTemplate(resources: WorksheetResources): XmlFactoryElement {
+        return {
+            name: 'xdr:wsDr',
+            properties: {
+                rawMap: {
+                    'xmlns:a': 'http://schemas.openxmlformats.org/drawingml/2006/main',
+                    'xmlns:xdr': 'http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing',
+                },
+            },
+            children: getImageTemplates(resources),
+        };
+    },
+};
+
+export default drawingFactory;
+
+function* getImageTemplates(resources: WorksheetResources): Iterable<XmlTreeElement> {
+    const sheetImages = resources.images;
+    for (let i = 0, len = sheetImages.length; i < len; i++) {
+        const { image, relationshipIndex } = sheetImages[i];
+        const boxSize = image.box;
+        yield {
+            name: 'xdr:twoCellAnchor',
+            properties: {
+                rawMap: {
+                    editAs: getEditAs(image.positioning),
+                },
+            },
+            children: [
+                getAnchor('from', boxSize.from),
+                getAnchor('to', boxSize.to),
+                getPicture(image, i, relationshipIndex, boxSize),
+                { name: 'xdr:clientData' },
+            ],
+        };
+    }
+}
+
+function getEditAs(positioning: WorksheetImage['positioning']): 'absolute' | 'oneCell' | 'twoCell' {
+    switch (positioning) {
+        case 'move':
+            return 'oneCell';
+        case 'moveAndResize':
+            return 'twoCell';
+        default:
+            return 'absolute';
+    }
+}
+
 const getAnchor = (name: string, imageAnchor: ImageAnchor): XmlTreeElement => ({
     name: `xdr:${name}`,
     children: [
@@ -23,6 +73,54 @@ const getAnchor = (name: string, imageAnchor: ImageAnchor): XmlTreeElement => ({
         {
             name: 'xdr:rowOff',
             textNode: imageAnchor.offsetY.toString(),
+        },
+    ],
+});
+
+const getPicture = (
+    image: WorksheetImage,
+    currentIndex: number,
+    worksheetImageIndex: number,
+    imageBoxSize: ImageAnchorBox
+): XmlTreeElement => {
+    return {
+        name: 'xdr:pic',
+        children: [
+            getNvPicPr(image, currentIndex + 1),
+            getBlipFill(image, worksheetImageIndex + 1),
+            getSpPr(image, imageBoxSize),
+        ],
+    };
+};
+
+const getNvPicPr = (image: WorksheetImage, index: number) => ({
+    name: 'xdr:nvPicPr',
+    children: [
+        {
+            name: 'xdr:cNvPr',
+            properties: {
+                rawMap: {
+                    id: index,
+                    name: _escapeString(image.id),
+                    descr: _escapeString(image.altText),
+                },
+            },
+            // adec:decorative has no documented default, so omission and an explicit val="0" are
+            // not equivalent to accessibility consumers. Never emit a16:creationId with a shared GUID.
+            children: getAccessibilityExtensions(image),
+        },
+        {
+            name: 'xdr:cNvPicPr',
+            properties: {
+                rawMap: {
+                    preferRelativeResize: '0',
+                },
+            },
+            children: [
+                {
+                    name: 'a:picLocks',
+                },
+            ],
         },
     ],
 });
@@ -59,95 +157,6 @@ const getAccessibilityExtensions = (image: WorksheetImage): XmlTreeElement[] | u
             ],
         },
     ];
-};
-
-const getNvPicPr = (image: WorksheetImage, index: number) => ({
-    name: 'xdr:nvPicPr',
-    children: [
-        {
-            name: 'xdr:cNvPr',
-            properties: {
-                rawMap: {
-                    id: index,
-                    name: _escapeString(image.id),
-                    descr: _escapeString(image.altText),
-                },
-            },
-            // adec:decorative has no documented default, so omission and an explicit val="0" are
-            // not equivalent to accessibility consumers. Never emit a16:creationId with a shared GUID.
-            children: getAccessibilityExtensions(image),
-        },
-        {
-            name: 'xdr:cNvPicPr',
-            properties: {
-                rawMap: {
-                    preferRelativeResize: '0',
-                },
-            },
-            children: [
-                {
-                    name: 'a:picLocks',
-                },
-            ],
-        },
-    ],
-});
-
-const getColorDetails = (color: ImageColor): XmlTreeElement[] | undefined => {
-    if (!color.saturation && !color.tint) {
-        return;
-    }
-    const ret: XmlTreeElement[] = [];
-
-    if (color.saturation) {
-        ret.push({
-            name: 'a:satMod',
-            properties: {
-                rawMap: {
-                    val: color.saturation * 1000,
-                },
-            },
-        });
-    }
-
-    if (color.tint) {
-        ret.push({
-            name: 'a:tint',
-            properties: {
-                rawMap: {
-                    val: color.tint * 1000,
-                },
-            },
-        });
-    }
-
-    return ret;
-};
-
-const getDuoTone = (primaryColor: ImageColor, secondaryColor: ImageColor): XmlTreeElement => {
-    return {
-        name: 'a:duotone',
-        children: [
-            {
-                name: 'a:prstClr',
-                properties: {
-                    rawMap: {
-                        val: primaryColor.color,
-                    },
-                },
-                children: getColorDetails(primaryColor),
-            },
-            {
-                name: 'a:srgbClr',
-                properties: {
-                    rawMap: {
-                        val: secondaryColor.color,
-                    },
-                },
-                children: getColorDetails(secondaryColor),
-            },
-        ],
-    };
 };
 
 const getBlipFill = (image: WorksheetImage, index: number) => {
@@ -217,6 +226,63 @@ const getBlipFill = (image: WorksheetImage, index: number) => {
     };
 };
 
+const getDuoTone = (primaryColor: ImageColor, secondaryColor: ImageColor): XmlTreeElement => {
+    return {
+        name: 'a:duotone',
+        children: [
+            {
+                name: 'a:prstClr',
+                properties: {
+                    rawMap: {
+                        val: primaryColor.color,
+                    },
+                },
+                children: getColorDetails(primaryColor),
+            },
+            {
+                name: 'a:srgbClr',
+                properties: {
+                    rawMap: {
+                        val: secondaryColor.color,
+                    },
+                },
+                children: getColorDetails(secondaryColor),
+            },
+        ],
+    };
+};
+
+const getColorDetails = (color: ImageColor): XmlTreeElement[] | undefined => {
+    if (!color.saturation && !color.tint) {
+        return;
+    }
+    const ret: XmlTreeElement[] = [];
+
+    if (color.saturation) {
+        ret.push({
+            name: 'a:satMod',
+            properties: {
+                rawMap: {
+                    val: color.saturation * 1000,
+                },
+            },
+        });
+    }
+
+    if (color.tint) {
+        ret.push({
+            name: 'a:tint',
+            properties: {
+                rawMap: {
+                    val: color.tint * 1000,
+                },
+            },
+        });
+    }
+
+    return ret;
+};
+
 const getSpPr = (image: WorksheetImage, imageBoxSize: ImageAnchorBox) => {
     const xfrm: XmlTreeElement = {
         name: 'a:xfrm',
@@ -268,69 +334,3 @@ const getSpPr = (image: WorksheetImage, imageBoxSize: ImageAnchorBox) => {
 
     return ret;
 };
-
-const getPicture = (
-    image: WorksheetImage,
-    currentIndex: number,
-    worksheetImageIndex: number,
-    imageBoxSize: ImageAnchorBox
-): XmlTreeElement => {
-    return {
-        name: 'xdr:pic',
-        children: [
-            getNvPicPr(image, currentIndex + 1),
-            getBlipFill(image, worksheetImageIndex + 1),
-            getSpPr(image, imageBoxSize),
-        ],
-    };
-};
-
-function* getImageTemplates(resources: WorksheetResources): Iterable<XmlTreeElement> {
-    const sheetImages = resources.images;
-    for (let i = 0, len = sheetImages.length; i < len; ++i) {
-        const { image, relationshipIndex } = sheetImages[i];
-        const boxSize = image.box;
-        yield {
-            name: 'xdr:twoCellAnchor',
-            properties: {
-                rawMap: {
-                    editAs: getEditAs(image.positioning),
-                },
-            },
-            children: [
-                getAnchor('from', boxSize.from),
-                getAnchor('to', boxSize.to),
-                getPicture(image, i, relationshipIndex, boxSize),
-                { name: 'xdr:clientData' },
-            ],
-        };
-    }
-}
-
-function getEditAs(positioning: WorksheetImage['positioning']): 'absolute' | 'oneCell' | 'twoCell' {
-    switch (positioning) {
-        case 'move':
-            return 'oneCell';
-        case 'moveAndResize':
-            return 'twoCell';
-        default:
-            return 'absolute';
-    }
-}
-
-const drawingFactory = {
-    getTemplate(resources: WorksheetResources): XmlFactoryElement {
-        return {
-            name: 'xdr:wsDr',
-            properties: {
-                rawMap: {
-                    'xmlns:a': 'http://schemas.openxmlformats.org/drawingml/2006/main',
-                    'xmlns:xdr': 'http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing',
-                },
-            },
-            children: getImageTemplates(resources),
-        };
-    },
-};
-
-export default drawingFactory;
