@@ -32,7 +32,7 @@ const gridOptions = {
                     <span data-ref="eSortAbsoluteDesc" class="ag-header-icon ag-sort-absolute-descending-icon"></span>
                     <span data-ref="eSortMixed" class="ag-header-icon ag-sort-mixed-icon"></span>
                     <span data-ref="eSortNone" class="ag-header-icon ag-sort-none-icon"></span>
-                    ** <span data-ref="eText" class="ag-header-cell-text" role="columnheader"></span>
+                    ** <span data-ref="eText" class="ag-header-cell-text"></span>
                     <span data-ref="eFilter" class="ag-header-icon ag-filter-icon"></span>
                   </div>
                 </div>`
@@ -60,33 +60,41 @@ This is the default template used in AG Grid:
     <div data-ref="eLabel" class="ag-header-cell-label" role="presentation">
         <span data-ref="eText" class="ag-header-cell-text"></span>
         <span data-ref="eFilter" class="ag-header-icon ag-header-label-icon ag-filter-icon" aria-hidden="true"></span>
-        <span data-ref="eSortAsc" class="ag-header-icon ag-header-label-icon ag-sort-ascending-icon" aria-hidden="true"></span>
-        <span data-ref="eSortDesc" class="ag-header-icon ag-header-label-icon ag-sort-descending-icon" aria-hidden="true"></span>
-        <span data-ref="eSortAbsoluteAsc" class="ag-header-icon ag-header-label-icon ag-sort-absolute-ascending-icon ag-hidden"></span>
-        <span data-ref="eSortAbsoluteDesc" class="ag-header-icon ag-header-label-icon ag-sort-absolute-descending-icon ag-hidden"></span>
-        <span data-ref="eSortMixed" class="ag-header-icon ag-header-label-icon ag-sort-mixed-icon ag-hidden"></span>
-        <span data-ref="eSortNone" class="ag-header-icon ag-header-label-icon ag-sort-none-icon" aria-hidden="true"></span>
-        <span data-ref="eSortOrder" class="ag-header-icon ag-header-label-icon ag-sort-order" aria-hidden="true"></span>
+        <ag-sort-indicator data-ref="eSortIndicator"></ag-sort-indicator>
     </div>
 </div>
 ```
 
+When the features that use them are active, the default template also includes these elements inside `eLabel`:
+
+- `<span data-ref="eColRef" class="ag-header-col-ref"></span>` before `eText`, when a column allows [Formulas](./formulas/).
+- `<span data-ref="eCalculatedColumn" class="ag-header-icon ag-calculated-column-icon" aria-hidden="true"></span>` before `eText`, for [Calculated Columns](./calculated-columns/).
+- `<span data-ref="eDuplicateColumn" class="ag-header-icon ag-duplicate-column-icon" aria-hidden="true"></span>` before `eText`, for [Duplicate Columns](./duplicate-columns/).
+- `<span data-ref="eShowValuesAs" class="ag-header-icon ag-header-label-icon ag-show-values-as-icon" aria-hidden="true"></span>` after `eFilter`, when [Show Values As](./aggregation-show-values-as/) is enabled.
+
+A custom template is used as provided, so include these elements in it to keep the corresponding indicators.
+
 When you provide your own template, everything should work as expected as long as you re-use the same `data-ref` attribute names.
 
-| Ref                 | Description                                                                                                                                                    |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `eMenu`             | The container where the column menu icon will appear to enable opening the column menu (in AG Grid Community, this is only used when `columnMenu = 'legacy'`). |
-| `eFilterButton`     | The container where the column filter icon will appear to enable opening the filter (not used when `columnMenu = 'legacy'`).                                   |
-| `eLabel`            | The container where there is going to be an onClick mouse listener to trigger the sort.                                                                        |
-| `eText`             | The text displayed on the column.                                                                                                                              |
-| `eFilter`           | The container with the icon that will appear if the user filters this column (only used when `columnMenu = 'legacy'` or `suppressHeaderFilterButton = true`).  |
-| `eSortOrder`        | If multiple columns are sorted, this shows the index that represents the position of this column in the order.                                                 |
-| `eSortAsc`          | If the column is sorted ascending, this shows the ascending icon.                                                                                              |
-| `eSortDesc`         | If the column is sorted descending, this shows the descending icon.                                                                                            |
-| `eSortAbsoluteAsc`  | If the column is sorted absolute ascending, this shows the absolute ascending icon.                                                                            |
-| `eSortAbsoluteDesc` | If the column is sorted absolute descending, this shows the absolute descending icon.                                                                          |
-| `eSortMixed`        | If the column has a mixed sort state (e.g. grouped data with differing sort directions), this shows the mixed sort icon.                                       |
-| `eSortNone`         | If no sort is applied, this shows the no sort icon. Note this icon by default is empty.                                                                        |
+| Ref                 | Description                                                                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eMenu`             | The container where the column menu icon will appear to enable opening the column menu (in AG Grid Community, this is only used when `columnMenu = 'legacy'`).                           |
+| `eFilterButton`     | The container where the column filter icon will appear to enable opening the filter (not used when `columnMenu = 'legacy'`).                                                             |
+| `eLabel`            | The container where there is going to be an onClick mouse listener to trigger the sort.                                                                                                  |
+| `eText`             | The text displayed on the column. An [Inner Header Component](#inner-header-component) is rendered inside this element.                                                                  |
+| `eFilter`           | The container with the icon that will appear if the user filters this column (only used when `columnMenu = 'legacy'` or `suppressHeaderFilterButton = true`).                            |
+| `eSortIndicator`    | Must be an `<ag-sort-indicator>` element. Shows the sort icons and, when multiple columns are sorted, the sort index. Use either this element or the individual `eSort*` elements below. |
+| `eSortOrder`        | If multiple columns are sorted, this shows the index that represents the position of this column in the order.                                                                           |
+| `eSortAsc`          | If the column is sorted ascending, this shows the ascending icon.                                                                                                                        |
+| `eSortDesc`         | If the column is sorted descending, this shows the descending icon.                                                                                                                      |
+| `eSortAbsoluteAsc`  | If the column is sorted absolute ascending, this shows the absolute ascending icon.                                                                                                      |
+| `eSortAbsoluteDesc` | If the column is sorted absolute descending, this shows the absolute descending icon.                                                                                                    |
+| `eSortMixed`        | If the column has a mixed sort state (e.g. grouped data with differing sort directions), this shows the mixed sort icon.                                                                 |
+| `eSortNone`         | If no sort is applied, this shows the no sort icon. Note this icon by default is empty.                                                                                                  |
+| `eColRef`           | Shows the column's formula reference (e.g. `A`) while a cell that accepts formulas is being edited.                                                                                      |
+| `eCalculatedColumn` | Shows the calculated column icon for [Calculated Columns](./calculated-columns/).                                                                                                        |
+| `eDuplicateColumn`  | Shows the duplicate column icon for [Duplicate Columns](./duplicate-columns/).                                                                                                           |
+| `eShowValuesAs`     | Shows the Show Values As icon while a [Show Values As](./aggregation-show-values-as/) mode is active for the column.                                                                     |
 
 The `data-ref` parameters are used by the grid to identify elements to add functionality to. If you leave an element out of your template, the functionality will not be added. For example if you do not specify `eLabel` then the column will not react to click events for sorting.
 
