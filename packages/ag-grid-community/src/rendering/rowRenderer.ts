@@ -1909,7 +1909,13 @@ export class RowRenderer extends BeanStub implements NamedBean {
             return allCols;
         }
         const rowCtrl = this.getRowCtrlByNode(rowNode);
-        return rowCtrl?.isFullWidth() ? allCols : _getColsForRow(rowNode, allCols, rowCtrl?.getColSpans(), null, null);
+        return this.isFullWidthRow(rowNode as RowNode, rowCtrl ?? null)
+            ? allCols
+            : _getColsForRow(rowNode, allCols, rowCtrl?.getColSpans(), null, null);
+    }
+
+    public isFullWidthRow(rowNode: RowNode, rowCtrl: RowCtrl | null = this.getRowCtrlByNode(rowNode) ?? null): boolean {
+        return rowCtrl ? rowCtrl.isFullWidth() : getRowTypeForNode(this.beans, rowNode) !== 'Normal';
     }
 
     /** The column starting the cell that covers `column` in `rowNode`'s row, rendered or not. */
@@ -1918,8 +1924,7 @@ export class RowRenderer extends BeanStub implements NamedBean {
             return column;
         }
         const rowCtrl = this.getRowCtrlByNode(rowNode);
-        const isFullWidth = rowCtrl ? rowCtrl.isFullWidth() : getRowTypeForNode(this.beans, rowNode) !== 'Normal';
-        if (isFullWidth) {
+        if (this.isFullWidthRow(rowNode, rowCtrl ?? null)) {
             return column;
         }
         const visibleCols = this.visibleCols;

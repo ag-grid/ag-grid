@@ -10,6 +10,7 @@ import {
 } from 'ag-stack';
 
 import { BeanStub } from '../context/beanStub';
+import type { GridContainerNavigation } from '../focusService';
 import { isHeaderPosition } from '../headerRendering/headerUtils';
 import type { GridContainerName, TabToNextGridContainerTarget } from '../interfaces/iCallbackParams';
 import type { FocusableContainer } from '../interfaces/iFocusableContainer';
@@ -169,7 +170,12 @@ export class GridCtrl extends BeanStub {
         const focusableContainers = this.getFocusableContainers();
         const { indexWithFocus, nextIndex } = this.getNextFocusableIndex(focusableContainers, backwards);
         const startIndex = backwards ? focusableContainers.length - 1 : 0;
-        const resolvedNextIndex = indexWithFocus === -1 ? startIndex : nextIndex;
+        const params: GridContainerNavigation & { indexWithFocus: number } = {
+            backwards,
+            focusableContainers,
+            indexWithFocus,
+            nextIndex: indexWithFocus === -1 ? startIndex : nextIndex,
+        };
         const {
             gos,
             beans: { focusSvc, navigation },
@@ -177,24 +183,31 @@ export class GridCtrl extends BeanStub {
         const userCallbackFunction = gos.getCallback('tabToNextGridContainer');
 
         if (userCallbackFunction) {
-            const defaultTarget = focusSvc.getDefaultTabToNextGridContainerTarget({
-                backwards,
-                focusableContainers,
-                nextIndex: resolvedNextIndex,
-            });
+            const defaultTarget = focusSvc.getDefaultTabToNextGridContainerTarget(params);
 
-            const nextContainerName = getGridContainerName(focusableContainers[resolvedNextIndex]);
+            const nextContainerName = getGridContainerName(focusableContainers[params.nextIndex]);
             const nextContainer =
                 defaultTarget == null && nextContainerName === 'gridBody'
                     ? 'gridBody'
                     : getDefaultTabToNextGridContainerTargetName(defaultTarget);
 
-            const userResult = userCallbackFunction({
-                backwards,
-                previousContainer: getGridContainerName(focusableContainers[indexWithFocus]),
-                nextContainer,
-                defaultTarget,
-            });
+            // a synchronous grid change inside the callback can invalidate the preview.
+            const events = params.nextTabCell === undefined ? undefined : this.eventSvc;
+            const invalidate = () => {
+                params.nextTabCell = undefined;
+            };
+            let userResult;
+            events?.addGlobalListener(invalidate);
+            try {
+                userResult = userCallbackFunction({
+                    backwards,
+                    previousContainer: getGridContainerName(focusableContainers[indexWithFocus]),
+                    nextContainer,
+                    defaultTarget,
+                });
+            } finally {
+                events?.removeGlobalListener(invalidate);
+            }
 
             if (userResult !== undefined) {
                 if (typeof userResult === 'boolean') {
@@ -203,7 +216,7 @@ export class GridCtrl extends BeanStub {
 
                 if (typeof userResult === 'string') {
                     if (userResult === 'gridBody') {
-                        return this.focusGridBodyDefault(backwards) || undefined;
+                        return this.focusGridBodyDefault(params) || undefined;
                     }
 
                     const targetContainer = focusableContainers[findContainerIndex(focusableContainers, userResult)];
@@ -225,14 +238,7 @@ export class GridCtrl extends BeanStub {
             }
         }
 
-        return (
-            this.focusNextInnerContainerDefault({
-                backwards,
-                focusableContainers,
-                indexWithFocus,
-                nextIndex: resolvedNextIndex,
-            }) || undefined
-        );
+        return this.focusNextInnerContainerDefault(params) || undefined;
     }
 
     public focusInnerElement(fromBottom?: boolean): boolean {
@@ -349,7 +355,7 @@ export class GridCtrl extends BeanStub {
         return { indexWithFocus, nextIndex: indexWithFocus + (backwards ? -1 : 1) };
     }
 
-    private focusGridBodyDefault(backwards: boolean): boolean {
+    private focusGridBodyDefault({ backwards, nextTabCell }: GridContainerNavigation): boolean {
         const {
             gos,
             beans,
@@ -358,23 +364,14 @@ export class GridCtrl extends BeanStub {
                 visibleCols: { allCols },
             },
         } = this;
-        if (backwards) {
-            return focusSvc.focusGridView({ column: _last(allCols), backwards: true });
-        }
-
-        if (gos.get('headerHeight') === 0 || _isHeaderFocusSuppressed(beans)) {
-            return focusSvc.focusGridView({ column: allCols[0] });
+        if (backwards || gos.get('headerHeight') === 0 || _isHeaderFocusSuppressed(beans)) {
+            return focusSvc.focusGridView({ column: backwards ? _last(allCols) : allCols[0], backwards, nextTabCell });
         }
 
         return focusSvc.focusFirstHeader();
     }
 
-    private focusNextInnerContainerDefault(params: {
-        backwards: boolean;
-        focusableContainers: FocusableContainer[];
-        indexWithFocus: number;
-        nextIndex: number;
-    }): boolean {
+    private focusNextInnerContainerDefault(params: GridContainerNavigation & { indexWithFocus: number }): boolean {
         const { backwards, focusableContainers, indexWithFocus } = params;
         const step = backwards ? -1 : 1;
 
@@ -388,7 +385,7 @@ export class GridCtrl extends BeanStub {
                 const enteringGridBody =
                     indexWithFocus === -1 || (backwards ? indexWithFocus > index : indexWithFocus < index);
                 if (enteringGridBody) {
-                    if (this.focusGridBodyDefault(backwards)) {
+                    if (this.focusGridBodyDefault(params)) {
                         return true;
                     }
                     continue;

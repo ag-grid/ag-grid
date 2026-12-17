@@ -209,6 +209,9 @@ export class CellNavigationService extends BeanStub implements NamedBean {
     public getNextNavigableTabCell(gridCell: CellPosition, backwards: boolean): CellPosition | null {
         const { rowRenderer, visibleCols } = this.beans;
         const allCols = visibleCols.allCols;
+        if (allCols.every((col) => col.colDef.suppressNavigable === true)) {
+            return null;
+        }
         const edge = backwards ? allCols[0] : _last(allCols);
         const step = backwards ? -1 : 1;
         let row: CellPosition | null = gridCell;

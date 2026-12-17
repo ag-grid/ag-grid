@@ -49,6 +49,14 @@ import {
 
 type FocusDirection = 'Before' | 'After' | null;
 
+export interface GridContainerNavigation {
+    backwards: boolean;
+    focusableContainers: FocusableContainer[];
+    nextIndex: number;
+    // undefined means no search ran. null means it ran out of cells.
+    nextTabCell?: CellPosition | null;
+}
+
 /** Browser focus owed to the focused cell or row, or a header, until drawn, and what had focus when owed */
 interface OwedFocus {
     /** the header waiting for its element to mount; none for the focused cell or row */
@@ -709,17 +717,15 @@ export class FocusService extends BeanStub implements NamedBean {
         return !!overlayGui && _focusInto(overlayGui, backwards);
     }
 
-    public getDefaultTabToNextGridContainerTarget(params: {
-        backwards: boolean;
-        focusableContainers: FocusableContainer[];
-        nextIndex: number;
-    }): TabToNextGridContainerTarget | null {
+    public getDefaultTabToNextGridContainerTarget(
+        params: GridContainerNavigation
+    ): TabToNextGridContainerTarget | null {
         const { backwards, focusableContainers } = params;
         const step = backwards ? -1 : 1;
         let gridBodyTarget: TabToNextGridContainerTarget | null | undefined;
         const getGridBodyTabTarget = (): TabToNextGridContainerTarget | null => {
             if (gridBodyTarget === undefined) {
-                gridBodyTarget = this.getGridBodyTabTarget(backwards);
+                gridBodyTarget = this.getGridBodyTabTarget(params);
             }
 
             return gridBodyTarget;
@@ -736,8 +742,9 @@ export class FocusService extends BeanStub implements NamedBean {
         return null;
     }
 
-    private getGridBodyTabTarget(backwards: boolean): CellPosition | HeaderPosition | null {
-        const { allCols } = this.visibleCols;
+    private getGridBodyTabTarget(params: GridContainerNavigation): CellPosition | HeaderPosition | null {
+        const backwards = params.backwards;
+        const allCols = this.visibleCols.allCols;
         const column = backwards ? _last(allCols) : allCols[0];
         if (!column || this.overlays?.exclusive) {
             return null;
@@ -769,22 +776,31 @@ export class FocusService extends BeanStub implements NamedBean {
         if (_isClientSideLoadingRow(this.gos, rowNode)) {
             return lastHeader();
         }
-        const target = start.isSuppressNavigable(rowNode)
-            ? this.beans.cellNavigation?.getNextNavigableTabCell(cell, backwards)
-            : cell;
-        if (!target) {
-            return lastHeader();
+        let target: CellPosition = cell;
+        if (start.isSuppressNavigable(rowNode)) {
+            const next = this.beans.cellNavigation?.getNextNavigableTabCell(cell, backwards) ?? null;
+            // keep the search result separate from the mutable defaultTarget passed to the callback.
+            params.nextTabCell = next && { ...next };
+            if (!next) {
+                return lastHeader();
+            }
+            target = next;
         }
-        return backwards && this.rowRenderer.getRowByPosition(target)?.isFullWidth() ? null : target;
+        if (!backwards) {
+            return target;
+        }
+        const targetNode = target === cell ? rowNode : _getRowNode(this.beans, target);
+        return targetNode && !this.rowRenderer.isFullWidthRow(targetNode) ? target : null;
     }
 
     public focusGridView(params: {
         column?: AgColumn;
         backwards?: boolean;
+        nextTabCell?: CellPosition | null;
         canFocusOverlay?: boolean;
         event?: KeyboardEvent;
     }): boolean {
-        const { backwards = false, canFocusOverlay = true, event } = params;
+        const { backwards = false, canFocusOverlay = true, event, nextTabCell } = params;
         if (this.overlays?.exclusive) {
             return canFocusOverlay && this.focusOverlay(backwards);
         }
@@ -821,11 +837,13 @@ export class FocusService extends BeanStub implements NamedBean {
                 return false;
             }
 
+            // tabToNextHeader can request a covered column. tab order only contains cell starts.
+            const tabEntry = !event || event.key === KeyCode.TAB;
             const column =
-                backwards && this.visibleCols.colSpanColCount
+                tabEntry && this.visibleCols.colSpanColCount && requested.allColsIndex > 0
                     ? this.rowRenderer.getSpanningCol(requested, rowNode)
                     : requested;
-            if (column.isSuppressNavigable(rowNode)) {
+            if (nextTabCell !== undefined || column.isSuppressNavigable(rowNode)) {
                 if (_isClientSideLoadingRow(this.gos, rowNode)) {
                     if (backwards && !_isHeaderFocusSuppressed(this.beans)) {
                         return this.focusLastHeader();
@@ -833,12 +851,15 @@ export class FocusService extends BeanStub implements NamedBean {
                     return canFocusOverlay && this.focusOverlay(backwards);
                 }
                 const cell = { rowIndex, column, rowPinned };
-                if (event && event.key !== KeyCode.TAB) {
+                if (!tabEntry) {
                     this.navigation?.navigateToNextCell(null, event.key, cell, true);
                     return true;
                 }
 
-                const nextCellPosition = this.beans.cellNavigation?.getNextNavigableTabCell(cell, backwards) ?? null;
+                const nextCellPosition =
+                    nextTabCell === undefined
+                        ? (this.beans.cellNavigation?.getNextNavigableTabCell(cell, backwards) ?? null)
+                        : nextTabCell;
                 const key = backwards !== this.gos.get('enableRtl') ? KeyCode.LEFT : KeyCode.RIGHT;
                 const handled = this.navigation?.focusNextCell(null, key, cell, nextCellPosition);
                 return !!handled || (backwards && !_isHeaderFocusSuppressed(this.beans) && this.focusLastHeader());
@@ -860,6 +881,9 @@ export class FocusService extends BeanStub implements NamedBean {
                 rowPinned: _makeNull(rowPinned),
                 forceBrowserFocus: true,
             });
+            if (!backwards && column !== requested) {
+                this.navigation?.setCurrentColumnWithoutSpan(requested);
+            }
 
             if (!isRowNumberCol(column)) {
                 this.beans.rangeSvc?.setRangeToCell({ rowIndex, rowPinned, column });
