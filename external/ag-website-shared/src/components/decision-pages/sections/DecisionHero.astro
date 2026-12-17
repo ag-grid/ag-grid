@@ -2,14 +2,19 @@
 import PageHero from '@ag-website-shared/components/page-hero/PageHero.astro';
 
 import styles from '../DecisionPage.module.scss';
-import { ctaAttributes } from '../decisionPageCta';
-import { HERO_CTAS, formatLastUpdated, toIsoDate } from '../decisionPageText';
+import { ctaAttributes, heroCtas } from '../decisionPageCta';
+import { formatLastUpdated, toIsoDate } from '../decisionPageText';
 import type { DecisionHubLink, DecisionPageSite } from '../types';
 
+/**
+ * Slots:
+ * - review-credit: the site's "Technically reviewed by" credit, beside the last-updated date.
+ * - media: shown beside the heading, for a page whose hero shows none of `logos`, `mark` or `fromMark`.
+ */
 interface Props {
     site: DecisionPageSite;
-    /** The cluster hub, the breadcrumb's middle item. */
-    hub: DecisionHubLink;
+    /** The cluster hub, the breadcrumb's middle item; a page outside any cluster has none. */
+    hub?: DecisionHubLink;
     /** The current page's short name, the breadcrumb's last item, e.g. `AG Grid vs MUI X`. */
     pageName: string;
     heading: string;
@@ -34,18 +39,27 @@ interface Props {
 
 const { site, hub, pageName, heading, subHeading, lastUpdated, analyticsPrefix, demoUrl, logos, mark, fromMark } =
     Astro.props;
-const getStarted = ctaAttributes({ site, analyticsPrefix, action: 'get-started', placement: 'hero' });
-const demo = ctaAttributes({ site, analyticsPrefix, action: 'demo', placement: 'hero' });
+const ctas = heroCtas(site, demoUrl).map(({ action, url, label }, index) => ({
+    ...ctaAttributes({ site, analyticsPrefix, action, placement: 'hero' }),
+    href: site.resolveUrl(url),
+    label,
+    buttonClass: index === 0 ? 'button' : 'button-tertiary',
+}));
 ---
 
 <PageHero headline={heading} subhead={subHeading}>
     <nav slot="eyebrow" class={styles.breadcrumbs} aria-label="Breadcrumb">
         <a href={site.resolveUrl(site.urls.home)}>{site.productName}</a> /{' '}
-        <a href={site.resolveUrl(hub.url)}>{hub.name}</a> /{' '}
+        {hub && (
+            <Fragment>
+                <a href={site.resolveUrl(hub.url)}>{hub.name}</a> /{' '}
+            </Fragment>
+        )}
         <span class={styles.breadcrumbCurrent} aria-current="page">
             {pageName}
         </span>
     </nav>
+    <slot name="media" slot="media" />
     {/* Decorative: the heading names both products */}
     {logos?.first && logos.second && (
         <div slot="media" class={styles.heroLogos} aria-hidden="true">
@@ -75,20 +89,11 @@ const demo = ctaAttributes({ site, analyticsPrefix, action: 'demo', placement: '
         </div>
     )}
     <div class={styles.heroCtas}>
-        <a
-            {...getStarted.attributes}
-            class:list={['button', getStarted.analyticsClass]}
-            href={site.resolveUrl(site.urls.getStarted)}
-        >
-            {HERO_CTAS.getStarted}
-        </a>
-        <a
-            {...demo.attributes}
-            class:list={['button-tertiary', demo.analyticsClass]}
-            href={site.resolveUrl(demoUrl ?? site.urls.demo)}
-        >
-            {HERO_CTAS.demo}
-        </a>
+        {ctas.map(({ attributes, analyticsClass, href, label, buttonClass }) => (
+            <a {...attributes} class:list={[buttonClass, analyticsClass]} href={href}>
+                {label}
+            </a>
+        ))}
     </div>
     <div class={styles.heroMeta}>
         <p>
