@@ -1,7 +1,17 @@
-import { cleanup } from '@testing-library/react';
+import '@testing-library/jest-dom/vitest';
+import { act, cleanup } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { asyncSetTimeout } from 'ag-test-utils';
 
 import type { ColDef } from 'ag-grid-community';
-import { ClientSideRowModelModule, KeyCode, ModuleRegistry, ValidationModule } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    KeyCode,
+    ModuleRegistry,
+    PaginationModule,
+    ValidationModule,
+    getGridElement,
+} from 'ag-grid-community';
 
 import { renderNavGrid } from './navigation-react-test-utils';
 import { dispatchKeyDown, getFocusedColId, getFocusedRowIndex } from './navigation-test-utils';
@@ -79,5 +89,30 @@ describe('Tab Cell Navigation (React)', () => {
         dispatchKeyDown(KeyCode.TAB, { shiftKey: true });
         expect(getFocusedRowIndex(api)).toBe(0);
         expect(getFocusedColId(api)).toBe('a');
+    });
+
+    test('tabToNextCell returning false moves Tab to the first control of the next grid container', async () => {
+        const tabToNextCell = vi.fn(() => false);
+        const api = await renderNavGrid({
+            rowData,
+            columnDefs,
+            props: {
+                modules: [PaginationModule],
+                pagination: true,
+                paginationPageSize: 5,
+                paginationPageSizeSelector: [5, 10],
+                tabToNextCell,
+            },
+        });
+        await act(async () => {
+            api.setFocusedCell(0, 'a');
+            await asyncSetTimeout(0);
+        });
+
+        await userEvent.setup().tab();
+
+        expect(tabToNextCell).toHaveBeenCalledTimes(1);
+        const pageSizeField = getGridElement(api)!.querySelector('.ag-paging-page-size .ag-picker-field-wrapper');
+        expect(pageSizeField).toHaveFocus();
     });
 });

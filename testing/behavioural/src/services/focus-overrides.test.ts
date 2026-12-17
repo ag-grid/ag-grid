@@ -230,6 +230,31 @@ describe('Focus Overrides', () => {
         `);
     });
 
+    test('tabToNextCell returning false moves Tab to the first control of the next grid container', async () => {
+        const tabToNextCell = vi.fn(() => false);
+        const api = await gridsManager.createGridAndWait<RowData>(
+            'myGrid',
+            {
+                columnDefs,
+                rowData,
+                pagination: true,
+                paginationPageSize: 5,
+                paginationPageSizeSelector: [5, 10],
+                tabToNextCell,
+            },
+            { modules: [PaginationModule] }
+        );
+
+        api.setFocusedCell(0, 'athlete');
+        await asyncSetTimeout(0);
+
+        await userEvent.setup().tab();
+
+        expect(tabToNextCell).toHaveBeenCalledTimes(1);
+        const pageSizeField = getGridElement(api)!.querySelector('.ag-paging-page-size .ag-picker-field-wrapper');
+        expect(pageSizeField).toHaveFocus();
+    });
+
     test('navigateToNextCell override reroutes arrow navigation target', async () => {
         const navigateToNextCell = vi.fn((params: NavigateToNextCellParams<RowData>) => {
             if (params.key === 'ArrowRight') {
