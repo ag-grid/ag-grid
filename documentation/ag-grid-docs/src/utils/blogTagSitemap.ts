@@ -10,11 +10,12 @@ export const INDEXABLE_BLOG_TAGS = ['tutorial', 'how-to', 'testing', 'version-re
 /** Written to the root of the build output, and listed in the sitemap index. */
 export const BLOG_TAG_SITEMAP_FILE = 'sitemap-blog-tags.xml';
 
-type SitemapUrl = { loc: string; lastmod?: string };
+export type SitemapUrl = { loc: string; lastmod?: string };
 
 const getTagSlug = (loc: string) => loc.match(/\/tag\/([^/]+)\/?$/)?.[1];
 
-const toXml = (urls: SitemapUrl[]) =>
+/** A `urlset` sitemap of `urls`, without Ghost's image entries and stylesheet. */
+export const toUrlsetXml = (urls: SitemapUrl[]) =>
     '<?xml version="1.0" encoding="UTF-8"?>' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
     urls
@@ -41,7 +42,7 @@ export function filterBlogTagSitemap(ghostXml: string, tags: string[] = INDEXABL
     }
 
     const found = new Set(urls.map(({ loc }) => getTagSlug(loc)));
-    return { xml: toXml(urls), missing: tags.filter((tag) => !found.has(tag)) };
+    return { xml: toUrlsetXml(urls), missing: tags.filter((tag) => !found.has(tag)) };
 }
 
 /**
@@ -49,5 +50,5 @@ export function filterBlogTagSitemap(ghostXml: string, tags: string[] = INDEXABL
  * tag URLs are built from the Ghost sitemap's location and carry no lastmod.
  */
 export function fallbackBlogTagSitemap(ghostSitemapUrl: string, tags: string[] = INDEXABLE_BLOG_TAGS) {
-    return toXml(tags.map((tag) => ({ loc: new URL(`tag/${tag}/`, ghostSitemapUrl).href })));
+    return toUrlsetXml(tags.map((tag) => ({ loc: new URL(`tag/${tag}/`, ghostSitemapUrl).href })));
 }
