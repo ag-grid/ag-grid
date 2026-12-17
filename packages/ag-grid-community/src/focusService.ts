@@ -49,6 +49,14 @@ import {
 
 type FocusDirection = 'Before' | 'After' | null;
 
+export interface GridContainerNavigation {
+    backwards: boolean;
+    focusableContainers: FocusableContainer[];
+    nextIndex: number;
+    // undefined means no search ran. null means it ran out of cells.
+    nextTabCell?: CellPosition | null;
+}
+
 /** Browser focus owed to the focused cell or row, or a header, until drawn, and what had focus when owed */
 interface OwedFocus {
     /** the header waiting for its element to mount; none for the focused cell or row */
@@ -709,17 +717,15 @@ export class FocusService extends BeanStub implements NamedBean {
         return !!overlayGui && _focusInto(overlayGui, backwards);
     }
 
-    public getDefaultTabToNextGridContainerTarget(params: {
-        backwards: boolean;
-        focusableContainers: FocusableContainer[];
-        nextIndex: number;
-    }): TabToNextGridContainerTarget | null {
+    public getDefaultTabToNextGridContainerTarget(
+        params: GridContainerNavigation
+    ): TabToNextGridContainerTarget | null {
         const { backwards, focusableContainers } = params;
         const step = backwards ? -1 : 1;
         let gridBodyTarget: TabToNextGridContainerTarget | null | undefined;
         const getGridBodyTabTarget = (): TabToNextGridContainerTarget | null => {
             if (gridBodyTarget === undefined) {
-                gridBodyTarget = this.getGridBodyTabTarget(backwards);
+                gridBodyTarget = this.getGridBodyTabTarget(params);
             }
 
             return gridBodyTarget;
@@ -736,97 +742,65 @@ export class FocusService extends BeanStub implements NamedBean {
         return null;
     }
 
-    private getGridBodyTabTarget(backwards: boolean): CellPosition | HeaderPosition | null {
-        if (backwards) {
-            return this.getGridViewTabTarget({ column: _last(this.visibleCols.allCols), backwards: true });
-        }
-
-        const firstColumn = this.visibleCols.allCols[0];
-
-        // forward tab into grid body mirrors focusGridBodyDefault:
-        // headers first when enabled, otherwise first focusable grid cell.
-        if (this.gos.get('headerHeight') === 0 || _isHeaderFocusSuppressed(this.beans)) {
-            return this.getGridViewTabTarget({ column: firstColumn });
-        }
-
-        if (!firstColumn) {
+    private getGridBodyTabTarget(params: GridContainerNavigation): CellPosition | HeaderPosition | null {
+        const backwards = params.backwards;
+        const allCols = this.visibleCols.allCols;
+        const column = backwards ? _last(allCols) : allCols[0];
+        if (!column || this.overlays?.exclusive) {
             return null;
         }
 
-        return getHeaderIndexToFocus(this.beans, firstColumn, 0);
-    }
-
-    private getGridViewTabTarget(params: {
-        column?: AgColumn;
-        backwards?: boolean;
-    }): CellPosition | HeaderPosition | null {
-        const { backwards = false } = params;
-        const column: AgColumn | undefined = params.column ?? (this.focusedHeader?.column as AgColumn | undefined);
-
-        // compute the grid-view focus target without moving browser focus or scrolling.
-        if (!column) {
-            return null;
+        // mirror grid body entry without moving focus, scrolling or running navigation callbacks.
+        const headers = !_isHeaderFocusSuppressed(this.beans);
+        if (!backwards && headers && this.gos.get('headerHeight') !== 0) {
+            return getHeaderIndexToFocus(this.beans, column, 0);
         }
 
-        if (this.overlays?.exclusive) {
-            return null;
-        }
-
+        const lastHeader = () =>
+            backwards && headers ? { headerRowIndex: getFocusHeaderRowCount(this.beans) - 1, column } : null;
         if (_isCellFocusSuppressed(this.beans)) {
-            return backwards && !_isHeaderFocusSuppressed(this.beans)
-                ? {
-                      headerRowIndex: getFocusHeaderRowCount(this.beans) - 1,
-                      column,
-                  }
-                : null;
+            return lastHeader();
         }
 
-        const nextRow = backwards ? _getLastRow(this.beans) : _getFirstRow(this.beans);
-        if (nextRow?.rowIndex == null) {
-            if (this.overlays?.isVisible()) {
-                return null;
-            }
-
-            if (backwards && !_isHeaderFocusSuppressed(this.beans)) {
-                const lastColumn = _last(this.visibleCols.allCols);
-                if (lastColumn) {
-                    return {
-                        headerRowIndex: getFocusHeaderRowCount(this.beans) - 1,
-                        column: lastColumn,
-                    };
-                }
-            }
-
+        const row = backwards ? _getLastRow(this.beans) : _getFirstRow(this.beans);
+        if (!row) {
+            return this.overlays?.isVisible() ? null : lastHeader();
+        }
+        const rowNode = _getRowNode(this.beans, row);
+        if (!rowNode) {
             return null;
         }
-
-        const rowNode = _getRowNode(this.beans, nextRow);
-
-        if (!rowNode || column.isSuppressNavigable(rowNode)) {
-            return null;
+        const start =
+            backwards && this.visibleCols.colSpanColCount ? this.rowRenderer.getSpanningCol(column, rowNode) : column;
+        const cell = { ...row, column: start };
+        if (_isClientSideLoadingRow(this.gos, rowNode)) {
+            return lastHeader();
         }
-
-        if (backwards) {
-            const rowCtrl = this.rowRenderer.getRowByPosition(nextRow);
-            if (rowCtrl?.isFullWidth()) {
-                return null;
+        let target: CellPosition = cell;
+        if (start.isSuppressNavigable(rowNode)) {
+            const next = this.beans.cellNavigation?.getNextNavigableTabCell(cell, backwards) ?? null;
+            // keep the search result separate from the mutable defaultTarget passed to the callback.
+            params.nextTabCell = next && { ...next };
+            if (!next) {
+                return lastHeader();
             }
+            target = next;
         }
-
-        return {
-            rowIndex: nextRow.rowIndex,
-            rowPinned: nextRow.rowPinned,
-            column,
-        };
+        if (!backwards) {
+            return target;
+        }
+        const targetNode = target === cell ? rowNode : _getRowNode(this.beans, target);
+        return targetNode && !this.rowRenderer.isFullWidthRow(targetNode) ? target : null;
     }
 
     public focusGridView(params: {
         column?: AgColumn;
         backwards?: boolean;
+        nextTabCell?: CellPosition | null;
         canFocusOverlay?: boolean;
         event?: KeyboardEvent;
     }): boolean {
-        const { backwards = false, canFocusOverlay = true, event } = params;
+        const { backwards = false, canFocusOverlay = true, event, nextTabCell } = params;
         if (this.overlays?.exclusive) {
             return canFocusOverlay && this.focusOverlay(backwards);
         }
@@ -855,36 +829,40 @@ export class FocusService extends BeanStub implements NamedBean {
         const nextRow = backwards ? _getLastRow(this.beans) : _getFirstRow(this.beans);
 
         if (nextRow) {
-            const column: AgColumn | undefined = params.column ?? (this.focusedHeader?.column as AgColumn | undefined);
+            const requested = params.column ?? (this.focusedHeader?.column as AgColumn | undefined);
             const { rowIndex, rowPinned } = nextRow;
             const rowNode = _getRowNode(this.beans, nextRow);
 
-            if (!column || !rowNode || rowIndex == null) {
+            if (!requested || !rowNode || rowIndex == null) {
                 return false;
             }
 
-            if (column.isSuppressNavigable(rowNode)) {
+            // tabToNextHeader can request a covered column. tab order only contains cell starts.
+            const tabEntry = !event || event.key === KeyCode.TAB;
+            const column =
+                tabEntry && this.visibleCols.colSpanColCount && requested.allColsIndex > 0
+                    ? this.rowRenderer.getSpanningCol(requested, rowNode)
+                    : requested;
+            if (nextTabCell !== undefined || column.isSuppressNavigable(rowNode)) {
                 if (_isClientSideLoadingRow(this.gos, rowNode)) {
                     if (backwards && !_isHeaderFocusSuppressed(this.beans)) {
                         return this.focusLastHeader();
                     }
                     return canFocusOverlay && this.focusOverlay(backwards);
                 }
-                const isRtl = this.gos.get('enableRtl');
-                let key: string;
-                if (!event || event.key === KeyCode.TAB) {
-                    key = isRtl ? KeyCode.LEFT : KeyCode.RIGHT;
-                } else {
-                    key = event.key;
+                const cell = { rowIndex, column, rowPinned };
+                if (!tabEntry) {
+                    this.navigation?.navigateToNextCell(null, event.key, cell, true);
+                    return true;
                 }
 
-                this.beans.navigation?.navigateToNextCell(
-                    null,
-                    key,
-                    { rowIndex, column, rowPinned: rowPinned || null },
-                    true
-                );
-                return true;
+                const nextCellPosition =
+                    nextTabCell === undefined
+                        ? (this.beans.cellNavigation?.getNextNavigableTabCell(cell, backwards) ?? null)
+                        : nextTabCell;
+                const key = backwards !== this.gos.get('enableRtl') ? KeyCode.LEFT : KeyCode.RIGHT;
+                const handled = this.navigation?.focusNextCell(null, key, cell, nextCellPosition);
+                return !!handled || (backwards && !_isHeaderFocusSuppressed(this.beans) && this.focusLastHeader());
             }
 
             this.navigation?.ensureCellVisible({ rowIndex, column, rowPinned });
@@ -903,6 +881,9 @@ export class FocusService extends BeanStub implements NamedBean {
                 rowPinned: _makeNull(rowPinned),
                 forceBrowserFocus: true,
             });
+            if (!backwards && column !== requested) {
+                this.navigation?.setCurrentColumnWithoutSpan(requested);
+            }
 
             if (!isRowNumberCol(column)) {
                 this.beans.rangeSvc?.setRangeToCell({ rowIndex, rowPinned, column });

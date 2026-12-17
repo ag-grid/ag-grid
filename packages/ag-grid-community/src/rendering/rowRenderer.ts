@@ -2,7 +2,7 @@ import type { IEventListener } from 'ag-stack';
 import { _exists, _removeFromArray, _requestAnimationFrame } from 'ag-stack';
 
 import type { ColumnModel } from '../columns/columnModel';
-import { _getRowColSpan } from '../columns/columnSpanUtils';
+import { _getColsForRow, _getRowColSpan } from '../columns/columnSpanUtils';
 import type { VisibleColsService } from '../columns/visibleColsService';
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
@@ -1902,14 +1902,29 @@ export class RowRenderer extends BeanStub implements NamedBean {
         return [...stickyTopRows, ...viewportRows, ...stickyBottomRows];
     }
 
+    /** all cell starts in display order, including those outside the column viewport */
+    public getCellColumnsForRow(rowNode: IRowNode): AgColumn[] {
+        const { allCols, colSpanColCount } = this.visibleCols;
+        if (!colSpanColCount) {
+            return allCols;
+        }
+        const rowCtrl = this.getRowCtrlByNode(rowNode);
+        return this.isFullWidthRow(rowNode as RowNode, rowCtrl ?? null)
+            ? allCols
+            : _getColsForRow(rowNode, allCols, rowCtrl?.getColSpans(), null, null);
+    }
+
+    public isFullWidthRow(rowNode: RowNode, rowCtrl: RowCtrl | null = this.getRowCtrlByNode(rowNode) ?? null): boolean {
+        return rowCtrl ? rowCtrl.isFullWidth() : getRowTypeForNode(this.beans, rowNode) !== 'Normal';
+    }
+
     /** The column starting the cell that covers `column` in `rowNode`'s row, rendered or not. */
     public getSpanningCol(column: AgColumn, rowNode: RowNode): AgColumn {
         if (column.allColsIndex < 0) {
             return column;
         }
         const rowCtrl = this.getRowCtrlByNode(rowNode);
-        const isFullWidth = rowCtrl ? rowCtrl.isFullWidth() : getRowTypeForNode(this.beans, rowNode) !== 'Normal';
-        if (isFullWidth) {
+        if (this.isFullWidthRow(rowNode, rowCtrl ?? null)) {
             return column;
         }
         const visibleCols = this.visibleCols;
