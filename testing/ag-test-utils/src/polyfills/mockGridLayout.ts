@@ -293,7 +293,6 @@ function init(): boolean {
         return false;
     }
     initialized = true;
-    innerTextPolyfill();
     installLayoutResizeObserver();
 
     const DOMRectInspect = class DOMRect {
@@ -560,21 +559,6 @@ function getPaginationOffset(el: HTMLElement): number {
     const offset = isFinite(minIndex) ? minIndex : 0;
     readScope.paginationOffsets.set(body, offset);
     return offset;
-}
-
-export function innerTextPolyfill() {
-    // Without layout there is no rendered text, so alias innerText to textContent. Overriding happy-dom's
-    // own (on HTMLElement.prototype) also drops its throw on a null assignment and its per-descendant
-    // getComputedStyle.
-    Object.defineProperty(HTMLElement.prototype, 'innerText', {
-        configurable: true,
-        get(this: Element) {
-            return this.textContent;
-        },
-        set(this: Element, value: unknown) {
-            this.textContent = value as string;
-        },
-    });
 }
 
 /** Raises `gridSizeChanged` at once, the mocked layout set to match; `triggerResizeObservers` drives the grid's own

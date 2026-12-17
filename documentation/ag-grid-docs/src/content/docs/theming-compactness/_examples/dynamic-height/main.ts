@@ -11,7 +11,7 @@ ModuleRegistry.registerModules([AllEnterpriseModule]);
 
 function changeSize(value: number) {
     document.documentElement.style.setProperty('--ag-spacing', `${value}px`);
-    document.getElementById('spacing')!.innerText = value.toFixed(1);
+    document.getElementById('spacing')!.textContent = value.toFixed(1);
 }
 
 const columnDefs: ColDef[] = [

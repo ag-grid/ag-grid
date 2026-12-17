@@ -7,6 +7,7 @@ import {
     _setAriaLabel,
     _setAriaRole,
     _setDisplayed,
+    _simulatedSetInnerText,
 } from 'ag-stack';
 
 import type {
@@ -117,8 +118,7 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
     }
 
     private refreshFilterName(): void {
-        // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
-        this.eFilterName.innerText = this.getColumnFilterName() || '';
+        _simulatedSetInnerText(this.eFilterName, this.getColumnFilterName() || '');
         this.tooltipFeature?.refreshTooltip();
     }
 

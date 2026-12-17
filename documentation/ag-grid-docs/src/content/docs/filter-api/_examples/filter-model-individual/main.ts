@@ -114,7 +114,7 @@ function saveFilterModel() {
         savedFilterString = convertTextFilterModel(savedFilterModel as TextFilterModel);
     }
 
-    (document.querySelector('#savedFilters') as any).innerText = savedFilterString;
+    (document.querySelector('#savedFilters') as any).textContent = savedFilterString;
 }
 
 function restoreFilterModel() {

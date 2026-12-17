@@ -13,7 +13,7 @@ export class MedalRenderer implements ICellRendererComp {
         this.eGui.classList.add('total-value-renderer');
 
         const label = document.createElement('span');
-        label.innerText = params.valueFormatted ? params.valueFormatted : params.value;
+        label.textContent = params.valueFormatted ?? params.value;
         this.eGui.appendChild(label);
 
         this.eButton = document.createElement('button');

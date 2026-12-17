@@ -260,6 +260,7 @@ export {
     _setFixedWidth,
     _setScrollLeft,
     _setVisible,
+    _simulatedSetInnerText,
     _throttleToFrame,
     FORM_FIELD_SELECTOR,
 } from './utils/dom';

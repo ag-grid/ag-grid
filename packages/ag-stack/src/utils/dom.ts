@@ -214,6 +214,32 @@ export function _clearElement(el: HTMLElement | null | undefined): void {
     }
 }
 
+const LINE_BREAK_REGEX = /\r\n|\r|\n/;
+
+// TODO v38: replace with `el.textContent = text`.
+/**
+ * Sets an element's text as the `innerText` setter does, so newlines become `<br>` elements.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export function _simulatedSetInnerText(el: HTMLElement, text: string): void {
+    const str = text === null ? '' : String(text);
+    if (!LINE_BREAK_REGEX.test(str)) {
+        el.textContent = str;
+        return;
+    }
+    _clearElement(el);
+    const doc = el.ownerDocument;
+    const lines = str.split(LINE_BREAK_REGEX);
+    for (let i = 0, len = lines.length; i < len; ++i) {
+        if (i > 0) {
+            el.append(doc.createElement('br'));
+        }
+        if (lines[i]) {
+            el.append(doc.createTextNode(lines[i]));
+        }
+    }
+}
+
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _removeFromParent(node: Element | null | undefined): void {
     if (node?.parentNode) {

@@ -45,7 +45,7 @@ function outputText(time?: number) {
     // Reported from an idle callback, which can still run after the example has been removed.
     const output = document.querySelector<HTMLElement>('#output');
     if (output) {
-        output.innerText = text;
+        output.textContent = text;
     }
 }
 

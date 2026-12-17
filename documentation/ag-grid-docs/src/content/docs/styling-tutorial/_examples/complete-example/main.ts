@@ -123,7 +123,7 @@ function setThemeMode() {
     const nextMode = isDark ? 'light' : 'dark';
 
     document.body.dataset.agThemeMode = nextMode;
-    toggleButton.innerText = nextMode === 'dark' ? 'Enable Light Mode' : 'Enable Dark Mode';
+    toggleButton.textContent = nextMode === 'dark' ? 'Enable Light Mode' : 'Enable Dark Mode';
 }
 
 // Set initial mode

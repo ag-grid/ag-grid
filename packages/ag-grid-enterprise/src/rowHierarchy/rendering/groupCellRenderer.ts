@@ -1,4 +1,4 @@
-import { RefPlaceholder, _setAriaRole, _setDisplayed, _setVisible } from 'ag-stack';
+import { RefPlaceholder, _setAriaRole, _setDisplayed, _setVisible, _simulatedSetInnerText } from 'ag-stack';
 
 import type {
     ElementParams,
@@ -73,8 +73,7 @@ export class GroupCellRenderer extends Component implements ICellRendererComp {
                 }
             });
         } else {
-            // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
-            this.eValue.innerText = valueToDisplay;
+            _simulatedSetInnerText(this.eValue, valueToDisplay);
         }
     }
 
