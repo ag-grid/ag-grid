@@ -25,7 +25,7 @@ const getThemeCodeConfig = (): ThemeCodeConfig => {
     return themeCodeConfig;
 };
 
-const noParamsError = () =>
+export const noParamsError = () =>
     `Could not find any theme parameters. Expected code like: ${getThemeCodeConfig().themeVariable}.withParams({ backgroundColor: "#fff" })`;
 
 // Themes can swap out whole parts (icon sets, tab styles, ...), unlike a plain

@@ -3,7 +3,7 @@ import { allParamModels } from '@ag-website-shared/theming/ParamModel';
 import { FeatureModel } from '@ag-website-shared/theming/PartModel';
 import { getEffectiveParts } from '@ag-website-shared/theming/base-theme';
 import { createStore } from 'jotai';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import * as gridCommunity from 'ag-grid-community';
 import {
@@ -16,8 +16,8 @@ import {
 } from 'ag-grid-community';
 
 import { GRID_BASE_THEMES, type GridBaseThemeId, renderedGridBaseThemeAtom } from './baseTheme';
-import { readBaseTheme } from './gridThemeImport';
-import { allPresets, applyGridPreset, lightModePreset } from './presets';
+import { readBaseTheme, validateGridThemeCode } from './gridThemeImport';
+import { allPresets, applyGridPreset, darkModePreset, lightModePreset } from './presets';
 import './registerThemeBuilderConfig';
 
 const ACCESSIBLE: GridBaseThemeId[] = ['accessibleLight', 'accessibleDark'];
@@ -90,9 +90,50 @@ describe('accessible theme presets', () => {
         expect(readBaseTheme(code)).toBe(baseTheme);
     });
 
-    it('reads Quartz from code that is not built on the accessible theme', () => {
-        expect(
-            readBaseTheme("import { themeQuartz } from 'ag-grid-community';\nexport const myTheme = themeQuartz;")
-        ).toBe('quartz');
+    it.each(ACCESSIBLE)('import an untouched %s export back onto the accessible theme', (baseTheme) => {
+        const code = renderThemeCodeSample(
+            { theme: GRID_BASE_THEMES[baseTheme].theme, overriddenParams: {}, usedParts: [] },
+            GRID_BASE_THEMES[baseTheme].code
+        );
+        const result = validateGridThemeCode(code);
+        assert(result.status === 'success');
+
+        const store = createStore();
+        applyGridPreset(store, darkModePreset);
+        result.apply(store);
+
+        expect(store.get(renderedGridBaseThemeAtom)).toBe(GRID_BASE_THEMES[baseTheme].theme);
+        expect(iconSetIn(store)).toBe(iconSetOpal);
+        expect(allParamModels().filter((param) => store.get(param.valueAtom) !== undefined)).toEqual([]);
+    });
+
+    it('still reports values it cannot read in accessible theme code', () => {
+        const result = validateGridThemeCode('export const myTheme = themeOpal.withParams({ accentColor: brand });');
+        expect(result.status).toBe('error');
+    });
+
+    it.each([
+        [
+            'Quartz code',
+            "import { themeQuartz } from 'ag-grid-community';\nexport const myTheme = themeQuartz;",
+            'quartz',
+        ],
+        [
+            'code importing both themes',
+            "import { themeOpal, themeQuartz } from 'ag-grid-community';\nexport const myTheme = themeQuartz.withParams({});",
+            'quartz',
+        ],
+        [
+            'a comment naming themeOpal',
+            '// based on themeOpal\nexport const myTheme = themeQuartz.withParams({});',
+            'quartz',
+        ],
+        [
+            'code importing an unused dark colour scheme',
+            "import { colorSchemeOpalDark, themeOpal } from 'ag-grid-community';\nexport const myTheme = themeOpal;",
+            'accessibleLight',
+        ],
+    ])('reads the base theme from %s', (_, code, baseTheme) => {
+        expect(readBaseTheme(code)).toBe(baseTheme);
     });
 });
