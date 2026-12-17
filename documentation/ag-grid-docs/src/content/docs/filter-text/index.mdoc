@@ -29,7 +29,7 @@ const gridOptions = {
             filter: 'agTextColumnFilter',
             filterParams: {
                 // pass in additional parameters to the Text Filter
-            },
+            } as TextFilterUserParams,
         },
     ],
 }
@@ -137,7 +137,7 @@ const gridOptions = {
                             return false;
                     }
                 }
-            }
+            } as TextFilterUserParams
         }
     ]
 }

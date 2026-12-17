@@ -29,7 +29,7 @@ const gridOptions = {
             filter: 'agDateColumnFilter',
             filterParams: {
                 // pass in additional parameters to the Date Filter
-            },
+            } as DateFilterUserParams,
         },
     ],
 }
@@ -114,7 +114,7 @@ const gridOptions = {
                     }
                     return 0;
                 }
-            }
+            } as DateFilterUserParams
         }
     ]
 }

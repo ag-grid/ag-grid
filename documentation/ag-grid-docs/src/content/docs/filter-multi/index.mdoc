@@ -31,7 +31,7 @@ const gridOptions = {
                         filter: 'agSetColumnFilter',
                     },
                 ],
-            },
+            } as MultiFilterUserParams,
         },
     ]
 }
@@ -62,13 +62,13 @@ const gridOptions = {
                         // pass params to child filter
                         filterParams: {
                             defaultOption: 'startsWith',
-                        },
+                        } as TextFilterUserParams,
                     },
                     {
                         filter: 'agSetColumnFilter',
                     },
                 ],
-            },
+            } as MultiFilterUserParams,
         },
     ]
 }
@@ -110,7 +110,7 @@ const gridOptions = {
                         filter: 'agSetColumnFilter',
                     }
                 ]
-            }
+            } as MultiFilterUserParams
         }
     ]
 }

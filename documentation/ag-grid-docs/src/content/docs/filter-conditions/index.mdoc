@@ -104,7 +104,7 @@ const gridOptions = {
                         numberOfInputs: 2,
                     }
                 ]
-            }
+            } as NumberFilterUserParams
         }
     ]
 }
@@ -149,7 +149,7 @@ const gridOptions = {
             filter: 'agNumberColumnFilter',
             filterParams: {
                 filterPlaceholder: 'Age...'
-            }
+            } as NumberFilterUserParams
         },
         {
             field: 'total',
@@ -159,7 +159,7 @@ const gridOptions = {
                     const { filterOption, placeholder } = params;
                     return `${filterOption} ${placeholder}`;
                 }
-            }
+            } as NumberFilterUserParams
         }
     ]
 }

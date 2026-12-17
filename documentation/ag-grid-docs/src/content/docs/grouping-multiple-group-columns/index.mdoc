@@ -38,7 +38,7 @@ const gridOptions = {
         minWidth: 220,
         cellRendererParams: {
             suppressCount: true,
-        }
+        } as GroupCellRendererUserParams
     }
 }
 ```
@@ -82,7 +82,7 @@ const gridOptions = {
     autoGroupColumnDef: {
         cellRendererParams: {
             suppressCount: true,
-        }
+        } as GroupCellRendererUserParams
     },
     rowSelection: {
         mode: 'singleRow',
@@ -135,7 +135,7 @@ const gridOptions = {
     autoGroupColumnDef: {
         cellRendererParams: {
             innerRenderer: CustomMedalCellRenderer,
-        },
+        } as GroupCellRendererUserParams,
     },
 }
 ```

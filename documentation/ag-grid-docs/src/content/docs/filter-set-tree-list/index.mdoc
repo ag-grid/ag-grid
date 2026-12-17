@@ -28,7 +28,7 @@ const gridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 treeList: true,
-            }
+            } as SetFilterUserParams
         }
     ],
     autoGroupColumnDef: {
@@ -37,7 +37,7 @@ const gridOptions = {
         filterParams: {
             treeList: true,
             keyCreator: params => params.value?.join('#') ?? ''
-        },
+        } as SetFilterUserParams,
     },
 }
 ```
@@ -93,7 +93,7 @@ const gridOptions = {
                     }
                     return pathKey;
                 }
-            }
+            } as SetFilterUserParams
         }
     ],
 }

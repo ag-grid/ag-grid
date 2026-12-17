@@ -68,7 +68,7 @@ const gridOptions = {
         filterParams: {
             treeList: true,
             keyCreator: (params) => (params.value ? params.value.join('#') : null),
-        },
+        } as SetFilterUserParams,
     },
 }
 ```

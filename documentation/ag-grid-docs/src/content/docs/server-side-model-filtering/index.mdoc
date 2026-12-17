@@ -120,7 +120,7 @@ const gridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 values: ['Australia', 'China', 'Sweden']
-            }
+            } as SetFilterUserParams
         },
         // colDef with Set Filter values supplied asynchronously
         {
@@ -131,7 +131,7 @@ const gridOptions = {
                     // simulating async delay
                     setTimeout(() => params.success(['Australia', 'China', 'Sweden']), 500);
                 }
-            }
+            } as SetFilterUserParams
         }
     ]
 }

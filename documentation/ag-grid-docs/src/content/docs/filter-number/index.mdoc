@@ -29,7 +29,7 @@ const gridOptions = {
             filter: 'agNumberColumnFilter',
             filterParams: {
                 // pass in additional parameters to the Number Filter
-            },
+            } as NumberFilterUserParams,
         },
     ],
 }
@@ -62,7 +62,7 @@ const gridOptions = {
                 numberFormatter: value => {
                     return value == null ? null : value.toString().replace('.', ',');
                 },
-            }
+            } as NumberFilterUserParams
         }
     ]
 }

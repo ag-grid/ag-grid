@@ -57,7 +57,7 @@ const gridOptions = {
                 statusPanelParams: {
                     // possible values are: 'count', 'sum', 'min', 'max', 'avg'
                     aggFuncs: ['avg', 'sum']
-                }
+                } as AggregationStatusPanelUserParams
             }
         ]
     }
@@ -100,7 +100,7 @@ const gridOptions = {
                         }
                         return String(value);
                     }
-                }
+                } as ProvidedStatusPanelUserParams
             },
         ]
     }

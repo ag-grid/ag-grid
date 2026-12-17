@@ -149,7 +149,7 @@ const gridOptions = {
                     cellDate.setHours(0, 0, 0, 0);
                     return cellDate.getTime() - filterLocalDateAtMidnight.getTime();
                 },
-            },
+            } as DateFilterUserParams,
         },
     ],
 }
@@ -294,7 +294,7 @@ const gridOptions = {
             filter: 'agNumberColumnFilter',
             filterParams: {
                 filterOptions: ['greaterThan', 'lessThan', 'isAnyOf', 'isNoneOf'],
-            },
+            } as NumberFilterUserParams,
         },
         // A Set Filter column that does not include the Set Options, just its filterOptions
         {
@@ -302,7 +302,7 @@ const gridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 filterOptions: ['contains', 'equals'],
-            },
+            } as SetFilterUserParams,
         },
     ],
 };
