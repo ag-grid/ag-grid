@@ -71,7 +71,9 @@ try {
     console.error('Error generating contents for:', generatedExampleParams);
 }
 
-const usage = DISABLE_EXAMPLE_RUNNER ? undefined : (await getPageExampleUsages({ pageName, framework })).get(name);
+const usage = DISABLE_EXAMPLE_RUNNER
+    ? undefined
+    : (await getPageExampleUsages({ pageName, framework, request: Astro.locals })).get(name);
 
 let sourceCodeStructuredData: JsonLdObject | undefined;
 // Layout.astro suppresses all structured data on archive builds; match that here too, since an

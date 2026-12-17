@@ -14,22 +14,30 @@ import markdocConfig from '../../../../markdoc.config';
 
 type PageExampleUsages = Map<string, ExampleUsage>;
 
-// Every example on a page asks for the same page's usages, and so does its markdown twin
-const cache = new Map<string, Promise<PageExampleUsages>>();
+type UsagesCache = Map<string, Promise<PageExampleUsages>>;
+
+// One per request in dev, so an edited example shows on reload
+const buildCache: UsagesCache = new Map();
+const requestCaches = new WeakMap<object, UsagesCache>();
 
 /**
  * The usage line each example on a docs page shows for a framework, keyed by example name. See
- * `getUsagesToShow` for which examples show one.
+ * `getUsagesToShow` for which examples show one. `request` is any object unique to the request
+ * rendering the page, such as `Astro.locals`.
  */
 export function getPageExampleUsages({
     pageName,
     framework,
+    request,
 }: {
     pageName: string;
     framework: Framework;
+    request: object;
 }): Promise<PageExampleUsages> {
+    let cache = buildCache;
     if (getIsDev()) {
-        return loadPageExampleUsages({ pageName, framework });
+        cache = requestCaches.get(request) ?? new Map();
+        requestCaches.set(request, cache);
     }
 
     const key = `${framework}/${pageName}`;

@@ -52,6 +52,9 @@ function languageForFile(fileName: string): string {
  * absolute so the `.md` is portable when read out of context by an LLM.
  */
 export function createGridMarkdownResolvers({ siteRoot }: { siteRoot?: string } = {}): MarkdownResolvers {
+    // Resolvers are made per rendered page
+    const request = {};
+
     return {
         loadExampleSource: async ({ name, framework, pageName }) => {
             const internalFramework = getInternalFramework({ framework, useTypescript: true });
@@ -76,7 +79,7 @@ export function createGridMarkdownResolvers({ siteRoot }: { siteRoot?: string } 
                     getExampleLinkUrl({ internalFramework, pageName, exampleName: name }),
                     siteRoot
                 );
-                const usage = (await getPageExampleUsages({ pageName, framework })).get(name);
+                const usage = (await getPageExampleUsages({ pageName, framework, request })).get(name);
                 return {
                     code: cleanCode,
                     language: fileName ? languageForFile(fileName) : FRAMEWORK_LANGUAGES[framework],
