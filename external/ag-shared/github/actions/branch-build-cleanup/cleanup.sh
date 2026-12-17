@@ -31,25 +31,11 @@ wait_or_fail() {
 # Another open PR from the same branch of this repo still uses the build; fork PRs cannot.
 keep_if_open_pr() {
     local open_prs
-    open_prs="$(gh pr list --repo "$REPOSITORY" --head "$BRANCH" --state open --json headRepository \
-        --jq '[.[] | select(.headRepository.nameWithOwner == env.REPOSITORY)] | length' 2>"$work/gh-error")" ||
-        fail "Couldn't list the open PRs from $BRANCH" "$(cat "$work/gh-error")"
+    open_prs="$(open_pr_count)"
     if ((open_prs > 0)); then
         echo "$BRANCH has an open PR, so its branch build is kept"
         exit 0
     fi
-}
-
-# cancel <path>: stops a queued or running build. It may have started or finished since it was listed,
-# so TeamCity refusing is only an error when the token is refused; the caller lists the builds again.
-cancel() {
-    local status
-    status="$(request POST "$1" -d "$cancel_request")" || exit 1
-    case "$status" in
-        2??) echo "Stopping $1" ;;
-        401 | 403) fail "TeamCity refused to stop $1 ($status)" "$(teamcity_message)" ;;
-        *) echo "TeamCity answered $status to stopping $1, so it checks again: $(teamcity_message)" ;;
-    esac
 }
 
 keep_if_open_pr
@@ -61,7 +47,7 @@ echo "Deleting $BUILD_TYPE_ID"
 
 # Stop the branch's builds first, so none deploys after the delete. Builds can start, finish or be queued
 # meanwhile, so this repeats until there are none. Responses go into variables so set -e sees failures.
-cancel_request='{"comment":"Branch build clean-up: the PR was closed","readdIntoQueue":false}'
+cancel_comment='Branch build clean-up: the PR was closed'
 while :; do
     queued="$(teamcity GET "buildQueue?locator=buildType:(id:$BUILD_TYPE_ID)&fields=build(id)")"
     running="$(teamcity GET "builds?locator=buildType:(id:$BUILD_TYPE_ID),running:true&fields=build(id)")"
@@ -70,11 +56,12 @@ while :; do
     if [[ -z "$queued_ids$running_ids" ]]; then
         break
     fi
+    # A build that started or finished since it was listed is seen as it is now on the next pass.
     for id in $queued_ids; do
-        cancel "buildQueue/id:$id"
+        cancel "buildQueue/id:$id" "$cancel_comment" || true
     done
     for id in $running_ids; do
-        cancel "builds/id:$id"
+        cancel "builds/id:$id" "$cancel_comment" || true
     done
     wait_or_fail "the branch build to stop"
 done

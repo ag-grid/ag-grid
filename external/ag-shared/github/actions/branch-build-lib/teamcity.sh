@@ -95,6 +95,30 @@ teamcity() {
     cat "$answer"
 }
 
+# open_pr_count: prints how many open PRs the branch has from this repo; fork PRs can't use its build.
+# Needs REPOSITORY and GH_TOKEN.
+open_pr_count() {
+    gh pr list --repo "$REPOSITORY" --head "$BRANCH" --state open --json headRepository \
+        --jq '[.[] | select(.headRepository.nameWithOwner == env.REPOSITORY)] | length' 2>"$work/gh-error" ||
+        fail "Couldn't list the open PRs from $BRANCH" "$(cat "$work/gh-error")"
+}
+
+# cancel <path> <comment>: stops a queued or running build. It may have started or finished meanwhile, so
+# TeamCity refusing returns 1, and is only an error when the token is refused.
+cancel() {
+    local status cancel_request
+    cancel_request="$(jq -n --arg comment "$2" '{comment: $comment, readdIntoQueue: false}')"
+    status="$(request POST "$1" -d "$cancel_request")" || exit 1
+    case "$status" in
+        2??) echo "Stopping $1" ;;
+        401 | 403) fail "TeamCity refused to stop $1 ($status)" "$(teamcity_message)" ;;
+        *)
+            echo "TeamCity answered $status to stopping $1: $(teamcity_message)"
+            return 1
+            ;;
+    esac
+}
+
 # find_branch_build: sets BUILD_TYPE_ID and deploy_path to the extension's build for the branch, or says why
 # not and returns 1. Old-app builds have other IDs; a config using the ID for anything else is left alone.
 find_branch_build() {

@@ -18,9 +18,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../branch-build-lib/teamcity.sh"
 
 # The clean-up deletes the build once the branch's last PR closes, so a push after that, or one racing
 # the clean-up, mustn't queue it again.
-open_prs="$(gh pr list --repo "$REPOSITORY" --head "$BRANCH" --state open --json headRepository \
-    --jq '[.[] | select(.headRepository.nameWithOwner == env.REPOSITORY)] | length' 2>"$work/gh-error")" ||
-    fail "Couldn't list the open PRs from $BRANCH" "$(cat "$work/gh-error")"
+open_prs="$(open_pr_count)"
 if ((open_prs == 0)); then
     echo "$BRANCH has no open PR, so its branch build, if any, isn't rebuilt"
     exit 0
@@ -44,6 +42,17 @@ rebuild_request="$(jq -n --arg buildType "$BUILD_TYPE_ID" --arg comment "Rebuilt
 rebuild="$(teamcity POST buildQueue -d "$rebuild_request")"
 rebuild_id="$(jq -r '.id // empty' <<<"$rebuild")"
 rebuild_url="$TEAMCITY_URL/viewLog.html?buildId=$rebuild_id"
+
+# A PR closed since the check above may have a clean-up that has already looked for builds to stop, so
+# this one is stopped here. A PR closed after this check has a clean-up that will find it.
+open_prs="$(open_pr_count)"
+if ((open_prs == 0)); then
+    cancel_comment="Branch build rebuild: the PR closed while it was being queued"
+    cancel "buildQueue/id:$rebuild_id" "$cancel_comment" || cancel "builds/id:$rebuild_id" "$cancel_comment" ||
+        fail "Couldn't stop build $rebuild_id of $BUILD_TYPE_ID, queued as $BRANCH's PR closed, so it may deploy after the clean-up: $rebuild_url"
+    echo "::notice::Stopped build $rebuild_id of $BUILD_TYPE_ID, as $BRANCH's PR closed while it was being queued: $rebuild_url"
+    exit 0
+fi
 
 # Actions logs are public in ag-grid and ag-charts, so the build's address on testing.ag-grid.com isn't
 # logged; the Branch Builds extension and site show it.

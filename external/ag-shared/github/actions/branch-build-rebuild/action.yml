@@ -12,7 +12,7 @@ inputs:
         description: 'The commit pushed.'
         required: true
     teamcity_token:
-        description: 'TeamCity access token for a user that can run builds in the Ad-Hoc/Dev Builds project and comment on them. When empty, the rebuild is skipped with a warning.'
+        description: 'TeamCity access token for a user that can run, comment on and stop builds in the Ad-Hoc/Dev Builds project. When empty, the rebuild is skipped with a warning.'
         required: true
     teamcity_url:
         description: 'TeamCity server address.'
