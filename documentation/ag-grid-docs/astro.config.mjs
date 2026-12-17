@@ -13,6 +13,7 @@ import svgr from 'vite-plugin-svgr';
 
 import agAiApiProxy from '../../external/ag-website-shared/plugins/agAiApiProxy';
 import agCacheSitemap from '../../external/ag-website-shared/plugins/agCacheSitemap';
+import agCodeHighlightChecker from '../../external/ag-website-shared/plugins/agCodeHighlightChecker';
 import agLinkChecker from '../../external/ag-website-shared/plugins/agLinkChecker';
 import agMkcertPreview from '../../external/ag-website-shared/plugins/agMkcertPreview';
 import agSitemapFilterNoindex from '../../external/ag-website-shared/plugins/agSitemapFilterNoindex';
@@ -22,7 +23,6 @@ import { SITEMAP_CACHE_DIR } from '../../external/ag-website-shared/src/constant
 import agBlogAuthorSitemap from './plugins/agBlogAuthorSitemap';
 import agBlogTagSitemap from './plugins/agBlogTagSitemap';
 import buildTime from './plugins/agBuildTime';
-import agCodeHighlightChecker from './plugins/agCodeHighlightChecker';
 import agDemoTitleChecker from './plugins/agDemoTitleChecker';
 import agDevCsp from './plugins/agDevCsp';
 import agDevExampleAssetCors from './plugins/agDevExampleAssetCors';
