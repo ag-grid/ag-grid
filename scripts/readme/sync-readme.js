@@ -20,6 +20,11 @@ const path = require('path');
 const prettier = require('prettier');
 const rootReadme = fs.readFileSync('./README.md').toString();
 const libraries = ['ag-grid-community', 'ag-grid-enterprise'];
+
+// The seed projects table names fixed projects, so it must not be rewritten for each package
+// (e.g. "Webpack 5 - JavaScript" becoming "Webpack 5 - React").
+const seedProjectsBlock = /<!-- START SEED PROJECTS -->[\s\S]*?<!-- END SEED PROJECTS -->/;
+const seedProjectsPlaceholder = '<!-- SEED PROJECTS PLACEHOLDER -->';
 const packageReadmeList = patterns.flatMap((pattern) => fs.globSync(pattern));
 
 function titleCase(name) {
@@ -60,7 +65,9 @@ const updateContent = (readme) => {
     }
 
     // Update Content
+    const seedProjects = rootReadme.match(seedProjectsBlock)?.[0];
     newReadme = rootReadme
+        .replace(seedProjectsBlock, seedProjectsPlaceholder)
         .replaceAll('https://www.ag-grid.com/javascript/', `https://www.ag-grid.com/${framework}/`)
         .replaceAll('/ag-grid-community', isModule ? `/@ag-grid-community/${framework}` : `/${packageName}`)
         .replaceAll('/javascript-data-grid/', `/${framework}-data-grid/`)
@@ -72,7 +79,8 @@ const updateContent = (readme) => {
                 ? `?utm_source=@ag-grid-community/${framework}-readme`
                 : `?utm_source=ag-grid-${packageTitle.toLowerCase()}-readme`
         )
-        .replaceAll('JavaScript', `${packageTitle}`);
+        .replaceAll('JavaScript', `${packageTitle}`)
+        .replace(seedProjectsPlaceholder, () => seedProjects ?? '');
 
     // Update Main Description
     newReadme = updateMainDescription(newReadme, packageTitle);
