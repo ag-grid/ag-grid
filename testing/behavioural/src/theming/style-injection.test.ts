@@ -1,7 +1,7 @@
 import { _setStyleInjectionEnabledForTesting } from 'ag-stack';
 import { TestGridsManager } from 'ag-test-utils';
 
-import { inputStyleBordered, inputStyleUnderlined, themeQuartz } from 'ag-grid-community';
+import { TooltipModule, inputStyleBordered, inputStyleUnderlined, themeQuartz } from 'ag-grid-community';
 
 import { VERSION } from '../version';
 
@@ -91,6 +91,36 @@ describe('theme style injection across grids', () => {
         // Destroying the last grid clears every injected style from the head.
         gridB.destroy();
         expect(agStyles()).toHaveLength(0);
+    });
+});
+
+describe('per-grid module css', () => {
+    const gridsManager = new TestGridsManager({ modules: [] });
+
+    beforeEach(() => {
+        _setStyleInjectionEnabledForTesting(true);
+    });
+
+    afterEach(() => {
+        gridsManager.reset();
+    });
+
+    afterAll(() => {
+        _setStyleInjectionEnabledForTesting(false);
+    });
+
+    it('is not injected for grids created after its grid is destroyed', async () => {
+        // `.css` imports resolve to '' in this project, so the module needs its own css to be injected at all.
+        const cssModule = { ...TooltipModule, css: ['.per-grid-module-css { color: red; }'] };
+        const gridOptions = { theme: themeQuartz, columnDefs: [{ field: 'a' }], rowData: [{ a: 1 }] };
+
+        const gridA = await gridsManager.createGridAndWait('gridA', gridOptions, { modules: [cssModule] });
+        expect(allDebugIds()).toContain('module-Tooltip');
+
+        gridA.destroy();
+        await gridsManager.createGridAndWait('gridB', gridOptions);
+
+        expect(allDebugIds()).not.toContain('module-Tooltip');
     });
 });
 

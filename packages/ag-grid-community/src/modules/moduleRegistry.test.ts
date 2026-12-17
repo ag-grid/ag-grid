@@ -1,3 +1,4 @@
+import type { Module } from '../interfaces/iModule';
 import type { CapturedDiagnostic } from '../validation/logging';
 
 // Registration is process-global, so each case needs a fresh module graph to register a fake module into.
@@ -131,4 +132,33 @@ describe('grid ids that name Object properties', () => {
             expect(sharedKeys()).toEqual(keysBefore);
         }
     );
+});
+
+describe('all registered modules after a grid is unregistered', () => {
+    const fixture = (moduleName: string, extra: object = {}) => ({ moduleName, version: '1.0.0', ...extra }) as Module;
+
+    test('keeps only modules registered globally or for a live grid', async () => {
+        vi.resetModules();
+        const { _registerModule, _unRegisterGridModules, _getAllRegisteredModules } = await import('./moduleRegistry');
+        const globalModule = fixture('Global');
+        const dependency = fixture('Dependency');
+        const gridModule = fixture('GridOnly', { dependsOn: [dependency] });
+        const sharedModule = fixture('Shared');
+        const rowModelModule = fixture('ClientSideOnly', { rowModels: ['clientSide'] });
+
+        _registerModule(globalModule, undefined);
+        _registerModule(globalModule, 'a');
+        _registerModule(gridModule, 'a');
+        _registerModule(sharedModule, 'a');
+        _registerModule(sharedModule, 'b');
+        _registerModule(rowModelModule, 'a');
+
+        expect(_getAllRegisteredModules()).toEqual(
+            new Set([globalModule, gridModule, dependency, sharedModule, rowModelModule])
+        );
+
+        _unRegisterGridModules('a');
+
+        expect(_getAllRegisteredModules()).toEqual(new Set([globalModule, sharedModule]));
+    });
 });
