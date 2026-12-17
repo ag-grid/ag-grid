@@ -256,7 +256,7 @@ export class DetailCellRendererCtrl extends BeanStub implements IDetailCellRende
 
         const successCallback = (rowData: any[]) => {
             const mostRecentCall = this.loadRowDataVersion === versionThisCall;
-            if (mostRecentCall) {
+            if (mostRecentCall && this.isAlive()) {
                 this.comp.setRowData(rowData);
 
                 // firstDataRendered can fire before detail row data is applied. Re-apply
@@ -288,6 +288,11 @@ export class DetailCellRendererCtrl extends BeanStub implements IDetailCellRende
     public refresh(): boolean {
         const GET_GRID_TO_REFRESH = false;
         const GET_GRID_TO_DO_NOTHING = true;
+
+        // an embedded full width row's pinned sections hold no detail grid
+        if (this.params.pinned != null) {
+            return GET_GRID_TO_DO_NOTHING;
+        }
 
         switch (this.refreshStrategy) {
             // ignore this refresh, make grid think we've refreshed but do nothing
