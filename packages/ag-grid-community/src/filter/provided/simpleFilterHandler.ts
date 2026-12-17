@@ -249,10 +249,15 @@ export abstract class SimpleFilterHandler<
     /** Another filter type's model value as this filter's model holds it, or `null` when it does not convert exactly. */
     protected abstract toOwnModelValue(value: unknown): string | number | null;
 
+    /** Whether a date model value ending in `Z` or an offset is read as that instant. */
+    protected isModelTimezoneAware(): boolean {
+        return false;
+    }
+
     /** returns true if the row passes the said condition */
     private individualConditionPasses(params: IDoesFilterPassParams, filterModel: TModel, cellValue: any) {
         const optionsFactory = this.optionsFactory;
-        const values = this.mapValuesFromModel(filterModel, optionsFactory);
+        const values = this.mapValuesFromModel(filterModel, optionsFactory, this.isModelTimezoneAware());
         const customFilterOption = optionsFactory.getCustomOption(filterModel.type);
 
         const customFilterResult = evaluateCustomFilter<TValue>(

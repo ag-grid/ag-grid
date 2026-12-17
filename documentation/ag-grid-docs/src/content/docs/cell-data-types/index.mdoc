@@ -168,7 +168,7 @@ The following properties are set:
 
 The `'dateTime'` cell data type is used for date and time values that are represented as `Date` objects. Unlike the `'date'` cell data type which only shows the date portion, `'dateTime'` displays both date and time components.
 
-This data type uses the ISO string format `'YYYY-MM-DDThh:mm:ssZ'`. If you wish to use a different format, you can [Override the Pre-Defined Cell Data Type Definition](#overriding-the-pre-defined-cell-data-type-definitions).
+This data type uses the ISO string format `'YYYY-MM-DDThh:mm:ss'`, read as local time. To read a trailing `Z` or offset, see [Timezone Conversion](#timezone-conversion). If you wish to use a different format, you can [Override the Pre-Defined Cell Data Type Definition](#overriding-the-pre-defined-cell-data-type-definitions).
 
 The following properties are set:
 
@@ -180,7 +180,7 @@ The following properties are set:
 
 The `'dateTimeString'` cell data type is used for date and time values that are represented as `string` values. Unlike the `'dateString'` cell data type which only shows the date portion, `'dateTimeString'` displays both date and time components.
 
-This data type uses the ISO string format `'YYYY-MM-DDThh:mm:ssZ'`. If you wish to use a different format, you can [Override the Pre-Defined Cell Data Type Definition](#overriding-the-pre-defined-cell-data-type-definitions).
+This data type uses the ISO string format `'YYYY-MM-DDThh:mm:ss'`, read as local time. To read a trailing `Z` or offset, see [Timezone Conversion](#timezone-conversion). If you wish to use a different format, you can [Override the Pre-Defined Cell Data Type Definition](#overriding-the-pre-defined-cell-data-type-definitions).
 
 The following properties are set:
 
@@ -188,6 +188,40 @@ The following properties are set:
 - When the [Set Filter is Disabled by Default](./filter-set/#suppress-set-filter-by-default), the [Date Filter](./filter-date/) is used.
 - When the Date Filter is used, `filterParams.comparator` is set to parse the `string` date values.
 - When the [Set Filter](./filter-set/) is used, the [Set Filter Tree List](./filter-set-tree-list/) is enabled, with `filterParams.treeListPathGetter` set to convert the `string` date values into paths, and the [Values are Formatted](./filter-set-tree-list/#formatting-values) by setting `filterParams.treeListFormatter` to convert the months to names and `filterParams.valueFormatter` to format the Floating Filter values using the Value Formatter.
+
+### Timezone Conversion
+
+By default, `'dateTime'` and `'dateTimeString'` values, including custom Cell Data Types that extend them, are read as local time, and a trailing `Z` or offset in a datetime string is ignored. Set the grid option `enableTimezoneConversion` to read the timezone instead:
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    enableTimezoneConversion: true,
+};
+```
+
+With the option on, datetime strings are read as follows, in `'dateTimeString'` cells and wherever the `'dateTime'` cell data type parses a string (typing, pasting and the fill handle):
+
+| Value                                                        | Read as                               |
+| ------------------------------------------------------------ | ------------------------------------- |
+| `2024-03-10T09:00:00` or `2024-03-10 09:00:00` (no timezone) | Local time, as without the option     |
+| `2024-03-10T09:00:00Z`                                       | UTC                                   |
+| `2024-03-10T11:00:00+02:00`, `+0200` or `+02`                | The time at that offset               |
+| `2024-03-10` (date only)                                     | Local midnight, as without the option |
+| `2024-02-30T09:00:00Z`, `2024-03-10T24:00:00Z`               | Invalid                               |
+
+The value is then edited and filtered as the equivalent local time. The cell still shows the string as it is in the row data. Milliseconds are ignored. A time that has a timezone must be in range, so `24:00:00Z` is invalid. When a cell is edited, the value written back is the local time without a timezone, in the same format as without the option.
+
+The option also changes the [Date Filter Model](./filter-date/#filter-model) for these columns, so it changes what a server and saved grid state receive. The `'date'` and `'dateString'` cell data types are not affected. Sorting still compares the strings, so a `'dateTimeString'` column with mixed timezones can sort in a different order from the instants it holds.
+
+`enableTimezoneConversion` is read when the grid is created. A later change is ignored, with a warning.
+
+The example below shows the same instant written in different timezones:
+
+- The **Raw Value** column shows each string as it is in the row data.
+- The **Local Time** column is a `'dateTimeString'` column with a Date Filter. Its Value Formatter shows each value as local time, so the first four rows, which hold the same instant, show the same time.
+- The filter model above the grid shows `dateFrom` and `dateTo` as ISO 8601 UTC strings. Apply another filter on **Local Time** to see the model change.
+
+{% gridExampleRunner title="Timezone Conversion" name="timezone-conversion" /%}
 
 ### Object
 

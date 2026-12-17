@@ -942,9 +942,14 @@ export abstract class SimpleFilter<
         this.setElementDisabled(element, this.isReadOnly());
     }
 
+    /** Whether a date model value ending in `Z` or an offset is read as that instant. */
+    protected isModelTimezoneAware(): boolean {
+        return false;
+    }
+
     // puts model values into the UI
     private setConditionIntoUi(model: M | null, position: number): void {
-        const values = this.mapValuesFromModel(model, this.optionsFactory);
+        const values = this.mapValuesFromModel(model, this.optionsFactory, this.isModelTimezoneAware());
         this.forEachInput((element, index, elPosition) => {
             if (elPosition !== position) {
                 return;

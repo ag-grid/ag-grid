@@ -1,16 +1,8 @@
-import {
-    RefPlaceholder,
-    _debounce,
-    _focusInto,
-    _getActiveDomElement,
-    _parseDateTimeFromString,
-    _serialiseDate,
-    _setDisplayed,
-} from 'ag-stack';
+import { RefPlaceholder, _debounce, _focusInto, _getActiveDomElement, _serialiseDate, _setDisplayed } from 'ag-stack';
 
 import { AgInputTextFieldSelector } from '../../../agWidgets/agInputTextField';
 import type { AgColumn } from '../../../entities/agColumn';
-import { _addGridCommonParams } from '../../../gridOptionsUtils';
+import { _addGridCommonParams, _isTimezoneConversionEnabled } from '../../../gridOptionsUtils';
 import type { IDateParams } from '../../../interfaces/dateComponent';
 import type { Column } from '../../../interfaces/iColumn';
 import type { ElementParams } from '../../../utils/element';
@@ -26,6 +18,12 @@ import { DateCompWrapper } from './dateCompWrapper';
 import type { DateFilter } from './dateFilter';
 import { DEFAULT_DATE_FILTER_OPTIONS } from './dateFilterConstants';
 import { DateFilterModelFormatter } from './dateFilterModelFormatter';
+import {
+    getDateFilterIncludesTime,
+    isDateFilterModelTimezoneAware,
+    parseDateFilterModelValue,
+    serialiseDateFilterModelValue,
+} from './dateFilterUtils';
 import type { DateFilterModel, IDateFilterParams } from './iDateFilter';
 
 const DateFloatingFilterElement: ElementParams = {
@@ -90,13 +88,21 @@ export class DateFloatingFilter extends SimpleFloatingFilter<IFloatingFilterPara
         this.updateCompOnModelChange(params.currentParentModel());
     }
 
+    private isModelTimezoneAware(): boolean {
+        const { filterParams, column } = this.params;
+        return isDateFilterModelTimezoneAware(this.beans, filterParams as IDateFilterParams, column);
+    }
+
     private updateCompOnModelChange(model: any): void {
         // Update the read-only text field
         const allowEditing = !this.readOnly && this.canWeEditAfterModelFromParentFilter(model);
         this.setEditable(allowEditing);
 
         if (allowEditing) {
-            const dateModel = (model as DateFilterModel) ? _parseDateTimeFromString(model.dateFrom) : null;
+            const timezoneAware = this.isModelTimezoneAware();
+            const dateModel = (model as DateFilterModel)
+                ? parseDateFilterModelValue(timezoneAware, model.dateFrom)
+                : null;
             this.dateComp.setDate(dateModel);
 
             this.eReadOnlyText.setValue('');
@@ -135,7 +141,15 @@ export class DateFloatingFilter extends SimpleFloatingFilter<IFloatingFilterPara
             reactiveParams.onUiChange();
 
             const model = reactiveParams.model;
-            const filterValueText = _serialiseDate(filterValueDate);
+            // Without `enableTimezoneConversion` this stays as v36 wrote it, ignoring `includeTime` and `useIsoSeparator`.
+            const { filterParams } = this.params;
+            const filterValueText = _isTimezoneConversionEnabled(this.gos)
+                ? serialiseDateFilterModelValue(
+                      this.isModelTimezoneAware(),
+                      filterValueDate,
+                      getDateFilterIncludesTime(this.beans, filterParams as IDateFilterParams, filterParams.colDef)
+                  )
+                : _serialiseDate(filterValueDate);
             const newModel =
                 filterValueText == null
                     ? null

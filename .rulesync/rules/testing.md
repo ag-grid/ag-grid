@@ -29,7 +29,7 @@ The `behavioural` project runs **without per-file isolation**: each worker impor
 - Patch a shared object with `definePropertyForFile` or `onFileEnd` from `ag-test-utils`, which undo it at the file's end, or restore it yourself in `afterAll`; never leave a bare top-level `Object.defineProperty` in place.
 - Keep tests independent: each sets up what it reads, never relying on what an earlier test or file left on the page.
 - End a spy with `vi.restoreAllMocks()`: `vi.clearAllMocks()` and `vi.resetAllMocks()` leave it installed.
-- A file needing a fresh module graph (`vi.mock`, import order, the licence key) is named `*.isolated.test.ts(x)` and runs in the `behavioural-isolated` project. The package projects and the benchmarks keep per-file isolation.
+- A file needing a fresh module graph (`vi.mock`, import order, the licence key) is named `*.isolated.test.ts(x)` and runs in the `behavioural-isolated` project. The package projects and the benchmarks keep per-file isolation. A file that runs in several timezones is named `*.timezone.test.ts(x)` and runs in the `behavioural-timezone` project, in child processes: setting `process.env.TZ` has no effect in a worker thread. Use `describeInTimezones` from `testing/behavioural/src/timezone-test-utils.ts`.
 
 ## Wait, don't sleep
 

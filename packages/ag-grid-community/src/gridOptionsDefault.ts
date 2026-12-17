@@ -192,6 +192,7 @@ export const GRID_OPTION_DEFAULTS = {
     columnMenu: 'new',
     suppressSetFilterByDefault: false,
     enableFilterHandlers: false,
+    enableTimezoneConversion: false,
 } as const;
 /**
  * Used simply to type check the default grid options.

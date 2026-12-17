@@ -52,6 +52,15 @@ export function _isClientSideRowModel(
     return isRowModelType(gos, 'clientSide');
 }
 
+/**
+ * Whether datetime strings are read with their timezone (`enableTimezoneConversion`). Pass it as the `timezoneAware`
+ * argument of `_parseDateTimeFromString` wherever a `dateTime` or `dateTimeString` value is parsed.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export function _isTimezoneConversionEnabled(gos: GridOptionsService): boolean {
+    return gos.timezoneConversion;
+}
+
 export function _isClientSideLoadingRows(gos: GridOptionsService): boolean {
     return _isClientSideRowModel(gos) && gos.get('loading') === true && !!gos.get('loadingRows');
 }

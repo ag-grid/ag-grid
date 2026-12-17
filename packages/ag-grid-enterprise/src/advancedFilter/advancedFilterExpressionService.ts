@@ -36,6 +36,7 @@ import {
     _filterCallbackParams,
     _getDefaultSimpleFilter,
     _isGridSuppliedFilterParam,
+    _isTimezoneConversionEnabled,
     _resolveFilter,
     _toFiniteNumber,
 } from 'ag-grid-community';
@@ -103,6 +104,35 @@ const COPIED_FILTER_PARAMS: (keyof FilterExpressionEvaluatorParams<any>)[] = [
 export const quoteSetPath = (path: readonly string[]): string => writeSetPath(path.map(quoteSetValue));
 
 const DATE_FILTER = 'agDateColumnFilter';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Whether the local time of `date` also names another instant, as in the hour a DST change repeats. */
+function isRepeatedLocalTime(date: Date): boolean {
+    const time = date.getTime();
+    const offset = date.getTimezoneOffset();
+    // the offset in force on either side of a change a day away; the same local time under it is `time` moved by the difference
+    for (const otherOffset of [
+        new Date(time - DAY_MS).getTimezoneOffset(),
+        new Date(time + DAY_MS).getTimezoneOffset(),
+    ]) {
+        if (
+            otherOffset !== offset &&
+            new Date(time + (otherOffset - offset) * 60_000).getTimezoneOffset() === otherOffset
+        ) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** The local offset of `date` as `±hh:mm`. */
+function formatTimezoneOffset(date: Date): string {
+    const minutesEast = -date.getTimezoneOffset();
+    const abs = Math.abs(minutesEast);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${minutesEast < 0 ? '-' : '+'}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+}
 
 /** `Number` reads blank text as zero, which is not a number anyone wrote. */
 const parseNumberOrNull = (value: string | null): number | null => (value?.trim() ? Number(value) : null);
@@ -177,32 +207,10 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
                 this.bindBigIntParser(column, params)
             );
         },
-        date: (model) => {
-            const column = this.colModel.getNonPivotCol(model.colId);
-            if (!column) {
-                return null;
-            }
-            return this.valueSvc.formatValue(
-                column,
-                null,
-                _parseDateTimeFromString(_toStringOrNull(model.filter) ?? ''),
-                undefined,
-                true
-            );
-        },
-        dateTime: (model) => this.filterOperandGetters.date(model),
-        dateString: (model) => {
-            const column = this.colModel.getNonPivotCol(model.colId);
-            if (!column) {
-                return null;
-            }
-            const { filter } = model;
-            const dateFormatFn = this.dataTypeSvc?.getDateFormatterFunction(column);
-            const dateStringStringValue =
-                dateFormatFn?.(_parseDateTimeFromString(_toStringOrNull(model.filter) ?? '') ?? undefined) ?? filter;
-            return this.valueSvc.formatValue(column, null, dateStringStringValue);
-        },
-        dateTimeString: (model) => this.filterOperandGetters.dateString(model),
+        date: (model) => this.getDateOperand(model, 'date'),
+        dateTime: (model) => this.getDateOperand(model, 'dateTime'),
+        dateString: (model) => this.getDateStringOperand(model, 'dateString'),
+        dateTimeString: (model) => this.getDateStringOperand(model, 'dateTimeString'),
         boolean: () => null,
         object: () => null,
         text: () => null,
@@ -217,19 +225,18 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
             const parsed = this.getBigIntParser(column)(operand);
             return parsed == null ? null : String(parsed);
         },
-        date: (operand, column, baseCellDataType) =>
-            _serialiseDate(
-                this.valueSvc.parseValue(column, null, operand, undefined) as Date,
-                !!this.dataTypeSvc?.getDateIncludesTimeFlag(baseCellDataType)
-            ),
+        date: (operand, column, baseCellDataType) => {
+            const date = this.valueSvc.parseValue(column, null, operand, undefined) as Date;
+            const serialised = _serialiseDate(date, !!this.dataTypeSvc?.getDateIncludesTimeFlag(baseCellDataType));
+            return this.withRepeatedHourOffset(serialised, date, baseCellDataType);
+        },
         dateTime: (...args) => this.operandModelValueGetters.date(...args),
         dateString: (operand, column, baseCellDataType) => {
             const parsedDateString = this.valueSvc.parseValue(column, null, operand, undefined);
             if (this.dataTypeSvc) {
-                return _serialiseDate(
-                    this.dataTypeSvc.getDateParserFunction(column)(parsedDateString) ?? null,
-                    this.dataTypeSvc.getDateIncludesTimeFlag(baseCellDataType)
-                );
+                const date = this.dataTypeSvc.getDateParserFunction(column)(parsedDateString) ?? null;
+                const serialised = _serialiseDate(date, this.dataTypeSvc.getDateIncludesTimeFlag(baseCellDataType));
+                return this.withRepeatedHourOffset(serialised, date, baseCellDataType);
             }
             return parsedDateString;
         },
@@ -329,6 +336,77 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
         // `set` is an option a column adds, not a data type, so its operators live with the column's own.
         const { column, baseCellDataType } = this.getColumnDetails(model.colId);
         return this.getExpressionOperator(filterType === 'set' ? baseCellDataType : filterType, model.type, column);
+    }
+
+    /**
+     * Reads a date model value. With `enableTimezoneConversion`, a `dateTime` or `dateTimeString` value ending in `Z`
+     * or an offset is that instant; a `date` or `dateString` value is the date it names, as in v36.
+     */
+    public parseModelDate(value: string | number | null | undefined, baseCellDataType: BaseCellDataType): Date | null {
+        const timezoneAware =
+            _isTimezoneConversionEnabled(this.gos) && !!this.dataTypeSvc?.getDateIncludesTimeFlag(baseCellDataType);
+        return _parseDateTimeFromString(_toStringOrNull(value) ?? '', undefined, undefined, timezoneAware);
+    }
+
+    private getDateOperand(
+        model: { filter?: string | number; colId: string },
+        baseCellDataType: 'date' | 'dateTime'
+    ): string | null {
+        const column = this.colModel.getNonPivotCol(model.colId);
+        if (!column) {
+            return null;
+        }
+        const date = this.parseModelDate(model.filter, baseCellDataType);
+        const operand = this.valueSvc.formatValue(column, null, date, undefined, true);
+        return this.withRepeatedHourOffset(operand, date, baseCellDataType, column);
+    }
+
+    private getDateStringOperand(
+        model: { filter?: string | number; colId: string },
+        baseCellDataType: 'dateString' | 'dateTimeString'
+    ): string | null {
+        const column = this.colModel.getNonPivotCol(model.colId);
+        if (!column) {
+            return null;
+        }
+        const { filter } = model;
+        const date = this.parseModelDate(filter, baseCellDataType);
+        const dateFormatFn = this.dataTypeSvc?.getDateFormatterFunction(column);
+        const dateStringStringValue = dateFormatFn?.(date ?? undefined) ?? filter;
+        const operand = this.valueSvc.formatValue(column, null, dateStringStringValue);
+        return this.withRepeatedHourOffset(operand, date, baseCellDataType, column);
+    }
+
+    /**
+     * With `enableTimezoneConversion`, a datetime value whose local time a DST change repeats names two instants, so
+     * its text, written as local time, gets its `±hh:mm` offset; the timezone-aware column parser reads it back as that
+     * instant. Every other value is written as before. Given the `column` whose formatter wrote `text`, the offset is
+     * written only where the expression reads the result back as `date`, which text that already names its zone, or
+     * that a custom parser cannot read with an offset, is not.
+     */
+    private withRepeatedHourOffset<T extends string | null>(
+        text: T,
+        date: Date | null | undefined,
+        baseCellDataType: BaseCellDataType,
+        column?: AgColumn
+    ): T {
+        if (
+            !text ||
+            !date ||
+            (baseCellDataType !== 'dateTime' && baseCellDataType !== 'dateTimeString') ||
+            !_isTimezoneConversionEnabled(this.gos) ||
+            !isRepeatedLocalTime(date)
+        ) {
+            return text;
+        }
+        const withOffset = `${text}${formatTimezoneOffset(date)}`;
+        if (column) {
+            const modelValue = this.operandModelValueGetters[baseCellDataType](withOffset, column, baseCellDataType);
+            if (this.parseModelDate(modelValue, baseCellDataType)?.getTime() !== date.getTime()) {
+                return text;
+            }
+        }
+        return withOffset as T;
     }
 
     public getOperandModelValue(

@@ -170,5 +170,7 @@ export type Tuple<T> = (T | null)[];
 
 export type MapValuesFromSimpleFilterModel<TModel extends ISimpleFilterModel, TValue> = (
     filterModel: TModel | null,
-    optionsFactory: OptionsFactory
+    optionsFactory: OptionsFactory,
+    /** Whether a date model value ending in `Z` or an offset is read as that instant. Only the Date Filter reads it. */
+    timezoneAware: boolean
 ) => Tuple<TValue>;

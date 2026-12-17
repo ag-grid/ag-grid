@@ -31,6 +31,8 @@ export class DefaultDateComponent extends Component implements IDateComp {
     private usingSafariDatePicker: boolean;
     private isApply: boolean = false;
     private applyOnFocusOut: boolean = false;
+    /** The date last set and its input text, which in the hour a DST change repeats reads back as the first of two instants. */
+    private lastSet: { date: Date; text: string } | null = null;
 
     public init(params: IDateParams): void {
         this.params = params;
@@ -134,12 +136,29 @@ export class DefaultDateComponent extends Component implements IDateComp {
     }
 
     public getDate(): Date | null {
-        return _parseDateTimeFromString(this.eDateInput.getValue());
+        const parsed = _parseDateTimeFromString(this.eDateInput.getValue());
+        const { lastSet } = this;
+        if (!parsed || !lastSet) {
+            return parsed;
+        }
+        // the picker may normalise the text it was given, so compare what it names
+        const includeTime = this.includesTime(this.params);
+        if (_serialiseDate(parsed, includeTime) !== lastSet.text) {
+            return parsed;
+        }
+        // unchanged, it is the set date's local time, so read it at that date's offset; outside the hour a DST change
+        // repeats, the offsets match or the result names another local time
+        const atSetOffset = new Date(
+            parsed.getTime() + (lastSet.date.getTimezoneOffset() - parsed.getTimezoneOffset()) * 60_000
+        );
+        return _serialiseDate(atSetOffset, includeTime) === lastSet.text ? atSetOffset : parsed;
     }
 
-    public setDate(date: Date): void {
+    public setDate(date: Date | null): void {
         // Must match the input type `setParams` chose: a picker blanks a value it cannot read.
-        this.eDateInput.setValue(_serialiseDate(date, this.includesTime(this.params)));
+        const text = _serialiseDate(date, this.includesTime(this.params));
+        this.eDateInput.setValue(text);
+        this.lastSet = date && text ? { date, text } : null;
     }
 
     private includesTime(params: IDateParams): boolean {

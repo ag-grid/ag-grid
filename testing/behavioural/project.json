@@ -9,7 +9,7 @@
       "dependsOn": ["^build:types"]
     },
     "test": {
-      "command": "npx vitest run --config vitest.isolated.config.ts && npx vitest run --config vitest.config.ts",
+      "command": "npx vitest run --config vitest.isolated.config.ts && npx vitest run --config vitest.timezone.config.ts && npx vitest run --config vitest.config.ts",
       "dependsOn": ["build:test"],
       "outputs": ["{workspaceRoot}/reports/ag-behavioural-testing.xml"],
       "options": {

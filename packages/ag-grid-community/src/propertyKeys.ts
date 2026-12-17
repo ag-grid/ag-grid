@@ -357,6 +357,7 @@ export const _BOOLEAN_GRID_OPTIONS: KeysWithType<boolean>[] = [
     'hidePaddedHeaderRows',
     'ssrmExpandAllAffectsAllRows',
     'animateColumnResizing',
+    'enableTimezoneConversion',
 ];
 
 /** @knipIgnore Used in example generation */

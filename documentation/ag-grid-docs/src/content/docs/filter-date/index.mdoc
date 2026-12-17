@@ -130,7 +130,26 @@ The example below demonstrates configuring a comparator:
 
 ## Filter Model
 
-The Filter Model describes the current state of the applied Date Filter. The Date Filter Model represents the Date as a string in format `'YYYY-MM-DD'`, however when doing comparisons the date is provided as a JavaScript `Date` object as that's what date pickers typically work with. The model uses string representation to make it easier to save and avoid any timezone issues.
+The Filter Model describes the current state of the applied Date Filter. The model holds dates as strings, which are easy to save and send to a server. When doing comparisons the date is provided as a JavaScript `Date` object, as that's what date pickers typically work with.
+
+The format of `dateFrom` and `dateTo` depends on the column's [Cell Data Type](./cell-data-types/) and the grid option [`enableTimezoneConversion`](./cell-data-types/#timezone-conversion):
+
+| Cell Data Type                   | Without `enableTimezoneConversion`                                                                         | With `enableTimezoneConversion`                                             |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `'date'`, `'dateString'`         | `'YYYY-MM-DD'`, e.g. `'2024-03-10'`                                                                        | `'YYYY-MM-DD'`, e.g. `'2024-03-10'`                                         |
+| `'dateTime'`, `'dateTimeString'` | Local time, `'YYYY-MM-DD hh:mm:ss'`, or `'YYYY-MM-DDThh:mm:ss'` when `filterParams.useIsoSeparator = true` | UTC, as returned by `Date.toISOString()`, e.g. `'2024-03-10T09:00:00.000Z'` |
+
+With `enableTimezoneConversion`, `useIsoSeparator` has no effect, and a `'date'` column with `filterParams.includeTime = true` also produces `Date.toISOString()` values. The filter popup and the Floating Filter still show local time.
+
+When a filter model is set (`api.setFilterModel`, `initialState` or `api.setState`), datetime values without a timezone are read as local time, and a date-only value as local midnight. With `enableTimezoneConversion`, a datetime filter (a `'dateTime'` or `'dateTimeString'` column, including custom types that extend them, or a column with `filterParams.includeTime = true`) reads a value ending in `Z` as UTC, and one ending in an offset (`±hh:mm`, `±hhmm` or `±hh`) at that offset. A `'date'` or `'dateString'` filter reads the date it names and ignores the timezone, as does any filter without the option. Filter models saved without the option keep working with it.
+
+{% warning %}
+Turning `enableTimezoneConversion` on changes the filter model that a server (such as the [Server-Side Row Model](./server-side-model-filtering/#date-filters)) and saved grid state receive. Update the code that reads them.
+
+A datetime filter model saved with the option on and restored with it off is read as local time, so it selects the wrong rows. Clear saved datetime filter models when turning the option off.
+{% /warning %}
+
+The [Timezone Conversion](./cell-data-types/#timezone-conversion) example shows the filter model with the option on.
 
 If only one [Filter Condition](./filter-conditions/#filter-options) is set, this will be a `DateFilterModel`:
 

@@ -59,6 +59,8 @@ All of the [Cell Data Types](./cell-data-types) are supported in the Advanced Fi
 - **Date String** and **Date Time String** - The value in the input is converted to a `Date` using the [Value Parser](./value-parsers/#value-parser) and the [Date Parser](./cell-data-types/#date-as-string). This is compared against the cell values, which are also converted using the Date Parser.
 - **Object** - The value in the input is compared against the values returned by the [Filter Value Getter](./col-def/#reference-filtering-filterValueGetter) if one is provided. Otherwise, the cell values are converted using the [Value Formatter](./value-formatters/).
 
+With [`enableTimezoneConversion`](./cell-data-types/#timezone-conversion), a **Date Time** or **Date Time String** value in an Advanced Filter Model that ends in `Z` or an offset is read with its timezone. The Advanced Filter Model the grid produces still holds local time without a timezone.
+
 ## Filter Parameters
 
 Certain properties can be set by using `colDef.filterParams`. On a [Selectable Filter](./tool-panel-filters-new/#changing-selectable-filters) column they are read from its active filter, as if that were the column's own. So are the number and bigint parsers and formatters described above, any [Custom Filter Options](./filter-advanced-custom-filter-options/) and the [Set Filter configuration](#reusing-the-set-filter-configuration).

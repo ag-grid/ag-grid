@@ -23,6 +23,8 @@ export interface DateFilterModel extends ISimpleFilterModel {
      * The type is `string` and the format is `YYYY-MM-DD hh:mm:ss`, e.g. 2019-05-24 00:00:00.
      * If `useIsoSeparator = true`, the format is instead `YYYY-MM-DDThh:mm:ss`.
      * If `includeTime = false`, or `cellDataType = 'date'` (and `includeTime` is not set), the time part is omitted and the format is `YYYY-MM-DD`, e.g. 2019-05-24.
+     * If the grid option `enableTimezoneConversion = true` and the value has a time, the format is ISO 8601 UTC as produced by `Date.toISOString()`, e.g. 2019-05-24T09:10:10.000Z, and `useIsoSeparator` has no effect.
+     * Values without a timezone are read as local time. With `enableTimezoneConversion = true`, a filter that includes time reads values ending in `Z` or an offset (`±hh:mm`, `±hhmm` or `±hh`) as that instant; one without time reads the date they name.
      * Custom filters can have no values (hence both are optional). Range filter has two values (from and to).
      */
     dateFrom: string | null | undefined;
@@ -126,12 +128,15 @@ export interface IDateFilterParams extends IScalarFilterParams {
      * - `true`: Include the time component in date comparisons.
      * - `false`: Only compare dates without considering the time component.
      *
+     * With the grid option `enableTimezoneConversion = true`, a filter that includes time writes `dateFrom` and `dateTo` as ISO 8601 UTC, as produced by `Date.toISOString()`, and `useIsoSeparator` is ignored.
+     *
      * @default false
      */
     includeTime?: boolean;
     /**
      * By default, the `dateFrom` and `dateTo` values in the filter model will be in the format `YYYY-MM-DD hh:mm:ss`.
      * Set this to `true` to instead use the format `YYYY-MM-DDThh:mm:ss`.
+     * Has no effect when the grid option `enableTimezoneConversion = true`: values with a time are then ISO 8601 UTC.
      */
     useIsoSeparator?: boolean;
 }

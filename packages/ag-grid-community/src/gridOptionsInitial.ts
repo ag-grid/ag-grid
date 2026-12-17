@@ -85,6 +85,7 @@ export const INITIAL_GRID_OPTION_KEYS = {
     enableCellSpan: true,
     enableFilterHandlers: true,
     filterHandlers: true,
+    enableTimezoneConversion: true,
 };
 
 type InitialGridOptionKey = keyof typeof INITIAL_GRID_OPTION_KEYS;
