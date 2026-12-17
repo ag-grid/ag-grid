@@ -7,18 +7,18 @@
         "url": "https://github.com/ag-grid/ag-grid-seed/tree/main/enterprise/packages/angular-cli"
     },
     {
-        "name": "Create React App",
-        "devEnvironment": "Create React App",
-        "framework": "react",
-        "licenseType": "enterprise",
-        "url": "https://github.com/ag-grid/ag-grid-seed/tree/main/enterprise/packages/create-react-app"
-    },
-    {
         "name": "Create Next App",
         "devEnvironment": "Next.js",
         "framework": "react",
         "licenseType": "enterprise",
         "url": "https://github.com/ag-grid/ag-grid-seed/tree/main/enterprise/packages/create-next-app"
+    },
+    {
+        "name": "JavaScript (UMD)",
+        "devEnvironment": "UMD",
+        "framework": "javascript",
+        "licenseType": "enterprise",
+        "url": "https://github.com/ag-grid/ag-grid-seed/tree/main/enterprise/packages/javascript-umd"
     },
     {
         "name": "Nuxt - Vue3",
