@@ -1,12 +1,12 @@
 import { PresetButton, PresetScroller } from '@ag-website-shared/components/theme-builder/PresetScroller';
 import { usePresetApply } from '@ag-website-shared/components/theme-builder/usePresetApply';
-import type { Preset } from '@ag-website-shared/theming/preset';
 import { useStore } from 'jotai';
 import { type CSSProperties, useMemo } from 'react';
 
 import { type Theme, colorSchemeLight, themeQuartz } from 'ag-grid-community';
 
 import { PresetRender } from './PresetRender';
+import { GRID_BASE_THEMES } from './baseTheme';
 import { type GridPreset, allPresets, applyGridPreset } from './presets';
 
 export const PresetSelector = () => {
@@ -39,8 +39,10 @@ export const PresetSelector = () => {
     );
 };
 
-function buildPresetTheme(preset: Preset): Theme {
-    let built: Theme = themeQuartz.withPart(colorSchemeLight);
+function buildPresetTheme(preset: GridPreset): Theme {
+    let built: Theme = preset.baseTheme
+        ? GRID_BASE_THEMES[preset.baseTheme].theme
+        : themeQuartz.withPart(colorSchemeLight);
     if (preset.params) {
         built = built.withParams(preset.params);
     }
