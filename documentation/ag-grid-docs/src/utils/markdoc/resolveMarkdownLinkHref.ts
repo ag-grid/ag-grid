@@ -1,6 +1,6 @@
 import type { Framework } from '@ag-grid-types';
 import { toAbsoluteUrl } from '@ag-website-shared/markdoc/toAbsoluteUrl';
-import { agGridVersion } from '@constants';
+import { replaceHrefVariables } from '@utils/markdoc/replaceHrefVariables';
 import { urlWithPrefix } from '@utils/urlWithPrefix';
 
 /**
@@ -26,10 +26,7 @@ export function resolveMarkdownLinkHref({
         if (href.startsWith('#')) {
             return toAbsoluteUrl(urlWithPrefix({ url: `./${pageName}/`, framework }), siteRoot) + href;
         }
-        const withPrefix = urlWithPrefix({ url: href, framework });
-        // Some hrefs carry the version as a Markdoc variable, which the tag renderer does not reach.
-        const resolved = withPrefix.replace('{% $agGridVersion %}', agGridVersion);
-        return toAbsoluteUrl(resolved, siteRoot);
+        return toAbsoluteUrl(urlWithPrefix({ url: replaceHrefVariables(href), framework }), siteRoot);
     } catch {
         // urlWithPrefix rejects forms it cannot classify; the author's href beats a mangled one.
         return href;
