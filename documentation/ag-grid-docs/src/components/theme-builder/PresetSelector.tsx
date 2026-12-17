@@ -28,7 +28,7 @@ export const PresetSelector = () => {
                         key={index}
                         onClick={() => selectPreset(preset)}
                         style={{ '--page-background-color': preset.pageBackgroundColor } as CSSProperties}
-                        aria-label={`Preset ${index + 1}`}
+                        aria-label={preset.name}
                     >
                         <PresetRender theme={presetThemes[index]} />
                     </PresetButton>
