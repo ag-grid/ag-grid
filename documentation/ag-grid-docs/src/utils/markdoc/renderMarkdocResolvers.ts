@@ -1,15 +1,16 @@
 import type { Framework } from '@ag-grid-types';
 import type { MarkdownFramework, MarkdownResolvers } from '@ag-website-shared/markdoc/renderMarkdocToMarkdown';
 import { toAbsoluteUrl } from '@ag-website-shared/markdoc/toAbsoluteUrl';
-import { getPageImages, getPagePath } from '@components/docs/utils/filesData';
+import { getPageImages } from '@components/docs/utils/filesData';
+import { getPageExampleUsages } from '@components/docs/utils/pageExampleUsages';
 import { getExampleLinkUrl } from '@components/docs/utils/urlPaths';
 import { getGeneratedContents } from '@components/example-generator';
+import { formatExampleUsage } from '@components/example-runner/utils/exampleUsage';
 import { getExampleViewerFiles } from '@components/example-runner/utils/exampleViewerFiles';
 import * as snippetTransformer from '@components/snippet/snippetTransformer';
 import { getInternalFramework } from '@utils/framework';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 
+import { readDocsPartial } from './readDocsPartial';
 import { renderApiReferenceTable } from './renderApiReferenceTable';
 import { renderMarkdocTag } from './renderMarkdocTag';
 import { resolveMarkdownLinkHref } from './resolveMarkdownLinkHref';
@@ -51,6 +52,9 @@ function languageForFile(fileName: string): string {
  * absolute so the `.md` is portable when read out of context by an LLM.
  */
 export function createGridMarkdownResolvers({ siteRoot }: { siteRoot?: string } = {}): MarkdownResolvers {
+    // Resolvers are made per rendered page
+    const request = {};
+
     return {
         loadExampleSource: async ({ name, framework, pageName }) => {
             const internalFramework = getInternalFramework({ framework, useTypescript: true });
@@ -75,10 +79,12 @@ export function createGridMarkdownResolvers({ siteRoot }: { siteRoot?: string } 
                     getExampleLinkUrl({ internalFramework, pageName, exampleName: name }),
                     siteRoot
                 );
+                const usage = (await getPageExampleUsages({ pageName, framework, request })).get(name);
                 return {
                     code: cleanCode,
                     language: fileName ? languageForFile(fileName) : FRAMEWORK_LANGUAGES[framework],
                     liveUrl,
+                    usage: usage && formatExampleUsage(usage, (usageName) => `\`${usageName}\``),
                 };
             } catch {
                 // Missing example (e.g. QUICK_BUILD_PAGES) — degrade gracefully.
@@ -92,14 +98,7 @@ export function createGridMarkdownResolvers({ siteRoot }: { siteRoot?: string } 
         renderTag: ({ tag, attributes, framework, pageName }) =>
             renderMarkdocTag({ tag, attributes, framework, pageName, siteRoot }),
 
-        readPartial: ({ file, pageName }) => {
-            try {
-                const filePath = path.join(getPagePath({ pageName }), file);
-                return readFileSync(filePath).toString();
-            } catch {
-                return null;
-            }
-        },
+        readPartial: readDocsPartial,
 
         transformFence: ({ code, framework, language }) => {
             try {

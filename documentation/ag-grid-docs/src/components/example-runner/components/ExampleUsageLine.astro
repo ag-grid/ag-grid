@@ -1,0 +1,31 @@
+---
+/**
+ * What an example uses (packages, grid component and modules), as visible text in the page the
+ * server sends, so a reader can see it without opening the code viewer.
+ */
+import type { ExampleUsage } from '@components/example-runner/utils/exampleUsage';
+
+interface Props {
+    usage: ExampleUsage;
+}
+
+const { packages, component, modules } = Astro.props.usage;
+
+// Names and the separators between them, in reading order, so no template whitespace lands between them
+const parts = [packages, [component], modules].flatMap((names, groupIndex) =>
+    names.flatMap((name, nameIndex) => [
+        ...(nameIndex > 0 ? [{ separator: ', ' }] : groupIndex > 0 ? [{ separator: ' · ' }] : []),
+        { name },
+    ])
+);
+---
+
+<p class="example-usage">Uses: {parts.map((part) => ('name' in part ? <code>{part.name}</code> : part.separator))}</p>
+
+<style>
+    .example-usage {
+        margin-top: 8px;
+        font-size: var(--text-fs-sm);
+        color: var(--color-fg-secondary);
+    }
+</style>
