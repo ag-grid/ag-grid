@@ -225,7 +225,7 @@ export class GridCtrl extends BeanStub {
                         return undefined;
                     }
 
-                    return focusContainer(targetContainer, backwards) ? true : undefined;
+                    return focusContainer(targetContainer, backwards) || undefined;
                 }
 
                 if (isHeaderPosition(userResult)) {
