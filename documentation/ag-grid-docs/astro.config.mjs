@@ -19,6 +19,7 @@ import agSitemapFilterNoindex from '../../external/ag-website-shared/plugins/agS
 import agSitemapLastmod from '../../external/ag-website-shared/plugins/agSitemapLastmod';
 import agSourcemapCors from '../../external/ag-website-shared/plugins/agSourcemapCors';
 import { SITEMAP_CACHE_DIR } from '../../external/ag-website-shared/src/constants';
+import agBlogAuthorSitemap from './plugins/agBlogAuthorSitemap';
 import agBlogTagSitemap from './plugins/agBlogTagSitemap';
 import buildTime from './plugins/agBuildTime';
 import agCodeHighlightChecker from './plugins/agCodeHighlightChecker';
@@ -29,6 +30,7 @@ import agDevMarkdownNegotiation from './plugins/agDevMarkdownNegotiation';
 import agHotModuleReload from './plugins/agHotModuleReload';
 import agHtaccessGen from './plugins/agHtaccessGen';
 import agRedirectsChecker from './plugins/agRedirectsChecker';
+import { BLOG_AUTHOR_SITEMAP_FILE } from './src/utils/blogAuthorSitemap';
 import { BLOG_TAG_SITEMAP_FILE } from './src/utils/blogTagSitemap';
 import { isServedOutsideBuild, resolveLinkRedirect } from './src/utils/htaccess/linkRedirects';
 import { getSitemapConfig } from './src/utils/sitemap';
@@ -162,6 +164,13 @@ const {
      * sitemap-blog-tags.xml, which the sitemap index lists - see agBlogTagSitemap.
      */
     BLOG_TAGS_SITEMAP_URL,
+
+    /**
+     * SE-265: Ghost's author sitemap. Filtered at build time to the author pages that are not
+     * noindexed and written to sitemap-blog-authors.xml, which the sitemap index lists - see
+     * agBlogAuthorSitemap.
+     */
+    BLOG_AUTHORS_SITEMAP_URL,
 
     /**
      * Studio robots.txt disallow json url to merge
@@ -403,9 +412,13 @@ export default defineConfig({
                           blogTagSitemap: BLOG_TAGS_SITEMAP_URL
                               ? new URL(urlWithBaseUrl(BLOG_TAG_SITEMAP_FILE, PUBLIC_BASE_URL), PUBLIC_SITE_URL).href
                               : undefined,
+                          blogAuthorSitemap: BLOG_AUTHORS_SITEMAP_URL
+                              ? new URL(urlWithBaseUrl(BLOG_AUTHOR_SITEMAP_FILE, PUBLIC_BASE_URL), PUBLIC_SITE_URL).href
+                              : undefined,
                       })
                   ),
                   agBlogTagSitemap({ ghostSitemapUrl: BLOG_TAGS_SITEMAP_URL }),
+                  agBlogAuthorSitemap({ ghostSitemapUrl: BLOG_AUTHORS_SITEMAP_URL }),
                   agSitemapFilterNoindex({ enabled: PRODUCTION_SITE_URLS.includes(PUBLIC_SITE_URL) }),
                   agSitemapLastmod(),
                   agCacheSitemap({ cacheFolder: SITEMAP_CACHE_DIR }),
