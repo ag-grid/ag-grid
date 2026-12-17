@@ -92,24 +92,8 @@ describe('theme style injection across grids', () => {
         gridB.destroy();
         expect(agStyles()).toHaveLength(0);
     });
-});
 
-describe('per-grid module css', () => {
-    const gridsManager = new TestGridsManager({ modules: [] });
-
-    beforeEach(() => {
-        _setStyleInjectionEnabledForTesting(true);
-    });
-
-    afterEach(() => {
-        gridsManager.reset();
-    });
-
-    afterAll(() => {
-        _setStyleInjectionEnabledForTesting(false);
-    });
-
-    it('is not injected for grids created after its grid is destroyed', async () => {
+    it("does not inject a destroyed grid's per-grid module css for grids created afterwards", async () => {
         // `.css` imports resolve to '' in this project, so the module needs its own css to be injected at all.
         const cssModule = { ...TooltipModule, css: ['.per-grid-module-css { color: red; }'] };
         const gridOptions = { theme: themeQuartz, columnDefs: [{ field: 'a' }], rowData: [{ a: 1 }] };
