@@ -17,11 +17,11 @@ export class GenderRenderer implements ICellRendererComp {
     }
 
     private updateGui(value: string) {
+        this.eGui.replaceChildren();
         if (value) {
-            const icon = value === 'Male' ? 'fa-male' : 'fa-female';
-            this.eGui.innerHTML = `<i class="fa ${icon}"></i> ${value}`;
-        } else {
-            this.eGui.innerHTML = '';
+            const eIcon = document.createElement('i');
+            eIcon.className = `fa ${value === 'Male' ? 'fa-male' : 'fa-female'}`;
+            this.eGui.append(eIcon, ` ${value}`);
         }
     }
 }

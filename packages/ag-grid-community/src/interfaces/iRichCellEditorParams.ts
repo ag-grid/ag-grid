@@ -153,6 +153,11 @@ export interface IRichCellEditorParams<TData = any, TValue = any, GValue = any, 
      */
     highlightMatch?: boolean;
     /**
+     * Set to `true` to hide the checkmark on selected items and free up space for their labels.
+     * @default false
+     */
+    suppressSelectionCheckmark?: boolean;
+    /**
      * If `true` this component will allow multiple items from the list of values to be selected.
      */
     multiSelect?: boolean;
@@ -278,6 +283,11 @@ export interface RichSelectCellEditorUserParams<TData = any, TValue = any, GValu
      * @default false
      */
     highlightMatch?: boolean;
+    /**
+     * Set to `true` to hide the checkmark on selected items and free up space for their labels.
+     * @default false
+     */
+    suppressSelectionCheckmark?: boolean;
     /**
      * If `true` this component will allow multiple items from the list of values to be selected.
      */

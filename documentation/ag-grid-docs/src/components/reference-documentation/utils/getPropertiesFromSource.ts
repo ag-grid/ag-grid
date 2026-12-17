@@ -86,6 +86,9 @@ function validateDocumentedProperties(propsFile: any, codeConfig: any, source: s
                 return false;
             }
             const entry = codeConfig[k];
+            if (config.interface && !entry?.interfaces?.includes(config.interface)) {
+                return false;
+            }
             if (entry?.meta?.tags?.some((t: any) => t.name === 'deprecated')) {
                 return false;
             }
@@ -109,9 +112,10 @@ function validateDocumentedProperties(propsFile: any, codeConfig: any, source: s
     const documentedKeys = Object.entries(propsFile)
         .filter(([k]) => k !== '_config_')
         .flatMap(([, section]) => Object.keys(section as object).filter((k) => k !== 'meta'));
+    const documentedKeySet = new Set(documentedKeys);
 
     const stale = documentedKeys.filter((k) => !keysToDocument.has(k));
-    const undocumented = [...keysToDocument].filter((k) => !documentedKeys.includes(k));
+    const undocumented = [...keysToDocument].filter((k) => !documentedKeySet.has(k));
 
     if (stale.length || undocumented.length) {
         const msgs: string[] = [];

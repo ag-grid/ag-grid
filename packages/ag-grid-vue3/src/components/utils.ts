@@ -921,7 +921,7 @@ export interface Props<TData> {
          * @agModule `ValueCacheModule`
          */
     valueCacheNeverExpires?: boolean,
-    /** Set to `true` to allow cell expressions.
+    /** Set to `true` to allow cell expressions. Any cell value starting with `=` then runs as JavaScript, so only enable this when every value comes from a trusted source.
          * @default false
          * @initial
          */
@@ -2895,7 +2895,14 @@ export function deepToRaw<T extends Record<string, any>>(sourceObj: T): T {
           const keys = Object.keys(input);
           const result: Record<string, any> = {};
           for (let i = 0; i < keys.length; i++) {
-               result[keys[i]] = objectIterator(input[keys[i]]);
+               const key = keys[i];
+               const value = objectIterator(input[key]);
+               if (key === '__proto__') {
+                    // Assignment would set the copy's prototype instead of copying the key.
+                    Object.defineProperty(result, key, { value, enumerable: true, writable: true, configurable: true });
+               } else {
+                    result[key] = value;
+               }
           }
           return result;
      };

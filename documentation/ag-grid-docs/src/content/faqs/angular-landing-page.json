@@ -17,11 +17,11 @@
     },
     {
         "question": "AG Grid vs. Angular Material Table",
-        "answer": "AG Grid is a feature-rich data grid offering advanced capabilities like grouping, pivoting, and server-side row model, while Angular Material Table provides a simpler table component as part of its UI library."
+        "answer": "AG Grid is a feature-rich data grid offering advanced capabilities like grouping, pivoting, and server-side row model, while [Angular Material Table](/migrate/angular-material-table-to-ag-grid/) provides a simpler table component as part of its UI library."
     },
     {
         "question": "Why use AG Grid over PrimeNG Table?",
-        "answer": "AG Grid offers superior performance with millions of rows, more advanced features like integrated charts and Excel export, and better TypeScript support compared to PrimeNG Table."
+        "answer": "AG Grid offers superior performance with millions of rows, more advanced features like integrated charts and Excel export, and better TypeScript support compared to [PrimeNG Table](/migrate/primeng-to-ag-grid/)."
     },
     {
         "question": "How Many Rows Can AG Grid Handle?",

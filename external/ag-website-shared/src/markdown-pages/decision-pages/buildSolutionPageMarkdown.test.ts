@@ -10,6 +10,7 @@ const CONTENT: SolutionPageContent = {
     },
     analyticsPrefix: 'solution-inventory-management',
     lastUpdated: new Date('2026-11-24'),
+    demoUrl: '/example-inventory/',
     topic: { name: 'Inventory management', mark: 'Inventory management' },
     hero: { heading: 'Build an inventory management dashboard with AG Grid', subHeading: 'Edit stock in place.' },
     shortAnswer: 'AG Grid shows stock levels in one editable table.',
@@ -88,6 +89,10 @@ describe('buildSolutionPageMarkdown', () => {
             '### Use cases',
             '## Sources',
         ]);
+    });
+
+    test("links the hero's demo call to action to the page's own demo", () => {
+        expect(build()).toContain('- [See the live demo](https://www.ag-grid.com/example-inventory/)');
     });
 
     test('renders the how-to steps and code, and lists each claim source', () => {

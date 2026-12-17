@@ -104,6 +104,7 @@ type RichKeys =
     | 'filterListAsync'
     | 'searchType'
     | 'highlightMatch'
+    | 'suppressSelectionCheckmark'
     | 'multiSelect'
     | 'suppressDeselectAll'
     | 'suppressMultiSelectPillRenderer'

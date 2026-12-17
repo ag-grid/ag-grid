@@ -76,7 +76,7 @@ For example, a range aggregation can return the displayed range as `value`, and 
 
 ### Reading Child Values
 
-Parent groups read each child's value using [`getDataValue`](./row-object/#reference-data-getDataValue). The mode argument controls what is returned:
+Parent groups read each child's value using [`getDataValue`](./row-node/#reference-data-getDataValue). The mode argument controls what is returned:
 
 - `'data'` returns the stored wrapper unchanged, so the parent can read fields like `min` and `max` off it.
 - `'value'` unwraps the wrapper to a scalar by calling `toNumber()` when present, otherwise reading the `value` field. The wrapper is returned unchanged if neither is available.

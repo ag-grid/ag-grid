@@ -15,12 +15,12 @@ For comparison, the default template is as follows. It is simplistic, only inten
 ```html
 <!-- for when fixed height (normal) -->
 <div class="ag-details-row ag-details-row-fixed-height">
-    <div data-ref="eDetailGrid" class="ag-details-grid ag-details-grid-fixed-height"/>
+    <div data-ref="eDetailGrid" class="ag-details-grid ag-details-grid-fixed-height"></div>
 </div>
 
 <!-- for when auto-height (detailRowAutoHeight=true) -->
 <div class="ag-details-row ag-details-row-auto-height">
-    <div data-ref="eDetailGrid" class="ag-details-grid ag-details-grid-auto-height"/>
+    <div data-ref="eDetailGrid" class="ag-details-grid ag-details-grid-auto-height"></div>
 </div>
 ```
 
@@ -50,7 +50,7 @@ To change the Detail Template, set the `template` inside the Detail Cell Rendere
 
 {% if isFramework("javascript", "angular", "vue") %}
 
-- **Function Template** - Called each time a detail row is shown to dynamically provide a template based on the data. Useful for displaying information specific to the Detail Grid dataset
+- **Function Template** - Called each time a detail row is shown to dynamically provide a template based on the data. Useful for displaying information specific to the Detail Grid dataset. The template is inserted as HTML, so escape any values taken from the data.
 
 {% /if %}
 
@@ -60,7 +60,8 @@ To change the Detail Template, set the `template` inside the Detail Cell Rendere
     // override using template callback
     detailCellRendererParams: {
         template: params => {
-            const personName = params.data.name;
+            // the template is inserted as HTML, so escape any values from your data
+            const personName = String(params.data.name).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
             return '<div style="height: 100%; background-color: #EDF6FF;">' +
             '  <div style="height: 10%;">Name: ' + personName + '</div>' +
             '  <div data-ref="eDetailGrid" style="height: 90%;"></div>' +

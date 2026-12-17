@@ -102,7 +102,7 @@ export const ALTERNATIVES_HUB: DecisionHubContent = {
 export const SOLUTIONS_HUB: DecisionHubContent = {
     title: 'AG Grid Solutions: Data Grids for Every Use Case',
     description:
-        'How AG Grid fits trading dashboards, pivot tables, inventory, portfolio, project and order management, spreadsheet-style editing, tree data, large data sets and Excel export.',
+        'How AG Grid fits trading dashboards, pivot tables, inventory, portfolio and order management, tree data, large data sets, Excel export and more.',
     heading: 'AG Grid for every use case',
     subHeading:
         'How AG Grid fits the jobs teams build data grids for, each with a working example, the features it uses and how to build it.',
@@ -112,7 +112,7 @@ export const SOLUTIONS_HUB: DecisionHubContent = {
 export const MIGRATE_HUB: DecisionHubContent = {
     title: 'Migrate to AG Grid: Step-by-Step Guides',
     description:
-        'Step-by-step guides for moving to AG Grid from MUI X, KendoReact, Handsontable, DevExtreme, Angular Material, PrimeNG, DataTables, jqGrid and SlickGrid, with API mappings and before-and-after code.',
+        'Step-by-step guides for moving to AG Grid from MUI X, KendoReact, Handsontable, DataTables and five more grids, with API mappings and before-and-after code.',
     heading: 'Migrate to AG Grid',
     subHeading:
         'Step-by-step guides for moving from another data grid or table library to AG Grid, each with an API mapping and before-and-after code.',
@@ -220,6 +220,20 @@ export const solutionsHubCards = ({
         }))
     );
 
+/**
+ * The solution pages whose closest demo is `demoUrl`, by their short `mark`, for that demo page to link
+ * back to. The short label keeps the links inside the lines the demo intro reserves above the grid.
+ */
+export const solutionLinksForDemo = (
+    { solutionPages }: Pick<DecisionPageCollections, 'solutionPages'>,
+    demoUrl: string
+): RelatedPageLink[] =>
+    sortHubCards(
+        solutionPages
+            .filter(({ data }) => data.demoUrl === demoUrl)
+            .map(({ id, data }) => ({ title: data.topic.mark, url: solutionPageUrl(id) }))
+    );
+
 /** The /alternatives/ hub's cards: AG Grid's own alternative page and every competitor's, by title. */
 export const alternativesHubCards = ({
     alternativePages,
@@ -229,6 +243,43 @@ export const alternativesHubCards = ({
         ...productAlternativePages.map(({ id, data }) => productAlternativeHubCard(id, data)),
         ...alternativePages.map(({ id, data }) => alternativeHubCard(id, data)),
     ]);
+
+interface ClusterGroup extends RelatedPageGroup {
+    hub: DecisionHubLink;
+    /** The link text for the cluster's hub, e.g. `All comparisons`. */
+    hubTitle: string;
+}
+
+/** Every page in each cluster, as a related-pages group with its hub, alphabetically. */
+const clusterGroups = (clusters: DecisionPageClusters): ClusterGroup[] => [
+    {
+        name: COMPARE_HUB_LINK.name,
+        hub: COMPARE_HUB_LINK,
+        hubTitle: 'All comparisons',
+        links: sortHubCards(clusters.comparisons.map(comparisonLink)),
+    },
+    {
+        name: ALTERNATIVES_HUB_LINK.name,
+        hub: ALTERNATIVES_HUB_LINK,
+        hubTitle: 'All alternatives',
+        links: sortHubCards([
+            ...clusters.productAlternatives.map(productAlternativeLink),
+            ...clusters.alternatives.map(alternativeLink),
+        ]),
+    },
+    {
+        name: SOLUTIONS_RELATED_GROUP_NAME,
+        hub: SOLUTIONS_HUB_LINK,
+        hubTitle: 'All use cases',
+        links: sortHubCards(clusters.solutions.map(solutionLink)),
+    },
+    {
+        name: MIGRATION_RELATED_GROUP_NAME,
+        hub: MIGRATE_HUB_LINK,
+        hubTitle: 'All migration guides',
+        links: sortHubCards(clusters.migrations.map(migrationLink)),
+    },
+];
 
 const PRODUCT_LINKS: RelatedPageGroup = {
     name: GRID_DECISION_SITE.productName,
@@ -252,20 +303,21 @@ export function decisionRelatedPages({
     current: string;
     clusters: DecisionPageClusters;
 }): RelatedPageGroup[] {
-    const groups: RelatedPageGroup[] = [
-        { name: COMPARE_HUB_LINK.name, links: sortHubCards(clusters.comparisons.map(comparisonLink)) },
-        {
-            name: ALTERNATIVES_HUB_LINK.name,
-            links: sortHubCards([
-                ...clusters.productAlternatives.map(productAlternativeLink),
-                ...clusters.alternatives.map(alternativeLink),
-            ]),
-        },
-        { name: SOLUTIONS_RELATED_GROUP_NAME, links: sortHubCards(clusters.solutions.map(solutionLink)) },
-        { name: MIGRATION_RELATED_GROUP_NAME, links: sortHubCards(clusters.migrations.map(migrationLink)) },
-    ]
-        .map((group) => ({ ...group, links: group.links.filter(({ url }) => url !== current) }))
+    const groups = clusterGroups(clusters)
+        .map(({ name, links }) => ({ name, links: links.filter(({ url }) => url !== current) }))
         .filter((group) => group.links.length > 0);
+
+    return [...groups, PRODUCT_LINKS];
+}
+
+/**
+ * The related-page links shown at the end of a hub: the same groups as a decision page, without the
+ * hub's own, each led by a link to its hub so every hub links to the others.
+ */
+export function hubRelatedPages(collections: DecisionPageCollections, current: DecisionHubLink): RelatedPageGroup[] {
+    const groups = clusterGroups(toClusters(collections))
+        .filter(({ hub }) => hub.url !== current.url)
+        .map(({ name, hub, hubTitle, links }) => ({ name, links: [{ title: hubTitle, url: hub.url }, ...links] }));
 
     return [...groups, PRODUCT_LINKS];
 }
@@ -280,6 +332,15 @@ const toClusters = (collections: DecisionPageCollections): DecisionPageClusters 
     solutions: toEntries(collections.solutionPages),
     migrations: toEntries(collections.migrationPages),
 });
+
+/**
+ * Every decision page's short name, keyed by its URL path, e.g. `/migrate/datatables-to-ag-grid/` →
+ * `DataTables to AG Grid`: the names its breadcrumb and related links use.
+ */
+export function decisionPageTitles(collections: DecisionPageCollections): Map<string, string> {
+    const groups = decisionRelatedPages({ current: '', clusters: toClusters(collections) });
+    return new Map(groups.flatMap(({ links }) => links.map(({ url, title }): [string, string] => [url, title])));
+}
 
 /**
  * `getStaticPaths` for a comparison page and its `.md` twin, so both build from the same entries

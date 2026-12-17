@@ -110,7 +110,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     private searchStrings?: string[];
     private searchString = '';
     private readonly typeAhead: AgTypeAhead;
-    private pendingTypeAheadChars: string[] = [];
+    private pendingTypeAheadChars: { char: string; typedAt: number }[] = [];
     private listComponent: AgRichSelectList<TValue> | undefined;
     private spaceKeyAction: _SpaceKeyAction;
     private pillContainer: AgPillContainer<TValue> | null;
@@ -749,20 +749,21 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         );
     }
 
-    public typeAheadCharacter(char: string): void {
+    public typeAheadCharacter(char: string, typedAt: number = Date.now()): void {
         const { listComponent, searchStrings } = this;
         if (!listComponent) {
             return;
         }
         if (!searchStrings) {
-            this.pendingTypeAheadChars.push(char);
+            this.pendingTypeAheadChars.push({ char, typedAt });
             return;
         }
         const matchIdx = this.typeAhead.type(
             char,
             searchStrings.length,
             (idx) => searchStrings[idx],
-            listComponent.getHighlightedIndex()
+            listComponent.getHighlightedIndex(),
+            typedAt
         );
         if (matchIdx == null || matchIdx === -1) {
             return;
@@ -775,10 +776,11 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     }
 
     private applyPendingTypeAhead(): void {
-        const chars = this.pendingTypeAheadChars;
+        const pending = this.pendingTypeAheadChars;
         this.pendingTypeAheadChars = [];
-        for (let i = 0, len = chars.length; i < len; ++i) {
-            this.typeAheadCharacter(chars[i]);
+        for (let i = 0, len = pending.length; i < len; ++i) {
+            const { char, typedAt } = pending[i];
+            this.typeAheadCharacter(char, typedAt);
         }
     }
 

@@ -1,3 +1,4 @@
+import { translateFilterOptionKey } from '../../filterLocaleText';
 import { SCALAR_FILTER_TYPE_KEYS, SimpleFilterModelFormatter } from '../simpleFilterModelFormatter';
 import { _bindFilterCallback } from '../simpleFilterUtils';
 import type { INumberFilterParams, NumberFilterModel } from './iNumberFilter';
@@ -39,7 +40,7 @@ export class NumberFilterModelFormatter extends SimpleFilterModelFormatter<
         }
 
         if (isRange) {
-            return `${formatValue(filter)}-${formatValue(filterTo)}`;
+            return this.formatFloatingRange(formatValue(filter), formatValue(filterTo));
         }
 
         // cater for when the type doesn't need a value
@@ -47,6 +48,6 @@ export class NumberFilterModelFormatter extends SimpleFilterModelFormatter<
             return formatValue(filter);
         }
 
-        return `${type}`;
+        return translateFilterOptionKey(this, type);
     }
 }

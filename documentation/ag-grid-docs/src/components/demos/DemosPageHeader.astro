@@ -1,8 +1,9 @@
 ---
 import { Icon } from '@ag-website-shared/components/icon/Icon';
+import type { RelatedPageLink } from '@ag-website-shared/components/decision-pages/types';
 import type { DemoPageContent } from '@components/demos/demoContent';
 import { FrameworkCtaLink } from '@components/landing-pages/FrameworkCtaLink';
-import { VIDEO_TOUR_TEXT, VIDEO_TOUR_URL } from '@components/demos/demosData';
+import { DEMO_USE_CASES_LABEL, VIDEO_TOUR_TEXT, VIDEO_TOUR_URL } from '@components/demos/demosData';
 import styles from '@pages-styles/example.module.scss';
 import { urlWithBaseUrl } from '@utils/urlWithBaseUrl';
 
@@ -10,13 +11,27 @@ import DemoTabs from './DemosTabs.astro';
 
 interface Props {
     content: DemoPageContent;
+    /** The solution pages built on this demo, linked at the end of the intro. */
+    solutions?: RelatedPageLink[];
 }
 
 // Every demo page renders the same H1, links and intro above its grid, so the markup lives here
 // rather than being repeated four times. The copy comes from the demo's frontmatter contract.
 // The heading, links and intro are separate rows because sharing one let a long heading push the
 // links onto a second line, placing them differently on each demo page.
-const { content } = Astro.props as Props;
+// The solution links close the intro rather than taking a row of their own: the grid's height is
+// the viewport less a fixed header height, so another row would make the page scroll.
+const { content, solutions = [] } = Astro.props as Props;
+const useCaseSegments = solutions.length
+    ? [
+          { text: ` ${DEMO_USE_CASES_LABEL}: ` },
+          ...solutions.flatMap(({ title, url }, index) => [
+              ...(index > 0 ? [{ text: ', ' }] : []),
+              { text: title, href: urlWithBaseUrl(url) },
+          ]),
+          { text: '.' },
+      ]
+    : [];
 ---
 
 <div class={styles.topHeader}>
@@ -44,6 +59,7 @@ const { content } = Astro.props as Props;
                 // without the surrounding whitespace of the markup.
                 href ? <a href={href} target="_blank" rel="noopener noreferrer" set:text={text} /> : text
             )}
+            {useCaseSegments.map(({ text, href }) => (href ? <a href={href} set:text={text} /> : text))}
         </p>
     </div>
 

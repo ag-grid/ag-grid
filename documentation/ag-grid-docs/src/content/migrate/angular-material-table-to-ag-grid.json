@@ -441,7 +441,7 @@
     "faq": [
         {
             "question": "Can I use AG Grid with Angular?",
-            "answer": "Yes. Install `ag-grid-angular`, register modules, and add the `AgGridAngular` standalone component to your component's `imports`. AG Grid's [compatibility chart](./compatibility/) lists AG Grid v36 as compatible with Angular 20, 21 and 22, and the grid works in zoneless Angular apps without extra configuration."
+            "answer": "Yes. Install `ag-grid-angular`, register modules, and add the `AgGridAngular` standalone component to your component's `imports`. AG Grid's [compatibility chart](./compatibility/) lists AG Grid v37 as compatible with Angular 21 and 22, and the grid works in zoneless Angular apps without extra configuration."
         },
         {
             "question": "How do I sort a mat-table, and what replaces MatSort in AG Grid?",

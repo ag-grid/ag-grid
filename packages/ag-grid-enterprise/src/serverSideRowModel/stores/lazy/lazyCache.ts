@@ -1231,8 +1231,8 @@ export class LazyCache extends BeanStub {
             return { inserted: [], skipped: inserts.slice() };
         }
 
-        const uniqueInsertsMap: { [id: string]: any } = {};
-        const keptIndexById: { [id: string]: number } = {};
+        const uniqueInsertsMap: { [id: string]: any } = Object.create(null);
+        const keptIndexById: { [id: string]: number } = Object.create(null);
         const skippedIndexes = new Set<number>();
 
         inserts.forEach((data, index) => {

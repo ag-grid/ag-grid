@@ -28,6 +28,7 @@ import { _areModulesGridScoped, _isModuleRegistered, _isUmd } from './modules/mo
 import type { AnyGridOptions } from './propertyKeys';
 import { _PUBLIC_EVENT_HANDLERS_MAP } from './publicEventHandlersMap';
 import { _logIfDebug } from './utils/log';
+import { _isProtoPollutionKey } from './utils/mergeDeep';
 import type { MissingModuleErrors } from './validation/errorMessages/errorText';
 import { _reportMissingModule } from './validation/logging';
 import { COLUMN_DEFINITION_MOD_VALIDATIONS } from './validation/rules/colDefValidations';
@@ -192,6 +193,10 @@ export class GridOptionsService
         const { gridOptions, validation } = this;
 
         for (const key of Object.keys(options) as (keyof GridOptions)[]) {
+            if (_isProtoPollutionKey(key)) {
+                this.warn(366, { key });
+                continue;
+            }
             // apply global grid options if they exist for this key
             // Will only apply if the merge strategy is 'deep' and both global and provided values are objects
             const value = GlobalGridOptions.applyGlobalGridOption(key, options[key]);
