@@ -16,12 +16,13 @@ import { isApiMenuPath } from '@utils/apiMenuPath';
 import { DocsNav } from '@ag-website-shared/components/docs-navigation/DocsNav';
 import ReferenceIconSprite from '@components/reference-documentation/components/ReferenceIconSprite.astro';
 import Breadcrumbs from '@ag-website-shared/components/breadcrumbs/Breadcrumbs.astro';
+import { withDocsVersion } from '@ag-website-shared/components/breadcrumbs/docsBreadcrumbs';
 
 import styles from '@ag-website-shared/components/page-styles/docs.module.scss';
 import { parseVersion } from '@ag-website-shared/utils/parseVersion';
 import { agLibraryVersion, DISABLE_MARKDOWN_DOCS, SITE_BASE_URL } from '@constants';
 import { urlWithBaseUrl } from '@utils/urlWithBaseUrl';
-import { buildDocsPageStructuredData, getDocsBreadcrumbItems, getDocsPageUrl } from '@utils/docsStructuredData';
+import { buildDocsPageStructuredData, getDocsPageUrl, getVisibleDocsBreadcrumbItems } from '@utils/docsStructuredData';
 
 export async function getStaticPaths() {
     const pages = await getCollection('docs');
@@ -85,13 +86,10 @@ const pageStructuredData = [
         : []),
 ];
 
-// The same trail as the page's `BreadcrumbList`, on this site's own URLs
-const breadcrumbItems = getDocsBreadcrumbItems({
-    siteUrl: SITE_BASE_URL,
-    framework: currentFramework,
-    pageName,
-    title,
-});
+const breadcrumbItems = withDocsVersion(
+    getVisibleDocsBreadcrumbItems({ siteUrl: SITE_BASE_URL, framework: currentFramework, pageName, title }),
+    version
+);
 
 const { data: docsNavData } = (await getEntry('docsNav', 'nav')) as CollectionEntry<'docsNav'>;
 const { data: apiNavData } = (await getEntry('apiNav', 'nav')) as CollectionEntry<'apiNav'>;
@@ -185,7 +183,6 @@ const headings = await getHeadings({
                 path={path}
                 navItemFrameworks={getNavItemFrameworks({ menuItems: menuData.sections, path })}
                 pageFrameworks={page.data.frameworks}
-                version={version}
                 markdownHref={markdownUrl}
             />
 

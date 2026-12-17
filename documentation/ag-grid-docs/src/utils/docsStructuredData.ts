@@ -1,4 +1,5 @@
 import type { Framework, InternalFramework } from '@ag-grid-types';
+import type { BreadcrumbTrailItem } from '@ag-website-shared/components/breadcrumbs/docsBreadcrumbs';
 import {
     type BreadcrumbItem,
     type FaqItem,
@@ -178,11 +179,38 @@ export function getDocsBreadcrumbItems({
         ? `${siteRoot}${framework}-data-grid/`
         : getDocsPageUrl({ canonicalUrlBase: siteUrl, framework, pageName: DOCS_FRAMEWORK_REDIRECT_PAGE });
     const frameworkItems =
-        frameworkRootUrl === pageUrl
-            ? []
-            : [{ name: `${getFrameworkDisplayText(framework)} Data Grid`, url: frameworkRootUrl }];
+        frameworkRootUrl === pageUrl ? [] : [{ name: getFrameworkStepName(framework), url: frameworkRootUrl }];
 
     return [{ name: 'AG Grid', url: siteRoot }, ...frameworkItems, { name: title, url: pageUrl }];
+}
+
+/**
+ * The breadcrumb shown on a docs page: the `BreadcrumbList` trail on the site's own URLs, except
+ * that a framework without a landing hub shows its step as plain text, on every page including
+ * `DOCS_FRAMEWORK_REDIRECT_PAGE`, rather than linking it to that page. The structured data cannot
+ * do the same, as a step without a URL is only valid there as the last one.
+ */
+export function getVisibleDocsBreadcrumbItems({
+    siteUrl,
+    framework,
+    pageName,
+    title,
+}: {
+    siteUrl: string;
+    framework: Framework;
+    pageName: string;
+    title: string;
+}): BreadcrumbTrailItem[] {
+    const items = getDocsBreadcrumbItems({ siteUrl, framework, pageName, title });
+    if (isFrameworkLandingHub(framework)) {
+        return items;
+    }
+
+    return [items[0], { name: getFrameworkStepName(framework) }, items[items.length - 1]];
+}
+
+function getFrameworkStepName(framework: Framework): string {
+    return `${getFrameworkDisplayText(framework)} Data Grid`;
 }
 
 /**

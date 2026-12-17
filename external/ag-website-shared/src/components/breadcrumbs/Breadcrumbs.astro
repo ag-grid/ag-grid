@@ -1,15 +1,14 @@
 ---
-import type { BreadcrumbItem } from '@ag-website-shared/utils/structuredData';
-
 import styles from './Breadcrumbs.module.scss';
+import type { BreadcrumbTrailItem } from './docsBreadcrumbs';
 
 interface Props {
     /**
      * The trail from the site root to the current page. Build it from the same data as the page's
      * `BreadcrumbList`, so the visible trail and the structured data always list the same pages.
-     * The last item is the current page, shown as text rather than a link.
+     * The last item is the current page, shown as text rather than a link, as is any step without a URL.
      */
-    items: BreadcrumbItem[];
+    items: BreadcrumbTrailItem[];
     class?: string;
 }
 
@@ -21,17 +20,23 @@ const current = items.at(-1);
 {current && (
     <nav class:list={[styles.breadcrumbs, className]} aria-label="Breadcrumb">
         <ol class={styles.list}>
-            {ancestors.map(({ name, url }) => (
+            {ancestors.map(({ name, url, note }) => (
                 <li class={styles.item}>
-                    <a class={styles.link} href={url}>
-                        {name}
-                    </a>
+                    {url ? (
+                        <a class={styles.link} href={url}>
+                            {name}
+                        </a>
+                    ) : (
+                        <span>{name}</span>
+                    )}
+                    {note && <span class={styles.note}>{note}</span>}
                 </li>
             ))}
             <li class={styles.item}>
                 <span class={styles.current} aria-current="page">
                     {current.name}
                 </span>
+                {current.note && <span class={styles.note}>{current.note}</span>}
             </li>
         </ol>
     </nav>

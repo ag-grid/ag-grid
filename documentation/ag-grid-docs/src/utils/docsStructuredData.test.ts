@@ -9,6 +9,7 @@ import {
     getDocsBreadcrumbItems,
     getDocsPageUrl,
     getExampleSourceCodeProperties,
+    getVisibleDocsBreadcrumbItems,
 } from './docsStructuredData';
 
 const CANONICAL_URL_BASE = 'https://www.ag-grid.com';
@@ -313,6 +314,44 @@ describe('getDocsBreadcrumbItems', () => {
                 url: item,
             }))
         );
+    });
+});
+
+describe('getVisibleDocsBreadcrumbItems', () => {
+    test('matches the BreadcrumbList trail for a framework with a landing hub', () => {
+        const page = { siteUrl: '/', framework: 'react', pageName: 'aggregation', title: 'Aggregation' } as const;
+
+        expect(getVisibleDocsBreadcrumbItems(page)).toEqual(getDocsBreadcrumbItems(page));
+    });
+
+    test('shows the framework step as plain text for a framework without a landing hub', () => {
+        expect(
+            getVisibleDocsBreadcrumbItems({
+                siteUrl: '/',
+                framework: 'javascript',
+                pageName: 'aggregation',
+                title: 'Aggregation',
+            })
+        ).toEqual([
+            { name: 'AG Grid', url: '/' },
+            { name: 'JavaScript Data Grid' },
+            { name: 'Aggregation', url: '/javascript-data-grid/aggregation/' },
+        ]);
+    });
+
+    test('keeps the framework step on the page it would otherwise link to', () => {
+        expect(
+            getVisibleDocsBreadcrumbItems({
+                siteUrl: '/',
+                framework: 'javascript',
+                pageName: 'getting-started',
+                title: 'Quick Start',
+            })
+        ).toEqual([
+            { name: 'AG Grid', url: '/' },
+            { name: 'JavaScript Data Grid' },
+            { name: 'Quick Start', url: '/javascript-data-grid/getting-started/' },
+        ]);
     });
 });
 

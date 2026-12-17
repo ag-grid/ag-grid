@@ -39,13 +39,6 @@ describe('Header', () => {
         expect(headingHtml).toContain('Getting Started');
     });
 
-    it('renders the version outside the h1, so it does not read as part of the heading', () => {
-        const html = renderHeader({ version: '36.1.0' });
-
-        expect(html).toContain('Version 36.1.0');
-        expect(getHeadingHtml({ version: '36.1.0' })).not.toContain('Version 36.1.0');
-    });
-
     it('marks the page title within the h1, as that is how the Algolia indexer finds it', () => {
         expect(getHeadingHtml()).toMatch(/<span[^>]*data-page-title[^>]*>Getting Started<\/span>/);
     });
