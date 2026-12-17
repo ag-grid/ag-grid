@@ -2,7 +2,7 @@ import type { IEventListener } from 'ag-stack';
 import { _exists, _removeFromArray, _requestAnimationFrame } from 'ag-stack';
 
 import type { ColumnModel } from '../columns/columnModel';
-import { _getRowColSpan } from '../columns/columnSpanUtils';
+import { _getColsForRow, _getRowColSpan } from '../columns/columnSpanUtils';
 import type { VisibleColsService } from '../columns/visibleColsService';
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
@@ -1900,6 +1900,16 @@ export class RowRenderer extends BeanStub implements NamedBean {
         const stickyTopRows = this.getStickyTopRowCtrls().map((rowCtrl) => rowCtrl.rowNode);
         const stickyBottomRows = this.getStickyBottomRowCtrls().map((rowCtrl) => rowCtrl.rowNode);
         return [...stickyTopRows, ...viewportRows, ...stickyBottomRows];
+    }
+
+    /** all cell starts in display order, including those outside the column viewport */
+    public getCellColumnsForRow(rowNode: IRowNode): AgColumn[] {
+        const { allCols, colSpanColCount } = this.visibleCols;
+        if (!colSpanColCount) {
+            return allCols;
+        }
+        const rowCtrl = this.getRowCtrlByNode(rowNode);
+        return rowCtrl?.isFullWidth() ? allCols : _getColsForRow(rowNode, allCols, rowCtrl?.getColSpans(), null, null);
     }
 
     /** The column starting the cell that covers `column` in `rowNode`'s row, rendered or not. */
