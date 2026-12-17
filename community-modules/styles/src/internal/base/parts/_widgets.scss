@@ -764,15 +764,14 @@
     }
 
     .ag-rich-select-row-tick {
-        display: flex;
+        display: none;
         flex-shrink: 0;
         margin-inline-start: auto;
         padding-inline: var(--ag-grid-size);
-        visibility: hidden;
     }
 
     .ag-rich-select-row-selected .ag-rich-select-row-tick {
-        visibility: visible;
+        display: flex;
     }
 
     .ag-rich-select-row-selected {

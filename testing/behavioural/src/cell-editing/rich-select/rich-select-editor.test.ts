@@ -120,6 +120,27 @@ describe('Rich Select cell editor', () => {
         }
     });
 
+    test.each([false, true])(
+        'suppressSelectionCheckmark preserves selection (multiSelect: %s)',
+        async (multiSelect) => {
+            const selected = multiSelect ? ['Alpha', 'Beta'] : ['Beta'];
+            const api = await createGrid({
+                columnDefs: [{ ...baseColDef({ multiSelect, suppressSelectionCheckmark: true }), cellDataType: false }],
+                rowData: [{ a: multiSelect ? selected : selected[0] }],
+            });
+            const gridDiv = getGridElement(api)! as HTMLElement;
+            const popup = await openEditor(api, gridDiv, 0, 'a');
+
+            await waitFor(() => expect(getRowLabels(popup)).toEqual(['Alpha', 'Beta', 'Gamma']));
+            expect(popup.querySelector('.ag-rich-select-row-tick')).toBeNull();
+            for (const row of getRows(popup)) {
+                const isSelected = selected.includes(row.textContent ?? '');
+                expect(row.classList.contains('ag-rich-select-row-selected')).toBe(isSelected);
+                expect(row.parentElement?.getAttribute('aria-selected')).toBe(String(isSelected));
+            }
+        }
+    );
+
     class AsyncRenderer {
         private readonly eGui = document.createElement('b');
 
