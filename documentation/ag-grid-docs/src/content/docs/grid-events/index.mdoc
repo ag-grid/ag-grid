@@ -4,4 +4,49 @@ title: "Grid Events Reference"
 
 To listen to events see [Grid Events](./grid-interface/#grid-events).
 
+{% if isFramework("javascript") %}
+
+```js
+const gridOptions = {
+    // Add event handlers
+    onCellClicked: (event: CellClickedEvent) => console.log('Cell was clicked'),
+}
+```
+
+{% /if %}
+
+{% if isFramework("angular") %}
+
+```html
+onCellClicked(event: CellClickedEvent) {
+  console.log("Cell was clicked")
+}
+
+<ag-grid-angular (cellClicked)="onCellClicked($event)">
+```
+
+{% /if %}
+
+{% if isFramework("react") %}
+
+```ts
+const onCellClicked = useCallback((params: CellClickedEvent) => {
+  console.log('Cell was clicked')
+}, []);
+
+<AgGridReact onCellClicked={onCellClicked}> </AgGridReact>
+```
+
+{% /if %}
+
+{% if isFramework("vue") %}
+
+```ts
+<ag-grid-vue
+    @cell-clicked="onCellClicked">
+</ag-grid-vue>
+```
+
+{% /if %}
+
 {% apiDocumentation source="grid-events/events.json" /%}
