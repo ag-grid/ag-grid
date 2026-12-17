@@ -11,7 +11,7 @@ import {
     useFloating,
 } from '@floating-ui/react';
 import classnames from 'classnames';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type React from 'react';
 
 import { Card } from './Card';
@@ -33,6 +33,8 @@ export type UIPopupButtonProps = {
 
 // Open popups, oldest first; Escape closes only the newest.
 const openPopups: object[] = [];
+
+const focusableSelector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /**
  * A version of MUI's menu component that can contain interactive UI in the dropdown. It doesn't close until you click outside the dropdown or press Escape.
@@ -63,6 +65,7 @@ export const UIPopupButton = (props: UIPopupButtonProps) => {
     };
     const { refs, floatingStyles, elements } = useFloating(floatingOptions);
     const [show, setShow] = useState(props.initialOpen ?? false);
+    const buttonId = useId();
 
     const prevShow = useRef(show);
     const onCloseRef = useRef(props.onClose);
@@ -75,6 +78,18 @@ export const UIPopupButton = (props: UIPopupButtonProps) => {
     }, [show]);
 
     useClickAwayListener(() => setShow(false), [elements.domReference, elements.floating]);
+
+    // Content that focuses itself as it opens keeps that focus.
+    useEffect(() => {
+        const popup = elements.floating;
+        if (!show || !popup || popup.contains(document.activeElement)) {
+            return;
+        }
+        const first = [...popup.querySelectorAll<HTMLElement>(focusableSelector)].find(
+            (element) => !element.matches(':disabled')
+        );
+        (first ?? popup).focus();
+    }, [show, elements.floating]);
 
     useEffect(() => {
         if (!show) {
@@ -110,6 +125,9 @@ export const UIPopupButton = (props: UIPopupButtonProps) => {
                 })}
                 onClick={() => setShow(!show)}
                 ref={refs.setReference}
+                id={buttonId}
+                aria-haspopup="dialog"
+                aria-expanded={show}
                 color="neutral"
             >
                 {props.startDecorator}
@@ -117,7 +135,14 @@ export const UIPopupButton = (props: UIPopupButtonProps) => {
                 {props.endDecorator}
             </Button>
             {show && (
-                <DropdownArea ref={refs.setFloating} style={floatingStyles} className={props.dropdownClassName}>
+                <DropdownArea
+                    ref={refs.setFloating}
+                    style={floatingStyles}
+                    className={props.dropdownClassName}
+                    role="dialog"
+                    aria-labelledby={buttonId}
+                    tabIndex={-1}
+                >
                     <div className="dropdownWrapper">
                         {typeof props.dropdownContent === 'function'
                             ? props.dropdownContent(() => setShow(false))

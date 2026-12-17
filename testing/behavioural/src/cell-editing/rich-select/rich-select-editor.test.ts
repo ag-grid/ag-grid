@@ -120,6 +120,27 @@ describe('Rich Select cell editor', () => {
         }
     });
 
+    test.each([false, true])(
+        'suppressSelectionCheckmark preserves selection (multiSelect: %s)',
+        async (multiSelect) => {
+            const selected = multiSelect ? ['Alpha', 'Beta'] : ['Beta'];
+            const api = await createGrid({
+                columnDefs: [{ ...baseColDef({ multiSelect, suppressSelectionCheckmark: true }), cellDataType: false }],
+                rowData: [{ a: multiSelect ? selected : selected[0] }],
+            });
+            const gridDiv = getGridElement(api)! as HTMLElement;
+            const popup = await openEditor(api, gridDiv, 0, 'a');
+
+            await waitFor(() => expect(getRowLabels(popup)).toEqual(['Alpha', 'Beta', 'Gamma']));
+            expect(popup.querySelector('.ag-rich-select-row-tick')).toBeNull();
+            for (const row of getRows(popup)) {
+                const isSelected = selected.includes(row.textContent ?? '');
+                expect(row.classList.contains('ag-rich-select-row-selected')).toBe(isSelected);
+                expect(row.parentElement?.getAttribute('aria-selected')).toBe(String(isSelected));
+            }
+        }
+    );
+
     class AsyncRenderer {
         private readonly eGui = document.createElement('b');
 
@@ -998,6 +1019,31 @@ describe('Rich Select cell editor', () => {
                 resolveValues(['Newark', 'New York', 'New Delhi']);
 
                 await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('New Delhi'));
+            });
+
+            test('the pause after a character typed while the values load is timed from its key press', async () => {
+                vi.useFakeTimers({ toFake: ['Date'] });
+                let resolveValues!: (values: string[]) => void;
+                const api = await createGrid({
+                    columnDefs: [
+                        baseColDef({ values: () => new Promise<string[]>((resolve) => (resolveValues = resolve)) }),
+                    ],
+                    rowData: [{ id: '0', a: 'Ant' }],
+                    getRowId: (p) => p.data.id,
+                });
+                const gridDiv = getGridElement(api)! as HTMLElement;
+                const popup = await openEditor(api, gridDiv, 0, 'a');
+                const highlighted = () => getHighlightedRow(popup)?.textContent?.trim();
+
+                pressKey(gridDiv, 'b');
+                vi.setSystemTime(Date.now() + 900);
+                resolveValues(['Ant', 'Bloom', 'Lemur']);
+                await waitFor(() => expect(highlighted()).toBe('Bloom'));
+
+                vi.setSystemTime(Date.now() + 200);
+                pressKey(gridDiv, 'l');
+
+                expect(highlighted()).toBe('Lemur');
             });
         });
 

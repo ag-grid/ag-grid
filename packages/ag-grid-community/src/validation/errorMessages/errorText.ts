@@ -1053,6 +1053,12 @@ export const AG_GRID_ERRORS = {
         `An Excel custom cell value is incompatible with its declared type '${dataType}'. The value was exported as text. Check the cell's data.type and data.value.` as const,
     365: () =>
         "Invalid Excel tabColor. Use a six-digit RGB hex colour such as '#127ABC'. The worksheet will use Excel's default tab colour." as const,
+    366: ({ key }: { key: string }) =>
+        `Grid option \`${key}\` is a reserved name, so it is ignored. Remove it from the options passed to \`updateGridOptions\`.` as const,
+    367: ({ reason, snapshot }: { reason: string; snapshot: boolean }) =>
+        `Cannot create an Excel PivotTable (${reason}). ${snapshot ? 'Exporting a static snapshot.' : 'No file produced. Check the source and options or set exportAsExcelPivotTable to false.'}` as const,
+    368: ({ option }: { option: string }) =>
+        `Excel PivotTable cannot match ${option} exactly. Using the closest native layout.` as const,
     // When adding a code above this line, raise `MAX_ERROR_ID` below to match.
 };
 
@@ -1068,7 +1074,7 @@ export type ErrorId = keyof ErrorMap;
  *
  * @knipIgnore Read by the docs site's error-page route
  */
-export const MAX_ERROR_ID = 365;
+export const MAX_ERROR_ID = 368;
 
 type ErrorValue<TId extends ErrorId | null> = TId extends ErrorId ? ErrorMap[TId] : never;
 export type GetErrorParams<TId extends ErrorId> =

@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.excel.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "WebWorker"],
+    "types": []
+  }
+}

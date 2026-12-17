@@ -549,7 +549,9 @@ export interface ExcelWorksheetConfigParams {
      */
     rightToLeft?: boolean;
     /**
-     * Use to export an image for the gridCell in question.
+     * Return an image for the cell and optionally replace its value.
+     * Native PivotTable exports call this for both the report and its source records.
+     * Only the image is used in that case, so the values remain consistent with the pivot cache.
      */
     addImageToCell?: (
         rowIndex: number,
@@ -624,7 +626,85 @@ interface ExcelFileParams {
     customMetadata?: ExcelCustomMetadata;
 }
 
-export interface ExcelExportParams extends ExcelFileParams, ExcelWorksheetConfigParams, ExportParams<ExcelRow[]> {}
+export interface ExcelExportParams extends ExcelFileParams, ExcelWorksheetConfigParams, ExportParams<ExcelRow[]> {
+    /**
+     * In pivot mode, create an editable PivotTable and a second sheet containing its contributing records.
+     * This exposes individual values, including hidden grouping fields. Requires client-side data and a
+     * whole-workbook export. Set to true for automatic configuration.
+     * @default false
+     */
+    exportAsExcelPivotTable?: boolean | ExcelPivotTableConfig;
+}
+
+export interface ExcelPivotTableConfig {
+    /**
+     * Name of the PivotTable, not its worksheet.
+     * @default 'PivotTable1'
+     */
+    name?: string;
+    /**
+     * Worksheet containing the underlying Excel Table.
+     * @default 'Data'
+     */
+    sourceSheetName?: string;
+    /**
+     * Report layout. 'auto' derives the layout from the grid's group columns and subtotal position.
+     * @default 'auto'
+     */
+    layout?: 'auto' | 'compact' | 'outline' | 'tabular';
+    /**
+     * Totals across each row. 'match' follows pivotRowTotals.
+     * @default 'match'
+     */
+    showRowGrandTotals?: 'match' | boolean;
+    /**
+     * Totals down each column. 'match' follows grandTotalRow.
+     * @default 'match'
+     */
+    showColumnGrandTotals?: 'match' | boolean;
+    /**
+     * Show subtotals on row fields.
+     * @default 'match'
+     */
+    showRowSubtotals?: 'match' | boolean;
+    /**
+     * Show per-measure subtotals on column fields.
+     * @default 'match'
+     */
+    showColumnSubtotals?: 'match' | boolean;
+    /**
+     * Include the aggregation function in value captions.
+     * @default 'match'
+     */
+    showAggregationFunctionInHeader?: 'match' | boolean;
+    /**
+     * Initial expansion of column fields.
+     * @default 'match'
+     */
+    columnGroupExpandState?: 'match' | 'expanded' | 'collapsed';
+    /**
+     * Show PivotTable field headers.
+     * @default true
+     */
+    showFieldHeaders?: boolean;
+    /**
+     * Show native drill indicators.
+     * @default 'match'
+     */
+    showExpandCollapseButtons?: 'match' | boolean;
+    /**
+     * Built-in Excel PivotTable style name.
+     * @default 'PivotStyleLight16'
+     */
+    style?: string;
+    /**
+     * Allow a static export for unsupported calculations, layouts or data types.
+     * Incomplete data, ambiguous selections and explicit column projections do not fall back.
+     * @default 'none'
+     */
+    fallback?: 'none' | 'snapshot';
+}
+
 export interface ExcelExportMultipleSheetParams extends ExcelFileParams {
     /**
      * Worksheet strings from separate calls to `getSheetDataForExcel()` in the current export process, in output order.
