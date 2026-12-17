@@ -1,3 +1,4 @@
+import { kebabCase } from '@components/reference-documentation/utils/getFrameworkEventName';
 import { parseModule } from 'esprima-next';
 
 export const transform = (snippet, framework, options) => {
@@ -465,7 +466,6 @@ const getReactValue = (node) => {
 };
 
 const isEventHandlerName = (name) => /^on[A-Z]/.test(name);
-const kebabCase = (str) => str.replace(/\B([A-Z])/g, '-$1').toLowerCase();
 const capitalise = (str) => str[0].toUpperCase() + str.substr(1);
 const isProperty = (node) => node.type === 'Property';
 const isObjectProperty = (node) => isProperty(node) && node.value.type === 'ObjectExpression';
