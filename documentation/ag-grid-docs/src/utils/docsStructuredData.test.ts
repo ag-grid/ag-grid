@@ -6,6 +6,7 @@ import {
     buildExampleSourceCode,
     buildHomepageFAQPage,
     buildSiteStructuredData,
+    getDocsBreadcrumbItems,
     getDocsPageUrl,
     getExampleSourceCodeProperties,
 } from './docsStructuredData';
@@ -284,6 +285,34 @@ describe('buildExampleSourceCode', () => {
             url: pageUrl,
             about: { '@id': `${pageUrl}#article` },
         });
+    });
+});
+
+describe('getDocsBreadcrumbItems', () => {
+    test('builds the visible trail on the site base URL', () => {
+        expect(
+            getDocsBreadcrumbItems({ siteUrl: '/', framework: 'react', pageName: 'aggregation', title: 'Aggregation' })
+        ).toEqual([
+            { name: 'AG Grid', url: '/' },
+            { name: 'React Data Grid', url: '/react-data-grid/' },
+            { name: 'Aggregation', url: '/react-data-grid/aggregation/' },
+        ]);
+    });
+
+    test('lists the same pages as the BreadcrumbList', () => {
+        const page = { framework: 'vue', pageName: 'filtering', title: 'Filtering' } as const;
+        const nodes = buildDocsPageStructuredData({
+            ...page,
+            canonicalUrlBase: CANONICAL_URL_BASE,
+            description: 'Filter rows.',
+        });
+
+        expect(getDocsBreadcrumbItems({ ...page, siteUrl: CANONICAL_URL_BASE })).toEqual(
+            (findNode(nodes, 'BreadcrumbList').itemListElement as JsonLdObject[]).map(({ name, item }) => ({
+                name,
+                url: item,
+            }))
+        );
     });
 });
 

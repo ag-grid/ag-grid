@@ -1,0 +1,38 @@
+---
+import type { BreadcrumbItem } from '@ag-website-shared/utils/structuredData';
+
+import styles from './Breadcrumbs.module.scss';
+
+interface Props {
+    /**
+     * The trail from the site root to the current page. Build it from the same data as the page's
+     * `BreadcrumbList`, so the visible trail and the structured data always list the same pages.
+     * The last item is the current page, shown as text rather than a link.
+     */
+    items: BreadcrumbItem[];
+    class?: string;
+}
+
+const { items, class: className } = Astro.props;
+const ancestors = items.slice(0, -1);
+const current = items.at(-1);
+---
+
+{current && (
+    <nav class:list={[styles.breadcrumbs, className]} aria-label="Breadcrumb">
+        <ol class={styles.list}>
+            {ancestors.map(({ name, url }) => (
+                <li class={styles.item}>
+                    <a class={styles.link} href={url}>
+                        {name}
+                    </a>
+                </li>
+            ))}
+            <li class={styles.item}>
+                <span class={styles.current} aria-current="page">
+                    {current.name}
+                </span>
+            </li>
+        </ol>
+    </nav>
+)}

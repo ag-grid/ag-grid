@@ -1,0 +1,46 @@
+@use 'design-system' as *;
+
+.breadcrumbs {
+    font-size: var(--text-fs-sm);
+    line-height: var(--text-lh-body-sm);
+    color: var(--color-text-secondary);
+}
+
+.list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: $spacing-size-1;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: $spacing-size-1;
+    margin: 0;
+
+    // The separator is drawn here rather than written in the markup, and given empty alternative
+    // text where supported, so screen readers announce the list without reading out each slash.
+    & + &::before {
+        content: '/';
+        content: '/' / '';
+        color: var(--color-text-tertiary);
+    }
+}
+
+.link {
+    color: var(--color-link);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+        text-decoration: underline;
+    }
+}
+
+.current {
+    color: var(--color-text-tertiary);
+}

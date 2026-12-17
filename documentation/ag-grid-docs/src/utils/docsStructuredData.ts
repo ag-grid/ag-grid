@@ -148,7 +148,7 @@ export function buildDocsPageStructuredData({
         }),
         buildBreadcrumbList({
             pageUrl,
-            items: getBreadcrumbItems({ canonicalUrlBase, framework, title, pageUrl }),
+            items: getDocsBreadcrumbItems({ siteUrl: canonicalUrlBase, framework, pageName, title }),
         }),
     ];
 }
@@ -157,22 +157,26 @@ export function buildDocsPageStructuredData({
  * Site root, then the framework's docs root, then the page. A framework without a landing hub
  * redirects its root to `DOCS_FRAMEWORK_REDIRECT_PAGE`, so the crumb points at that page
  * instead, and is dropped on that page itself rather than repeating it.
+ *
+ * The URLs are built on `siteUrl`: the canonical URL base for the `BreadcrumbList`, and the site's
+ * own base URL for the breadcrumb shown on the page, so the two always list the same pages.
  */
-function getBreadcrumbItems({
-    canonicalUrlBase,
+export function getDocsBreadcrumbItems({
+    siteUrl,
     framework,
+    pageName,
     title,
-    pageUrl,
 }: {
-    canonicalUrlBase: string;
+    siteUrl: string;
     framework: Framework;
+    pageName: string;
     title: string;
-    pageUrl: string;
 }): BreadcrumbItem[] {
-    const siteRoot = siteRootUrl(canonicalUrlBase);
+    const siteRoot = siteRootUrl(siteUrl);
+    const pageUrl = getDocsPageUrl({ canonicalUrlBase: siteUrl, framework, pageName });
     const frameworkRootUrl = isFrameworkLandingHub(framework)
         ? `${siteRoot}${framework}-data-grid/`
-        : getDocsPageUrl({ canonicalUrlBase, framework, pageName: DOCS_FRAMEWORK_REDIRECT_PAGE });
+        : getDocsPageUrl({ canonicalUrlBase: siteUrl, framework, pageName: DOCS_FRAMEWORK_REDIRECT_PAGE });
     const frameworkItems =
         frameworkRootUrl === pageUrl
             ? []

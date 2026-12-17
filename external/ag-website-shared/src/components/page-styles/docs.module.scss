@@ -185,6 +185,11 @@ blockquote:where(:not(:last-child)) {
     }
 }
 
+// The trail above a docs page's heading, from the same data as its `BreadcrumbList`
+.docsBreadcrumbs {
+    margin-bottom: $spacing-size-3;
+}
+
 // Align two column markdown tables
 .pageSections > :global(article) > :global(table) {
     table-layout: fixed;
