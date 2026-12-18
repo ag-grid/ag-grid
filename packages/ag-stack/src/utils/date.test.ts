@@ -119,7 +119,7 @@ describe('_parseDateTimeFromString', () => {
     });
 
     describe('timezoneAware', () => {
-        const parse = (value: string) => _parseDateTimeFromString(value, false, false, true);
+        const parse = (value: string) => _parseDateTimeFromString(value, { timezoneAware: true });
 
         it.each([
             ['2020-10-10T10:10:10Z', Date.UTC(2020, 9, 10, 10, 10, 10)],
@@ -163,7 +163,7 @@ describe('_parseDateTimeFromString', () => {
         });
 
         it('applies with skipValidation, as the filter model parsing calls it', () => {
-            expect(_parseDateTimeFromString('2020-10-10T10:10:10Z', undefined, true, true)?.getTime()).toBe(
+            expect(_parseDateTimeFromString('2020-10-10T10:10:10Z', { skipValidation: true, timezoneAware: true })?.getTime()).toBe(
                 Date.UTC(2020, 9, 10, 10, 10, 10)
             );
         });

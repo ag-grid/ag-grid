@@ -89,12 +89,9 @@ export class GridOptionsService
     private validation?: ValidationService;
     private api: GridApi;
     private gridId: string;
-    /** `enableTimezoneConversion` as the grid was created with: it is initial-only, so a later update is ignored. */
-    public timezoneConversion: boolean;
 
     public wireBeans(beans: BeanCollection): void {
         this.gridOptions = beans.gridOptions;
-        this.timezoneConversion = !!beans.gridOptions.enableTimezoneConversion;
         this.validation = beans.validation;
         this.api = beans.gridApi;
         this.gridId = beans.context.getId();

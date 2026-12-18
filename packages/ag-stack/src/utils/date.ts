@@ -177,13 +177,22 @@ export function _dateToFormattedString(date: Date, format?: string): string {
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
 export function _isValidDate(value?: string | null, bailIfInvalidTime = false): boolean {
-    return !!_parseDateTimeFromString(value, bailIfInvalidTime);
+    return !!_parseDateTimeFromString(value, { bailIfInvalidTime });
 }
 
 // check if dateTime is a valid date and has time parts
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _isValidDateTime(value?: string | null): boolean {
     return _isValidDate(value, true);
+}
+
+interface ParseDateTimeOptions {
+    /** Return `null` when the time is missing or out of range, instead of ignoring it. */
+    bailIfInvalidTime?: boolean;
+    /** Skip the format check of the whole string. */
+    skipValidation?: boolean;
+    /** Read a trailing `Z` or offset as that timezone, instead of ignoring it. */
+    timezoneAware?: boolean;
 }
 
 /**
@@ -202,9 +211,7 @@ export function _isValidDateTime(value?: string | null): boolean {
  */
 export function _parseDateTimeFromString(
     value?: string | null,
-    bailIfInvalidTime = false,
-    skipValidation?: boolean,
-    timezoneAware?: boolean
+    { bailIfInvalidTime = false, skipValidation, timezoneAware }: ParseDateTimeOptions = {}
 ): Date | null {
     if (!value) {
         return null;

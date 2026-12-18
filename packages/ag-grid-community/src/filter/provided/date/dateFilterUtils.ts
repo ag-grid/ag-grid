@@ -45,7 +45,7 @@ export function parseDateFilterModelValue(
     value: string | null | undefined,
     skipValidation?: boolean
 ): Date | null {
-    return _parseDateTimeFromString(value, undefined, skipValidation, timezoneAware);
+    return _parseDateTimeFromString(value, { skipValidation, timezoneAware });
 }
 
 /**

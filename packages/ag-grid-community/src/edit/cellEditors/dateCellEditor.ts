@@ -125,7 +125,7 @@ class DateCellEditorInput implements CellEditorInput<Date, IDateCellEditorParams
 
     private parseBound(value: string): Date | null {
         const timezoneAware = this.getDataTypeService()?.isTimezoneAware(this.params.column as AgColumn);
-        return _parseDateTimeFromString(value, false, false, timezoneAware);
+        return _parseDateTimeFromString(value, { timezoneAware });
     }
 
     public getStartValue(): string | null | undefined {

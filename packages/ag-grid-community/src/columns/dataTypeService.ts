@@ -775,7 +775,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
         return {
             baseDataType,
             valueParser: (params: ValueParserLiteParams<any, Date>) =>
-                _parseDateTimeFromString(params.newValue && String(params.newValue), false, false, timezoneAware),
+                _parseDateTimeFromString(params.newValue && String(params.newValue), { timezoneAware }),
             valueFormatter: (params: ValueFormatterLiteParams<any, Date>) => {
                 if (params.value == null) {
                     return '';
@@ -793,12 +793,12 @@ export class DataTypeService extends BeanStub implements NamedBean {
         const includeTime = this.getDateIncludesTimeFlag(baseDataType);
         const timezoneAware = includeTime && _isTimezoneConversionEnabled(this.gos);
         const isValid = timezoneAware
-            ? (value: string) => _parseDateTimeFromString(value, false, false, true) != null
+            ? (value: string) => _parseDateTimeFromString(value, { timezoneAware: true }) != null
             : _isValidDate;
         return {
             baseDataType,
             dateParser: (value: string | undefined) =>
-                _parseDateTimeFromString(value, false, false, timezoneAware) ?? undefined,
+                _parseDateTimeFromString(value, { timezoneAware }) ?? undefined,
             dateFormatter: (value: Date | undefined) => _serialiseDate(value ?? null, includeTime) ?? undefined,
             valueParser: (params: ValueParserLiteParams<any, string>) =>
                 isValid(String(params.newValue)) ? params.newValue : null,

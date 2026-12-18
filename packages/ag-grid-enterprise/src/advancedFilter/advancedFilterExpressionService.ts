@@ -345,7 +345,7 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
     public parseModelDate(value: string | number | null | undefined, baseCellDataType: BaseCellDataType): Date | null {
         const timezoneAware =
             _isTimezoneConversionEnabled(this.gos) && !!this.dataTypeSvc?.getDateIncludesTimeFlag(baseCellDataType);
-        return _parseDateTimeFromString(_toStringOrNull(value) ?? '', undefined, undefined, timezoneAware);
+        return _parseDateTimeFromString(_toStringOrNull(value) ?? '', { timezoneAware });
     }
 
     private getDateOperand(

@@ -3,7 +3,7 @@ import {
     _ADVANCED_FILTER_ONLY_OPTIONS,
     _classifyFilterOptions,
     _getDisplayHandler,
-    _isTimezoneConversionEnabled,
+    _isDateFilterModelTimezoneAware,
     _resolveFilter,
 } from 'ag-grid-community';
 
@@ -116,11 +116,8 @@ function buildColumnFilterSchema(
             : undefined;
         const useIsoSeparator = filterParams?.useIsoSeparator || false;
         // With `enableTimezoneConversion`, a filter whose model holds a time writes it as ISO 8601 UTC.
-        const includesTime =
-            filterParams?.includeTime ??
-            beans.dataTypeSvc?.getDateIncludesTimeFlag(beans.dataTypeSvc.getBaseDataType(column)) ??
-            true;
-        const useIsoUtc = filterKey === DateFilterKey && includesTime && _isTimezoneConversionEnabled(beans.gos);
+        const useIsoUtc =
+            filterKey === DateFilterKey && _isDateFilterModelTimezoneAware(beans, filterParams ?? {}, column);
 
         return buildSimpleFilterSchema(filterKey, { maxConditions, filterOptions, useIsoSeparator, useIsoUtc });
     } else if (filterKey === SetFilterKey) {

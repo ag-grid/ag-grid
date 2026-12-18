@@ -58,7 +58,7 @@ export function _isClientSideRowModel(
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
 export function _isTimezoneConversionEnabled(gos: GridOptionsService): boolean {
-    return gos.timezoneConversion;
+    return gos.get('enableTimezoneConversion');
 }
 
 export function _isClientSideLoadingRows(gos: GridOptionsService): boolean {

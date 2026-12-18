@@ -157,6 +157,7 @@ export type { LegacyFilterMethods } from './filter/legacyFilterMode';
 export type { ResolvedFilter } from './filter/filterDefResolver';
 export { _getDisplayHandler, _getRowHandler } from './filter/pairedFilterHandler';
 export { translateForFilter as _translateForFilter } from './filter/filterLocaleText';
+export { isDateFilterModelTimezoneAware as _isDateFilterModelTimezoneAware } from './filter/provided/date/dateFilterUtils';
 export {
     PRESET_DATE_FILTER_TYPES as _PRESET_DATE_FILTER_TYPES,
     RelativeDateRangeCache as _RelativeDateRangeCache,
