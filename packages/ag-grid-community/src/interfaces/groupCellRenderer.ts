@@ -21,10 +21,7 @@ export type GroupCheckboxSelectionCallback<TData = any, TValue = any> = (
 export interface IGroupCellRendererParams<TData = any, TValue = any> extends GroupCellRendererUserParams<
     TData,
     TValue
-> {
-    /** Callback to enable different innerRenderers to be used based of value of params. */
-    innerRendererSelector?: CellRendererSelectorFunc;
-}
+> {}
 
 /**
  * Options for the provided group cell renderer that you set in `colDef.cellRendererParams` or `gridOptions.groupRowRendererParams`.
@@ -53,7 +50,7 @@ export interface GroupCellRendererUserParams<TData = any, TValue = any> {
     /** Additional params to customise to the `innerRenderer`. */
     innerRendererParams?: any;
     /** Callback to enable different innerRenderers to be used based of value of params. */
-    innerRendererSelector?: CellRendererSelectorFunc<TData, TValue>;
+    innerRendererSelector?: CellRendererSelectorFunc;
 }
 
 export interface IGroupCellRendererFullRowParams {
