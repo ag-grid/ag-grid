@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Rebuilds the TeamCity branch build that the Branch Builds extension made for a branch, after a push to
-# that branch, so its deploy on testing.ag-grid.com shows the new commit.
+# that branch, so its deploy on testing.ag-grid.com shows the new commit. It also saves the PR's number,
+# title and author on the build, for branch-builds.ag-grid.com to show, when they're missing or changed.
 #
 # Environment:
 #   PRODUCT         grid, charts or studio
@@ -16,15 +17,42 @@ ACTION_NAME='Branch build rebuild'
 # shellcheck source=../branch-build-lib/teamcity.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../branch-build-lib/teamcity.sh"
 
+# parameter <name>: prints the branch build's parameter, or nothing when it has none.
+parameter() {
+    jq -r --arg name "$1" '.parameters.property[]? | select(.name == $name) | .value' <<<"$branch_build_config"
+}
+
+# save_pull_request <pull request JSON>: saves the PR on the branch build where it differs. A refusal only
+# warns, as the rebuild matters more.
+save_pull_request() {
+    local key name value status
+    for key in number title author; do
+        name="pullRequest${key^}"
+        value="$(jq -r --arg key "$key" '.[$key] | tostring' <<<"$1")"
+        [[ "$(parameter "$name")" != "$value" ]] || continue
+        status="$(REQUEST_TYPE=text/plain request PUT "buildTypes/id:$BUILD_TYPE_ID/parameters/$name/value" --data-binary "$value")" ||
+            exit 1
+        if [[ "$status" != 2?? ]]; then
+            echo "::warning::Couldn't save $name on $BUILD_TYPE_ID: TeamCity answered $status: $(command_escape "$(teamcity_message)")"
+            return
+        fi
+        echo "Saved $name on $BUILD_TYPE_ID: $value"
+    done
+}
+
 # The clean-up deletes the build once the branch's last PR closes, so a push after that, or one racing
 # the clean-up, mustn't queue it again.
-open_prs="$(open_pr_count)"
-if ((open_prs == 0)); then
+open_pulls="$(open_pull_requests)"
+if [[ "$(jq length <<<"$open_pulls")" == 0 ]]; then
     echo "$BRANCH has no open PR, so its branch build, if any, isn't rebuilt"
     exit 0
 fi
 
 find_branch_build || exit 0
+
+# Builds made on branch-builds.ag-grid.com have no PR saved. Keep the saved PR while it's open, else the oldest.
+save_pull_request "$(jq -c --arg saved "$(parameter pullRequestNumber)" \
+    'first(.[] | select((.number | tostring) == $saved)) // .[0]' <<<"$open_pulls")"
 
 # A queued build fetches the branch when it starts, so it covers this push. A running one may not, but is
 # left to finish its deploy, with another build queued after it.
