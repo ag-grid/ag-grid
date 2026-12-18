@@ -15,6 +15,7 @@ import { _observeResize, _throttleToFrame } from '../utils/dom';
 import { _addManagedElementListeners } from '../utils/event';
 import { _findFocusableElements } from '../utils/focus';
 import { isPointInTooltipGap } from './tooltipHoverGap';
+import { _getTooltipSources } from './tooltipSources';
 
 enum TooltipStates {
     NOTHING,
@@ -35,7 +36,6 @@ interface TooltipOwner {
 }
 
 interface SharedTooltipState {
-    sources: WeakMap<Node, Set<TooltipOwner>>;
     lastHideTime?: number;
     lastMouseX?: number;
     lastMouseY?: number;
@@ -173,17 +173,13 @@ export abstract class BaseTooltipStateManager<
     public postConstruct(): void {
         let sharedState = sharedStateByGrid.get(this.gos);
         if (!sharedState) {
-            sharedState = { sources: new WeakMap() };
+            sharedState = {};
             sharedStateByGrid.set(this.gos, sharedState);
         }
         this.sharedState = sharedState;
         this.tooltipTrigger = this.getTooltipTrigger();
         this.interactionEnabled = this.gos.get('tooltipInteraction') === true;
         const el = this.tooltipCtrl.getGui();
-        const sources = sharedState.sources.get(el) ?? new Set<TooltipOwner>();
-        sources.add(this);
-        sharedState.sources.set(el, sources);
-        this.addDestroyFunc(() => sources.delete(this));
 
         if (this.tooltipTrigger !== 'focus') {
             this.addManagedListeners(el, {
@@ -229,17 +225,7 @@ export abstract class BaseTooltipStateManager<
         if (this.tooltipTrigger !== 'hover') {
             const focusElement = this.getFocusElement();
             this.addManagedListeners(focusElement, {
-                focusin: (event: FocusEvent) => {
-                    const eligible = this.isFocusEligible();
-                    if (eligible) {
-                        this.dismissedByClick = false;
-                    }
-                    this.setFocused(
-                        eligible &&
-                            !this.hasNestedSource(event.target as Node | null) &&
-                            this.tooltipCtrl.shouldDisplayTooltipOnFocus?.() !== false
-                    );
-                },
+                focusin: (event: FocusEvent) => this.onFocusIn(event.target as Node | null),
                 focusout: (event: FocusEvent) => {
                     if (
                         !focusElement.contains(event.relatedTarget as Node) ||
@@ -280,6 +266,19 @@ export abstract class BaseTooltipStateManager<
         }
     }
 
+    public onFocusIn(target: Node | null): void {
+        if (this.tooltipTrigger === 'hover') {
+            return;
+        }
+        const eligible = this.isFocusEligible();
+        if (eligible) {
+            this.dismissedByClick = false;
+        }
+        this.setFocused(
+            eligible && !this.hasNestedSource(target) && this.tooltipCtrl.shouldDisplayTooltipOnFocus?.() !== false
+        );
+    }
+
     private dismissControlTooltip(): void {
         this.dismissedByClick = true;
         this.hideTooltip(true, true);
@@ -303,14 +302,14 @@ export abstract class BaseTooltipStateManager<
         if (!target || !source.contains(target)) {
             return false;
         }
+        const sourceKey = this.beans.environment.tooltipSourceKey;
         while (target && target !== source) {
-            const candidates = this.sharedState.sources.get(target);
-            if (candidates) {
-                for (const candidate of candidates) {
-                    if (candidate.canShowTooltip()) {
-                        return true;
-                    }
+            let candidate = _getTooltipSources(sourceKey, target);
+            while (candidate) {
+                if (candidate.canShowTooltip()) {
+                    return true;
                 }
+                candidate = candidate.nextTooltipSource;
             }
             target = target.parentNode;
         }
@@ -326,6 +325,9 @@ export abstract class BaseTooltipStateManager<
     }
 
     public onMouseEnter(event: MouseEvent): void {
+        if (this.tooltipTrigger === 'focus') {
+            return;
+        }
         const fromTouch = (event as MouseEvent & { sourceCapabilities?: { firesTouchEvents?: boolean } })
             .sourceCapabilities?.firesTouchEvents;
         if (fromTouch) {
