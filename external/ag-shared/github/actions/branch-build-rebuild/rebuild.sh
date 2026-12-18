@@ -22,21 +22,25 @@ parameter() {
     jq -r --arg name "$1" '.parameters.property[]? | select(.name == $name) | .value' <<<"$branch_build_config"
 }
 
-# save_pull_request <pull request JSON>: saves the PR on the branch build where it differs. A refusal only
+# save_pull_request <pull request JSON>: saves the PR on the branch build where it differs. A failure only
 # warns, as the rebuild matters more.
 save_pull_request() {
-    local key name value status
+    local key name value status problem
     for key in number title author; do
         name="pullRequest${key^}"
         value="$(jq -r --arg key "$key" '.[$key] | tostring' <<<"$1")"
         [[ "$(parameter "$name")" != "$value" ]] || continue
-        status="$(REQUEST_TYPE=text/plain request PUT "buildTypes/id:$BUILD_TYPE_ID/parameters/$name/value" --data-binary "$value")" ||
-            exit 1
-        if [[ "$status" != 2?? ]]; then
-            echo "::warning::Couldn't save $name on $BUILD_TYPE_ID: TeamCity answered $status: $(command_escape "$(teamcity_message)")"
-            return
+        # --data-raw, as --data-binary would read a file named by a title starting with @.
+        if ! status="$(REQUEST_TYPE=text/plain try_request PUT "buildTypes/id:$BUILD_TYPE_ID/parameters/$name/value" --data-raw "$value")"; then
+            problem="$(cat "$curl_error")"
+        elif [[ "$status" != 2?? ]]; then
+            problem="TeamCity answered $status: $(teamcity_message)"
+        else
+            echo "Saved $name on $BUILD_TYPE_ID: $value"
+            continue
         fi
-        echo "Saved $name on $BUILD_TYPE_ID: $value"
+        echo "::warning::Couldn't save $name on $BUILD_TYPE_ID: $(command_escape "$problem")"
+        return
     done
 }
 

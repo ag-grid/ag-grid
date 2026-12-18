@@ -63,17 +63,21 @@ build_type_id() {
     printf 'BranchBuild_%s_%s_%s' "$PRODUCT" "$name" "$hash"
 }
 
-# request <method> <path> [curl args]: a TeamCity REST call. Prints the HTTP status; the answer is in $answer.
-# It sends and accepts JSON, or REQUEST_TYPE when set, e.g. text/plain.
-request() {
+# try_request <method> <path> [curl args]: a TeamCity REST call, in JSON or REQUEST_TYPE. Prints the HTTP status, with
+# the answer in $answer; when TeamCity can't be reached, returns 1, with curl's error in $curl_error.
+try_request() {
     local method="$1" path="$2" type="${REQUEST_TYPE:-application/json}"
     shift 2
     curl -sS -g --max-time 30 -o "$answer" -w '%{http_code}' -X "$method" \
         -H "Authorization: Bearer $TEAMCITY_TOKEN" \
         -H "Accept: $type" \
         -H "Content-Type: $type" \
-        "$@" "$TEAMCITY_URL/app/rest/$path" 2>"$curl_error" ||
-        fail "Couldn't reach TeamCity for $method $path" "$(cat "$curl_error")"
+        "$@" "$TEAMCITY_URL/app/rest/$path" 2>"$curl_error"
+}
+
+# request <method> <path> [curl args]: as try_request, but stops when TeamCity can't be reached.
+request() {
+    try_request "$@" || fail "Couldn't reach TeamCity for $1 $2" "$(cat "$curl_error")"
 }
 
 # What TeamCity said went wrong: the messages in its JSON error, or else the answer as it is.
