@@ -39,15 +39,22 @@ const CellComp = ({
     const compBean = useRef<_EmptyBean>();
 
     // Only provide an initial state when not using a Cell Renderer so that we do not display a raw value before the cell renderer is created.
-    const [renderDetails, setRenderDetails] = useState<RenderDetails | undefined>(() =>
+    const [renderDetails, setRenderDetailsState] = useState<RenderDetails | undefined>(() =>
         cellCtrl.isCellRenderer()
             ? undefined
             : { compDetails: undefined, value: cellCtrl.getValueToDisplay(), force: false }
     );
+    // Every renderDetails write must go through setRenderDetails so this stays the latest requested value.
+    const latestRenderDetails = useRef(renderDetails);
+    const setRenderDetails = useCallback((details: RenderDetails | undefined) => {
+        latestRenderDetails.current = details;
+        setRenderDetailsState(details);
+    }, []);
     const [editDetails, setEditDetails] = useState<EditDetails>();
     const [renderKey, setRenderKey] = useState<number>(1);
 
     const [userStyles, setUserStyles] = useState<CellStyle>();
+    const latestUserStyles = useRef<CellStyle>();
 
     const [includeSelection, setIncludeSelection] = useState<boolean>(false);
     const [includeRowDrag, setIncludeRowDrag] = useState<boolean>(false);
@@ -290,7 +297,12 @@ const CellComp = ({
 
         const compProxy: ICellComp = {
             toggleCss: (name, on) => cssManager.current!.toggleCss(name, on),
-            setUserStyles: (styles: CellStyle) => setUserStyles(styles),
+            setUserStyles: (styles: CellStyle) => {
+                if (styles !== latestUserStyles.current) {
+                    latestUserStyles.current = styles;
+                    setUserStyles(styles);
+                }
+            },
             getFocusableElement: () => eGui.current!,
 
             setIncludeSelection: (include) => setIncludeSelection(include),
@@ -312,28 +324,22 @@ const CellComp = ({
 
             setRenderDetails: (compDetails, value, force) => {
                 const setDetails = () => {
-                    setRenderDetails((prev) => {
-                        if (prev?.compDetails !== compDetails || prev?.value !== value || prev?.force !== force) {
-                            const previousCompDetails = prev?.compDetails;
-                            const rendererRemoved = previousCompDetails != null && compDetails == null;
-                            const rendererReplaced =
-                                previousCompDetails != null &&
-                                compDetails != null &&
-                                previousCompDetails.componentClass !== compDetails.componentClass;
+                    const prev = latestRenderDetails.current;
+                    if (prev?.compDetails === compDetails && prev?.value === value && prev?.force === force) {
+                        return;
+                    }
+                    const previousCompDetails = prev?.compDetails;
+                    const rendererRemoved = previousCompDetails != null && compDetails == null;
+                    const rendererReplaced =
+                        previousCompDetails != null &&
+                        compDetails != null &&
+                        previousCompDetails.componentClass !== compDetails.componentClass;
 
-                            if (rendererRemoved || rendererReplaced) {
-                                cellCtrl.resetCellRendererTooltip();
-                            }
+                    if (rendererRemoved || rendererReplaced) {
+                        cellCtrl.resetCellRendererTooltip();
+                    }
 
-                            return {
-                                value,
-                                compDetails,
-                                force,
-                            };
-                        } else {
-                            return prev;
-                        }
-                    });
+                    setRenderDetails({ value, compDetails, force });
                 };
                 if (compDetails?.params?.deferRender && !cellCtrl.rowNode.group) {
                     const { loadingComp, onReady } = cellCtrl.getDeferLoadingCellRenderer();
