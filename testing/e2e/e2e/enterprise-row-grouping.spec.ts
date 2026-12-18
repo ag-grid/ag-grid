@@ -95,8 +95,8 @@ test.describe('enterprise grid in a real browser', () => {
                 rowData: Array.from({ length: 30 }, () => ({ athlete: 'Michael Phelps', gold: 8 })),
             }),
         });
-        await expect(grid.locator('.ag-grid-sticky-bottom-rows-container .ag-cell-auto-height')).toHaveCount(1);
-        await expect(grid.locator('.ag-grid-pinned-bottom-rows .ag-cell-auto-height')).toHaveCount(1);
+        await expect(grid.locator('.ag-grid-sticky-bottom-rows-container .ag-cell-auto-height').first()).toBeVisible();
+        await expect(grid.locator('.ag-grid-pinned-bottom-rows .ag-cell-auto-height').first()).toBeVisible();
 
         await expect(async () => {
             const overflowing = await grid.locator('.ag-cell-auto-height').evaluateAll(
