@@ -26,41 +26,48 @@ import type { GetDetailRowDataParams } from 'ag-grid-community';
 import { ClientSideRowModelApiModule, ClientSideRowModelModule } from 'ag-grid-community';
 import { MasterDetailModule } from 'ag-grid-enterprise';
 
-// TODO: disabled due to AG-19210 - re-enable once fixed
-describe.skip('embedded full width master detail with refreshStrategy nothing', () => {
+describe('embedded full width master detail refresh strategies', () => {
     const gridMgr = new TestGridsManager({
         modules: [ClientSideRowModelModule, ClientSideRowModelApiModule, MasterDetailModule],
     });
 
     afterEach(() => gridMgr.reset());
 
-    test('getDetailRowData is not called again after the master row is updated', async () => {
-        const getDetailRowData = vitest.fn((params: GetDetailRowDataParams) =>
-            params.successCallback(params.data.records)
-        );
-        const api = gridMgr.createGrid('myGrid', {
-            columnDefs: [{ field: 'name', cellRenderer: 'agGroupCellRenderer' }, { field: 'calls' }],
-            rowData: [{ id: 'a', name: 'A', calls: 1, records: [{ x: 1 }] }],
-            getRowId: (p) => p.data.id,
-            masterDetail: true,
-            embedFullWidthRows: true,
-            detailCellRendererParams: {
-                refreshStrategy: 'nothing',
-                detailGridOptions: { columnDefs: [{ field: 'x' }] },
-                getDetailRowData,
-            },
-        });
-        await waitForEvent('firstDataRendered', api);
+    // the pinned sections must not load detail data of their own, whatever the strategy
+    test.each([
+        { refreshStrategy: 'nothing', expectedCalls: 1 },
+        { refreshStrategy: 'rows', expectedCalls: 2 },
+        { refreshStrategy: 'everything', expectedCalls: 2 },
+    ] as const)(
+        'refreshStrategy $refreshStrategy calls getDetailRowData $expectedCalls time(s) across a master row update',
+        async ({ refreshStrategy, expectedCalls }) => {
+            const getDetailRowData = vitest.fn((params: GetDetailRowDataParams) =>
+                params.successCallback(params.data.records)
+            );
+            const api = gridMgr.createGrid('myGrid', {
+                columnDefs: [{ field: 'name', cellRenderer: 'agGroupCellRenderer' }, { field: 'calls' }],
+                rowData: [{ id: 'a', name: 'A', calls: 1, records: [{ x: 1 }] }],
+                getRowId: (p) => p.data.id,
+                masterDetail: true,
+                embedFullWidthRows: true,
+                detailCellRendererParams: {
+                    refreshStrategy,
+                    detailGridOptions: { columnDefs: [{ field: 'x' }] },
+                    getDetailRowData,
+                },
+            });
+            await waitForEvent('firstDataRendered', api);
 
-        api.getRowNode('a')!.setExpanded(true);
-        await waitFor(() => expect(api.getDetailGridInfo('detail_a')?.api?.getDisplayedRowCount()).toBe(1));
+            api.getRowNode('a')!.setExpanded(true);
+            await waitFor(() => expect(api.getDetailGridInfo('detail_a')?.api?.getDisplayedRowCount()).toBe(1));
 
-        api.applyTransaction({ update: [{ id: 'a', name: 'A', calls: 2, records: [{ x: 1 }] }] });
-        // the master row has re-rendered, so any detail refresh has already been requested
-        await waitFor(() =>
-            expect(document.querySelector('#myGrid [row-id="a"] [col-id="calls"]')?.textContent).toBe('2')
-        );
+            api.applyTransaction({ update: [{ id: 'a', name: 'A', calls: 2, records: [{ x: 1 }] }] });
+            // the master row has re-rendered, so any detail refresh has already been requested
+            await waitFor(() =>
+                expect(document.querySelector('#myGrid [row-id="a"] [col-id="calls"]')?.textContent).toBe('2')
+            );
 
-        expect(getDetailRowData).toHaveBeenCalledTimes(1);
-    });
+            expect(getDetailRowData).toHaveBeenCalledTimes(expectedCalls);
+        }
+    );
 });
