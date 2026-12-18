@@ -1,5 +1,8 @@
 import type {
     AgColumn,
+    AgProvidedColumnGroup,
+    CalculatedColumnUpdate,
+    CalculatedExpressionError,
     ColAggFunc,
     ColumnEventType,
     ColumnState,
@@ -57,7 +60,36 @@ type PivotModeDraft = { pivotMode: boolean } & Seq;
 type SortDraft = { sortDefsByColId: Map<string, SortDef | null>; baselineCleared: boolean } & Seq;
 type AggFuncsDraft = { values: Map<string, ColAggFunc> } & Seq;
 
+/** A change to the columns users create, made at commit through the grid's own call, before the other drafts. */
+export type UserColumnOp =
+    | { type: 'remove'; colId: string; eventType: ColumnEventType }
+    /** `column`, outside the grid until commit makes it with its colId, copies the column `sourceColId` names. */
+    | { type: 'duplicate'; colId: string; sourceColId: string; column: AgColumn; eventType: ColumnEventType }
+    | {
+          type: 'updateCalculated';
+          colId: string;
+          update: CalculatedColumnUpdate;
+          expressionError: CalculatedExpressionError | undefined;
+          eventType: ColumnEventType;
+      };
+
+/** The staged changes to created columns in the order staged, and each kind by colId. */
+type UserColumnsDraft = {
+    ops: UserColumnOp[];
+    copies: Map<string, Extract<UserColumnOp, { type: 'duplicate' }>>;
+    removed: Set<string>;
+    calculated: Map<string, Extract<UserColumnOp, { type: 'updateCalculated' }>>;
+};
+
+/** Names staged until Apply, by colId and groupId: Edit Column Name's, and a staged copy's starting one. */
+export type HeaderNamesDraft = {
+    columns: Map<string, string>;
+    groups: Map<string, { group: AgProvidedColumnGroup; headerName: string }>;
+} & Seq;
+
 export type DeferredState = {
+    userColumns?: UserColumnsDraft;
+    headerNames?: HeaderNamesDraft;
     columnState?: ColumnStateDraft;
     columnOrder?: ColIdsDraft;
     rowGroup?: RoleColIdsDraft;
@@ -76,6 +108,7 @@ export type CommitOperation =
     | ({ type: 'pivot' } & RoleColIdsDraft)
     | ({ type: 'pivotMode' } & PivotModeDraft)
     | ({ type: 'sort' } & SortDraft)
-    | ({ type: 'aggFuncs' } & AggFuncsDraft);
+    | ({ type: 'aggFuncs' } & AggFuncsDraft)
+    | ({ type: 'headerNames' } & HeaderNamesDraft);
 
 export type CommitOperations = CommitOperation[];

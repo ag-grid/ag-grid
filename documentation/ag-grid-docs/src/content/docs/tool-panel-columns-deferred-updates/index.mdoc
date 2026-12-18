@@ -41,7 +41,7 @@ const gridOptions = {
 ```
 
 {% note %}
-Changes made outside the Columns Tool Panel, such as dragging columns into the Row Group or Pivot Panels, using the Column Menu, or calling the Grid API, are applied immediately and clear any pending changes. Column pinning, resizing and group expansion do not clear pending changes. Duplicate Column and Remove Column in the Columns Tool Panel's [Columns Section Menu](./tool-panel-columns-customising/#columns-section-menu) also apply immediately, but keep pending changes.
+Changes made outside the Columns Tool Panel, such as dragging columns into the Row Group or Pivot Panels, using the Column Menu, or calling the Grid API, are applied immediately and clear any pending changes. Column pinning, resizing and group expansion do not clear pending changes. Duplicate Column and Remove Column in the Column Menu and the Context Menu, and the [calculated column dialog](./calculated-columns-dialog/) opened from the Column Menu or the Grid API, also apply immediately, but keep pending changes. In the Columns Tool Panel's [Columns Section Menu](./tool-panel-columns-customising/#columns-section-menu), Duplicate Column, Remove Column, Edit Column Name and Edit Calculated Column are staged until **Apply** like any other change.
 {% /note %}
 
 ## Reset Without Deferred Updates

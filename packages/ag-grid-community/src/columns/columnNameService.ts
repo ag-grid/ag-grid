@@ -7,20 +7,30 @@ import type { AgColumnGroup } from '../entities/agColumnGroup';
 import type { AgProvidedColumnGroup } from '../entities/agProvidedColumnGroup';
 import type { AbstractColDef, ColDef, ColGroupDef, HeaderLocation, HeaderValueGetterParams } from '../entities/colDef';
 import { _addGridCommonParams } from '../gridOptionsUtils';
+import type { IDeferredColumnStaging } from '../interfaces/iColumnStateUpdateStrategy';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class ColumnNameService extends BeanStub implements NamedBean {
     beanName = 'colNames' as const;
 
+    /** `staging`, a deferred Columns Tool Panel's, gives the name the column shows until Apply. */
     public getDisplayNameForColumn(
         column: AgColumn | null | undefined,
         location: HeaderLocation,
-        includeAggFunc = false
+        includeAggFunc = false,
+        staging?: IDeferredColumnStaging
     ): string | null {
         if (!column) {
             return null;
         }
-        const headerName: string | null = this.getHeaderName(column.colDef, column, null, null, location);
+        const headerName: string | null = this.getHeaderName(
+            staging?.getStagedColDef(column) ?? column.colDef,
+            column,
+            null,
+            null,
+            location,
+            this.getColumnHeaderNameOverride(column, staging)
+        );
         const aggColNameSvc = this.beans.aggColNameSvc;
         if (includeAggFunc && aggColNameSvc) {
             return aggColNameSvc.getHeaderName(column, headerName);
@@ -28,18 +38,47 @@ export class ColumnNameService extends BeanStub implements NamedBean {
         return headerName;
     }
 
-    /** `colGroupDef` defaults to the group's own; tool panels pass their layout's definition with the grid's group. */
+    /** `colGroupDef` defaults to the group's own; tool panels pass their layout's, a deferred one its `staging`. */
     public getDisplayNameForProvidedColumnGroup(
         columnGroup: AgColumnGroup | null,
         providedColumnGroup: AgProvidedColumnGroup | null,
         location: HeaderLocation,
-        colGroupDef: ColGroupDef | null | undefined = providedColumnGroup?.colGroupDef
+        colGroupDef: ColGroupDef | null | undefined = providedColumnGroup?.colGroupDef,
+        staging?: IDeferredColumnStaging
     ): string | null {
         if (colGroupDef) {
-            return this.getHeaderName(colGroupDef, null, columnGroup, providedColumnGroup, location);
+            // provided groups are rebuilt and multi-instance, so their override lives in a groupId-keyed store
+            const headerNameOverride = providedColumnGroup
+                ? this.getGroupHeaderNameOverride(providedColumnGroup, staging)
+                : undefined;
+            return this.getHeaderName(
+                colGroupDef,
+                null,
+                columnGroup,
+                providedColumnGroup,
+                location,
+                headerNameOverride
+            );
         }
 
         return null;
+    }
+
+    /** The name set over the colDef's, a deferred panel's staged one first. */
+    public getColumnHeaderNameOverride(column: AgColumn, staging?: IDeferredColumnStaging): string | null {
+        return staging?.getStagedHeaderName(column) ?? column.headerNameOverride;
+    }
+
+    /** The name set over the colGroupDef's, a deferred panel's staged one first. */
+    public getGroupHeaderNameOverride(
+        providedColumnGroup: AgProvidedColumnGroup,
+        staging?: IDeferredColumnStaging
+    ): string | null {
+        return (
+            staging?.getStagedHeaderName(providedColumnGroup) ??
+            this.beans.colModel.groupHeaderNameOverrides.get(providedColumnGroup.groupId) ??
+            null
+        );
     }
 
     public getDisplayNameForColumnGroup(columnGroup: AgColumnGroup, location: HeaderLocation): string | null {
@@ -52,15 +91,9 @@ export class ColumnNameService extends BeanStub implements NamedBean {
         column: AgColumn | null,
         columnGroup: AgColumnGroup | null,
         providedColumnGroup: AgProvidedColumnGroup | null,
-        location: HeaderLocation
+        location: HeaderLocation,
+        headerNameOverride: string | null | undefined
     ): string | null {
-        // Columns keep the override on their stable AgColumn entity; provided groups are rebuilt and
-        // multi-instance, so their override lives in a groupId-keyed store on the column model instead.
-        const groupHeaderNameOverride = providedColumnGroup
-            ? (this.beans.colModel.groupHeaderNameOverrides.get(providedColumnGroup.groupId) ?? null)
-            : null;
-        const headerNameOverride = column?.headerNameOverride ?? groupHeaderNameOverride;
-
         // A UI-edited name wins outright: the header value getter is not consulted once the user has renamed.
         if (headerNameOverride != null) {
             return headerNameOverride;

@@ -3,6 +3,7 @@ import type {
     AgProvidedColumnGroup,
     ColumnHeaderEditOptions,
     IColumnHeaderEditService,
+    IDeferredColumnStaging,
     MenuItemDef,
     NamedBean,
 } from 'ag-grid-community';
@@ -26,6 +27,8 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
     private editingTarget: EditTarget | null = null;
     /** The name the open editor started from or last followed: a deferred commit of it changes nothing. */
     private editedName = '';
+    /** Set while the open editor stages its name for a deferred Columns Tool Panel. */
+    private staging: IDeferredColumnStaging | undefined;
 
     private getOptions(): ColumnHeaderEditOptions | undefined {
         const options = this.gos.get('columnHeaderEdit');
@@ -77,15 +80,16 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
         return !!target.colDef.headerNameEditable && !target.calculated;
     }
 
+    /** The name the target shows, staged until Apply when the editor stages it. */
     private getEditableHeaderName(target: EditTarget): string {
-        const { beans } = this;
+        const { beans, staging } = this;
         const name = isProvidedColumnGroup(target)
-            ? getProvidedGroupDisplayName(beans, target, 'header')
-            : beans.colNames.getDisplayNameForColumn(target, 'header');
+            ? getProvidedGroupDisplayName(beans, target, 'header', staging)
+            : beans.colNames.getDisplayNameForColumn(target, 'header', false, staging);
         return name != null ? String(name) : '';
     }
 
-    private applyHeaderName(target: EditTarget, headerName: string | null): void {
+    public applyHeaderName(target: EditTarget, headerName: string | null): void {
         if (isProvidedColumnGroup(target)) {
             const beans = this.beans;
             const syncSvc = beans.syncSvc;
@@ -119,19 +123,20 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
         });
     }
 
-    public getEditColumnNameMenuItem(target: EditTarget): MenuItemDef | null {
+    public getEditColumnNameMenuItem(target: EditTarget, staging?: IDeferredColumnStaging): MenuItemDef | null {
         if (!this.isEditable(target)) {
             return null;
         }
         return {
             name: this.getLocaleTextFunc()('editColumnName', 'Edit Column Name'),
             icon: _createIconNoSpan('columnHeaderEdit', this.beans, null),
-            action: () => this.showHeaderNameEditor(target),
+            action: () => this.showHeaderNameEditor(target, staging),
         };
     }
 
-    public showHeaderNameEditor(target: EditTarget): void {
+    public showHeaderNameEditor(target: EditTarget, staging?: IDeferredColumnStaging): void {
         this.destroyActivePopup();
+        this.staging = staging;
 
         const initialValue = this.getEditableHeaderName(target);
         this.editedName = initialValue;
@@ -148,7 +153,11 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
                     if (!editingTarget || (!liveApply && value === this.editedName)) {
                         return;
                     }
-                    this.applyHeaderName(editingTarget, value);
+                    if (staging) {
+                        staging.stageHeaderName(editingTarget, value);
+                    } else {
+                        this.applyHeaderName(editingTarget, value);
+                    }
                 },
                 onClosed: () => this.destroyActivePopup(),
             })
@@ -198,11 +207,19 @@ export class ColumnHeaderEditService extends BeanStub implements NamedBean, ICol
         this.refreshEditedName();
     }
 
+    public closeStagedEditor(): void {
+        if (!this.staging) {
+            return;
+        }
+        this.destroyActivePopup();
+    }
+
     private destroyActivePopup(): void {
         if (this.activePopup) {
             this.destroyBean(this.activePopup);
             this.activePopup = null;
         }
+        this.staging = undefined;
         this.setEditingTarget(null);
     }
 
