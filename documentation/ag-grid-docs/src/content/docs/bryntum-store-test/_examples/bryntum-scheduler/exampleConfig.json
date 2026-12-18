@@ -1,4 +1,4 @@
 {
-    "supportedFrameworks": ["typescript", "vanilla"],
+    "supportedFrameworks": ["angular", "reactFunctional", "reactFunctionalTs", "typescript", "vanilla", "vue", "vue3"],
     "extras": ["bryntum"]
 }

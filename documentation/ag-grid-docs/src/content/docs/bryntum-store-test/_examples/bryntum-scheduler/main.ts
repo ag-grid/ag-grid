@@ -1,4 +1,4 @@
-import type { GridOptions, IErrorValidationParams, _IBryntumStore } from 'ag-grid-community';
+import type { GridOptions, IErrorValidationParams, ValueFormatterParams, _IBryntumStore } from 'ag-grid-community';
 import { AllCommunityModule, ModuleRegistry, _BryntumStoreModule, createGrid } from 'ag-grid-community';
 import { RowGroupingModule, RowGroupingPanelModule } from 'ag-grid-enterprise';
 
@@ -54,12 +54,16 @@ const { eventStore, resourceStore } = scheduler;
 // An empty value would clear the field on the Bryntum record, so editors report it as invalid
 const required = ({ value, internalErrors }: IErrorValidationParams) => (value ? internalErrors : ['Required']);
 
+const formatDateTime = ({ value }: ValueFormatterParams) =>
+    value ? value.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+
 const gridOptions: GridOptions<BryntumEvent> = {
     columnDefs: [
         {
             field: 'name',
             headerName: 'Service call',
-            flex: 2,
+            flex: 1,
+            minWidth: 160,
             rowDrag: true,
             cellEditorParams: { getValidationErrors: required },
         },
@@ -85,19 +89,21 @@ const gridOptions: GridOptions<BryntumEvent> = {
             field: 'startDate',
             headerName: 'Start',
             cellDataType: 'dateTime',
-            flex: 1,
+            width: 150,
+            valueFormatter: formatDateTime,
             cellEditorParams: { getValidationErrors: required },
         },
         {
             field: 'endDate',
             headerName: 'End',
             cellDataType: 'dateTime',
-            flex: 1,
+            width: 150,
+            valueFormatter: formatDateTime,
             cellEditorParams: { getValidationErrors: required },
         },
     ],
-    defaultColDef: { editable: true },
-    autoGroupColumnDef: { headerName: 'Technician', minWidth: 180 },
+    defaultColDef: { editable: true, enableCellChangeFlash: true },
+    autoGroupColumnDef: { headerName: 'Technician', width: 170 },
     groupDefaultExpanded: -1,
     rowGroupPanelShow: 'always',
     // Managed row dragging: dropping a row on a technician group sets its technician through the column's valueSetter

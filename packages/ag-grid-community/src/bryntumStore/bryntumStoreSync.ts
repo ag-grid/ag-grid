@@ -115,7 +115,14 @@ export class BryntumStoreSync {
         }
         api.setGridOption('rowData', BryntumStoreSync.getInitialRowData(this.store));
         // Rows are the same record objects, so the row diff misses field values changed without update events
-        api.refreshCells({ force: true });
+        this.redrawCells();
+    }
+
+    // Changed values refresh normally, so only they flash. The forced pass redraws cells styled from record state
+    // (such as modified fields) without flashing every cell
+    private redrawCells(rowNodes?: IRowNode[]): void {
+        this.api.refreshCells({ rowNodes });
+        this.api.refreshCells({ rowNodes, force: true, suppressFlash: true });
     }
 
     private suspend(): void {
@@ -210,7 +217,7 @@ export class BryntumStoreSync {
         if (node) {
             this.api.applyTransaction({ update: [record] });
             // Cell renderers may read other fields than the one changed
-            this.api.refreshCells({ rowNodes: [node], force: true });
+            this.redrawCells([node]);
         }
     }
 
@@ -224,7 +231,7 @@ export class BryntumStoreSync {
         }
 
         if (rowNodes.length) {
-            this.api.refreshCells({ rowNodes, force: true });
+            this.redrawCells(rowNodes);
         }
     }
 
@@ -233,7 +240,7 @@ export class BryntumStoreSync {
         if (records) {
             this.refreshRows([...records]);
         } else if (!this.isSuspended) {
-            this.api.refreshCells({ force: true });
+            this.redrawCells();
         }
     }
 
