@@ -3,6 +3,7 @@ import type { ClassImp } from 'ag-stack';
 import type { GridApi } from '../api/gridApi';
 import type { ApiFunction, ApiFunctionName } from '../api/iApiFunction';
 import type { ComponentMeta, DynamicBeanName, SingletonBean, UserComponentName } from '../context/context';
+import type { GridOptions } from '../entities/gridOptions';
 import type { ErrorId } from '../validation/errorMessages/errorText';
 import type { ComponentSelector } from '../widgets/component';
 import type { RowModelType } from './iRowModel';
@@ -38,6 +39,14 @@ type ModuleValidationInvalidIdResult = {
 export type ModuleValidationResult =
     ModuleValidationValidResult | ModuleValidationInvalidResult | ModuleValidationInvalidIdResult;
 
+/** Lets a module set the initial options of the one grid it is passed to. */
+export interface GridPluginDef {
+    /** Options `applyOptions` sets. A warning is logged when one is already set by the application or an earlier plugin. */
+    managedOptions: (keyof GridOptions)[];
+    /** Receives the merged global and application options and returns the options the grid is created with. Must be pure. */
+    applyOptions: (provided: GridOptions) => GridOptions;
+}
+
 /** A Module contains all the code related to this feature to enable tree shaking when this module is not used. */
 export interface Module {
     moduleName: ModuleName;
@@ -66,6 +75,8 @@ export interface Module {
     rowModels?: RowModelType[];
     dependsOn?: Module[];
     css?: string[];
+    /** Marks a per-grid module, only accepted in the `modules` passed to `createGrid`. */
+    gridPlugin?: GridPluginDef;
 }
 
 /**
@@ -92,6 +103,7 @@ export type _ModuleWithLicenseManager = {
 };
 
 type InternalModuleName =
+    | 'BryntumStore'
     | 'Aggregation'
     | 'AggregationStage'
     | 'AnimationFrame'

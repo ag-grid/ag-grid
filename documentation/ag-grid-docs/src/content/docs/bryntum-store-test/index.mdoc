@@ -1,0 +1,38 @@
+---
+title: "Bryntum Store Test"
+---
+
+This is an internal page that hosts the Bryntum store example, which shows a Bryntum Scheduler's event store as the rows of an AG Grid.
+
+{% if isFramework("angular", "react", "vue") %}
+{% warning %}
+The example only works in TS/JS.
+{% /warning %}
+{% /if %}
+
+## Showing a Bryntum store
+
+`BryntumStoreModule` is a per-grid module. Pass it in the `modules` of `createGrid` with the store to show, and the grid
+is given the store's records as `rowData` and keeps them in sync with it. It is not registered with `ModuleRegistry`,
+because it holds the store of one grid.
+
+```js
+import { createGrid, _BryntumStoreModule } from 'ag-grid-community';
+
+const api = createGrid(
+    document.querySelector('#myGrid'),
+    {
+        columnDefs: [{ field: 'name', editable: true }, { field: 'startDate' }, { field: 'endDate' }],
+    },
+    { modules: [_BryntumStoreModule.with(scheduler.eventStore)] }
+);
+```
+
+The module sets `rowData`, and a `getRowId` that returns the record id unless the grid options have one. A warning is
+logged when `rowData` is also set in the grid options. Changing `rowData` afterwards with `setGridOption` replaces the
+store's rows until the store next changes.
+
+Edits made in the grid assign to the record, for example with a `valueSetter` that sets `data.resource`, so the store and
+the Scheduler update.
+
+{% gridExampleRunner title="Bryntum Scheduler" name="bryntum-scheduler" /%}

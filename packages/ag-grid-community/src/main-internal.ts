@@ -569,6 +569,8 @@ export {
     RowModelSharedApiModule as _RowModelSharedApiModule,
     SsrmInfiniteSharedApiModule as _SsrmInfiniteSharedApiModule,
 } from './api/sharedApiModule';
+export { BryntumStoreModule as _BryntumStoreModule } from './bryntumStore/bryntumStoreModule';
+export type { IBryntumRecord as _IBryntumRecord, IBryntumStore as _IBryntumStore } from './bryntumStore/iBryntumStore';
 export { ColumnMoveModule as _ColumnMoveModule } from './columnMove/columnMoveModule';
 export { ColumnGroupModule as _ColumnGroupModule } from './columns/columnGroups/columnGroupModule';
 export {
