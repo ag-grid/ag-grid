@@ -16,7 +16,7 @@ test.describe('Filters tool panel expand-all button', () => {
                 rowData: [],
             }),
         });
-        const sideButton = grid.getByRole('tab', { name: 'Filters' });
+        const splitter = grid.getByRole('separator', { name: 'Resize Filters panel', exact: true });
         const expandAll = grid.getByRole('button', { name: /^(Expand|Collapse) All Filter Groups$/ });
         const search = grid.getByRole('textbox', { name: 'Search columns' });
         const expectNameAndState = async (name: string, expanded: string) => {
@@ -24,7 +24,7 @@ test.describe('Filters tool panel expand-all button', () => {
             await expect(expandAll).toHaveAttribute('aria-expanded', expanded);
         };
 
-        await sideButton.focus();
+        await splitter.focus();
         await page.keyboard.press('Tab');
         await expect(expandAll).toBeFocused();
         await expectNameAndState('Collapse All Filter Groups', 'true');
@@ -44,6 +44,6 @@ test.describe('Filters tool panel expand-all button', () => {
         await expect(expandAll).toBeFocused();
 
         await page.keyboard.press('Shift+Tab');
-        await expect(sideButton).toBeFocused();
+        await expect(splitter).toBeFocused();
     });
 });
