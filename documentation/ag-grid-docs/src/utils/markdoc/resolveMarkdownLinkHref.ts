@@ -26,7 +26,7 @@ export function resolveMarkdownLinkHref({
         if (href.startsWith('#')) {
             return toAbsoluteUrl(urlWithPrefix({ url: `./${pageName}/`, framework }), siteRoot) + href;
         }
-        return toAbsoluteUrl(urlWithPrefix({ url: replaceHrefVariables(href), framework }), siteRoot);
+        return toAbsoluteUrl(urlWithPrefix({ url: replaceHrefVariables(href, framework), framework }), siteRoot);
     } catch {
         // urlWithPrefix rejects forms it cannot classify; the author's href beats a mangled one.
         return href;
