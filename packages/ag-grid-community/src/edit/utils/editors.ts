@@ -985,6 +985,8 @@ export function _populateModelValidationErrors(
         for (const cellCtrl of rowCtrl.getAllCellCtrls()) {
             cellCtrl.tooltipFeature?.refreshTooltip(true);
             cellCtrl.editorTooltipFeature?.refreshTooltip(true);
+            // The editor took focus before its tooltip existed, so no focusin will ever announce it.
+            cellCtrl.editorTooltipFeature?.showTooltipOnFocus();
             editSvc?.applyCellEditStyles(cellCtrl);
         }
     }
