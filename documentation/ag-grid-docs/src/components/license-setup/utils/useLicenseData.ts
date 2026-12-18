@@ -26,19 +26,21 @@ interface DataState {
 }
 
 const licenseDataState = {
+    // The valid messages also need the key to be valid: licensedProducts comes from the key's type
+    // alone, so without this a key that fails the check showed "valid" and "not valid" together.
     validGridLicense: {
-        getIsState: ({ userLicense, licensedProducts }: DataState) =>
-            hasValue(userLicense) && !licensedProducts.charts && licensedProducts.grid,
+        getIsState: ({ userLicense, userLicenseIsValid, licensedProducts }: DataState) =>
+            hasValue(userLicense) && userLicenseIsValid && !licensedProducts.charts && licensedProducts.grid,
         message: `Valid AG Grid Enterprise license key`,
     },
     validChartsLicense: {
-        getIsState: ({ userLicense, licensedProducts }: DataState) =>
-            hasValue(userLicense) && licensedProducts.charts && !licensedProducts.grid,
+        getIsState: ({ userLicense, userLicenseIsValid, licensedProducts }: DataState) =>
+            hasValue(userLicense) && userLicenseIsValid && licensedProducts.charts && !licensedProducts.grid,
         message: `Valid AG Charts Enterprise license key`,
     },
     validIntegratedChartsLicense: {
-        getIsState: ({ userLicense, licensedProducts }: DataState) =>
-            hasValue(userLicense) && licensedProducts.charts && licensedProducts.grid,
+        getIsState: ({ userLicense, userLicenseIsValid, licensedProducts }: DataState) =>
+            hasValue(userLicense) && userLicenseIsValid && licensedProducts.charts && licensedProducts.grid,
         message: `Valid Enterprise Bundle license key. Includes AG Grid Enterprise and AG Charts Enterprise`,
     },
     minimalModulesInfo: {
