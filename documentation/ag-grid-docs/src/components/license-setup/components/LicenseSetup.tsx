@@ -10,12 +10,15 @@ import { FrameworkSelectorInsideDocs } from '@components/framework-selector-insi
 import { urlWithBaseUrl } from '@utils/urlWithBaseUrl';
 import { urlWithPrefix } from '@utils/urlWithPrefix';
 import classnames from 'classnames';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { FunctionComponent } from 'react';
+
+import { LicenseManager } from 'ag-grid-enterprise';
 
 import { LICENSE_SETUP_COPY, LICENSE_SETUP_HEADINGS } from '../licenseSetupContent';
 import { getBootstrapSnippet, getDependenciesSnippet, getNpmInstallSnippet } from '../utils/getSnippets';
 import { hasValue } from '../utils/hasValue';
+import { reloadIfLicenseStateIsStale } from '../utils/reloadIfLicenseStateIsStale';
 import { useLicenseData } from '../utils/useLicenseData';
 import styles from './LicenseSetup.module.scss';
 
@@ -46,6 +49,11 @@ const EmailSales = () => {
 };
 
 export const LicenseSetup: FunctionComponent<Props> = ({ library, framework, path, seedRepos }) => {
+    // After an in-site navigation, licence state from the previous page can still be registered.
+    useEffect(() => {
+        reloadIfLicenseStateIsStale(LicenseManager.getLicenseDetails('').currentLicenseType);
+    }, []);
+
     const {
         userLicense,
         setUserLicense,
