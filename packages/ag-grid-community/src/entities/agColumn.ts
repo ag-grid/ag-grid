@@ -138,7 +138,7 @@ const COL_FLAG_ID_GENERATED = 0x00080000;
 /** `userProvidedColDef` set the field when `colDef` was last set: `colDef.field` may come from defaultColDef or a
  *  column type. */
 const COL_FLAG_OWN_FIELD = 0x00100000;
-/** `colDef.tooltipField` is a dotted path, read as one unless dot notation is suppressed. */
+/** `colDef.tooltipField` contains a dot; `isTooltipFieldContainsDots` adds `suppressFieldDotNotation`. */
 const COL_FLAG_TOOLTIP_FIELD_CONTAINS_DOTS = 0x00200000;
 /** Its cells must re-read a new definition, which they are then taken to do. */
 const COL_FLAG_CELLS_REDEFINED = 0x00400000;
@@ -831,6 +831,11 @@ export class AgColumn<TValue = any>
         const flags = this.colFlags;
         this.colFlags = flags & ~COL_FLAG_FILTER_REDEFINED;
         return (flags & COL_FLAG_FILTER_REDEFINED) !== 0;
+    }
+
+    /** Has its cells re-read their definition when `col`'s cells must, as they show `col`'s definition. */
+    public followCellsRedefined(col: AgColumn): void {
+        this.colFlags |= col.colFlags & COL_FLAG_CELLS_REDEFINED;
     }
 
     /** Whether its cells must re-read its definition, which they are then taken to do. */

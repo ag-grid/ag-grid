@@ -182,7 +182,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     }
 
     public override postConstruct(): void {
-        this.tooltipFeature = this.beans.tooltipSourceSvc?.addTooltip(this, this.tooltipSource);
+        this.tooltipFeature = this.beans.tooltipSvc?.addTooltip(this, this.tooltipSource);
         super.postConstruct();
         this.spaceKeyAction = _addSpaceKeyAction(this, this.getAriaElement());
         this.createListComponent();
@@ -381,9 +381,11 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
                 }
             }
 
-            this.tooltipSource.shouldDisplay =
-                this.tooltipFeature && _isElementOverflowingCallback(() => this.eDisplayField);
-            this.tooltipFeature?.setTooltipAndRefresh(valueFormatted ?? null);
+            const tooltipFeature = this.tooltipFeature;
+            if (tooltipFeature) {
+                this.tooltipSource.shouldDisplay = _isElementOverflowingCallback(() => this.eDisplayField);
+                tooltipFeature.setTooltipAndRefresh(valueFormatted ?? null);
+            }
         }
     }
 

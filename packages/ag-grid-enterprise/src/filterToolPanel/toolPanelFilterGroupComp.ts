@@ -76,13 +76,13 @@ export class ToolPanelFilterGroupComp extends Component {
         this.addExpandCollapseListeners();
         this.addFilterChangedListeners();
         this.addHeaderNameChangedListener();
-        this.beans.tooltipSourceSvc?.deferTooltip(this, this.filterGroupComp.getTitleBarGui());
+        this.beans.tooltipSourceSvc?.addDeferredTooltip(this, this.filterGroupComp.getTitleBarGui());
         this.addInIcon('filterActive');
     }
 
     public createTooltip(): void {
         const beans = this.beans;
-        this.tooltipFeature = beans.tooltipSourceSvc?.addColumnItemTooltip(
+        this.tooltipFeature = beans.tooltipSourceSvc!.addColumnItemTooltip(
             this,
             'filterToolPanelColumnGroup',
             this.filterGroupComp.getTitleBarGui()
@@ -281,6 +281,7 @@ export class ToolPanelFilterGroupComp extends Component {
     }
 
     public override destroy() {
+        this.beans.tooltipSourceSvc?.removeTooltip(this.filterGroupComp.getTitleBarGui());
         this.destroyFilters();
         super.destroy();
     }

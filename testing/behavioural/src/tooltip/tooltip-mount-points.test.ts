@@ -1,7 +1,7 @@
 import { waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { userEvent } from '@testing-library/user-event';
-import { TestGridsManager, getVisibleTooltips } from 'ag-test-utils';
+import { DragEventDispatcher, TestGridsManager, fireGridPointerDown, getVisibleTooltips } from 'ag-test-utils';
 
 import { getGridElement, setupAgTestIds } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
@@ -115,4 +115,55 @@ describe('Tooltips of grid UI mounted outside the grid root', () => {
             expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Column description']);
         }
     );
+    test('a drag ghost or menu loading icon outside the grid holds no tooltip sources, so it routes no tooltip events, while a filter popup there does', async () => {
+        const parent = createParent();
+        const api = await grids.createGridAndWait('popupParentRouting', {
+            columnDefs: [{ field: 'a', filter: true }, { field: 'b' }],
+            rowData: [{ a: 1, b: 2 }],
+            popupParent: parent,
+            getContextMenuItems: () => new Promise(() => {}),
+        });
+        const grid = getGridElement(api)!;
+        // The DOM's own EventTarget, which the global one is not under this environment.
+        const added = vi.spyOn(Object.getPrototypeOf(Node.prototype), 'addEventListener');
+        onTestFinished(() => added.mockRestore());
+        const routesEventsOf = (element: Element | null | undefined) => {
+            let root = element?.closest('.ag-styled-root');
+            while (root?.parentElement?.closest('.ag-styled-root')) {
+                root = root.parentElement.closest('.ag-styled-root');
+            }
+            // Routing hears mouseenter, which no popup listens for on its own root.
+            return (
+                !!root && added.mock.calls.some(([type], i) => type === 'mouseenter' && added.mock.contexts[i] === root)
+            );
+        };
+
+        const dispatcher = new DragEventDispatcher('mouse', null, false);
+        await dispatcher.startDrag(grid.querySelector<HTMLElement>('.ag-header-cell[col-id="b"]')!, 150, 100);
+        await dispatcher.movePointer(grid.querySelector<HTMLElement>('.ag-grid-viewport')!, 20, 100);
+        const ghostElement = document.querySelector('.ag-dnd-ghost');
+        expect(ghostElement).not.toBeNull();
+        const ghost = routesEventsOf(ghostElement);
+        await dispatcher.finishDrag(document.body);
+        dispatcher.reset();
+
+        const cell = grid.querySelector<HTMLElement>('.ag-cell[col-id="a"]')!;
+        fireGridPointerDown(cell, { button: 2, buttons: 2 });
+        cell.dispatchEvent(
+            new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 })
+        );
+        const iconElement = document.querySelector('.ag-context-menu-loading-icon');
+        expect(iconElement).not.toBeNull();
+        const loadingIcon = routesEventsOf(iconElement);
+
+        api.showColumnFilter('a');
+        const filter = routesEventsOf(
+            await waitFor(() => {
+                const element = parent.querySelector('.ag-filter');
+                expect(element).not.toBeNull();
+                return element;
+            })
+        );
+        expect({ ghost, loadingIcon, filter }).toEqual({ ghost: false, loadingIcon: false, filter: true });
+    });
 });

@@ -5,16 +5,25 @@ import { TestGridsManager, fakeElementAttribute, getRegisteredTooltipSources, ge
 
 import { AllCommunityModule, enableDevValidations, getGridElement } from 'ag-grid-community';
 import type {
+    ColDef,
+    ColGroupDef,
     GridApi,
     GridOptions,
     ICellEditorComp,
+    ICellEditorParams,
     ICellRendererComp,
     ICellRendererParams,
+    IHeaderComp,
+    IHeaderGroupComp,
+    IHeaderGroupParams,
+    IHeaderParams,
     ITooltipComp,
     ITooltipParams,
     Params,
 } from 'ag-grid-community';
 import { ColumnMenuModule, ContextMenuModule, RowGroupingModule } from 'ag-grid-enterprise';
+
+import { setTruncated } from './showModeTooltipTestUtils';
 
 class InteractiveTooltip implements ITooltipComp {
     private readonly eGui = document.createElement('div');
@@ -270,6 +279,364 @@ describe('Tooltip lifecycle', () => {
         }
     );
 
+    // unsetComp ignores an earlier mount's comp, so a second setComp without an unset releases the first element.
+    test.each([
+        ['header', 'tooltip'],
+        ['group', 'tooltip'],
+        ['cell', 'tooltip'],
+        ['header', 'title'],
+        ['cell', 'title'],
+    ] as const)(
+        'a %s given a second element without an unset shows its %s on the new one and none on the old',
+        async (kind, shown) => {
+            const title = shown === 'title';
+            const api = await gridMgr.createGridAndWait('tooltip-lifecycle-remount', {
+                columnDefs: [
+                    {
+                        headerName: 'Group',
+                        headerTooltip: 'Group tip',
+                        // a title shows the label or value only once truncated
+                        children: [
+                            title ? { field: 'value' } : { field: 'value', headerTooltip: 'Value tip', tooltip: true },
+                        ],
+                    },
+                ],
+                rowData: [{ value: 'One' }],
+                enableBrowserTooltips: title,
+                tooltipShowMode: 'auto',
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            });
+            const selector = {
+                header: '.ag-header-cell[col-id="value"]',
+                group: '.ag-header-group-cell-with-group',
+                cell: '.ag-cell[col-id="value"]',
+            }[kind];
+            const expected = { header: title ? 'Value' : 'Value tip', group: 'Group tip', cell: 'One' }[kind];
+            const first = getGridElement(api)!.querySelector<HTMLElement>(selector)!;
+            const second = document.createElement('div');
+            if (title) {
+                const textElements =
+                    kind === 'cell' ? [first, second] : document.querySelectorAll<HTMLElement>('.ag-header-cell-text');
+                for (const element of textElements) {
+                    setTruncated(element, true);
+                }
+            }
+            const shownOn = (element: HTMLElement) => (title ? element.getAttribute('title') : visibleText()[0]);
+            const errors: unknown[] = [];
+            const onError = (event: ErrorEvent) => errors.push(event.error);
+            window.addEventListener('error', onError);
+            onTestFinished(() => window.removeEventListener('error', onError));
+            vi.useFakeTimers();
+            enter(first);
+            await vi.advanceTimersByTimeAsync(0);
+            const onFirst = shownOn(first);
+            leave(first);
+            await vi.advanceTimersByTimeAsync(1000);
+            const afterLeave = visibleText();
+
+            const domData = Object.keys(first).find((key) => key.startsWith('__AG_'))!;
+            first.after(second);
+            if (kind === 'cell') {
+                const cellCtrl = Reflect.get(first, domData).cellCtrl;
+                second.className = 'ag-cell ag-cell-value';
+                second.textContent = 'One';
+                cellCtrl.setComp(Reflect.get(cellCtrl, 'comp'), second, undefined, undefined, false, false, undefined);
+            } else {
+                const headerCtrl = Reflect.get(first, domData).headerCtrl;
+                const [eResize, eWrapper] = [document.createElement('div'), document.createElement('div')];
+                headerCtrl.setComp(Reflect.get(headerCtrl, 'comp'), second, eResize, eWrapper, undefined);
+            }
+            enter(second);
+            await vi.advanceTimersByTimeAsync(0);
+            const onNew = shownOn(second);
+            leave(second);
+            await vi.advanceTimersByTimeAsync(1000);
+            enter(first);
+            await vi.advanceTimersByTimeAsync(0);
+            expect({
+                onFirst,
+                afterLeave,
+                onNew,
+                onOld: {
+                    visible: visibleText(),
+                    title: first.getAttribute('title'),
+                    sources: getRegisteredTooltipSources([first]).length,
+                },
+                errors,
+            }).toEqual({
+                onFirst: expected,
+                afterLeave: [],
+                onNew: expected,
+                onOld: { visible: [], title: null, sources: 0 },
+                errors: [],
+            });
+        }
+    );
+
+    // A header's own mouseenter listener fails after such a destroy on the base branch too, so its title row refreshes.
+    test.each([
+        ['a header', 'tooltip', 'hover'],
+        ['a header', 'tooltip', 'focus'],
+        ['a header', 'tooltip', 'title on refresh'],
+        ['a header', 'display', 'hover'],
+        ['a header', 'display', 'focus'],
+        ['a cell', 'tooltip', 'hover'],
+        ['a cell', 'tooltip', 'focus'],
+        ['a cell', 'tooltip', 'title on hover'],
+        ['a cell', 'tooltip', 'title on refresh'],
+        ['a cell', 'display', 'hover'],
+        ['a cell', 'display', 'focus'],
+    ] as const)(
+        '%s whose %s callback destroys it as its tooltip resolves (%s) shows nothing and throws nothing',
+        async (kind, callback, trigger) => {
+            let armed = false;
+            let destroyed = false;
+            let callsOnceDestroyed = 0;
+            const destroyOnce = () => {
+                if (destroyed) {
+                    callsOnceDestroyed++;
+                } else if (armed) {
+                    destroyed = true;
+                    api.setGridOption('columnDefs', [{ field: 'other' }]);
+                }
+            };
+            const tooltip = () => {
+                destroyOnce();
+                return 'Tip';
+            };
+            // A display callback lets the tooltip show after destroying its source.
+            const display = () => {
+                destroyOnce();
+                return true;
+            };
+            const header = kind === 'a header';
+            const byDisplay = callback === 'display';
+            // A header component's own tooltip refreshes the title with its display callback.
+            let setComponentTooltip: IHeaderParams['setTooltip'] | undefined;
+            class TooltipHeader implements IHeaderComp {
+                private readonly eGui = document.createElement('div');
+                public init(params: IHeaderParams): void {
+                    setComponentTooltip = params.setTooltip;
+                    if (byDisplay) {
+                        params.setTooltip('Tip', display);
+                    }
+                }
+                public getGui(): HTMLElement {
+                    return this.eGui;
+                }
+                public refresh(): boolean {
+                    return false;
+                }
+            }
+            class TooltipRenderer implements ICellRendererComp {
+                private readonly eGui = document.createElement('span');
+                public init(params: ICellRendererParams): void {
+                    params.setTooltip('Tip', display);
+                }
+                public getGui(): HTMLElement {
+                    return this.eGui;
+                }
+                public refresh(): boolean {
+                    return false;
+                }
+            }
+            const api: GridApi = await gridMgr.createGridAndWait('tooltip-lifecycle-callback-destroys', {
+                columnDefs: [
+                    header
+                        ? {
+                              field: 'value',
+                              headerTooltip: byDisplay ? undefined : tooltip,
+                              headerComponent: TooltipHeader,
+                          }
+                        : byDisplay
+                          ? { field: 'value', cellRenderer: TooltipRenderer }
+                          : { field: 'value', tooltip },
+                ],
+                rowData: [{ value: 'One', other: 'Two' }],
+                enableBrowserTooltips: trigger.startsWith('title'),
+                tooltipTrigger: trigger === 'focus' ? 'focus' : 'hover',
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            });
+            const grid = getGridElement(api)!;
+            const source = grid.querySelector<HTMLElement>(
+                header ? '.ag-header-cell[col-id="value"]' : '.ag-cell[col-id="value"]'
+            )!;
+            const errors: unknown[] = [];
+            const onError = (event: ErrorEvent) => errors.push(event.error);
+            window.addEventListener('error', onError);
+            onTestFinished(() => window.removeEventListener('error', onError));
+            vi.useFakeTimers();
+            enter(source);
+            await vi.advanceTimersByTimeAsync(0);
+            leave(source);
+            await vi.advanceTimersByTimeAsync(1000);
+
+            // A tooltip resolves as it shows after its delay, a title and a focus description at once.
+            armed = trigger !== 'hover';
+            if (trigger === 'focus') {
+                source.focus();
+            } else if (trigger === 'title on refresh') {
+                if (header) {
+                    setComponentTooltip!('Tip', () => tooltip() !== null);
+                } else {
+                    api.refreshCells({ force: true });
+                }
+            } else {
+                enter(source);
+            }
+            armed = true;
+            await vi.advanceTimersByTimeAsync(0);
+            // a later change to its detached text reaches no callback
+            source.append('!');
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect({
+                destroyed: destroyed && !source.isConnected,
+                errors,
+                visible: visibleText(),
+                callsOnceDestroyed,
+                registered: getRegisteredTooltipSources([source]).length,
+            }).toEqual({ destroyed: true, errors: [], visible: [], callsOnceDestroyed: 0, registered: 0 });
+        }
+    );
+
+    test.each([
+        ['a header whose label getter', '.ag-header-cell[col-id="value"]'],
+        ['a full-width group row whose value formatter', '.ag-full-width-row'],
+    ] as const)('%s destroys it as its component tooltip resolves runs no display callback', async (kind, selector) => {
+        let armed = false;
+        let destroyed = false;
+        let displayCallsOnceDestroyed = 0;
+        const display = () => {
+            if (destroyed) {
+                displayCallsOnceDestroyed++;
+            }
+            return true;
+        };
+        // `auto` compares the tooltip with the label and reads a group row's display, so resolving it runs these
+        const destroyOnce = (value: unknown) => {
+            if (armed && !destroyed) {
+                destroyed = true;
+                api.setGridOption('columnDefs', [{ field: 'other' }]);
+            }
+            return String(value);
+        };
+        let setTooltip: ((value: string, shouldDisplayTooltip?: () => boolean) => void) | undefined;
+        class TooltipComp {
+            private readonly eGui = document.createElement('div');
+            public init(params: IHeaderParams | ICellRendererParams): void {
+                setTooltip = params.setTooltip;
+                setTooltip!('Tip', display);
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+            public refresh(): boolean {
+                return false;
+            }
+        }
+        const api: GridApi = await gridMgr.createGridAndWait(
+            'tooltip-lifecycle-label-destroys',
+            {
+                columnDefs: [
+                    kind === 'a header whose label getter'
+                        ? {
+                              field: 'value',
+                              headerComponent: TooltipComp,
+                              headerValueGetter: () => destroyOnce('Value'),
+                          }
+                        : { field: 'value', rowGroup: true, hide: true, valueFormatter: (p) => destroyOnce(p.value) },
+                ],
+                rowData: [{ value: 'One', other: 'Two' }],
+                groupDisplayType: 'groupRows',
+                groupRowRenderer: TooltipComp,
+                enableBrowserTooltips: true,
+                tooltipShowMode: 'auto',
+            },
+            { modules: [RowGroupingModule] }
+        );
+        const source = getGridElement(api)!.querySelector<HTMLElement>(selector)!;
+        const errors: unknown[] = [];
+        const onError = (event: ErrorEvent) => errors.push(event.error);
+        window.addEventListener('error', onError);
+        onTestFinished(() => window.removeEventListener('error', onError));
+        // a refresh, as the header's own hover listener fails after such a destroy on the base branch too
+        armed = true;
+        setTooltip!('Tip', display);
+        expect({ destroyed: destroyed && !source.isConnected, errors, displayCallsOnceDestroyed }).toEqual({
+            destroyed: true,
+            errors: [],
+            displayCallsOnceDestroyed: 0,
+        });
+    });
+
+    test('a cell whose tooltip callback destroys it as its tooltip resolves for the first time leaves no source or listener on its element', async () => {
+        let armed = false;
+        let destroyed = false;
+        let callsOnceDestroyed = 0;
+        const tooltip = () => {
+            if (destroyed) {
+                callsOnceDestroyed++;
+            } else if (armed) {
+                destroyed = true;
+                api.destroy();
+            }
+            return 'Tip';
+        };
+        const api: GridApi = await gridMgr.createGridAndWait('tooltip-lifecycle-first-resolve-destroys', {
+            columnDefs: [{ field: 'value', tooltip }],
+            rowData: [{ value: 'Seed' }],
+            enableBrowserTooltips: true,
+            tooltipShowDelay: 0,
+            tooltipSwitchShowDelay: 0,
+        });
+        const errors: unknown[] = [];
+        const onError = (event: ErrorEvent) => errors.push(event.error);
+        window.addEventListener('error', onError);
+        onTestFinished(() => window.removeEventListener('error', onError));
+        vi.useFakeTimers();
+
+        // With browser tooltips a cell resolves its tooltip as it renders; its new element is read from those created.
+        const created: HTMLElement[] = [];
+        const createElement = document.createElement.bind(document);
+        vi.spyOn(document, 'createElement').mockImplementation((...args: Parameters<typeof createElement>) => {
+            const element = createElement(...args);
+            created.push(element);
+            return element;
+        });
+        armed = true;
+        api.applyTransaction({ add: [{ value: 'One' }] });
+        await vi.advanceTimersByTimeAsync(0);
+        await vi.advanceTimersByTimeAsync(0);
+
+        const cells = created.filter((element) => element.matches('.ag-cell'));
+        // a later hover or focus of the detached element reaches no callback
+        for (const cell of cells) {
+            enter(cell);
+            cell.dispatchEvent(new FocusEvent('focusin'));
+        }
+        await vi.advanceTimersByTimeAsync(1000);
+        expect({
+            destroyed,
+            errors,
+            cells: cells.map((cell) => ({
+                text: cell.textContent,
+                connected: cell.isConnected,
+                sources: getRegisteredTooltipSources([cell]).length,
+            })),
+            callsOnceDestroyed,
+            visible: visibleText(),
+        }).toEqual({
+            destroyed: true,
+            errors: [],
+            cells: [{ text: 'One', connected: false, sources: 0 }],
+            callsOnceDestroyed: 0,
+            visible: [],
+        });
+    });
+
     test('leaving the gap into blank space dismisses the tooltip', async () => {
         const { api, first } = await createGrid();
         const viewport = getGridElement(api)!.querySelector<HTMLElement>('.ag-grid-viewport')!;
@@ -449,11 +816,20 @@ describe('Tooltip lifecycle', () => {
     };
 
     test.each([
-        { sortedBefore: true, title: 'shows its tooltip', expected: ['Sorted ascending'] },
-        { sortedBefore: false, title: 'names the sort applied meanwhile', expected: ['Sorted ascending'] },
-    ])('a sort indicator crossed on the way to a tooltip $title', async ({ sortedBefore, expected }) => {
-        const { api, headerA, indicatorB } = createCrossingHeaders(sortedBefore);
+        { sortedBefore: true, title: 'shows its tooltip', offered: ['Sorted ascending'] },
+        { sortedBefore: false, title: 'names the sort applied meanwhile', offered: ['B'] },
+    ])('a sort indicator crossed on the way to a tooltip $title', async ({ sortedBefore, offered }) => {
         vi.useFakeTimers();
+        // What hovering the indicator shows before any crossing, on a twin grid so the crossing meets it unhovered.
+        const twin = createCrossingHeaders(sortedBefore);
+        enter(twin.headerB);
+        enter(twin.indicatorB);
+        await vi.advanceTimersByTimeAsync(10);
+        const offeredBefore = visibleText();
+        twin.api.destroy();
+        expect(offeredBefore).toEqual(offered);
+
+        const { api, headerA, indicatorB } = createCrossingHeaders(sortedBefore);
         enter(headerA);
         await vi.advanceTimersByTimeAsync(10);
         expect(visibleText()).toEqual(['A']);
@@ -466,24 +842,36 @@ describe('Tooltip lifecycle', () => {
             api.applyColumnState({ state: [{ colId: 'b', sort: 'asc' }] });
         }
         await vi.advanceTimersByTimeAsync(3000);
-        expect(visibleText()).toEqual(expected);
+        expect(visibleText()).toEqual(['Sorted ascending']);
     });
 
-    test('hiding a sort indicator does not cancel the header crossed on the way to a tooltip', async () => {
-        const { api, headerA, headerB } = createCrossingHeaders();
-        vi.useFakeTimers();
-        enter(headerA);
-        await vi.advanceTimersByTimeAsync(10);
-        expect(visibleText()).toEqual(['A']);
+    test.each([
+        { change: 'shown', sortedBefore: false, sort: 'asc' as const },
+        { change: 'hidden', sortedBefore: true, sort: null },
+    ])(
+        'a sort indicator $change does not cancel the header crossed on the way to a tooltip',
+        async ({ sortedBefore, sort }) => {
+            const { api, headerA, headerB } = createCrossingHeaders(sortedBefore);
+            const ascendingShown = () =>
+                !headerB.querySelector('.ag-sort-ascending-icon')!.classList.contains('ag-hidden');
+            vi.useFakeTimers();
+            enter(headerA);
+            await vi.advanceTimersByTimeAsync(10);
+            expect(visibleText()).toEqual(['A']);
 
-        headerA.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: headerB }));
-        enter(headerB);
-        await vi.advanceTimersByTimeAsync(10);
-        expect(visibleText()).toEqual(['A']);
-        api.applyColumnState({ state: [{ colId: 'b', sort: 'asc' }] });
-        await vi.advanceTimersByTimeAsync(3000);
-        expect(visibleText()).toEqual(['B']);
-    });
+            headerA.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: headerB }));
+            enter(headerB);
+            await vi.advanceTimersByTimeAsync(10);
+            expect(visibleText()).toEqual(['A']);
+            const shownBefore = ascendingShown();
+            api.applyColumnState({ state: [{ colId: 'b', sort }] });
+            await vi.advanceTimersByTimeAsync(3000);
+            expect({
+                ascending: [shownBefore, ascendingShown()],
+                shown: visibleText(),
+            }).toEqual({ ascending: [sortedBefore, !sortedBefore], shown: ['B'] });
+        }
+    );
 
     test('crossing a focused source does not replace the hovered tooltip', async () => {
         const { first, second } = await createGrid({ tooltipTrigger: 'hoverOrFocus' });
@@ -667,6 +1055,102 @@ describe('Tooltip lifecycle', () => {
             button.remove();
         }
     });
+
+    test('a touch on an element covering the tooltip, inside its box, dismisses it', async () => {
+        const { first } = await createGrid();
+        enter(first);
+        await vi.advanceTimersByTimeAsync(0);
+        const tooltip = getVisibleTooltips()[0];
+        expect(visibleText()).toEqual(['First']);
+        vi.spyOn(tooltip, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 150, 100, 30));
+        const overlay = document.body.appendChild(document.createElement('div'));
+        onTestFinished(() => overlay.remove());
+
+        const touch = new Touch({ identifier: 1, target: overlay, clientX: 120, clientY: 160 });
+        overlay.dispatchEvent(
+            new TouchEvent('touchstart', { bubbles: true, touches: [touch], changedTouches: [touch] })
+        );
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(visibleText()).toEqual([]);
+    });
+
+    test.each(['moves onto', 'touches'] as const)(
+        'an interactive tooltip stays open as the pointer, crossing the gap, %s its content drawn outside its box',
+        async (action) => {
+            class OverflowingTooltip implements ITooltipComp {
+                private readonly eGui = document.createElement('div');
+                public init(params: ITooltipParams): void {
+                    const more = document.createElement('button');
+                    more.textContent = 'More';
+                    more.style.position = 'absolute';
+                    this.eGui.append(String(params.value), more);
+                }
+                public getGui(): HTMLElement {
+                    return this.eGui;
+                }
+            }
+            const { api, first } = await createGrid({
+                columnDefs: [{ field: 'value', tooltip: true, tooltipComponent: OverflowingTooltip }],
+                tooltipInteraction: true,
+            });
+            const viewport = getGridElement(api)!.querySelector<HTMLElement>('.ag-grid-viewport')!;
+            vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 300));
+            fakeElementAttribute('clientWidth', 800, '.ag-grid-viewport');
+            fakeElementAttribute('clientHeight', 300, '.ag-grid-viewport');
+            vi.spyOn(first, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 200, 40));
+            enter(first);
+            await vi.advanceTimersByTimeAsync(0);
+            const tooltip = getVisibleTooltips()[0];
+            const more = tooltip.querySelector('button')!;
+            vi.spyOn(tooltip, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 150, 100, 30));
+            vi.spyOn(more, 'getBoundingClientRect').mockReturnValue(new DOMRect(500, 250, 60, 20));
+            const onMore = { clientX: 510, clientY: 255 };
+            const touchStart = (target: HTMLElement, point: { clientX: number; clientY: number }) => {
+                const touch = new Touch({ identifier: 1, target, ...point });
+                target.dispatchEvent(
+                    new TouchEvent('touchstart', { bubbles: true, touches: [touch], changedTouches: [touch] })
+                );
+            };
+            const steps: { step: string; shown: (string | null)[]; same: boolean }[] = [];
+            const record = (step: string) => {
+                const shown = getVisibleTooltips();
+                steps.push({ step, shown: visibleText(), same: shown[0] === tooltip });
+            };
+            record('shown');
+
+            first.dispatchEvent(new MouseEvent('mouseleave', { clientX: 130, clientY: 145 }));
+            document.dispatchEvent(new MouseEvent('mousemove', { clientX: 130, clientY: 147 }));
+            await vi.advanceTimersByTimeAsync(1500);
+            record('pointer in the gap');
+
+            if (action === 'moves onto') {
+                // Entering a descendant enters the tooltip first, as a browser fires it.
+                tooltip.dispatchEvent(new MouseEvent('mouseenter', onMore));
+                more.dispatchEvent(new MouseEvent('mousemove', { ...onMore, bubbles: true }));
+            } else {
+                touchStart(more, onMore);
+            }
+            await vi.advanceTimersByTimeAsync(1500);
+            record(`${action} the content`);
+
+            // The positive control: the same action away from the tooltip closes it.
+            if (action === 'moves onto') {
+                document.dispatchEvent(new MouseEvent('mousemove', { clientX: 700, clientY: 290 }));
+            } else {
+                touchStart(document.body, { clientX: 700, clientY: 290 });
+            }
+            await vi.advanceTimersByTimeAsync(1500);
+            record(`${action} elsewhere`);
+
+            expect(steps).toEqual([
+                { step: 'shown', shown: ['FirstMore'], same: true },
+                { step: 'pointer in the gap', shown: ['FirstMore'], same: true },
+                { step: `${action} the content`, shown: ['FirstMore'], same: true },
+                { step: `${action} elsewhere`, shown: [], same: false },
+            ]);
+        }
+    );
 
     test.each([
         { hover: 'source', hideDelay: 300 },
@@ -976,13 +1460,22 @@ describe('Tooltip lifecycle', () => {
         expect(visibleText()).toEqual(['Second']);
     });
 
-    test('a tooltip shown inside the grid adds no event routing, one shown outside it does', async () => {
-        const routed = async (options: GridOptions) => {
-            const { first } = await createGrid(options);
+    test('a tooltip adds no event routing, shown inside the grid or outside it, as it holds no tooltip sources, unlike a filter popup outside it', async () => {
+        const routed = async (options: GridOptions, popup: 'tooltip' | 'filter' = 'tooltip') => {
+            const { api, first } = await createGrid({
+                ...options,
+                columnDefs: [{ field: 'value', tooltip: true, filter: true }],
+            });
             const added = vi.spyOn(HTMLElement.prototype, 'addEventListener');
-            enter(first);
-            await vi.advanceTimersByTimeAsync(0);
-            expect(visibleText()).toEqual(['First']);
+            if (popup === 'tooltip') {
+                enter(first);
+                await vi.advanceTimersByTimeAsync(0);
+                expect(visibleText()).toEqual(['First']);
+            } else {
+                api.showColumnFilter('value');
+                await vi.advanceTimersByTimeAsync(500);
+                expect(document.querySelector('.ag-filter')).not.toBeNull();
+            }
             const roots = added.mock.calls.filter(
                 ([type], i) =>
                     type === 'mouseenter' &&
@@ -995,7 +1488,8 @@ describe('Tooltip lifecycle', () => {
             return roots.length;
         };
         expect(await routed({})).toBe(0);
-        expect(await routed({ popupParent: document.body })).toBe(1);
+        expect(await routed({ popupParent: document.body })).toBe(0);
+        expect(await routed({ popupParent: document.body }, 'filter')).toBe(1);
     });
 
     test('any cell builds its tooltip source on its first hover, as a tooltip can still reach it', async () => {
@@ -1140,6 +1634,65 @@ describe('Tooltip lifecycle', () => {
         }
     );
 
+    test("a cell's first hover keeps the empty title its renderer set, which a cell refresh then clears", async () => {
+        class EmptyTitleRenderer implements ICellRendererComp {
+            private readonly eGui = document.createElement('span');
+            public init(params: ICellRendererParams): void {
+                this.eGui.textContent = String(params.value);
+                // An empty title hides an ancestor's browser tooltip.
+                params.eGridCell.setAttribute('title', '');
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+            public refresh(): boolean {
+                return true;
+            }
+        }
+        const api = await gridMgr.createGridAndWait('tooltip-empty-title', {
+            columnDefs: [{ field: 'value', tooltip: () => 'Tip', cellRenderer: EmptyTitleRenderer }],
+            rowData: [{ value: 'A' }],
+        });
+        const cell = getGridElement(api)!.querySelector<HTMLElement>('.ag-cell')!;
+        enter(cell);
+        const hovered = cell.getAttribute('title');
+        leave(cell);
+        api.refreshCells({ force: true });
+        expect({ hovered, refreshed: cell.getAttribute('title') }).toEqual({ hovered: '', refreshed: null });
+    });
+
+    test('an edit validation of its row keeps the empty title the app set on a hovered cell, which a cell refresh then clears', async () => {
+        const api = await gridMgr.createGridAndWait('tooltip-validation-empty-title', {
+            columnDefs: [
+                { field: 'edited', editable: true, cellEditorParams: { getValidationErrors: () => ['Invalid value'] } },
+                { field: 'other', tooltip: () => 'Tip' },
+            ],
+            rowData: [{ edited: 'A', other: 'B' }],
+        });
+        const grid = getGridElement(api)!;
+        const other = grid.querySelector<HTMLElement>('[col-id="other"].ag-cell')!;
+        api.startEditingCell({ rowIndex: 0, colKey: 'edited' });
+        await waitFor(() => expect(api.getEditingCells()).toHaveLength(1));
+        // An empty title hides an ancestor's browser tooltip.
+        other.setAttribute('title', '');
+        enter(other);
+        leave(other);
+        const hovered = other.getAttribute('title');
+
+        const input = grid.querySelector<HTMLInputElement>('.ag-cell input')!;
+        input.value = 'C';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await waitFor(() => expect(api.getCellEditorInstances()[0].getValue?.()).toBe('C'));
+        const validated = other.getAttribute('title');
+
+        api.refreshCells({ force: true });
+        expect({ hovered, validated, refreshed: other.getAttribute('title') }).toEqual({
+            hovered: '',
+            validated: '',
+            refreshed: null,
+        });
+    });
+
     test('a truncation-only browser tooltip keeps a title the renderer set on its cell when the cell value refreshes', async () => {
         class TitledRenderer implements ICellRendererComp {
             private readonly eGui = document.createElement('span');
@@ -1278,7 +1831,49 @@ describe('Tooltip lifecycle', () => {
         api.startEditingCell({ rowIndex: 0, colKey: 'value' });
         await waitFor(() => expect(api.getEditingCells().map((editing) => editing.rowIndex)).toEqual([0]));
         expect(getRegisteredTooltipSources([cell])).toHaveLength(0);
+
+        // the control: once editing stops, a hover gives the cell its source
+        api.stopEditing(true);
+        cell.dispatchEvent(new MouseEvent('mouseenter'));
+        expect(getRegisteredTooltipSources([cell])).toHaveLength(1);
     });
+
+    test.each([
+        { columnTooltip: undefined, kept: [] },
+        { columnTooltip: 'Same', kept: [true] },
+    ])(
+        "a refresh rebuilding the renderer that set a cell's tooltip closes it, unless the column tooltip $columnTooltip has its text",
+        async ({ columnTooltip, kept }) => {
+            class TooltipRenderer implements ICellRendererComp {
+                private readonly eGui = document.createElement('span');
+                public init(params: ICellRendererParams): void {
+                    this.eGui.textContent = String(params.value);
+                    params.setTooltip('Same');
+                }
+                public getGui(): HTMLElement {
+                    return this.eGui;
+                }
+                public refresh(): boolean {
+                    return false;
+                }
+            }
+            const { api, first } = await createGrid({
+                columnDefs: [{ field: 'value', tooltip: columnTooltip, cellRenderer: TooltipRenderer }],
+            });
+            enter(first);
+            await vi.advanceTimersByTimeAsync(0);
+            const shown = getVisibleTooltips();
+            expect(visibleText()).toEqual(['Same']);
+
+            const rendererBefore = first.querySelector('span');
+            api.refreshCells({ force: true });
+            await vi.advanceTimersByTimeAsync(0);
+            expect({
+                rebuilt: first.querySelector('span') !== rendererBefore,
+                kept: getVisibleTooltips().map((element) => element === shown[0]),
+            }).toEqual({ rebuilt: true, kept });
+        }
+    );
 
     test('a cell keeps a title the app set over the grid title, even one matching it, when its tooltip value later empties', async () => {
         const api = await gridMgr.createGridAndWait('tooltip-title-replaced', {
@@ -1310,6 +1905,24 @@ describe('Tooltip lifecycle', () => {
 
         api.getDisplayedRowAtIndex(0)!.setDataValue('n', 0);
         expect({ shown, after: cell.getAttribute('title') }).toEqual({ shown: '5', after: null });
+    });
+
+    test('a cell tooltip value of the number 0 shows as the browser title "0", as any other number does', async () => {
+        const api = await gridMgr.createGridAndWait('tooltip-title-zero', {
+            columnDefs: [{ field: 'n', tooltip: (params) => params.value }],
+            rowData: [{ n: 1 }],
+            enableBrowserTooltips: true,
+        });
+        const cell = getGridElement(api)!.querySelector<HTMLElement>('[col-id="n"].ag-cell')!;
+        const row = api.getDisplayedRowAtIndex(0)!;
+        const titles: (string | null)[] = [cell.getAttribute('title')];
+
+        for (const value of [2, 0]) {
+            cell.setAttribute('title', 'App title');
+            row.setDataValue('n', value);
+            titles.push(cell.getAttribute('title'));
+        }
+        expect(titles).toEqual(['1', '2', '0']);
     });
 
     test('moving a column hides the shown tooltip and cancels a pending one', async () => {
@@ -1483,7 +2096,7 @@ describe('Tooltip lifecycle', () => {
         enter(tooltip);
         tooltip.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
         await vi.advanceTimersByTimeAsync(500);
-        expect(getVisibleTooltips()).toEqual([tooltip]);
+        expect(getVisibleTooltips().map((element) => element === tooltip)).toEqual([true]);
     });
 
     test('a client-side loading row shows no tooltip on hover, and its loaded row does', async () => {
@@ -1535,23 +2148,140 @@ describe('Tooltip lifecycle', () => {
         expect(visibleText()).toEqual([]);
     });
 
-    test('an open context menu holds back a cell tooltip until it closes', async () => {
+    test('an open context menu holds back a cell tooltip, one opened during its show delay too, until it closes', async () => {
         const { api, first, second } = await createGrid(
-            { getContextMenuItems: () => [{ name: 'Action' }] },
+            { tooltipShowDelay: 500, tooltipSwitchShowDelay: 500, getContextMenuItems: () => [{ name: 'Action' }] },
             { modules: [ContextMenuModule] }
         );
         api.showContextMenu();
         await vi.advanceTimersByTimeAsync(0);
         enter(first);
-        await vi.advanceTimersByTimeAsync(300);
+        await vi.advanceTimersByTimeAsync(1000);
         expect(visibleText()).toEqual([]);
 
         api.hidePopupMenu();
         await vi.advanceTimersByTimeAsync(0);
         enter(second);
-        await vi.advanceTimersByTimeAsync(300);
-        expect(visibleText()).toEqual(['Second']);
+        await vi.advanceTimersByTimeAsync(100);
+        api.showContextMenu();
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(visibleText()).toEqual([]);
+
+        api.hidePopupMenu();
+        await vi.advanceTimersByTimeAsync(0);
+        enter(first);
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(visibleText()).toEqual(['First']);
     });
+
+    test("a scroll of a hidden tooltip's ancestors leaves the next tooltip shown", async () => {
+        const { api, first } = await createGrid({
+            columnDefs: [{ field: 'value', tooltip: true, headerTooltip: 'Header' }],
+        });
+        const header = getGridElement(api)!.querySelector<HTMLElement>('.ag-header-cell[col-id="value"]')!;
+        enter(first);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(visibleText()).toEqual(['First']);
+
+        leave(first);
+        enter(header);
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(visibleText()).toEqual(['Header']);
+        first.parentElement!.dispatchEvent(new Event('scroll'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(visibleText()).toEqual(['Header']);
+    });
+
+    test('a tooltip hidden as focus leaves is removed at once; one hidden as the pointer leaves fades out first', async () => {
+        const first = (await createGrid({ tooltipTrigger: 'hoverOrFocus' })).first;
+        const button = document.body.appendChild(document.createElement('button'));
+        onTestFinished(() => button.remove());
+        const tooltipsInDom = () => document.querySelectorAll('.ag-tooltip').length;
+
+        first.focus();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(visibleText()).toEqual(['First']);
+        button.focus();
+        await vi.advanceTimersByTimeAsync(200);
+        expect(tooltipsInDom()).toBe(0);
+
+        enter(first);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(visibleText()).toEqual(['First']);
+        leave(first);
+        await vi.advanceTimersByTimeAsync(200);
+        expect({ visible: visibleText(), inDom: tooltipsInDom() }).toEqual({ visible: [], inDom: 1 });
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(tooltipsInDom()).toBe(0);
+    });
+
+    test.each(['column', 'group'] as const)(
+        "a %s header component's setTooltip updates the browser tooltip, and its replacement does not inherit it",
+        async (kind) => {
+            const setTooltips: ((value?: string, shouldDisplayTooltip?: () => boolean) => void)[] = [];
+            class TooltipHeader implements IHeaderComp {
+                private readonly eGui = document.createElement('span');
+                public init(params: IHeaderParams): void {
+                    setTooltips.push(params.setTooltip);
+                }
+                public getGui(): HTMLElement {
+                    return this.eGui;
+                }
+                public refresh(): boolean {
+                    return false;
+                }
+            }
+            class TooltipGroupHeader implements IHeaderGroupComp {
+                private readonly eGui = document.createElement('span');
+                public init(params: IHeaderGroupParams): void {
+                    setTooltips.push(params.setTooltip);
+                }
+                public getGui(): HTMLElement {
+                    return this.eGui;
+                }
+            }
+            const columnDefs = (headerName: string): (ColDef | ColGroupDef)[] =>
+                kind === 'column'
+                    ? [{ field: 'value', headerName, headerTooltip: 'Plain', headerComponent: TooltipHeader }]
+                    : [
+                          {
+                              groupId: 'g',
+                              headerName,
+                              headerTooltip: 'Plain',
+                              headerGroupComponent: TooltipGroupHeader,
+                              children: [{ field: 'value' }],
+                          },
+                      ];
+            const api = (await createGrid({ columnDefs: columnDefs('Named'), enableBrowserTooltips: true })).api;
+            const header = () =>
+                getGridElement(api)!.querySelector<HTMLElement>(
+                    kind === 'column' ? '.ag-header-cell[col-id="value"]' : '.ag-header-group-cell[col-id^="g"]'
+                )!;
+            const headerBefore = header();
+            expect({ comps: setTooltips.length, title: headerBefore.getAttribute('title') }).toEqual({
+                comps: 1,
+                title: 'Plain',
+            });
+
+            setTooltips[0]('Custom');
+            expect(header().getAttribute('title')).toBe('Custom');
+            setTooltips[0]('Hidden', () => false);
+            expect(header().getAttribute('title')).toBe('');
+
+            // A new name the component cannot take in place replaces it, on the same header cell.
+            api.setGridOption('columnDefs', columnDefs('Renamed'));
+            await vi.advanceTimersByTimeAsync(0);
+            expect({
+                comps: setTooltips.length,
+                kept: header() === headerBefore,
+                title: header().getAttribute('title'),
+            }).toEqual({
+                comps: 2,
+                kept: true,
+                title: 'Plain',
+            });
+        }
+    );
 
     test('a refresh that changes nothing a tooltip shows leaves it open', async () => {
         const { api, first } = await createGrid({ tooltipInteraction: true });
@@ -1565,14 +2295,78 @@ describe('Tooltip lifecycle', () => {
 
         api.refreshCells();
         await vi.advanceTimersByTimeAsync(1000);
-        expect(getVisibleTooltips()).toEqual([tooltip]);
+        expect(getVisibleTooltips().map((element) => element === tooltip)).toEqual([true]);
         leave(first);
         enter(tooltip);
         api.refreshCells();
         await vi.advanceTimersByTimeAsync(1000);
-        expect(getVisibleTooltips()).toEqual([tooltip]);
+        expect(getVisibleTooltips().map((element) => element === tooltip)).toEqual([true]);
         expect(events).toEqual(['show']);
     });
+
+    test.each([
+        ['group row, column tooltip', 'groupRows', undefined, true, 'Column tip', 'Column tip'],
+        ['group row, same renderer text', 'groupRows', 'Same', true, 'Same', 'Same'],
+        ['full-width row, same renderer text', 'fullWidth', 'Same', true, 'Same', 'Same'],
+        ['full-width row, other renderer text', 'fullWidth', 'Changed', true, undefined, 'Changed'],
+        ['full-width row, renderer text hidden', 'fullWidth', 'Same', false, undefined, undefined],
+    ] as const)(
+        'a refresh keeping the renderer of a %s closes an open tooltip only if what it shows changes',
+        async (_, rowKind, refreshText, refreshShows, keptText, nextText) => {
+            class KeptRenderer implements ICellRendererComp {
+                private readonly eGui = document.createElement('span');
+
+                public init(params: ICellRendererParams): void {
+                    this.eGui.textContent = 'Row';
+                    if (refreshText) {
+                        params.setTooltip!('Same');
+                    }
+                }
+
+                public getGui(): HTMLElement {
+                    return this.eGui;
+                }
+
+                public refresh(params: ICellRendererParams): boolean {
+                    if (refreshText) {
+                        params.setTooltip!(refreshText, () => refreshShows);
+                    }
+                    return true;
+                }
+            }
+            const api = (
+                await createGrid(
+                    rowKind === 'groupRows'
+                        ? {
+                              columnDefs: [{ field: 'value', rowGroup: true, hide: true, tooltip: 'Column tip' }],
+                              groupDisplayType: 'groupRows',
+                              groupRowRenderer: KeptRenderer,
+                          }
+                        : { isFullWidthRow: () => true, fullWidthCellRenderer: KeptRenderer },
+                    { modules: [RowGroupingModule] }
+                )
+            ).api;
+            const events: string[] = [];
+            api.addEventListener('tooltipShow', () => events.push('show'));
+            api.addEventListener('tooltipHide', () => events.push('hide'));
+            const row = getGridElement(api)!.querySelector<HTMLElement>('.ag-full-width-row')!;
+            enter(row);
+            await vi.advanceTimersByTimeAsync(0);
+            expect(visibleText()).toEqual([rowKind === 'groupRows' && !refreshText ? 'Column tip' : 'Same']);
+
+            api.refreshCells({ rowNodes: [api.getDisplayedRowAtIndex(0)!] });
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(visibleText()).toEqual(keptText ? [keptText] : []);
+            expect(events).toEqual(keptText ? ['show'] : ['show', 'hide']);
+            expect(getRegisteredTooltipSources([row])).toHaveLength(1);
+
+            leave(row);
+            await vi.advanceTimersByTimeAsync(1000);
+            enter(row);
+            await vi.advanceTimersByTimeAsync(0);
+            expect(visibleText()).toEqual(nextText ? [nextText] : []);
+        }
+    );
 
     test.each([
         ['another value', { value: 'Changed' }],
@@ -1602,7 +2396,7 @@ describe('Tooltip lifecycle', () => {
                     field: 'value',
                     tooltip: 'Fixed',
                     tooltipComponent: FormattedTooltip,
-                    valueFormatter: ({ value }) => `Formatted ${value}`,
+                    valueFormatter: (params) => `Formatted ${params.value}`,
                 },
             ],
         });
@@ -1655,6 +2449,437 @@ describe('Tooltip lifecycle', () => {
         }
     });
 
+    test.each(['hovered', 'focused'] as const)(
+        'a tooltip callback refreshing the cells of a %s cell runs once a refresh, its tooltip kept',
+        async (state) => {
+            let calls = 0;
+            const { api, first } = await createGrid({
+                columnDefs: [
+                    {
+                        field: 'value',
+                        tooltip: (params) => {
+                            ++calls;
+                            params.api.refreshCells();
+                            return 'Help';
+                        },
+                    },
+                ],
+                tooltipTrigger: state === 'hovered' ? 'hover' : 'focus',
+            });
+            if (state === 'hovered') {
+                enter(first);
+            } else {
+                first.focus();
+            }
+            await vi.advanceTimersByTimeAsync(0);
+            const shown = getVisibleTooltips();
+            expect(visibleText()).toEqual(['Help']);
+
+            const before = calls;
+            api.refreshCells();
+            await vi.advanceTimersByTimeAsync(0);
+            expect({
+                calls: calls - before,
+                kept: getVisibleTooltips().map((element) => element === shown[0]),
+            }).toEqual({
+                calls: 1,
+                kept: [true],
+            });
+        }
+    );
+
+    test('a refresh after rows above it change its row index closes the tooltip of a cell', async () => {
+        const { api, first } = await createGrid({ columnDefs: [{ field: 'value', tooltip: 'Help' }] });
+        enter(first);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(visibleText()).toEqual(['Help']);
+
+        api.applyTransaction({ add: [{ value: 'Zero' }], addIndex: 0 });
+        api.refreshCells();
+        await vi.advanceTimersByTimeAsync(0);
+        expect({ rowIndex: first.closest('.ag-row')!.getAttribute('row-index'), shown: visibleText() }).toEqual({
+            rowIndex: '1',
+            shown: [],
+        });
+    });
+
+    test('a refresh after its cell value changes closes a tooltip whose text stays the same', async () => {
+        const { api, first } = await createGrid({ columnDefs: [{ field: 'value', tooltip: 'Help' }] });
+        enter(first);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(visibleText()).toEqual(['Help']);
+
+        api.getDisplayedRowAtIndex(0)!.setDataValue('value', 'Changed');
+        await vi.advanceTimersByTimeAsync(0);
+        expect({ cell: first.textContent, shown: visibleText() }).toEqual({ cell: 'Changed', shown: [] });
+    });
+
+    test('a refresh keeps the tooltip of a cell whose value getter returns a new value its column equals', async () => {
+        const row = { id: 1 };
+        const { api, first } = await createGrid({
+            columnDefs: [
+                {
+                    colId: 'id',
+                    valueGetter: (params) => [params.data.id],
+                    equals: (shown, latest) => shown[0] === latest[0],
+                    tooltip: 'Help',
+                },
+            ],
+            rowData: [row],
+        });
+        enter(first);
+        await vi.advanceTimersByTimeAsync(0);
+        const shown = getVisibleTooltips();
+        expect(visibleText()).toEqual(['Help']);
+
+        api.refreshCells();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(getVisibleTooltips().map((element) => element === shown[0])).toEqual([true]);
+
+        row.id = 2;
+        api.refreshCells();
+        await vi.advanceTimersByTimeAsync(0);
+        expect({ cell: first.textContent, shown: visibleText() }).toEqual({ cell: '2', shown: [] });
+    });
+
+    test('a refresh keeps the tooltip of a cell whose value stays NaN', async () => {
+        const row = { value: NaN };
+        const { api, first } = await createGrid({ columnDefs: [{ field: 'value', tooltip: 'Help' }], rowData: [row] });
+        enter(first);
+        await vi.advanceTimersByTimeAsync(0);
+        const shown = getVisibleTooltips();
+        expect(visibleText()).toEqual(['Help']);
+
+        api.refreshCells();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(getVisibleTooltips().map((element) => element === shown[0])).toEqual([true]);
+
+        row.value = 1;
+        api.refreshCells();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(visibleText()).toEqual([]);
+    });
+
+    test('a refresh keeps a tooltip whose callback returns the same object, and closes one returning a new object or whose formatted value changed, even where its column equals the values', async () => {
+        class TextTooltip implements ITooltipComp {
+            private readonly eGui = document.createElement('div');
+            public init(params: ITooltipParams): void {
+                this.eGui.textContent = params.value.text;
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+        }
+        const sameTip = { text: 'Same' };
+        let suffix = '';
+        const api = (
+            await createGrid({
+                columnDefs: [
+                    { colId: 'same', field: 'value', tooltip: () => sameTip, tooltipComponent: TextTooltip },
+                    {
+                        colId: 'fresh',
+                        field: 'value',
+                        tooltip: () => ({ text: 'Fresh' }),
+                        tooltipComponent: TextTooltip,
+                    },
+                    {
+                        colId: 'formatted',
+                        field: 'value',
+                        tooltip: 'Help',
+                        valueFormatter: (params) => params.value + suffix,
+                    },
+                    {
+                        colId: 'equal',
+                        field: 'value',
+                        tooltip: 'Help',
+                        equals: () => true,
+                        valueFormatter: (params) => params.value + suffix,
+                    },
+                ],
+                rowData: [{ value: 'First' }],
+            })
+        ).api;
+        const grid = getGridElement(api)!;
+        const refreshWhileShown = async (colId: string, beforeRefresh?: () => void) => {
+            const cell = grid.querySelector<HTMLElement>(`.ag-cell[col-id="${colId}"]`)!;
+            enter(cell);
+            await vi.advanceTimersByTimeAsync(0);
+            const shown = getVisibleTooltips()[0];
+            const text = visibleText();
+            beforeRefresh?.();
+            api.refreshCells();
+            await vi.advanceTimersByTimeAsync(0);
+            const after = getVisibleTooltips().map((tooltip) => (tooltip === shown ? 'kept' : tooltip.textContent));
+            leave(cell);
+            await vi.advanceTimersByTimeAsync(1000);
+            return { colId, shown: text, after };
+        };
+
+        expect([
+            await refreshWhileShown('same'),
+            await refreshWhileShown('fresh'),
+            await refreshWhileShown('formatted'),
+            await refreshWhileShown('formatted', () => (suffix = ' changed')),
+            await refreshWhileShown('equal', () => (suffix = ' again')),
+        ]).toEqual([
+            { colId: 'same', shown: ['Same'], after: ['kept'] },
+            { colId: 'fresh', shown: ['Fresh'], after: [] },
+            { colId: 'formatted', shown: ['Help'], after: ['kept'] },
+            { colId: 'formatted', shown: ['Help'], after: [] },
+            { colId: 'equal', shown: ['Help'], after: [] },
+        ]);
+    });
+
+    test('moving focus from a shown tooltip to another cell keeps the document listeners the first added', async () => {
+        const { first, second } = await createGrid({ tooltipTrigger: 'focus' });
+        const added = vi.spyOn(first.ownerDocument, 'addEventListener');
+        const keydowns = () => added.mock.calls.filter(([type]) => type === 'keydown').length;
+        first.focus();
+        await vi.advanceTimersByTimeAsync(0);
+        const firstShown = { keydowns: keydowns(), shown: visibleText() };
+        second.focus();
+        await vi.advanceTimersByTimeAsync(0);
+        expect([firstShown, { keydowns: keydowns(), shown: visibleText() }]).toEqual([
+            { keydowns: 1, shown: ['First'] },
+            { keydowns: 1, shown: ['Second'] },
+        ]);
+    });
+
+    test('locale text that hides an interactive tooltip as it opens leaves no tooltip element behind', async () => {
+        let moveColumns = false;
+        const { api, first } = await createGrid({
+            columnDefs: [{ field: 'value', tooltip: 'Help' }, { field: 'other' }],
+            tooltipInteraction: true,
+            getLocaleText: (params) => {
+                if (moveColumns && params.key === 'ariaLabelTooltip') {
+                    moveColumns = false;
+                    params.api.moveColumnByIndex(0, 1);
+                }
+                return params.defaultValue;
+            },
+        });
+        moveColumns = true;
+        enter(first);
+        await vi.advanceTimersByTimeAsync(0);
+        expect({
+            moved: api.getColumnState()[0].colId,
+            tooltips: document.querySelectorAll('.ag-tooltip').length,
+        }).toEqual({
+            moved: 'other',
+            tooltips: 0,
+        });
+    });
+
+    test('a tooltip callback removing its row during a refresh leaves no tooltip source on the removed cell', async () => {
+        let removeRow = false;
+        const { api, first } = await createGrid({
+            columnDefs: [
+                {
+                    field: 'value',
+                    tooltip: (params) => {
+                        if (removeRow) {
+                            removeRow = false;
+                            params.api.applyTransaction({ remove: [params.data] });
+                        }
+                        return 'Help';
+                    },
+                },
+            ],
+        });
+        enter(first);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(getRegisteredTooltipSources([first])).toHaveLength(1);
+
+        removeRow = true;
+        api.refreshCells();
+        await vi.advanceTimersByTimeAsync(0);
+        expect({
+            removed: !first.isConnected,
+            shown: visibleText(),
+            sources: getRegisteredTooltipSources([first]).length,
+        }).toEqual({ removed: true, shown: [], sources: 0 });
+    });
+
+    test.each([
+        ['destroys the grid', (api: GridApi) => api.destroy()],
+        ['hides its column', (api: GridApi) => api.setColumnsVisible(['value'], false)],
+    ])(
+        'a custom header tooltip check that %s as its tooltip refreshes, keeping the text shown, leaves no tooltip',
+        async (_action, act) => {
+            let headerParams: IHeaderParams | undefined;
+            class TooltipHeader implements IHeaderComp {
+                private readonly eGui = document.createElement('div');
+                public init(params: IHeaderParams): void {
+                    headerParams = params;
+                    this.eGui.textContent = params.displayName;
+                    params.setTooltip('Help', () => true);
+                }
+                public getGui(): HTMLElement {
+                    return this.eGui;
+                }
+                public refresh(): boolean {
+                    return false;
+                }
+            }
+            const { api } = await createGrid({
+                columnDefs: [{ field: 'value', headerComponent: TooltipHeader }, { field: 'other' }],
+            });
+            const header = getGridElement(api)!.querySelector<HTMLElement>('.ag-header-cell[col-id="value"]')!;
+            enter(header);
+            await vi.advanceTimersByTimeAsync(0);
+            const shownBefore = visibleText();
+
+            let checks = 0;
+            headerParams!.setTooltip('Help', () => {
+                if (checks++ === 0) {
+                    act(api);
+                }
+                return true;
+            });
+            await vi.advanceTimersByTimeAsync(0);
+            expect({ checks, removed: !header.isConnected, shownBefore, shown: visibleText() }).toEqual({
+                checks: 1,
+                removed: true,
+                shownBefore: ['Help'],
+                shown: [],
+            });
+        }
+    );
+
+    test('a header name getter hiding its column as the header tooltip reads its label shows no tooltip', async () => {
+        let armed = false;
+        const { api } = await createGrid({
+            columnDefs: [
+                {
+                    field: 'value',
+                    headerValueGetter: (params) => {
+                        if (armed) {
+                            armed = false;
+                            params.api.setColumnsVisible(['value'], false);
+                        }
+                        return 'Value';
+                    },
+                    headerTooltip: (params) => `${params.value} help`,
+                },
+                { field: 'other' },
+            ],
+        });
+        const header = getGridElement(api)!.querySelector<HTMLElement>('.ag-header-cell[col-id="value"]')!;
+        armed = true;
+        enter(header);
+        await vi.advanceTimersByTimeAsync(0);
+        expect({ armed, removed: !header.isConnected, shown: visibleText() }).toEqual({
+            armed: false,
+            removed: true,
+            shown: [],
+        });
+    });
+
+    test.each([
+        ['removes its column', { shown: [] }],
+        ['moves a column', { shown: ['Open column menu'], hiddenByScroll: [] }],
+    ] as const)(
+        'a column menu locale text that %s as the pointer moves from the header tooltip onto the button shows a tooltip only for a live button, and a body scroll hides it',
+        async (action, expected) => {
+            let armed = false;
+            const api = (
+                await createGrid(
+                    {
+                        columnDefs: [{ field: 'value', headerTooltip: 'Header' }, { field: 'other' }],
+                        rowData: Array.from({ length: 50 }, (_, i) => ({ value: `Row ${i}` })),
+                        rowHeight: 40,
+                        enableControlTooltips: true,
+                        getLocaleText: (params) => {
+                            if (armed && params.key === 'tooltipColumnMenu') {
+                                armed = false;
+                                if (action === 'removes its column') {
+                                    params.api.setGridOption('columnDefs', [{ field: 'other' }]);
+                                } else {
+                                    params.api.moveColumnByIndex(1, 0);
+                                }
+                            }
+                            return params.defaultValue;
+                        },
+                    },
+                    { modules: [ColumnMenuModule] }
+                )
+            ).api;
+            fakeElementAttribute('clientHeight', 300, '.ag-grid-viewport');
+            const header = getGridElement(api)!.querySelector<HTMLElement>('.ag-header-cell[col-id="value"]')!;
+            enter(header);
+            await vi.advanceTimersByTimeAsync(0);
+            const shownBefore = visibleText();
+
+            armed = true;
+            enter(header.querySelector<HTMLElement>('.ag-header-cell-menu-button')!);
+            await vi.advanceTimersByTimeAsync(1000);
+            const shown = visibleText();
+            // a scroll hides only a tooltip that is shown
+            let hiddenByScroll: string[] | undefined;
+            if (shown.length) {
+                api.ensureIndexVisible(40, 'top');
+                await vi.advanceTimersByTimeAsync(20);
+                hiddenByScroll = visibleText();
+            }
+            expect({ shownBefore, armed, shown, hiddenByScroll }).toEqual({
+                shownBefore: ['Header'],
+                armed: false,
+                ...expected,
+            });
+        }
+    );
+
+    test.each(['removes its column', 'redraws its row'] as const)(
+        'moving from a shown tooltip to a cell whose tooltip callback %s shows no tooltip for that cell and throws nothing',
+        async (action) => {
+            let destroyNext = false;
+            let destroyed = false;
+            const { first, second } = await createGrid({
+                columnDefs: [
+                    { field: 'value', tooltip: true },
+                    {
+                        field: 'other',
+                        tooltip: (params) => {
+                            if (destroyNext) {
+                                destroyNext = false;
+                                destroyed = true;
+                                if (action === 'removes its column') {
+                                    params.api.setGridOption('columnDefs', [{ field: 'value', tooltip: true }]);
+                                } else {
+                                    params.api.redrawRows();
+                                }
+                            }
+                            return 'Other tip';
+                        },
+                    },
+                ],
+                rowData: [{ value: 'First', other: 'Other' }],
+            });
+            const errors: unknown[] = [];
+            const onError = (event: ErrorEvent) => errors.push(event.error);
+            window.addEventListener('error', onError);
+            try {
+                enter(first);
+                await vi.advanceTimersByTimeAsync(0);
+                const shownBefore = visibleText();
+
+                leave(first);
+                destroyNext = true;
+                enter(second);
+                await vi.advanceTimersByTimeAsync(1000);
+                expect({
+                    shownBefore,
+                    destroyed,
+                    attached: second.isConnected,
+                    otherShown: visibleText().includes('Other tip'),
+                    errors,
+                }).toEqual({ shownBefore: ['First'], destroyed: true, attached: false, otherShown: false, errors: [] });
+            } finally {
+                window.removeEventListener('error', onError);
+            }
+        }
+    );
+
     test.each([
         ['hovered', 'setTooltip'],
         ['focused', 'setTooltip'],
@@ -1695,6 +2920,7 @@ describe('Tooltip lifecycle', () => {
         'a validation element in %s shows its message on hover',
         async (place) => {
             const container = document.createElement('div');
+            onTestFinished(() => container.remove());
             const input = document.createElement('input');
             class Editor implements ICellEditorComp {
                 private readonly eGui = document.createElement('div');
@@ -1719,10 +2945,12 @@ describe('Tooltip lifecycle', () => {
                     return input;
                 }
             }
-            const { api } = await createGrid({
-                columnDefs: [{ field: 'value', editable: true, cellEditor: Editor }],
-                invalidEditValueMode: 'block',
-            });
+            const api = (
+                await createGrid({
+                    columnDefs: [{ field: 'value', editable: true, cellEditor: Editor }],
+                    invalidEditValueMode: 'block',
+                })
+            ).api;
             const added = vi.spyOn(input, 'addEventListener');
             const removed = vi.spyOn(input, 'removeEventListener');
             api.startEditingCell({ rowIndex: 0, colKey: 'value' });
@@ -1737,18 +2965,170 @@ describe('Tooltip lifecycle', () => {
             const types = added.mock.calls.map(([type]) => type).sort();
             expect(types).toContain('mouseenter');
             expect(removed.mock.calls.map(([type]) => type).sort()).toEqual(types);
-            container.remove();
         }
     );
+
+    test('a validation element in a shadow root shows its message when it takes focus, which need not be visible focus', async () => {
+        const input = document.createElement('input');
+        class Editor implements ICellEditorComp {
+            private readonly eGui = document.createElement('div');
+            public init(): void {
+                this.eGui.attachShadow({ mode: 'closed' }).append(input);
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+            public getValue(): string {
+                return 'Bad';
+            }
+            public getValidationErrors(): string[] {
+                return ['Invalid value'];
+            }
+            public getValidationElement(): HTMLElement {
+                return input;
+            }
+        }
+        const api = (
+            await createGrid({
+                columnDefs: [{ field: 'value', editable: true, cellEditor: Editor }],
+                invalidEditValueMode: 'block',
+                tooltipTrigger: 'focus',
+            })
+        ).api;
+        api.startEditingCell({ rowIndex: 0, colKey: 'value' });
+        await vi.advanceTimersByTimeAsync(0);
+        input.focus();
+        await vi.advanceTimersByTimeAsync(300);
+        expect(visibleText()).toEqual(['Invalid value']);
+    });
+
+    test.each([
+        { tooltipInteraction: false, shown: [] },
+        { tooltipInteraction: true, shown: ['First'] },
+    ])(
+        'a tooltip holding focus as the pointer leaves its cell stays only while interactive: $tooltipInteraction',
+        async ({ tooltipInteraction, shown }) => {
+            const first = (
+                await createGrid({
+                    columnDefs: [{ field: 'value', tooltip: true, tooltipComponent: InteractiveTooltip }],
+                    tooltipInteraction,
+                })
+            ).first;
+            enter(first);
+            await vi.advanceTimersByTimeAsync(0);
+            getVisibleTooltips()[0].querySelector('input')!.focus();
+            leave(first);
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(visibleText()).toEqual(shown);
+        }
+    );
+
+    test('a validation element two editors of a row share formats each message once per hover, still shows and records touches for the one left when the other is destroyed, and keeps no listener once both are', async () => {
+        const container = document.createElement('div');
+        const input = document.createElement('input');
+        container.append(input);
+        document.body.append(container);
+        onTestFinished(() => container.remove());
+        const added = vi.spyOn(input, 'addEventListener');
+        const removed = vi.spyOn(input, 'removeEventListener');
+        const destroyed: string[] = [];
+        class Editor implements ICellEditorComp {
+            private readonly eGui = document.createElement('div');
+            private colId = '';
+            public init(params: ICellEditorParams): void {
+                this.colId = params.column.getColId();
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+            public getValue(): string {
+                return 'Bad';
+            }
+            public getValidationErrors(): string[] {
+                return [`Invalid ${this.colId}`];
+            }
+            public getValidationElement(): HTMLElement {
+                return input;
+            }
+            public destroy(): void {
+                destroyed.push(this.colId);
+            }
+        }
+        let messagesFormatted = 0;
+        const api = (
+            await createGrid({
+                columnDefs: [
+                    { field: 'a', editable: true, cellEditor: Editor },
+                    { field: 'b', editable: true, cellEditor: Editor },
+                ],
+                rowData: [{ a: 'A', b: 'B' }],
+                editType: 'fullRow',
+                invalidEditValueMode: 'block',
+                getLocaleText: ({ key, defaultValue }) => {
+                    if (key === 'tooltipValidationErrorSeparator') {
+                        messagesFormatted++;
+                    }
+                    return defaultValue;
+                },
+            })
+        ).api;
+        api.startEditingCell({ rowIndex: 0, colKey: 'a' });
+        await vi.advanceTimersByTimeAsync(0);
+        const formattedBefore = messagesFormatted;
+        enter(input);
+        await vi.advanceTimersByTimeAsync(300);
+        expect(messagesFormatted - formattedBefore).toBe(2);
+        leave(input);
+        await vi.advanceTimersByTimeAsync(1000);
+
+        api.setColumnsVisible(['b'], false);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(destroyed).toEqual(['b']);
+        enter(input);
+        await vi.advanceTimersByTimeAsync(300);
+        expect(visibleText()).toEqual(['Invalid a']);
+        leave(input);
+        await vi.advanceTimersByTimeAsync(1000);
+
+        // A swipe's compatibility mouseenter, past the window from its touchstart but within it from its touchend.
+        const touchAt = (clientX: number) => {
+            const touch = new Touch({ identifier: 1, target: input, clientX, clientY: 0 });
+            return { bubbles: true, touches: [touch], changedTouches: [touch] };
+        };
+        input.dispatchEvent(new TouchEvent('touchstart', touchAt(0)));
+        input.dispatchEvent(new TouchEvent('touchmove', touchAt(100)));
+        await vi.advanceTimersByTimeAsync(300);
+        input.dispatchEvent(new TouchEvent('touchend', { ...touchAt(100), touches: [] }));
+        await vi.advanceTimersByTimeAsync(600);
+        enter(input);
+        await vi.advanceTimersByTimeAsync(300);
+        expect(visibleText()).toEqual([]);
+
+        api.stopEditing(true);
+        const listenerIds = new Map<unknown, number>();
+        const listeners = (spy: typeof added) =>
+            spy.mock.calls
+                .map(([type, listener, options]) => {
+                    const capture = typeof options === 'boolean' ? options : !!options?.capture;
+                    if (!listenerIds.has(listener)) {
+                        listenerIds.set(listener, listenerIds.size);
+                    }
+                    return `${type} ${listenerIds.get(listener)} ${capture}`;
+                })
+                .sort();
+        expect(listeners(removed)).toEqual(listeners(added));
+    });
 
     test.each(['Escape', 'tooltipHideDelay'])(
         'a header tooltip closed by %s stays closed as the pointer leaves an empty nested control',
         async (closedBy) => {
-            const { api } = await createGrid({
-                columnDefs: [{ field: 'value', headerTooltip: 'Header' }],
-                enableControlTooltips: true,
-                tooltipHideDelay: 2000,
-            });
+            const api = (
+                await createGrid({
+                    columnDefs: [{ field: 'value', headerTooltip: 'Header' }],
+                    enableControlTooltips: true,
+                    tooltipHideDelay: 2000,
+                })
+            ).api;
             const header = getGridElement(api)!.querySelector<HTMLElement>('.ag-header-cell')!;
             const indicator = header.querySelector<HTMLElement>('.ag-sort-indicator-container')!;
             enter(header);
@@ -1783,24 +3163,26 @@ describe('Tooltip lifecycle', () => {
             enableDevValidations({ suppress: [306] });
             const readHint = vi.fn(() => 'Hint');
             const row = Object.defineProperty({ country: 'Ireland', value: 1 }, 'hint', { get: readHint });
-            const { api } = await createGrid(
-                {
-                    columnDefs: [
-                        {
-                            field: 'country',
-                            rowGroup: true,
-                            tooltipField: 'hint',
-                            tooltipValueGetter: () => 'Getter',
-                        },
-                        { field: 'value', tooltipField: 'hint', tooltipValueGetter: () => 'Getter' },
-                    ],
-                    rowData: [row],
-                    groupDisplayType,
-                    groupDefaultExpanded: -1,
-                    autoGroupColumnDef: { tooltipField: 'hint', tooltipValueGetter: () => 'Getter' },
-                },
-                { modules: [RowGroupingModule] }
-            );
+            const api = (
+                await createGrid(
+                    {
+                        columnDefs: [
+                            {
+                                field: 'country',
+                                rowGroup: true,
+                                tooltipField: 'hint',
+                                tooltipValueGetter: () => 'Getter',
+                            },
+                            { field: 'value', tooltipField: 'hint', tooltipValueGetter: () => 'Getter' },
+                        ],
+                        rowData: [row],
+                        groupDisplayType,
+                        groupDefaultExpanded: -1,
+                        autoGroupColumnDef: { tooltipField: 'hint', tooltipValueGetter: () => 'Getter' },
+                    },
+                    { modules: [RowGroupingModule] }
+                )
+            ).api;
             const shown: (string | null)[][] = [];
             for (const element of getGridElement(api)!.querySelectorAll<HTMLElement>(
                 '[col-id="ag-Grid-AutoColumn"].ag-cell, .ag-full-width-row'
@@ -1838,8 +3220,43 @@ describe('Tooltip lifecycle', () => {
 
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         await vi.advanceTimersByTimeAsync(300);
-        expect(getVisibleTooltips()).toEqual([tooltip]);
+        expect(getVisibleTooltips().map((element) => element === tooltip)).toEqual([true]);
         expect(api.getEditingCells()).toHaveLength(1);
+    });
+
+    test("an open editor's validation message passes its cell to the tooltip callbacks", async () => {
+        const position = vi.fn(() => 'top' as const);
+        const { api, first } = await createGrid({
+            columnDefs: [
+                {
+                    field: 'value',
+                    editable: true,
+                    cellEditorParams: { getValidationErrors: () => ['Invalid value'] },
+                },
+            ],
+            tooltipPosition: position,
+        });
+        api.startEditingCell({ rowIndex: 1, colKey: 'value' });
+        await vi.advanceTimersByTimeAsync(0);
+        const second = getGridElement(api)!.querySelectorAll<HTMLElement>('.ag-cell')[1];
+        enter(second.querySelector('input')!);
+        await vi.advanceTimersByTimeAsync(300);
+        expect(visibleText()).toEqual(['Invalid value']);
+
+        const column = api.getColumn('value')!;
+        const node = api.getDisplayedRowAtIndex(1)!;
+        expect(position).toHaveBeenCalledWith(
+            expect.objectContaining({
+                location: 'cellEditor',
+                value: 'Invalid value',
+                column,
+                colDef: column.getColDef(),
+                rowIndex: 1,
+                node,
+                data: node.data,
+            })
+        );
+        expect(first.querySelector('input')).toBeNull();
     });
 
     test('hidden tooltips leave no listener on the document', async () => {

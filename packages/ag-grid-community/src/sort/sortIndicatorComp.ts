@@ -103,17 +103,23 @@ export class SortIndicatorComp extends Component implements ControlTooltipHost {
     }
 
     private setupTooltips(): void {
-        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
         const eGui = this.getGui();
         if (eGui) {
-            tooltipSourceSvc?.addControlTooltip(this, eGui, 'sort');
+            this.addSortTooltip(eGui);
             return;
         }
         // A custom template has no element of its own, so each of its direction icons gets a tooltip.
-        const icons = [this.eSortAsc, this.eSortDesc, this.eSortAbsoluteAsc, this.eSortAbsoluteDesc];
-        for (const icon of icons.filter((el) => el != null)) {
-            tooltipSourceSvc?.addControlTooltip(this, icon, 'sort');
+        this.addSortTooltip(this.eSortAsc);
+        this.addSortTooltip(this.eSortDesc);
+        this.addSortTooltip(this.eSortAbsoluteAsc);
+        this.addSortTooltip(this.eSortAbsoluteDesc);
+    }
+
+    private addSortTooltip(element: HTMLElement | undefined): void {
+        if (!element) {
+            return;
         }
+        this.beans.tooltipSourceSvc?.addControlTooltip(this, element, 'sort');
     }
 
     public getTooltipLocation(): TooltipLocation {
@@ -261,6 +267,17 @@ export class SortIndicatorComp extends Component implements ControlTooltipHost {
         if (showRowGroup) {
             this.updateMultiSortIndicator();
         }
+    }
+
+    public override destroy(): void {
+        // every element setupTooltips may have given a tooltip
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        tooltipSourceSvc?.removeTooltip(this.getGui());
+        tooltipSourceSvc?.removeTooltip(this.eSortAsc);
+        tooltipSourceSvc?.removeTooltip(this.eSortDesc);
+        tooltipSourceSvc?.removeTooltip(this.eSortAbsoluteAsc);
+        tooltipSourceSvc?.removeTooltip(this.eSortAbsoluteDesc);
+        super.destroy();
     }
 }
 

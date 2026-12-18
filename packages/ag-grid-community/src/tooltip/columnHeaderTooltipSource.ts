@@ -2,11 +2,10 @@ import type { BeanCollection } from '../context/context';
 import type { ColDef, ColGroupDef } from '../entities/colDef';
 import { _addGridCommonParams } from '../gridOptionsUtils';
 import type { WithoutGridCommon } from '../interfaces/iCommon';
+import { _evaluateTooltipDefinition } from './cellTooltipOptions';
 import { TextTooltipSource } from './textTooltipSource';
 import type { HeaderTooltipCallbackParams, TooltipLocation } from './tooltipComponent';
 import type { ResolvedTooltip } from './tooltipFeature';
-import type { TooltipDefinitionSource } from './tooltipValueUtils';
-import { _evaluateTooltipDefinition } from './tooltipValueUtils';
 
 export interface ComponentTooltip {
     value?: any;
@@ -16,23 +15,22 @@ export interface ComponentTooltip {
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export type HeaderTooltipSourceParams = Omit<WithoutGridCommon<HeaderTooltipCallbackParams>, 'location'>;
 
-export abstract class ColumnHeaderTooltipSource
-    extends TextTooltipSource
-    implements TooltipDefinitionSource<HeaderTooltipCallbackParams>
-{
+export abstract class ColumnHeaderTooltipSource extends TextTooltipSource {
     /** The last resolution's params, built when first needed, as reading a header's label can run user code. */
     private params: HeaderTooltipSourceParams | undefined = undefined;
 
     constructor(
         beans: BeanCollection,
-        public readonly location: TooltipLocation,
-        private readonly componentTooltip: ComponentTooltip | undefined = undefined
+        public readonly location: TooltipLocation
     ) {
         super(beans);
     }
 
     /** Read on each resolve, as the column and its label can change. */
     protected abstract createTooltipParams(): HeaderTooltipSourceParams;
+
+    /** What a custom header component passed to `setTooltip`. */
+    protected getComponentTooltip?(): ComponentTooltip | undefined;
 
     public getTooltipParams(): HeaderTooltipSourceParams {
         this.params ??= this.createTooltipParams();
@@ -46,7 +44,7 @@ export abstract class ColumnHeaderTooltipSource
 
     public getTooltip(): ResolvedTooltip {
         this.params = undefined;
-        const componentTooltip = this.componentTooltip;
+        const componentTooltip = this.getComponentTooltip?.();
         const colDef = this.getTooltipComponentDefinition();
         const definition = colDef?.headerTooltip;
         const legacyGetter = colDef?.headerTooltipValueGetter;
@@ -57,14 +55,14 @@ export abstract class ColumnHeaderTooltipSource
                 // The deprecated getter wins over a string, which is its fallback, and loses to every other definition.
                 value = legacyGetter(this.getTooltipCallbackParams()) ?? definition;
             } else {
-                value = _evaluateTooltipDefinition(definition, this);
+                value = _evaluateTooltipDefinition(this, definition);
             }
         }
         return this.resolveText(value, componentValue == null && definition === undefined && !legacyGetter);
     }
 
     public override getTooltipDisplayOverride(): (() => boolean) | undefined {
-        return this.componentTooltip?.shouldDisplay;
+        return this.getComponentTooltip?.()?.shouldDisplay;
     }
 
     public override getTooltipSourceValue(): any {

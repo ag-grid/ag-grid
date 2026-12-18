@@ -1,4 +1,5 @@
 import type { BaseCoreProperties } from '../interfaces/baseCoreProperties';
+import { _hasOwn } from '../utils/generic';
 import type { Alignment, Rect } from './popupPositionUtils';
 import { findBestPlacement, getEffectivePlacements } from './popupPositionUtils';
 
@@ -6,8 +7,7 @@ type TooltipSide = 'top' | 'bottom' | 'left' | 'right';
 
 export type TooltipPosition = TooltipSide | `${TooltipSide}-${'start' | 'end'}`;
 
-/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export const TOOLTIP_POSITION_ALIGNMENTS: Readonly<Record<TooltipPosition, Alignment>> = {
+const ALIGNMENTS: Record<TooltipPosition, Alignment> = {
     top: 'bc-tc',
     'top-start': 'bl-tl',
     'top-end': 'br-tr',
@@ -22,6 +22,16 @@ export const TOOLTIP_POSITION_ALIGNMENTS: Readonly<Record<TooltipPosition, Align
     'right-end': 'bl-br',
 };
 const OPPOSITE: Record<TooltipSide, TooltipSide> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export function getTooltipPositions(): string[] {
+    return Object.keys(ALIGNMENTS);
+}
+
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export function isTooltipPosition(value: unknown): value is TooltipPosition {
+    return typeof value === 'string' && _hasOwn(ALIGNMENTS, value);
+}
 
 export function findTooltipPosition(
     reference: { top: number; left: number; right: number; bottom: number },
@@ -47,10 +57,7 @@ export function findTooltipPosition(
         ? { ...reference, left: reference.left + inset, right: reference.right + inset }
         : { ...reference, top: reference.top + inset, bottom: reference.bottom + inset };
     const opposite = (align ? `${OPPOSITE[side]}-${align}` : OPPOSITE[side]) as TooltipPosition;
-    const placements = getEffectivePlacements(
-        [TOOLTIP_POSITION_ALIGNMENTS[position], TOOLTIP_POSITION_ALIGNMENTS[opposite]],
-        enableRtl && vertical
-    );
+    const placements = getEffectivePlacements([ALIGNMENTS[position], ALIGNMENTS[opposite]], enableRtl && vertical);
     const preferredSize = typeof size === 'function' ? size(position) : size;
     let oppositeSize = preferredSize;
     const result = findBestPlacement(

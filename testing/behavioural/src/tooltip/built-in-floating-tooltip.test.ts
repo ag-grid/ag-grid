@@ -734,4 +734,82 @@ describe('Multi floating filter tooltips', () => {
         await waitFor(() => expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['A OR n']));
         expect(header).toHaveAccessibleDescription('A OR n');
     });
+
+    test('model updates switching between the set child and the text child under a focused header move its tooltip and description along', async () => {
+        const checkVisibility = Element.prototype.checkVisibility;
+        vi.spyOn(Element.prototype, 'checkVisibility').mockImplementation(function (this: Element, options) {
+            // happy-dom loads no grid CSS, so `.ag-hidden` stands for its `display: none`.
+            return !this.closest('.ag-hidden') && checkVisibility.call(this, options);
+        });
+        const matches = HTMLElement.prototype.matches;
+        vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function (this: HTMLElement, selector) {
+            return selector === ':focus-visible' ? document.activeElement === this : matches.call(this, selector);
+        });
+        const api = await grids.createGridAndWait(
+            'multi-switch-displayed',
+            {
+                tooltipShowMode: 'auto',
+                tooltipTrigger: 'hoverOrFocus',
+                tooltipShowDelay: 0,
+                columnDefs: [
+                    {
+                        field: 'value',
+                        filter: 'agMultiColumnFilter',
+                        floatingFilter: true,
+                        filterParams: {
+                            filters: [{ filter: 'agTextColumnFilter' }, { filter: 'agSetColumnFilter' }],
+                        },
+                    },
+                ],
+                rowData: [{ value: 'A long text filter value' }, { value: 'Another long value' }],
+                enableFilterHandlers: true,
+            },
+            { modules: [MultiFilterModule, SetFilterModule, TextFilterModule, TooltipModule] }
+        );
+        const textModel = {
+            filterType: 'text',
+            operator: 'OR',
+            conditions: [
+                { type: 'contains', filter: 'A' },
+                { type: 'contains', filter: 'n' },
+            ],
+        };
+        // With both models the later-registered set child is displayed; with the text model alone, the text child.
+        const bothModels = {
+            filterType: 'multi',
+            filterModels: [textModel, { filterType: 'set', values: ['A long text filter value'] }],
+        };
+        const textOnly = { filterType: 'multi', filterModels: [textModel, null] };
+        const header = getGridElement(api)!.querySelector<HTMLElement>('.ag-floating-filter')!;
+        const displayed = () =>
+            Array.from(header.querySelectorAll<HTMLInputElement>('input')).filter(
+                (input) => !input.closest('.ag-hidden')
+            );
+        const showModel = async (model: typeof bothModels | typeof textOnly, shownValue: string) => {
+            await api.setColumnFilterModel('value', model);
+            api.onFilterChanged();
+            await waitFor(() => expect(displayed().map((input) => input.value)).toEqual([shownValue]));
+        };
+
+        const setValue = '(1) A long text filter value';
+        const textValue = 'A OR n';
+        await showModel(bothModels, setValue);
+        for (const input of Array.from(header.querySelectorAll<HTMLInputElement>('input'))) {
+            vi.spyOn(input, 'scrollWidth', 'get').mockReturnValue(2000);
+            vi.spyOn(input, 'clientWidth', 'get').mockReturnValue(100);
+        }
+        header.focus();
+        await waitFor(() => expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual([setValue]));
+
+        // the set child to the text child, then back
+        for (const [model, value] of [
+            [textOnly, textValue],
+            [bothModels, setValue],
+        ] as const) {
+            await showModel(model, value);
+            await waitFor(() => expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual([value]));
+            expect(document.activeElement).toBe(header);
+            expect(header).toHaveAccessibleDescription(value);
+        }
+    });
 });

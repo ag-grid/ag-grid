@@ -171,7 +171,8 @@ export class AgContextMenuService<
             return;
         }
 
-        const styledRootDisconnect = _initStyledRoot(beans.environment, targetEl, wrapperEl);
+        // the icon holds no tooltip sources
+        const styledRootDisconnect = _initStyledRoot(beans.environment, targetEl, wrapperEl, true);
         beans.ariaAnnounce?.announceValue(
             translate('ariaLabelLoadingContextMenu', 'Loading Context Menu'),
             'contextmenu'

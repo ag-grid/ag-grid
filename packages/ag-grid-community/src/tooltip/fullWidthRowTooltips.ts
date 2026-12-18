@@ -3,8 +3,10 @@ import { ComponentInstanceGuard } from '../components/framework/componentInstanc
 import { BeanStub } from '../context/beanStub';
 import type { RowNode } from '../entities/rowNode';
 import type { RowCtrl } from '../rendering/row/rowCtrl';
+import { _hasCellTooltip } from './cellTooltipOptions';
 import { FullWidthRowTooltipSource } from './fullWidthRowTooltipSource';
-import type { TooltipFeature, TooltipSource } from './tooltipFeature';
+import { GroupRowTooltipSource, _getGroupRowColDef } from './groupRowTooltipSource';
+import type { TooltipFeature } from './tooltipFeature';
 
 /**
  * Tooltip state for one full-width row, keyed by the element(s) the row renders into. Owned by the
@@ -71,45 +73,81 @@ export class FullWidthRowTooltips extends BeanStub {
             return;
         }
 
-        const isGroupRow = this.rowCtrl.getRowType() === 'FullWidthGroup';
-        if (value == null) {
-            this.clearTooltip(eGui);
-            if (isGroupRow) {
-                this.setupGroupRowsTooltip(rowNode, eGui);
-            }
-            return;
-        }
-        const beans = this.beans;
-        const source = isGroupRow
-            ? beans.autoColSvc?.createGroupRowTooltipSource(eGui, rowNode, value, shouldDisplayTooltip)
-            : new FullWidthRowTooltipSource(beans, eGui, rowNode, value, shouldDisplayTooltip);
-        if (source) {
-            this.setupTooltip(eGui, source);
-        }
-    }
-
-    /** Resolves a group row's tooltip lazily from its group column, unless its renderer set one. */
-    public setupGroupRowsTooltip(rowNode: RowNode, eGui: HTMLElement): void {
-        const ctrl = this.tooltipFeatures.get(eGui)?.ctrl;
-        // A tooltip the renderer set through `params.setTooltip` stays over the group column's.
-        if (ctrl instanceof FullWidthRowTooltipSource && ctrl.rendererValue != null) {
-            return;
-        }
-        const source = this.beans.autoColSvc?.createGroupRowTooltipSource(eGui, rowNode, undefined, undefined);
-        if (source) {
-            this.setupTooltip(eGui, source);
+        if (value != null) {
+            this.setTooltip(eGui, rowNode, value, shouldDisplayTooltip);
+        } else if (this.rowCtrl.getRowType() === 'FullWidthGroup' && this.groupColHasTooltip(rowNode)) {
+            this.setTooltip(eGui, rowNode, undefined, undefined);
         } else {
             this.clearTooltip(eGui);
         }
     }
 
-    private setupTooltip(eGui: HTMLElement, source: TooltipSource): void {
+    /** Resolves a group row's tooltip lazily from its group column, unless its renderer set one. */
+    public setupGroupRowsTooltip(rowNode: RowNode, eGui: HTMLElement): void {
+        const feature = this.tooltipFeatures.get(eGui);
+        if (feature && isRendererTooltip(feature)) {
+            return;
+        }
+        if (this.groupColHasTooltip(rowNode)) {
+            this.setTooltip(eGui, rowNode, undefined, undefined);
+        } else {
+            this.clearTooltip(eGui);
+        }
+    }
+
+    /** Adds, drops or refreshes each rendered element's tooltip by the group column's new definition. */
+    public followGroupColRedefined(rowNode: RowNode): void {
+        const hasTooltip = this.groupColHasTooltip(rowNode);
+        const tooltipFeatures = this.tooltipFeatures;
+        for (const eGui of this.rendererGuards.keys()) {
+            const feature = tooltipFeatures.get(eGui);
+            if (feature && isRendererTooltip(feature)) {
+                // a renderer's tooltip re-reads the definition, as a cell's does
+                feature.refreshTooltip();
+            } else if (hasTooltip) {
+                this.setTooltip(eGui, rowNode, undefined, undefined);
+            } else if (feature) {
+                this.clearTooltip(eGui);
+            }
+        }
+    }
+
+    /** Its column's own tooltip, else in `auto` mode the truncated label, unless the column turns tooltips off. */
+    private groupColHasTooltip(rowNode: RowNode): boolean {
+        const gos = this.beans.gos;
+        const colDef = _getGroupRowColDef(gos, rowNode);
+        if (colDef && _hasCellTooltip(colDef)) {
+            return true;
+        }
+        return colDef?.tooltip !== false && gos.get('tooltipShowMode') === 'auto';
+    }
+
+    /** A kept element's source takes the renderer's value; its refresh closes an open tooltip only if that changes. */
+    private setTooltip(
+        eGui: HTMLElement,
+        rowNode: RowNode,
+        rendererValue: string | undefined,
+        rendererShouldDisplay: (() => boolean) | undefined
+    ): void {
         const { tooltipFeatures, rowCtrl, beans } = this;
         if (!rowCtrl.getCurrentRowElement()) {
             return;
         }
-        this.destroyBean(tooltipFeatures.get(eGui));
-        tooltipFeatures.set(eGui, beans.tooltipSvc!.createTooltip(source));
+        const feature = tooltipFeatures.get(eGui);
+        if (feature) {
+            const source = rowSource(feature);
+            source.rendererValue = rendererValue;
+            source.rendererShouldDisplay = rendererShouldDisplay;
+            feature.refreshTooltip();
+            return;
+        }
+        // one source class per element, as a row's type is fixed
+        const SourceClass =
+            rowCtrl.getRowType() === 'FullWidthGroup' ? GroupRowTooltipSource : FullWidthRowTooltipSource;
+        tooltipFeatures.set(
+            eGui,
+            beans.tooltipSvc!.createTooltip(new SourceClass(beans, eGui, rowNode, rendererValue, rendererShouldDisplay))
+        );
     }
 
     private clearTooltip(eGui: HTMLElement): void {
@@ -130,4 +168,13 @@ export class FullWidthRowTooltips extends BeanStub {
         rendererGuards.clear();
         super.destroy();
     }
+}
+
+function isRendererTooltip(feature: TooltipFeature): boolean {
+    return rowSource(feature).rendererValue != null;
+}
+
+/** `setTooltip` creates every feature this class holds, each over a full-width row source. */
+function rowSource(feature: TooltipFeature): FullWidthRowTooltipSource {
+    return feature.ctrl as FullWidthRowTooltipSource;
 }

@@ -131,6 +131,14 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
 
     public onVirtualColumnsChanged(): void {}
 
+    public onGroupColRedefined(column: AgColumn | null): void {
+        const { rowCtrl, tooltips } = this;
+        const rowNode = rowCtrl.rowNode;
+        if (tooltips && rowNode.rowGroupColumn === column && rowCtrl.getRowType() === 'FullWidthGroup') {
+            tooltips.followGroupColRedefined(rowNode);
+        }
+    }
+
     public onSpannedCellsUpdated(): void {}
 
     public createFullWidthCompDetails(eRow: HTMLElement, pinned: ColumnPinnedSide, adopt = false): UserCompDetails {
@@ -193,7 +201,7 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
     private getTooltips(): FullWidthRowTooltips | undefined {
         const tooltipSourceSvc = this.beans.tooltipSourceSvc;
         if (!this.tooltips && tooltipSourceSvc) {
-            this.tooltips = this.createBean(new tooltipSourceSvc.FullWidthRowTooltips(this.rowCtrl));
+            this.tooltips = this.createBean(tooltipSourceSvc.createFullWidthRowTooltips(this.rowCtrl));
         }
         return this.tooltips;
     }

@@ -173,9 +173,9 @@ export {
     _getFloatingFilterAriaLabel,
 } from './filter/floating/floatingFilterUtils';
 export {
-    FloatingFilterValueTooltipSource as _FloatingFilterValueTooltipSource,
-    _isFloatingFilterValueTooltipEnabled,
-} from './filter/floating/provided/floatingFilterValueTooltipSource';
+    _addFloatingFilterValueTooltip,
+    type FloatingFilterValueTooltipSource as _FloatingFilterValueTooltipSource,
+} from './filter/floating/floatingFilterValueTooltipSource';
 export { _isUseApplyButton } from './filter/provided/providedFilterUtils';
 export {
     _ADVANCED_FILTER_ONLY_OPTIONS,
@@ -462,15 +462,8 @@ export {
     type ResolvedTooltip,
     type TooltipCallbackValues,
 } from './tooltip/tooltipFeature';
+export { MessageTooltipSource as _MessageTooltipSource } from './tooltip/messageTooltipSource';
 export { TextTooltipSource as _TextTooltipSource } from './tooltip/textTooltipSource';
-export { getGroupTooltipTextElement as _getGroupTooltipTextElement } from './tooltip/cellTooltipSource';
-export { FullWidthRowTooltipSource as _FullWidthRowTooltipSource } from './tooltip/fullWidthRowTooltipSource';
-export {
-    _evaluateTooltipDefinition,
-    _getLegacyTooltipFieldValue,
-    _isCellTooltipConfigured,
-    type TooltipDefinitionSource,
-} from './tooltip/tooltipValueUtils';
 export type { ChangedCellsPath, ChangedPath, ChangedRowsPath, IChangedPathFactory } from './utils/changedPath';
 export { _forEachChangedGroupDepthFirst } from './utils/changedPath';
 
@@ -579,6 +572,7 @@ export {
     SharedDragAndDropModule as _SharedDragAndDropModule,
 } from './dragAndDrop/dragModule';
 export { EditCoreModule as _EditCoreModule } from './edit/editModule';
+export { TooltipCoreModule as _TooltipCoreModule } from './tooltip/tooltipModule';
 export { SharedExportModule as _SharedExportModule } from './export/exportModule';
 export {
     ColumnFilterModule as _ColumnFilterModule,

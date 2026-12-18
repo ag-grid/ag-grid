@@ -259,4 +259,13 @@ export class PageNumbersComp extends Component implements ControlTooltipHost {
     private formatNumber(value: number): string {
         return _formatPaginationNumber(value, this.gos, this.getLocaleTextFunc.bind(this));
     }
+
+    public override destroy(): void {
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        tooltipSourceSvc?.removeTooltip(this.btFirst);
+        tooltipSourceSvc?.removeTooltip(this.btPrevious);
+        tooltipSourceSvc?.removeTooltip(this.btNext);
+        tooltipSourceSvc?.removeTooltip(this.btLast);
+        super.destroy();
+    }
 }

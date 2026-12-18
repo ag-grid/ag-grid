@@ -1,9 +1,21 @@
 import { getByRole, waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { userEvent } from '@testing-library/user-event';
-import { AdvancedFilterHarness, TestGridsManager, getGridHTMLElement, getVisibleTooltips } from 'ag-test-utils';
+import {
+    AdvancedFilterHarness,
+    TestGridsManager,
+    getGridHTMLElement,
+    getRegisteredTooltipSources,
+    getVisibleTooltips,
+} from 'ag-test-utils';
 
-import type { GridOptions, IBuiltInTooltipParams, ITooltipParams, TooltipPositionParams } from 'ag-grid-community';
+import type {
+    GridOptions,
+    IBuiltInTooltipParams,
+    IErrorValidationParams,
+    ITooltipParams,
+    TooltipPositionParams,
+} from 'ag-grid-community';
 import {
     DragAndDropModule,
     LocaleModule,
@@ -11,6 +23,7 @@ import {
     PaginationPageNumbersModule,
     RowDragModule,
     RowSelectionModule,
+    TextEditorModule,
     TextFilterModule,
     TooltipModule,
     getGridElement,
@@ -21,8 +34,10 @@ import {
     ColumnsToolPanelModule,
     FiltersToolPanelModule,
     FindModule,
+    NewFiltersToolPanelModule,
     RowGroupingModule,
     RowGroupingPanelModule,
+    SetFilterModule,
     ToolbarModule,
 } from 'ag-grid-enterprise';
 
@@ -86,6 +101,40 @@ describe('Built-in control tooltips', () => {
         expect(tooltipTexts()).toEqual([]);
     });
 
+    test('a built-in control hovered or focused while enableControlTooltips is off has no tooltip once it is on', async () => {
+        const api = await grids.createGridAndWait(
+            'control-first-use',
+            {
+                columnDefs: [{ field: 'value' }],
+                rowData: [{ value: 'One' }, { value: 'Two' }],
+                pagination: true,
+                paginationPageSize: 1,
+                paginationPageSizeSelector: false,
+                enableControlTooltips: true,
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            },
+            { modules: [PaginationModule] }
+        );
+        const next = getByRole(getGridHTMLElement(api)!, 'button', { name: 'Go to next page' });
+        const observed = () => ({ sources: getRegisteredTooltipSources([next]).length, shown: tooltipTexts() });
+        const none = { sources: 0, shown: [] };
+
+        api.setGridOption('enableControlTooltips', false);
+        next.dispatchEvent(new MouseEvent('mouseenter'));
+        next.focus();
+        expect(observed()).toEqual(none);
+
+        // Neither the hover nor the focus was a first use with the option on.
+        api.setGridOption('enableControlTooltips', true);
+        expect(observed()).toEqual(none);
+
+        next.dispatchEvent(new MouseEvent('mouseleave'));
+        next.blur();
+        next.dispatchEvent(new MouseEvent('mouseenter'));
+        await waitFor(() => expect(tooltipTexts()).toEqual(['Go to next page']));
+    });
+
     test('a find button tooltip waiting to show survives the search losing its matches', async () => {
         const api = await grids.createGridAndWait(
             'find-waiting',
@@ -106,8 +155,9 @@ describe('Built-in control tooltips', () => {
         api.setGridOption('findSearchValue', 'None');
         await vi.advanceTimersByTimeAsync(100);
         expect(next).toBeDisabled();
+        await vi.advanceTimersByTimeAsync(599);
         expect(tooltipTexts()).toEqual([]);
-        await vi.advanceTimersByTimeAsync(600);
+        await vi.advanceTimersByTimeAsync(1);
         expect(tooltipTexts()).toEqual(['Go to next match']);
     });
 
@@ -352,7 +402,7 @@ describe('Built-in control tooltips', () => {
             },
             { modules: [ColumnMenuModule] }
         );
-        const grid = getGridElement(api)! as HTMLElement;
+        const grid = getGridElement(api)!;
         const header = grid.querySelector<HTMLElement>('.ag-header-cell[col-id="value"]')!;
         const menu = header.querySelector<HTMLElement>('.ag-header-cell-menu-button')!;
         expect(menu).not.toBeNull();
@@ -366,7 +416,7 @@ describe('Built-in control tooltips', () => {
 
         header.dispatchEvent(new MouseEvent('mouseenter'));
         await vi.advanceTimersByTimeAsync(100);
-        expect(getVisibleTooltips()).toEqual([tooltip]);
+        expect(getVisibleTooltips().map((element) => element === tooltip)).toEqual([true]);
         expect(tooltipTexts()).toEqual(['Open column menu']);
     });
 
@@ -382,7 +432,7 @@ describe('Built-in control tooltips', () => {
             },
             { modules: [ColumnMenuModule] }
         );
-        const grid = getGridElement(api)! as HTMLElement;
+        const grid = getGridElement(api)!;
         const header = grid.querySelector<HTMLElement>('.ag-header-cell[col-id="value"]')!;
         const menu = header.querySelector<HTMLElement>('.ag-header-cell-menu-button')!;
         vi.useFakeTimers();
@@ -397,7 +447,7 @@ describe('Built-in control tooltips', () => {
 
         header.dispatchEvent(new MouseEvent('mouseenter'));
         await vi.advanceTimersByTimeAsync(100);
-        expect(getVisibleTooltips()).toEqual([tooltip]);
+        expect(getVisibleTooltips().map((element) => element === tooltip)).toEqual([true]);
         expect(tooltipTexts()).toEqual(['Open column menu']);
     });
 
@@ -823,6 +873,13 @@ describe('Built-in control tooltips', () => {
                             toolPanel: Panel,
                             tooltipDefault: 'Plain hint',
                         },
+                        {
+                            id: 'bare',
+                            labelDefault: 'Bare',
+                            labelKey: 'bareLabel',
+                            iconKey: 'columns',
+                            toolPanel: Panel,
+                        },
                     ],
                 },
                 localeText: { customHint: 'Localised hint' },
@@ -853,6 +910,13 @@ describe('Built-in control tooltips', () => {
             button.blur();
             await vi.advanceTimersByTimeAsync(100);
         }
+        const bare = getByRole(grid, 'tab', { name: 'Bare' });
+        bare.focus();
+        await vi.advanceTimersByTimeAsync(0);
+        expect({ shown: tooltipTexts(), sources: getRegisteredTooltipSources([bare]).length }).toEqual({
+            shown: [],
+            sources: 0,
+        });
     });
 
     test('a draggable column group has no control hint', async () => {
@@ -1001,5 +1065,202 @@ describe('Built-in control tooltips', () => {
         expect(tooltipTexts()).toEqual([]);
         await vi.advanceTimersByTimeAsync(1);
         expect(getVisibleTooltips()[0]).toHaveTextContent('Column not found');
+    });
+
+    test('a destroyed grid leaves nothing of a tooltip never hovered on its controls, headers, panels and items', async () => {
+        // happy-dom lays nothing out: a virtual list this tall draws a column group's item and its columns' items too.
+        const offsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!.get!;
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+            return this.classList.contains('ag-virtual-list-viewport') ? 200 : offsetHeight.call(this);
+        });
+        const api = await grids.createGridAndWait(
+            'pending-tooltips-released',
+            {
+                enableControlTooltips: true,
+                enableFilterHandlers: true,
+                columnDefs: [
+                    {
+                        headerName: 'Group',
+                        children: [
+                            {
+                                field: 'a',
+                                headerTooltip: 'Column A',
+                                filter: 'agTextColumnFilter',
+                                floatingFilter: true,
+                            },
+                            { field: 'b', columnGroupShow: 'open', filter: 'agSetColumnFilter' },
+                        ],
+                    },
+                    { field: 'c', rowGroup: true, enableRowGroup: true },
+                    {
+                        field: 'd',
+                        sort: 'asc',
+                        headerComponentParams: {
+                            template: `<div class="ag-cell-label-container" role="presentation">
+                                <div data-ref="eLabel" class="ag-header-cell-label" role="presentation">
+                                    <span data-ref="eText" class="ag-header-cell-text"></span>
+                                    <span data-ref="eSortAsc" class="ag-sort-ascending-icon"></span>
+                                    <span data-ref="eSortDesc" class="ag-sort-descending-icon"></span>
+                                </div>
+                            </div>`,
+                        },
+                    },
+                ],
+                rowData: [{ a: 1, b: 2, c: 'x', d: 'y' }],
+                rowSelection: { mode: 'multiRow', headerCheckbox: true },
+                pagination: true,
+                rowGroupPanelShow: 'always',
+                toolbar: { items: ['agFindToolbarItem'] },
+                sideBar: {
+                    toolPanels: [
+                        {
+                            id: 'columns',
+                            labelDefault: 'Columns',
+                            labelKey: 'columns',
+                            iconKey: 'columns',
+                            toolPanel: 'agColumnsToolPanel',
+                            tooltipDefault: 'Columns',
+                        },
+                        'filters',
+                        'filters-new',
+                    ],
+                },
+            },
+            {
+                modules: [
+                    PaginationModule,
+                    RowSelectionModule,
+                    TextFilterModule,
+                    SetFilterModule,
+                    ColumnMenuModule,
+                    ColumnsToolPanelModule,
+                    FiltersToolPanelModule,
+                    NewFiltersToolPanelModule,
+                    RowGroupingModule,
+                    RowGroupingPanelModule,
+                    ToolbarModule,
+                    FindModule,
+                ],
+            }
+        );
+        // An active filter gets a card in the new filters tool panel.
+        await api.setColumnFilterModel('a', { filterType: 'text', type: 'contains', filter: '1' });
+        api.onFilterChanged();
+        api.openToolPanel('filters-new');
+        api.openToolPanel('filters');
+        // Expanding the filters tool panel's filters opens the set filter's list.
+        api.getToolPanelInstance('filters')!.expandFilters();
+        api.openToolPanel('columns');
+        const grid = getGridHTMLElement(api)!;
+        // The grid's own keys are the `ag`-named symbols; the DOM implementation keeps others of its own.
+        const holdingState = (elements: Element[]) =>
+            elements.filter((element) =>
+                Object.getOwnPropertySymbols(element).some(
+                    (key) => key.description?.startsWith('ag') && Reflect.get(element, key) !== undefined
+                )
+            );
+        const owners = {
+            paginationButton: getByRole(grid, 'button', { name: 'Go to next page' }),
+            columnMenuButton: grid.querySelector('.ag-header-cell-menu-button'),
+            headerFilterIcon: grid.querySelector('.ag-header-label-icon.ag-filter-icon'),
+            sortIndicator: grid.querySelector('.ag-sort-indicator-container'),
+            templateSortAscIcon: grid.querySelector('.ag-header-cell[col-id="d"] .ag-sort-ascending-icon'),
+            templateSortDescIcon: grid.querySelector('.ag-header-cell[col-id="d"] .ag-sort-descending-icon'),
+            groupExpandIcon: grid.querySelector('.ag-header-expand-icon-collapsed'),
+            floatingFilterButton: grid.querySelector('.ag-floating-filter-button-button'),
+            selectAllCheckbox: grid.querySelector('.ag-header-select-all'),
+            sideBarButton: grid.querySelector('.ag-side-button-button'),
+            columnsPanelGroup: grid.querySelector('.ag-column-select-column-group')?.closest('.ag-virtual-list-item'),
+            columnsPanelColumn: grid.querySelector('.ag-column-select-column')?.closest('.ag-virtual-list-item'),
+            filtersPanelGroup: grid.querySelector('.ag-filter-toolpanel-group-title-bar'),
+            filtersPanelFilter: grid.querySelector('.ag-filter-toolpanel-instance-header'),
+            setFilterItem: grid.querySelector('.ag-filter-virtual-list-item'),
+            filterCard: grid.querySelector('.ag-filter-card-expand'),
+            dropZoneChip: grid.querySelector('.ag-column-drop-horizontal-cell'),
+            dropZoneChipMenuButton: grid.querySelector('.ag-column-drop-cell-menu-button'),
+            findButton: grid.querySelector('.ag-toolbar-find-button'),
+        };
+        const allElements = [grid, ...Array.from(grid.querySelectorAll('*'))];
+        const pending = holdingState(allElements);
+        expect(
+            Object.fromEntries(
+                Object.entries(owners).map(([owner, element]) => [owner, !!element && pending.includes(element)])
+            )
+        ).toEqual(Object.fromEntries(Object.keys(owners).map((owner) => [owner, true])));
+
+        api.destroy();
+        expect(holdingState(allElements)).toEqual([]);
+    });
+
+    test('with browser titles only a source with a control or a text element watches hover and text, once however often it refreshes', async () => {
+        const addListener = vi.spyOn(HTMLElement.prototype, 'addEventListener');
+        const observe = vi.spyOn(MutationObserver.prototype, 'observe');
+        const hoverListeners = (element: Element) =>
+            addListener.mock.calls.filter(
+                ([type], i) => type === 'mouseenter' && addListener.mock.contexts[i] === element
+            ).length;
+        const api = await grids.createGridAndWait(
+            'hover-listeners',
+            {
+                enableControlTooltips: true,
+                enableBrowserTooltips: true,
+                columnDefs: [
+                    {
+                        field: 'value',
+                        sort: 'asc',
+                        editable: true,
+                        cellEditorParams: {
+                            getValidationErrors: (params: IErrorValidationParams) =>
+                                String(params.value).includes('bad') ? ['Rejected'] : null,
+                        },
+                    },
+                ],
+                rowData: [{ value: 'One' }, { value: 'Two' }],
+                pagination: true,
+                paginationPageSize: 1,
+                paginationPageSizeSelector: false,
+            },
+            { modules: [PaginationModule, TextEditorModule] }
+        );
+        const grid = getGridElement(api)! as HTMLElement;
+        const next = getByRole(grid, 'button', { name: 'Go to next page' });
+        const sortIndicator = grid.querySelector<HTMLElement>('.ag-sort-indicator-container')!;
+        const cell = grid.querySelector<HTMLElement>('.ag-cell')!;
+        const hoverListenersOfSources = () => [next, sortIndicator, cell].map(hoverListeners);
+        expect(hoverListenersOfSources()).toEqual([1, 1, 1]);
+
+        const user = userEvent.setup();
+        await user.hover(next);
+        await user.hover(sortIndicator);
+        await user.hover(cell);
+        api.paginationGoToNextPage();
+        api.applyColumnState({ state: [{ colId: 'value', sort: 'desc' }] });
+        api.setGridOption('enableControlTooltips', false);
+        api.setGridOption('enableControlTooltips', true);
+        // a text source watches its text for change; a control has none, so nothing watches it
+        const watched = observe.mock.calls.map(([target]) => target);
+        expect({
+            hoverListeners: hoverListenersOfSources(),
+            watched: {
+                next: watched.includes(next),
+                sortIndicator: watched.includes(sortIndicator),
+                cell: watched.includes(cell),
+            },
+        }).toEqual({
+            hoverListeners: [1, 1, 1],
+            watched: { next: false, sortIndicator: false, cell: true },
+        });
+
+        // an editor's validation message sits on a source with neither a control nor text of its own
+        const observedBeforeEditing = observe.mock.calls.length;
+        api.startEditingCell({ rowIndex: 1, colKey: 'value' });
+        const input = await waitFor(() => grid.querySelector<HTMLInputElement>('.ag-cell-inline-editing input')!);
+        await user.type(input, 'bad');
+        await waitFor(() => expect(input).toHaveAttribute('title', 'Rejected'));
+        const watchedNow = observe.mock.calls.slice(observedBeforeEditing).map(([target]) => target);
+        expect({
+            hoverListeners: hoverListeners(input),
+            watched: { input: watchedNow.includes(input), editedCell: watchedNow.includes(input.closest('.ag-cell')!) },
+        }).toEqual({ hoverListeners: 0, watched: { input: false, editedCell: true } });
     });
 });

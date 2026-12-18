@@ -18,7 +18,7 @@ export class AgSelectTooltipSource implements TooltipCtrl<'select', TooltipDetai
         return 'select';
     }
 
-    /** The tooltip itself is the select's display value, set by `setTooltipAndRefresh`. */
+    /** The value and display value a tooltip callback receives; the tooltip text comes from `setTooltipAndRefresh`. */
     public getTooltipParams(): { value: unknown; valueFormatted: string | null | undefined } {
         const listComponent = this.select.listComponent;
         return { value: listComponent?.getValue(), valueFormatted: listComponent?.getDisplayValue() };

@@ -2,7 +2,13 @@ import { fireEvent, getByTestId, waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { ALL_SEVERITIES, asyncSetTimeout, getVisibleTooltips as getTooltips, mockGridLayout } from 'ag-test-utils';
+import {
+    ALL_SEVERITIES,
+    asyncSetTimeout,
+    getRegisteredTooltipSources,
+    getVisibleTooltips as getTooltips,
+    mockGridLayout,
+} from 'ag-test-utils';
 import React, { forwardRef, useEffect, useImperativeHandle } from 'react';
 
 import {
@@ -15,9 +21,25 @@ import {
 import type { CellRendererSelectorResult, ColDef, ColGroupDef, GridApi } from 'ag-grid-community';
 import { FormulaModule, RowGroupingModule } from 'ag-grid-enterprise';
 import { AgGridReact } from 'ag-grid-react';
-import type { CustomCellRendererProps, CustomHeaderProps, CustomTooltipProps } from 'ag-grid-react';
+import type {
+    CustomCellRendererProps,
+    CustomHeaderGroupProps,
+    CustomHeaderProps,
+    CustomTooltipProps,
+} from 'ag-grid-react';
 
 import { allowLegacyTooltipProperties, resetLegacyTooltipProperties } from './legacyTooltipTestUtils';
+import {
+    FITTING_VALUE_CASES,
+    SHOW_MODE_CASES,
+    SHOW_MODE_COLUMN_DEFS,
+    SHOW_MODE_DEFAULT_COL_DEF,
+    TRUNCATED_NAME,
+    checkShowModeTooltip,
+    getCellTextElement,
+    measureByText,
+    setTruncated,
+} from './showModeTooltipTestUtils';
 
 describe('Tooltips (React)', () => {
     beforeAll(() => {
@@ -95,6 +117,40 @@ describe('Tooltips (React)', () => {
         }
     );
 
+    test('a header hovered after its column is hidden, before React removes it, shows no tooltip and keeps no source', async () => {
+        let api!: GridApi;
+        const rendered = render(
+            <React.StrictMode>
+                <AgGridReact
+                    columnDefs={[
+                        { field: 'a', headerTooltip: 'Tip A' },
+                        { field: 'b', headerTooltip: 'Tip B' },
+                    ]}
+                    rowData={[{ a: 1, b: 2 }]}
+                    tooltipShowDelay={0}
+                    onGridReady={(event) => (api = event.api)}
+                />
+            </React.StrictMode>
+        );
+        const header = await waitFor(() => getByTestId(rendered.container, agTestIdFor.headerCell('a')));
+
+        // the column's header ctrl is destroyed at once; its element stays until React's next commit
+        api.setColumnsVisible(['a'], false);
+        const stillAttached = header.isConnected;
+        header.dispatchEvent(new MouseEvent('mouseenter'));
+        await act(async () => {
+            await asyncSetTimeout(0);
+        });
+        const shownOnA = getTooltipTexts();
+        const sourcesOnA = getRegisteredTooltipSources([header]);
+
+        // positive control: the same hover on a live header shows its tooltip
+        getByTestId(rendered.container, agTestIdFor.headerCell('b')).dispatchEvent(new MouseEvent('mouseenter'));
+        await waitFor(() => expect(getTooltipTexts()).toEqual(['Tip B']));
+
+        expect({ stillAttached, shownOnA, sourcesOnA }).toEqual({ stillAttached: true, shownOnA: [], sourcesOnA: [] });
+    });
+
     test('a refresh that changes nothing leaves the tooltip of a React cell open', async () => {
         let api!: GridApi;
         const rendered = render(
@@ -112,7 +168,7 @@ describe('Tooltips (React)', () => {
         const [tooltip] = getTooltips();
 
         await act(async () => api.refreshCells({ force: true }));
-        expect(getTooltips()).toEqual([tooltip]);
+        expect(getTooltips().map((element) => element === tooltip)).toEqual([true]);
         await act(async () => api.getDisplayedRowAtIndex(0)!.setDataValue('value', 'Changed'));
         await waitFor(() => expect(getTooltips()).toEqual([]));
     });
@@ -332,6 +388,65 @@ describe('Tooltips (React)', () => {
         await userEvent.hover(header);
         await waitFor(() => expect(getTooltipTexts()).toEqual(['Second tip']));
     });
+
+    test.each(['column', 'group'] as const)(
+        "a %s header component remounted by pinning, whose new instance sets no tooltip, shows the column tooltip and not its predecessor's",
+        async (kind) => {
+            let api: GridApi | undefined;
+            let mounts = 0;
+            const Header = (props: { setTooltip: (value: string) => void; pinned: boolean }) => {
+                useEffect(() => {
+                    mounts++;
+                    if (!props.pinned) {
+                        props.setTooltip('Centre tip');
+                    }
+                }, []);
+                return <span>Header</span>;
+            };
+            const ColumnHeader = (props: CustomHeaderProps) => (
+                <Header setTooltip={props.setTooltip} pinned={props.column.isPinned()} />
+            );
+            const GroupHeader = (props: CustomHeaderGroupProps) => (
+                <Header setTooltip={props.setTooltip} pinned={!!props.columnGroup.getPinned()} />
+            );
+            const columnDefs: (ColDef | ColGroupDef)[] =
+                kind === 'column'
+                    ? [{ field: 'value', headerTooltip: 'Plain', headerComponent: ColumnHeader }, { field: 'other' }]
+                    : [
+                          {
+                              groupId: 'g',
+                              headerTooltip: 'Plain',
+                              headerGroupComponent: GroupHeader,
+                              children: [{ field: 'value' }],
+                          },
+                          { field: 'other' },
+                      ];
+            const rendered = render(
+                <AgGridReact
+                    columnDefs={columnDefs}
+                    rowData={[{ value: 1, other: 2 }]}
+                    tooltipShowDelay={0}
+                    tooltipSwitchShowDelay={0}
+                    onGridReady={(event) => (api = event.api)}
+                />
+            );
+            const header = () =>
+                rendered.container.querySelector<HTMLElement>(
+                    kind === 'column' ? '.ag-header-cell[col-id="value"]' : '.ag-header-group-cell[col-id^="g"]'
+                )!;
+            const other = await waitFor(() => getByTestId(rendered.container, agTestIdFor.headerCell('other')));
+            await waitFor(() => expect(mounts).toBe(1));
+            await userEvent.hover(header());
+            await waitFor(() => expect(getTooltipTexts()).toEqual(['Centre tip']));
+            await userEvent.hover(other);
+            await waitFor(() => expect(getTooltipTexts()).toEqual([]));
+
+            await act(async () => api!.setColumnsPinned(['value'], 'left'));
+            await waitFor(() => expect(mounts).toBe(2));
+            await userEvent.hover(header());
+            await waitFor(() => expect(getTooltipTexts()).toEqual(['Plain']));
+        }
+    );
 
     test('browser tooltips set the title of a tooltip getter cell and of a renderer setTooltip cell after StrictMode mounts them', async () => {
         const rendered = render(
@@ -719,6 +834,46 @@ describe('Tooltips (React)', () => {
         expect(getTooltips()[0]).toHaveTextContent('6');
     });
 
+    test("a React full-width group row renderer tooltip closes when new columnDefs drop its grouped column's tooltipComponent, and shows its own text on the next hover", async () => {
+        let api!: GridApi;
+        const GroupRowRenderer = (props: CustomCellRendererProps) => {
+            useEffect(() => {
+                props.setTooltip('R', () => true);
+            }, []);
+            return <span>{String(props.value)}</span>;
+        };
+        const ATooltip = (props: CustomTooltipProps) => <span>A:{String(props.value)}</span>;
+        const rendered = render(
+            <AgGridReact
+                columnDefs={[
+                    { field: 'country', rowGroup: true, hide: true, tooltip: 'X', tooltipComponent: ATooltip },
+                    { field: 'athlete' },
+                ]}
+                rowData={[{ country: 'Australia', athlete: 'Alice' }]}
+                groupDisplayType="groupRows"
+                groupRowRenderer={GroupRowRenderer}
+                tooltipShowDelay={0}
+                tooltipSwitchShowDelay={0}
+                onGridReady={(event) => (api = event.api)}
+            />
+        );
+        const groupRow = () => getByTestId(rendered.container, agTestIdFor.rowNode('row-group-country-Australia'));
+        const row = await waitFor(groupRow);
+
+        await userEvent.hover(row);
+        await waitFor(() => expect(getTooltipTexts()).toEqual(['A:R']), { timeout: 2000 });
+
+        await act(async () =>
+            api.setGridOption('columnDefs', [{ field: 'country', rowGroup: true, hide: true }, { field: 'athlete' }])
+        );
+        await waitFor(() => expect(getTooltipTexts()).toEqual([]), { timeout: 2000 });
+        expect(groupRow()).toBe(row);
+
+        await userEvent.unhover(row);
+        await userEvent.hover(row);
+        await waitFor(() => expect(getTooltipTexts()).toEqual(['R']), { timeout: 2000 });
+    });
+
     describe('whenTruncated (React)', () => {
         beforeAll(() => {
             mockGridLayout.init();
@@ -789,5 +944,74 @@ describe('Tooltips (React)', () => {
             await userEvent.hover(cell);
             await waitFor(() => expect(hasTooltipText('Renderer tooltip')).toBe(true));
         });
+
+        test.each(FITTING_VALUE_CASES)(
+            'a %s tooltip (%s) of a cell closes when a new value of the cell fits',
+            async (mode, tooltip) => {
+                let api!: GridApi;
+                const rendered = render(
+                    <div style={{ height: 400, width: 600 }}>
+                        <AgGridReact
+                            columnDefs={[{ field: 'name', width: 135, tooltip }]}
+                            rowData={[{ id: 'r1', name: TRUNCATED_NAME }]}
+                            getRowId={(params) => String(params.data.id)}
+                            tooltipShowMode={mode}
+                            tooltipShowDelay={0}
+                            tooltipSwitchShowDelay={0}
+                            onGridReady={(event) => (api = event.api)}
+                        />
+                    </div>
+                );
+                const cell = await waitFor(() => getByTestId(rendered.container, agTestIdFor.cell('r1', 'name')));
+                const text = getCellTextElement(cell);
+                measureByText(text);
+
+                await userEvent.hover(cell);
+                await waitFor(() => expect(getTooltipTexts()).toEqual([tooltip ?? TRUNCATED_NAME]));
+
+                await act(async () => api.getRowNode('r1')!.setDataValue('name', 'Bob'));
+                await waitFor(() =>
+                    expect({ text: text.textContent, shown: getTooltipTexts() }).toEqual({ text: 'Bob', shown: [] })
+                );
+            }
+        );
     });
+
+    test.each(SHOW_MODE_CASES.flatMap((scenario) => [false, true].map((native) => ({ ...scenario, native }))))(
+        '$mode checks configured cell and header content after React mounts them (truncated=$truncated, native=$native)',
+        async ({ mode, truncated, visible, native }) => {
+            allowLegacyTooltipProperties();
+            const rendered = render(
+                <div style={{ height: 400, width: 1400 }}>
+                    <AgGridReact
+                        defaultColDef={SHOW_MODE_DEFAULT_COL_DEF}
+                        columnDefs={SHOW_MODE_COLUMN_DEFS}
+                        rowData={[{ value: 'Displayed value' }]}
+                        tooltipShowMode={mode}
+                        enableBrowserTooltips={native}
+                        tooltipShowDelay={0}
+                        tooltipSwitchShowDelay={0}
+                        suppressColumnVirtualisation
+                    />
+                </div>
+            );
+            const grid = rendered.container;
+            await waitFor(() => expect(grid.querySelectorAll('.ag-cell')).toHaveLength(SHOW_MODE_COLUMN_DEFS.length));
+            vi.useFakeTimers();
+            try {
+                for (const { colId: id } of SHOW_MODE_COLUMN_DEFS) {
+                    const cell = grid.querySelector<HTMLElement>(`.ag-cell[col-id="${id}"]`)!;
+                    const header = grid.querySelector<HTMLElement>(`.ag-header-cell[col-id="${id}"]`)!;
+                    setTruncated(getCellTextElement(cell), truncated);
+                    setTruncated(header.querySelector<HTMLElement>('.ag-header-cell-text')!, truncated);
+                    const text = id === 'different' ? 'Additional information' : 'Displayed value';
+                    const expected = visible.includes(id) ? text : undefined;
+                    await checkShowModeTooltip(cell, native, expected);
+                    await checkShowModeTooltip(header, native, expected);
+                }
+            } finally {
+                vi.useRealTimers();
+            }
+        }
+    );
 });

@@ -18,10 +18,8 @@ import {
     _clearFloatingFilterModel,
     _getFloatingFilterAriaLabel,
 } from '../floatingFilterUtils';
-import {
-    FloatingFilterValueTooltipSource,
-    _isFloatingFilterValueTooltipEnabled,
-} from './floatingFilterValueTooltipSource';
+import { _addFloatingFilterValueTooltip } from '../floatingFilterValueTooltipSource';
+import type { FloatingFilterValueTooltipSource } from '../floatingFilterValueTooltipSource';
 
 const ReadOnlyFloatingFilterElement: ElementParams = {
     tag: 'div',
@@ -53,14 +51,7 @@ export class ReadOnlyFloatingFilter extends Component implements IFloatingFilter
         if (!this.params) {
             this.addManagedListeners(params.column as AgColumn, { headerNameChanged: () => this.refreshAriaLabel() });
             this.params = params;
-            const beans = this.beans;
-            if (_isFloatingFilterValueTooltipEnabled(beans)) {
-                this.tooltipSource = new FloatingFilterValueTooltipSource(
-                    this.eFloatingFilterText,
-                    beans,
-                    params.column
-                );
-            }
+            this.tooltipSource = _addFloatingFilterValueTooltip(this.beans, this.eFloatingFilterText, params.column);
             this.eFloatingFilterText.setReadOnly(true).onValueClear(() => {
                 this.tooltipSource?.refresh();
                 _clearFloatingFilterModel(this.beans, this.params);

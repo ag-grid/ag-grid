@@ -9,9 +9,9 @@ import type { TooltipCtrl, TooltipDetails } from '../interfaces/iTooltip';
 import { getTooltipSourceRect, isSourceClipped, positionPopupForTooltip } from '../popup/tooltipPopupPositioning';
 import type { TooltipPosition } from '../popup/tooltipPositionUtils';
 import { _getAriaDescribedBy, _setAriaDescribedBy, _setAriaHidden, _setAriaRole } from '../utils/aria';
-import { _getActiveDomElement, _getDocument } from '../utils/document';
+import { _getDocument } from '../utils/document';
 import { _observeResize, _throttleToFrame } from '../utils/dom';
-import { _addManagedElementListeners } from '../utils/event';
+import { _addManagedElementListeners, _isElementOnListenerPath, _isPointInside } from '../utils/event';
 import { _findFocusableElements } from '../utils/focus';
 import { AgListItemTooltipSource } from './agListItemTooltipSource';
 import { AgSelectTooltipSource } from './agSelectTooltipSource';
@@ -42,16 +42,18 @@ export interface TooltipSourceEntry<
     focusDescription: { element: HTMLElement; source: HTMLElement } | undefined;
     /** Whether a click or key dismissed its tooltip, until the pointer or focus comes back to it. */
     dismissed: boolean;
+    /** Whether the service is refreshing it, so a refresh its tooltip callbacks start does nothing. */
+    refreshing: boolean;
     readonly ctrl: TooltipCtrl<TLocation, TTooltip>;
     getLatestTooltip(): TTooltip;
     isAlive(): boolean;
 }
 
-/** The link to the earlier sources on an element, by what the element is to them. */
 type SourceChain = 'nextTooltipSource' | 'nextFocusSource';
 
 /** A source element: each instance's latest source sits under its service's key, linked to the earlier ones. */
 type TooltipSourceNode = Node & { [sourceKey: symbol]: TooltipSourceEntry | undefined };
+type RoutedEvent = Event & { [routedKey: symbol]: Node | undefined };
 
 const SHOW_SWITCH_TOOLTIP_DIFF = 1000;
 const FADE_OUT_TOOLTIP_TIMEOUT = 1000;
@@ -74,24 +76,23 @@ export abstract class BaseTooltipService<
     TTooltipParams extends BaseTooltipParams<TLocation>,
     TTooltip extends TooltipDetails<TLocation>,
     TLocation extends string,
->
-    extends AgAbstractBean<TBeanCollection, TProperties, TGlobalEvents, TPropertiesService>
-    implements EventListenerObject
-{
+> extends AgAbstractBean<TBeanCollection, TProperties, TGlobalEvents, TPropertiesService> {
     public readonly beanName = 'tooltipSvc' as const;
     public readonly AgSelectTooltipSource = AgSelectTooltipSource;
     public readonly AgListItemTooltipSource = AgListItemTooltipSource;
     private readonly key = Symbol('agTooltipSource');
     /** Sources whose keyboard focus lands on an element outside them are also found from that element. */
     private readonly focusKey = Symbol('agTooltipFocusSource');
-    /** The last event routed and the innermost node it was routed from. */
-    private lastEvent: Event | undefined;
-    private lastTarget: Node | null = null;
+    /** Marks an event with the innermost node it was routed from; per instance, so a nested grid routes its own. */
+    private readonly routedKey = Symbol('agTooltipRouted');
 
     /** The source whose tooltip is waiting or showing. */
     protected owner: TooltipSourceEntry<TLocation, TTooltip> | undefined;
     /** What the owner's tooltip shows, its component maybe still being created; none while it waits to show. */
     private shownParams: TTooltipParams | undefined;
+    /** The source's params `shownParams` was built from. */
+    protected shownSourceParams: Readonly<Record<string, unknown>> | undefined;
+    private shownDefinition: unknown;
     /** Sources under the pointer, outermost first. */
     private readonly hovered: TooltipSourceEntry<TLocation, TTooltip>[] = [];
     /** A source the pointer crossed on its way to the tooltip, shown if the pointer stays. */
@@ -101,13 +102,12 @@ export abstract class BaseTooltipService<
     private lastHideTime: number | undefined;
     private lastMouseX: number | undefined;
     private lastMouseY: number | undefined;
-    private lastMouseEvent: MouseEvent | Touch | null = null;
+    private lastMouseEvent: MouseEvent | Touch | undefined = undefined;
     private interactionEnabled = false;
     private tooltipHovered = false;
     private gapDeparture: { x: number; y: number; fromTooltip: boolean } | undefined;
     private showTimeout: number | undefined;
     private showDelay = 0;
-    private revalidatePointerOnShow = false;
     private scrollResumeDelay: number | undefined;
     private hideTimeout: number | undefined;
     private leaveTimeout: number | undefined;
@@ -126,34 +126,52 @@ export abstract class BaseTooltipService<
     private tooltipInstanceCount = 0;
     /** Removers of the listeners kept while a tooltip waits or shows, whichever source owns it. */
     private readonly ownerListeners: (() => void)[] = [];
+    /** `enableBrowserTooltips`, read once as it is initial-only. */
+    public browserTooltips = false;
     private readonly onShowTimeout = (): void => this.showTooltip();
+    /** Scrolling moves the source under a stationary pointer, so a scroll-deferred show re-checks the landing. */
+    private readonly onScrollResumeTimeout = (): void => {
+        const ctrl = this.owner!.ctrl;
+        const lastMouseEvent = this.lastMouseEvent;
+        if (lastMouseEvent && !_isPointInside(lastMouseEvent, this.getTooltipSourceRect(ctrl, ctrl.getGui()))) {
+            this.hideTooltip(true);
+        } else {
+            this.showTooltip();
+        }
+    };
     private readonly onHideTimeout = (): void => this.hideTooltip();
 
     public postConstruct(): void {
+        this.browserTooltips = !!this.gos.get('enableBrowserTooltips');
         this.addDestroyFunc(this.listenIn(this.beans.eRootDiv));
     }
 
     public override destroy(): void {
-        this.hideTooltip(true);
-        this.clearGrace();
+        this.dismissTooltip();
         super.destroy();
     }
 
     /** Routes events from `container`, the root or a styled root mounted on its own; returns the remover. */
     public listenIn(container: HTMLElement): () => void {
+        // A listener per call, as the DOM merges one added again and another holder's remover would drop it.
+        const listener = (event: Event): void => this.handleEvent(event);
         for (const type of SOURCE_EVENTS) {
-            container.addEventListener(type, this, true);
+            container.addEventListener(type, listener, true);
         }
         return () => {
             for (const type of SOURCE_EVENTS) {
-                container.removeEventListener(type, this, true);
+                container.removeEventListener(type, listener, true);
             }
         };
     }
 
-    /** Routes events from `element` unless it is inside the root, whose listeners hear it. */
+    /** Routes events from `element` when outside the root; returns the remover, else undefined. */
     public listenOutsideRoot(element: HTMLElement): (() => void) | undefined {
         return this.beans.eRootDiv.contains(element) ? undefined : this.listenIn(element);
+    }
+
+    protected getLocation(ctrl: TooltipCtrl<TLocation, TTooltip>, tooltip: TTooltip): TLocation | 'UNKNOWN' {
+        return tooltip.location ?? ctrl.getLocation?.() ?? 'UNKNOWN';
     }
 
     /** An uninitialised feature showing `ctrl`'s tooltip, for its owner to create as a bean. */
@@ -201,7 +219,6 @@ export abstract class BaseTooltipService<
         }
     }
 
-    /** The latest source on `node` that can show its tooltip now. */
     protected findShowableSource(node: Node): TooltipSourceEntry<TLocation, TTooltip> | undefined {
         let source = this.getSources(node);
         while (source && !this.canShowTooltip(source)) {
@@ -216,32 +233,30 @@ export abstract class BaseTooltipService<
     }
 
     public handleEvent(event: Event): void {
-        const path = getShadowPath(event);
-        const target = path ? path[0] : (event.target as Node | null);
-        // Nested containers hear an event twice; one in a closed shadow root hears the target hidden from the outer.
-        if (event === this.lastEvent && target === this.lastTarget) {
+        const type = event.type;
+        if (type === 'mousemove') {
+            this.onMouseMove(event as MouseEvent);
             return;
         }
-        this.lastEvent = event;
-        this.lastTarget = target;
-        switch (event.type) {
-            case 'mouseenter': {
-                const source = event.target as Node;
-                this.routeOldestFirst(this.getSources(source), event, source, 'nextTooltipSource');
+        const target = event.target as Node;
+        // Nested containers hear an event once each; one in a shadow root hears the target hidden from the outer.
+        const routedKey = this.routedKey;
+        if ((event as RoutedEvent)[routedKey] === target) {
+            return;
+        }
+        (event as RoutedEvent)[routedKey] = target;
+        switch (type) {
+            case 'mouseenter':
+                this.routeOldestFirst(this.getSources(target), event, target, 'nextTooltipSource');
                 break;
-            }
             case 'mouseleave':
                 this.onElementLeave(event as MouseEvent);
                 break;
-            case 'mousemove':
-                this.onMouseMove(event as MouseEvent);
-                break;
             default: {
-                const focusIn = event.type === 'focusin';
-                const isFocus = focusIn || event.type === 'focusout';
+                const focusIn = type === 'focusin';
+                const isFocus = focusIn || type === 'focusout';
                 const container = event.currentTarget;
-                let i = 0;
-                for (let node = target; node; node = path ? path[++i] : getComposedParent(node)) {
+                for (let node: Node | null = target; node; node = node.parentNode) {
                     const entry = focusIn ? this.getSources(node) : this.readSources(node);
                     this.routeOldestFirst(entry, event, node, 'nextTooltipSource');
                     if (isFocus) {
@@ -345,13 +360,24 @@ export abstract class BaseTooltipService<
         return false;
     }
 
-    /** Whether a tooltip shown with `shownParams` still shows its source; a product adds what its components read. */
+    /** Same value, location, definition and source params as shown; never for a control, named by its state. */
     protected isTooltipUnchanged(
-        _ctrl: TooltipCtrl<TLocation, TTooltip>,
+        ctrl: TooltipCtrl<TLocation, TTooltip>,
         tooltip: TTooltip,
         shownParams: TTooltipParams
     ): boolean {
-        return tooltip.value === shownParams.value;
+        return (
+            !ctrl.control &&
+            Object.is(tooltip.value, shownParams.value) &&
+            this.getLocation(ctrl, tooltip) === shownParams.location &&
+            this.getTooltipDefinition(ctrl) === this.shownDefinition &&
+            haveSameParams(ctrl, this.shownSourceParams, ctrl.getTooltipParams?.())
+        );
+    }
+
+    /** What the subclass builds the source's tooltip component from; a refresh compares it by identity. */
+    protected getTooltipDefinition(_ctrl: TooltipCtrl<TLocation, TTooltip>): unknown {
+        return undefined;
     }
 
     protected getAriaDescription(_ctrl: TooltipCtrl<TLocation, TTooltip>, tooltip: TTooltip): string | undefined {
@@ -384,11 +410,6 @@ export abstract class BaseTooltipService<
         this.hideTooltip(true);
     }
 
-    /** Whether `ctrl` shows `tooltip` now, for popup and browser tooltips alike. */
-    public shouldDisplayTooltip(ctrl: TooltipCtrl<TLocation, TTooltip>, tooltip: TTooltip): boolean {
-        return ctrl.shouldDisplayTooltip?.(tooltip) !== false;
-    }
-
     private canShowTooltip(entry: TooltipSourceEntry<TLocation, TTooltip>): boolean {
         return this.isTooltipAllowed(entry.ctrl) && this.getTooltipDetails(entry) != null;
     }
@@ -407,7 +428,7 @@ export abstract class BaseTooltipService<
     }
 
     public showTooltipOnFocus(entry: TooltipSourceEntry<TLocation, TTooltip>): void {
-        if (!getFocusElement(entry.ctrl).contains(_getActiveDomElement(this.beans))) {
+        if (!isFocusWithin(getFocusElement(entry.ctrl))) {
             return;
         }
         this.setFocused(entry, true);
@@ -416,21 +437,45 @@ export abstract class BaseTooltipService<
         }
     }
 
-    /** A tooltip on screen is never updated, so a refresh changing what it shows takes it down. */
-    public refreshSourceTooltip(entry: TooltipSourceEntry<TLocation, TTooltip>): void {
-        const shownParams = this.owner === entry ? this.shownParams : undefined;
-        const tooltip = shownParams && this.getTooltipDetails(entry);
-        if (shownParams && !(tooltip && this.isTooltipUnchanged(entry.ctrl, tooltip, shownParams))) {
-            const keepVisible = entry.ctrl.keepsVisibleOnRefresh;
-            if (keepVisible && this.isHeld(entry)) {
-                this.takeDownTooltip(true);
-                this.showTimeout = window.setTimeout(this.onShowTimeout);
-            } else {
-                this.hideSourceTooltip(entry, true, keepVisible);
+    /** Re-decides which sources focused through the element focused in `node`'s tree show, as their display changed. */
+    public refreshFocusedSources(node: Node): void {
+        const active = getActiveElement(node) as TooltipSourceNode | null;
+        let entry = active?.[this.focusKey] as TooltipSourceEntry<TLocation, TTooltip> | undefined;
+        for (; entry; entry = entry.nextFocusSource) {
+            const display = entry.ctrl.shouldDisplayTooltipOnFocus?.();
+            if (display != null) {
+                this.setFocused(entry, display);
             }
         }
-        if (entry.focused) {
-            this.refreshFocusAria(entry);
+    }
+
+    /** A tooltip on screen is never updated, so a refresh the service does not find unchanged takes it down. */
+    public refreshSourceTooltip(entry: TooltipSourceEntry<TLocation, TTooltip>): void {
+        if (entry.refreshing) {
+            return;
+        }
+        entry.refreshing = true;
+        try {
+            const shownParams = this.owner === entry ? this.shownParams : undefined;
+            const tooltip = shownParams && this.getTooltipDetails(entry);
+            // An app callback resolving the tooltip can have destroyed the source, taking its tooltip down.
+            if (!entry.isAlive()) {
+                return;
+            }
+            if (shownParams && !(tooltip && this.isTooltipUnchanged(entry.ctrl, tooltip, shownParams))) {
+                const keepVisible = entry.ctrl.keepsVisibleOnRefresh;
+                if (keepVisible && this.isHeld(entry)) {
+                    this.takeDownTooltip(true);
+                    this.showTimeout = window.setTimeout(this.onShowTimeout);
+                } else {
+                    this.hideSourceTooltip(entry, true, keepVisible);
+                }
+            }
+            if (entry.focused) {
+                this.refreshFocusAria(entry, shownParams ? tooltip : this.getTooltipDetails(entry));
+            }
+        } finally {
+            entry.refreshing = false;
         }
     }
 
@@ -451,7 +496,7 @@ export abstract class BaseTooltipService<
             ) {
                 this.hideTooltip(true);
             }
-            this.refreshFocusAria(entry);
+            this.refreshFocusAria(entry, this.getTooltipDetails(entry));
             this.prepareToShowTooltip(entry);
             return;
         }
@@ -494,7 +539,14 @@ export abstract class BaseTooltipService<
             ) {
                 return;
             }
-            this.hideTooltip(true);
+        }
+        // The checks above run app callbacks, which can destroy either source and release the owner.
+        if (!entry.isAlive()) {
+            return;
+        }
+        const previousOwner = this.owner;
+        if (previousOwner) {
+            this.releaseOwner(false);
         }
         this.owner = entry;
 
@@ -503,55 +555,57 @@ export abstract class BaseTooltipService<
         const delay =
             showDelayOverride ??
             (mouseEvent ? this.getTooltipDelay(ctrl, showType) : this.getTooltipFocusShowDelay(ctrl));
-        this.lastMouseEvent = mouseEvent ?? null;
-        this.revalidatePointerOnShow = false;
+        this.lastMouseEvent = mouseEvent;
         this.showDelay = Math.max(0, delay ?? 0);
         this.showTimeout = window.setTimeout(this.onShowTimeout, this.showDelay);
-        this.addOwnerListeners();
+        if (!previousOwner) {
+            this.addOwnerListeners();
+        }
     }
 
     private addOwnerListeners(): void {
         const listeners = this.ownerListeners;
         listeners.push(
-            ...this.addManagedEventListeners({
-                bodyScroll: () => {
-                    const owner = this.owner;
-                    if (this.shownParams) {
-                        if (!this.lastMouseEvent || this.isTooltipFocused()) {
-                            this.hideTooltip(true);
-                        } else {
-                            this.suspendForScroll(this.getTooltipDelay(owner!.ctrl, 'SwitchShow') ?? 0);
-                        }
-                    } else if (owner && !owner.focused && this.scrollResumeDelay == null) {
-                        // Focus scrolls its off-screen source into view; a hover attempt waits out the scroll instead.
-                        this.suspendForScroll(this.showDelay);
-                    }
-                },
-                bodyScrollEnd: () => {
-                    const resumeDelay = this.scrollResumeDelay;
-                    if (resumeDelay != null) {
-                        this.scrollResumeDelay = undefined;
-                        this.showTimeout = window.setTimeout(this.onShowTimeout, resumeDelay);
-                    }
-                },
-            })
+            ...this.addManagedEventListeners({ bodyScroll: this.onBodyScroll, bodyScrollEnd: this.onBodyScrollEnd })
         );
         const doc = _getDocument(this.beans);
-        const keydown = (event: KeyboardEvent) => this.onDocumentKeyDown(event);
+        const keydown = this.onDocumentKeyDown;
         // Dismiss before the same Escape can cancel editing or close the source menu.
         doc.addEventListener('keydown', keydown, true);
         listeners.push(
             () => doc.removeEventListener('keydown', keydown, true),
-            ..._addManagedElementListeners(this, doc, {
-                touchstart: (event) => {
-                    const eGui = this.shown?.eGui;
-                    if (event && (!eGui || !isPointInside(event.changedTouches[0], eGui.getBoundingClientRect()))) {
-                        this.hideTooltip(true);
-                    }
-                },
-            })
+            ..._addManagedElementListeners(this, doc, { touchstart: this.onDocumentTouchStart })
         );
     }
+
+    private readonly onBodyScroll = (): void => {
+        const owner = this.owner;
+        if (this.shownParams) {
+            if (!this.lastMouseEvent || this.isTooltipFocused()) {
+                this.hideTooltip(true);
+            } else {
+                this.suspendForScroll(this.getTooltipDelay(owner!.ctrl, 'SwitchShow') ?? 0);
+            }
+        } else if (owner && !owner.focused && this.scrollResumeDelay == null) {
+            // Focus scrolls its off-screen source into view; a hover attempt waits out the scroll instead.
+            this.suspendForScroll(this.showDelay);
+        }
+    };
+
+    private readonly onBodyScrollEnd = (): void => {
+        const resumeDelay = this.scrollResumeDelay;
+        if (resumeDelay != null) {
+            this.scrollResumeDelay = undefined;
+            this.showTimeout = window.setTimeout(this.onScrollResumeTimeout, resumeDelay);
+        }
+    };
+
+    private readonly onDocumentTouchStart = (event: TouchEvent | undefined): void => {
+        const eGui = this.shown?.eGui;
+        if (event && (!eGui || !isEventInside(event, event.changedTouches[0], eGui))) {
+            this.hideTooltip(true);
+        }
+    };
 
     private onSourceEnter(entry: TooltipSourceEntry<TLocation, TTooltip>, event: MouseEvent): void {
         const ctrl = entry.ctrl;
@@ -729,7 +783,7 @@ export abstract class BaseTooltipService<
     }
 
     private isFocusEligible(ctrl: TooltipCtrl<TLocation, TTooltip>): boolean {
-        return !ctrl.control || !!_getActiveDomElement(this.beans)?.matches(':focus-visible');
+        return !ctrl.control || !!getActiveElement(getFocusElement(ctrl))?.matches(':focus-visible');
     }
 
     private hasNestedSource(entry: TooltipSourceEntry<TLocation, TTooltip>, target: Node | null): boolean {
@@ -762,24 +816,20 @@ export abstract class BaseTooltipService<
     private suspendForScroll(resumeDelay: number): void {
         this.takeDownTooltip(true);
         this.tooltipHovered = false;
-        this.revalidatePointerOnShow = true;
         this.scrollResumeDelay = resumeDelay;
-    }
-
-    /** Scrolling moves the source under a stationary pointer, so a scroll-deferred attempt re-checks the landing. */
-    private isPointerOverSource(ctrl: TooltipCtrl<TLocation, TTooltip>): boolean {
-        const lastMouseEvent = this.lastMouseEvent;
-        if (!this.revalidatePointerOnShow || !lastMouseEvent) {
-            return true;
-        }
-        this.revalidatePointerOnShow = false;
-        return isPointInside(lastMouseEvent, this.getTooltipSourceRect(ctrl, ctrl.getGui()));
     }
 
     protected getTooltipDetails(entry: TooltipSourceEntry<TLocation, TTooltip>): TTooltip | undefined {
         const tooltip = entry.getLatestTooltip();
         const value = tooltip.value;
-        if (value == null || value === '' || !this.shouldDisplayTooltip(entry.ctrl, tooltip)) {
+        // Each callback resolving it can destroy the source, leaving nothing to ask or read params from.
+        if (
+            value == null ||
+            value === '' ||
+            !entry.isAlive() ||
+            entry.ctrl.shouldDisplayTooltip?.(tooltip) === false ||
+            !entry.isAlive()
+        ) {
             return;
         }
         return tooltip;
@@ -793,7 +843,7 @@ export abstract class BaseTooltipService<
     ): TTooltipParams {
         const params: Record<string, unknown> = {
             ...sourceParams,
-            location: tooltip.location ?? ctrl.getLocation?.() ?? 'UNKNOWN',
+            location: this.getLocation(ctrl, tooltip),
             value: tooltip.value,
         };
         const control = ctrl.control;
@@ -807,30 +857,29 @@ export abstract class BaseTooltipService<
     }
 
     private showTooltip(): void {
-        const owner = this.owner;
-        if (!this.isAlive() || !owner || !this.isTooltipAllowed(owner.ctrl)) {
-            this.hideTooltip(true);
-            return;
-        }
+        // Releasing the owner or destroying the service clears the show timeout.
+        const owner = this.owner!;
         const ctrl = owner.ctrl;
         const instance = ++this.tooltipInstanceCount;
         const tooltip = this.getTooltipDetails(owner);
         const sourceParams = tooltip && ctrl.getTooltipParams?.();
-        if (!this.isAlive() || instance !== this.tooltipInstanceCount) {
+        if (instance !== this.tooltipInstanceCount) {
             return;
         }
-        if (!tooltip || !this.isPointerOverSource(ctrl) || (owner.focused && isSourceClipped(ctrl.getGui()))) {
+        if (!tooltip || (owner.focused && isSourceClipped(ctrl.getGui()))) {
             this.hideTooltip(true);
             return;
         }
         const params = this.getParams(ctrl, tooltip, sourceParams);
         this.shownParams = params;
+        this.shownSourceParams = sourceParams;
+        this.shownDefinition = this.getTooltipDefinition(ctrl);
         const position = this.getTooltipPosition(ctrl, tooltip, sourceParams, this.lastMouseEvent ? 'hover' : 'focus');
-        if (!this.isAlive() || instance !== this.tooltipInstanceCount) {
+        if (instance !== this.tooltipInstanceCount) {
             return;
         }
         this.interactionEnabled = this.getTooltipInteraction(owner, tooltip, sourceParams);
-        if (!this.isAlive() || instance !== this.tooltipInstanceCount) {
+        if (instance !== this.tooltipInstanceCount) {
             return;
         }
         const hideTooltipCallback = () => {
@@ -840,7 +889,7 @@ export abstract class BaseTooltipService<
             this.hideTooltip(true);
         };
         this.createTooltipComp(ctrl, { ...params, hideTooltipCallback }, tooltip, (comp) => {
-            if (!this.isAlive() || !this.shownParams || instance !== this.tooltipInstanceCount) {
+            if (instance !== this.tooltipInstanceCount) {
                 this.destroyBean(comp);
                 return;
             }
@@ -859,10 +908,17 @@ export abstract class BaseTooltipService<
         params: TTooltipParams,
         position: TooltipPosition
     ): void {
+        const interactionEnabled = this.interactionEnabled;
+        const ariaLabel = interactionEnabled ? this.getLocaleTextFunc()('ariaLabelTooltip', 'Tooltip') : undefined;
+        // The application's locale text can hide the tooltip.
+        if (this.shownParams !== params) {
+            this.destroyBean(comp);
+            return;
+        }
         const ctrl = owner.ctrl;
         const eGui = comp.getGui();
         eGui.id ||= `ag-tooltip-${++tooltipIdSequence}`;
-        const shown = new ShownTooltip(comp, eGui, params, position);
+        const shown = new ShownTooltip(comp, eGui, position);
         this.shown = shown;
         if (!eGui.classList.contains('ag-tooltip')) {
             eGui.classList.add('ag-tooltip-custom');
@@ -870,7 +926,6 @@ export abstract class BaseTooltipService<
         if (this.lastMouseEvent) {
             eGui.classList.add('ag-tooltip-animate');
         }
-        const interactionEnabled = this.interactionEnabled;
         if (interactionEnabled) {
             eGui.classList.add('ag-tooltip-interactive');
         }
@@ -881,14 +936,15 @@ export abstract class BaseTooltipService<
             eChild: eGui,
             // Showing a tooltip must not reorder the focused dialog underneath it.
             alwaysOnTop: true,
-            ariaLabel: interactionEnabled ? this.getLocaleTextFunc()('ariaLabelTooltip', 'Tooltip') : undefined,
+            ariaLabel,
+            withoutTooltipSources: true,
         });
         shown.destroyPopup = popup?.hideFunc;
         this.positionTooltip(shown);
         if (!owner.focused) {
             this.connectOwnerAria(owner);
         } else if (!owner.focusDescription) {
-            this.refreshFocusAria(owner);
+            this.refreshFocusAria(owner, this.getTooltipDetails(owner));
         }
         // The callbacks run by both can hide the tooltip.
         if (this.shown !== shown) {
@@ -936,7 +992,7 @@ export abstract class BaseTooltipService<
             ..._addManagedElementListeners(this, _getDocument(this.beans), {
                 mousemove: (event: MouseEvent) => {
                     // Refreshed content can shrink out from under a stationary pointer.
-                    if (this.tooltipHovered && !isPointInside(event, eGui.getBoundingClientRect())) {
+                    if (this.tooltipHovered && !isEventInside(event, event, eGui)) {
                         this.tooltipHovered = false;
                         this.startGapCrossing(event, true);
                     } else if (this.gapDeparture && !this.isPointerInGap(event)) {
@@ -952,7 +1008,8 @@ export abstract class BaseTooltipService<
     }
 
     private isTooltipFocused(): boolean {
-        return this.interactionEnabled && !!this.shown?.eGui.contains(_getActiveDomElement(this.beans));
+        const shown = this.shown;
+        return this.interactionEnabled && !!shown && isFocusWithin(shown.eGui);
     }
 
     /** A containing source's attempt must not displace a nested owner that is focused or under the pointer. */
@@ -983,16 +1040,16 @@ export abstract class BaseTooltipService<
     private isPointerInGap(event: MouseEvent | Touch): boolean {
         const departure = this.gapDeparture;
         const shown = this.shown;
-        const owner = this.owner;
+        const ctrl = this.owner?.ctrl;
         return (
             !!departure &&
             !!shown &&
-            !!owner &&
+            !!ctrl &&
             isPointInTooltipGap(
                 event.clientX,
                 event.clientY,
                 departure,
-                this.getTooltipSourceRect(owner.ctrl, owner.ctrl.getGui()),
+                this.getTooltipSourceRect(ctrl, ctrl.getGui()),
                 shown.eGui.getBoundingClientRect(),
                 shown.position.startsWith('top') || shown.position.startsWith('bottom')
             )
@@ -1009,9 +1066,14 @@ export abstract class BaseTooltipService<
         }
     }
 
-    /** Whether focus or the pointer, on the source, its tooltip or between them, keeps the tooltip open. */
     private isHeld(owner: TooltipSourceEntry<TLocation, TTooltip>): boolean {
         return owner.focused || this.hovered.includes(owner) || this.tooltipHovered || !!this.gapDeparture;
+    }
+
+    /** Hides the tooltip at the user's request, and the source crossed on the way to it stays hidden too. */
+    protected dismissTooltip(): void {
+        this.clearGrace();
+        this.hideTooltip(true);
     }
 
     /** Hides the waiting or showing tooltip; without `forceHide`, not while the user interacts with it. */
@@ -1019,16 +1081,21 @@ export abstract class BaseTooltipService<
         if (!this.owner || (!forceHide && this.isTooltipFocused())) {
             return;
         }
+        this.releaseOwner(immediate);
+        for (const removeListener of this.ownerListeners.splice(0)) {
+            removeListener();
+        }
+    }
+
+    /** Takes down the owner's tooltip and clears what tracks it, keeping the owner listeners. */
+    private releaseOwner(immediate: boolean): void {
         this.takeDownTooltip(immediate);
-        this.lastMouseEvent = null;
+        this.lastMouseEvent = undefined;
         this.scrollResumeDelay = undefined;
         this.tooltipHovered = false;
         this.gapDeparture = undefined;
         this.clearLeaveTimeout();
         this.owner = undefined;
-        for (const removeListener of this.ownerListeners.splice(0)) {
-            removeListener();
-        }
     }
 
     /** Takes the owner's tooltip off screen, leaving what tracks the pointer and the owner to the caller. */
@@ -1043,7 +1110,7 @@ export abstract class BaseTooltipService<
             for (let i = 0, len = listeners.length; i < len; ++i) {
                 listeners[i]();
             }
-            const { comp, eGui, destroyPopup } = shown;
+            const { comp, eGui } = shown;
             eGui.classList.add('ag-tooltip-hiding');
             _setAriaHidden(eGui, true);
             if (immediate) {
@@ -1052,7 +1119,8 @@ export abstract class BaseTooltipService<
             const context = this.beans.context;
             window.setTimeout(
                 () => {
-                    destroyPopup?.();
+                    // Read late: the popup handle arrives after a tooltip hidden while it was being attached.
+                    shown.destroyPopup?.();
                     context.destroyBean(comp);
                 },
                 !immediate && this.lastMouseEvent ? FADE_OUT_TOOLTIP_TIMEOUT : 0
@@ -1061,12 +1129,14 @@ export abstract class BaseTooltipService<
         window.clearTimeout(this.showTimeout);
         window.clearTimeout(this.hideTimeout);
         this.shownParams = undefined;
+        this.shownSourceParams = undefined;
+        this.shownDefinition = undefined;
         if (shown?.showDispatched) {
             this.eventSvc.dispatchEvent({ type: 'tooltipHide', parentGui: this.owner!.ctrl.getGui() });
         }
     }
 
-    private onDocumentKeyDown(event: KeyboardEvent): void {
+    private readonly onDocumentKeyDown = (event: KeyboardEvent): void => {
         const owner = this.owner;
         if (!owner) {
             return;
@@ -1081,13 +1151,8 @@ export abstract class BaseTooltipService<
                     source.focus({ preventScroll: true });
                 }
             }
-            this.hideTooltip(true);
-        } else if (
-            event.key === 'Tab' &&
-            this.interactionEnabled &&
-            shown &&
-            source.contains(_getActiveDomElement(this.beans))
-        ) {
+            this.dismissTooltip();
+        } else if (event.key === 'Tab' && this.interactionEnabled && shown && isFocusWithin(source)) {
             const elements = _findFocusableElements(shown.eGui);
             const next = event.shiftKey ? elements.at(-1) : elements[0];
             if (next) {
@@ -1096,17 +1161,16 @@ export abstract class BaseTooltipService<
                 next.focus();
             }
         }
-    }
+    };
 
-    private refreshFocusAria(entry: TooltipSourceEntry<TLocation, TTooltip>): void {
+    private refreshFocusAria(entry: TooltipSourceEntry<TLocation, TTooltip>, tooltip: TTooltip | undefined): void {
         const ctrl = entry.ctrl;
         if (this.owner === entry) {
             this.shown?.undescribe();
         }
-        const tooltip = this.getTooltipDetails(entry);
         const text = tooltip ? this.getAriaDescription(ctrl, tooltip) : undefined;
         const description = entry.focusDescription;
-        // The tooltip callback above can destroy the source.
+        // The aria description callback above can destroy the source.
         if (!text || !entry.isAlive() || text === ctrl.getTooltipAccessibleName?.()) {
             disconnectFocusAria(entry);
             return;
@@ -1149,7 +1213,8 @@ export abstract class BaseTooltipService<
         const ctrl = owner.ctrl;
         const eventSource = ctrl.getGui();
         const ePopup = shown.eGui;
-        const params = shown.params;
+        // `shownParams` is set before `shown` exists and cleared with it.
+        const params = this.shownParams!;
         shown.size = positionPopupForTooltip(popupSvc, {
             ePopup,
             pointer: lastMouseEvent && this.isTooltipPointerAnchored(ctrl) ? lastMouseEvent : undefined,
@@ -1199,7 +1264,6 @@ class ShownTooltip<TParams> {
     constructor(
         public readonly comp: IComponent<TParams>,
         public readonly eGui: HTMLElement,
-        public readonly params: TParams,
         public readonly position: TooltipPosition
     ) {}
 
@@ -1243,26 +1307,23 @@ function disconnectFocusAria(entry: TooltipSourceEntry): void {
     }
 }
 
-/** The composed path when the target hosts an open shadow root, which a parent walk cannot enter; else none. */
-function getShadowPath(event: Event): Node[] | undefined {
-    return (event.target as Element | null)?.shadowRoot ? (event.composedPath() as Node[]) : undefined;
+/** Whether focus is on `element` or inside it. */
+function isFocusWithin(element: HTMLElement): boolean {
+    return element.contains(getActiveElement(element));
 }
 
-/** The next node up an event's composed path, crossing a shadow root to its host. */
-function getComposedParent(node: Node): Node | null {
-    return node.parentNode ?? (node.nodeType === 11 ? (node as ShadowRoot).host : null);
+/** The element focused in `node`'s own tree, which can be a shadow root inside the grid. */
+function getActiveElement(node: Node): Element | null {
+    return (node.getRootNode() as Document | ShadowRoot).activeElement;
 }
 
 function getFocusElement(ctrl: TooltipCtrl<any, any>): HTMLElement {
     return ctrl.getFocusElement?.() ?? ctrl.getGui();
 }
 
-/** By position, as an event leaving a closed shadow root hides its path. */
-function isPointInside(
-    { clientX, clientY }: MouseEvent | Touch,
-    { left, right, top, bottom }: { left: number; right: number; top: number; bottom: number }
-): boolean {
-    return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
+/** By containment, so an overflow counts; past a retargeting shadow root, as the listener sees the event's path. */
+function isEventInside(event: Event, point: MouseEvent | Touch, element: HTMLElement): boolean {
+    return element.contains(event.target as Node) || _isElementOnListenerPath(element, event, point);
 }
 
 function addAriaDescribedBy(source: HTMLElement, id: string): void {
@@ -1270,7 +1331,37 @@ function addAriaDescribedBy(source: HTMLElement, id: string): void {
     _setAriaDescribedBy(source, ids ? `${ids} ${id}` : id);
 }
 
-/** Whether `later` was registered after `earlier` on the same element. */
+/** Whether `latest` holds exactly the params `shown` holds, `value` as `ctrl` compares it; both absent are the same. */
+function haveSameParams(
+    ctrl: TooltipCtrl<any, any>,
+    shown: Readonly<Record<string, unknown>> | undefined,
+    latest: Readonly<Record<string, unknown>> | undefined
+): boolean {
+    if (shown === latest) {
+        return true;
+    }
+    if (!shown || !latest) {
+        return false;
+    }
+    const keys = Object.keys(shown);
+    if (keys.length !== Object.keys(latest).length) {
+        return false;
+    }
+    for (let i = 0, len = keys.length; i < len; ++i) {
+        const key = keys[i];
+        const shownValue = shown[key];
+        const latestValue = latest[key];
+        if (
+            !(key in latest) ||
+            (!Object.is(shownValue, latestValue) &&
+                !(key === 'value' && ctrl.isValueParamUnchanged?.(shownValue, latestValue)))
+        ) {
+            return false;
+        }
+    }
+    return true;
+}
+
 function isLaterOnElement(later: TooltipSourceEntry, earlier: TooltipSourceEntry): boolean {
     let entry = later.nextTooltipSource;
     while (entry && entry !== earlier) {

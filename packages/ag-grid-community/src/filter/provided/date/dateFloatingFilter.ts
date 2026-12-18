@@ -17,10 +17,8 @@ import type { ElementParams } from '../../../utils/element';
 import type { GridInputTextField } from '../../../widgets/gridWidgetTypes';
 import type { FloatingFilterDisplayParams, IFloatingFilterParams } from '../../floating/floatingFilter';
 import { _addReadOnlyFilterInputListeners, _clearFloatingFilterModel } from '../../floating/floatingFilterUtils';
-import {
-    FloatingFilterValueTooltipSource,
-    _isFloatingFilterValueTooltipEnabled,
-} from '../../floating/provided/floatingFilterValueTooltipSource';
+import { _addFloatingFilterValueTooltip } from '../../floating/floatingFilterValueTooltipSource';
+import type { FloatingFilterValueTooltipSource } from '../../floating/floatingFilterValueTooltipSource';
 import { SimpleFloatingFilter } from '../../floating/provided/simpleFloatingFilter';
 import type { ISimpleFilterModel } from '../iSimpleFilter';
 import type { OptionsFactory } from '../optionsFactory';
@@ -81,10 +79,10 @@ export class DateFloatingFilter extends SimpleFloatingFilter<IFloatingFilterPara
             .setClearButtonEnabled(!this.readOnly)
             .onValueClear(() => _clearFloatingFilterModel(this.beans, this.params));
         _addReadOnlyFilterInputListeners(this, this.eReadOnlyText.getGui(), () => this.params.showParentFilter());
-        const beans = this.beans;
-        if (_isFloatingFilterValueTooltipEnabled(beans)) {
-            this.addManagedListeners(this.getGui(), { input: () => this.tooltipSource?.refresh() });
-            this.tooltipSource = new FloatingFilterValueTooltipSource(this, beans, params.column);
+        const tooltipSource = _addFloatingFilterValueTooltip(this.beans, this, params.column);
+        this.tooltipSource = tooltipSource;
+        if (tooltipSource) {
+            this.addManagedListeners(this.getGui(), { input: () => tooltipSource.refresh() });
         }
     }
 

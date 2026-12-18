@@ -163,7 +163,7 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     }
 
     public postConstruct(): void {
-        this.beans.tooltipSourceSvc?.deferTooltip(this, this.focusWrapper);
+        this.beans.tooltipSourceSvc?.addDeferredTooltip(this, this.focusWrapper);
 
         this.addDestroyFunc(() => this.destroyCellRendererComponent?.());
 
@@ -208,9 +208,9 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     }
 
     public createTooltip(): void {
-        this.tooltipFeature = this.beans.tooltipSourceSvc?.addTooltip(
+        this.tooltipFeature = this.beans.tooltipSvc?.addTooltip(
             this,
-            new SetFilterListItemTooltipSource(this, this.focusWrapper, this.beans)
+            new SetFilterListItemTooltipSource(this.beans, this, this.focusWrapper)
         );
     }
 
@@ -657,6 +657,7 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     public override destroy(): void {
         this.rendererGuard.invalidate();
         this.pendingCellRendererClaim = undefined;
+        this.beans.tooltipSourceSvc?.removeTooltip(this.focusWrapper);
         super.destroy();
     }
 

@@ -2,12 +2,12 @@ import type { AgEvent } from 'ag-stack';
 import { KeyCode, _clearElement, _setDisabled } from 'ag-stack';
 
 import type { FilterAction } from '../interfaces/iFilter';
+import { MessageTooltipSource } from '../tooltip/messageTooltipSource';
 import type { TooltipFeature } from '../tooltip/tooltipFeature';
 import type { ElementParams } from '../utils/element';
 import { _createElement } from '../utils/element';
 import type { ComponentSelector } from '../widgets/component';
 import { Component } from '../widgets/component';
-import { FilterApplyButtonTooltipSource } from './filterApplyButtonTooltipSource';
 
 interface FilterButtonCompParams {
     className?: string;
@@ -120,7 +120,8 @@ export class FilterButtonComp extends Component<FilterAction> {
 
         this.destroyBean(this.validationTooltipFeature);
         this.validationTooltipFeature =
-            eApplyButton && this.beans.tooltipSvc?.createTooltip(new FilterApplyButtonTooltipSource(eApplyButton));
+            eApplyButton &&
+            this.beans.tooltipSvc?.createTooltip(new MessageTooltipSource(eApplyButton, 'filter', 1000));
         this.updateValidity(this.valid, this.validationMessage);
 
         eGui.append(fragment);

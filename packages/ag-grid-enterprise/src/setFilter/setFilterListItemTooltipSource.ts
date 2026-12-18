@@ -5,9 +5,9 @@ import type { SetFilterListItem } from './setFilterListItem';
 
 export class SetFilterListItemTooltipSource extends _TextTooltipSource {
     constructor(
+        beans: BeanCollection,
         private readonly item: SetFilterListItem<any>,
-        private readonly eGui: HTMLElement,
-        beans: BeanCollection
+        private readonly eGui: HTMLElement
     ) {
         super(beans);
     }

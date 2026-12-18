@@ -6,6 +6,7 @@ import {
     GridColumns,
     GridRows,
     TestGridsManager,
+    asyncSetTimeout,
     getGridHTMLElement,
     getVisibleTooltips as getTooltips,
     waitForTooltips,
@@ -21,6 +22,8 @@ import {
     setupAgTestIds,
 } from 'ag-grid-community';
 import type {
+    ColDef,
+    GridApi,
     GridOptions,
     ICellRendererComp,
     ICellRendererParams,
@@ -1033,5 +1036,640 @@ describe('Tooltip inheritance in group columns', () => {
         await waitForTooltips(1);
         expect(document.querySelector('.capture-tooltip')).not.toBeNull();
         expect(capturedValueFormatted).toBe('formatted:Australia');
+    });
+
+    test('a full-width group row renderer tooltip passes the group formatted value to tooltipComponent, null when unformatted (groupRows)', async () => {
+        const captureFor = async (valueFormatter: ColDef['valueFormatter']) => {
+            let captured: { value: unknown; valueFormatted: unknown } | undefined;
+
+            class SetTooltipRenderer implements ICellRendererComp {
+                private readonly eGui = document.createElement('span');
+                init(params: ICellRendererParams) {
+                    this.eGui.textContent = String(params.value);
+                    params.setTooltip('Renderer tooltip');
+                }
+                getGui() {
+                    return this.eGui;
+                }
+                refresh() {
+                    return false;
+                }
+            }
+
+            class CaptureTooltip implements ITooltipComp {
+                private readonly eGui = document.createElement('div');
+                init(params: ITooltipParams) {
+                    captured = { value: params.value, valueFormatted: params.valueFormatted };
+                    this.eGui.className = 'ag-tooltip-custom capture-tooltip';
+                    this.eGui.textContent = 'captured';
+                }
+                getGui() {
+                    return this.eGui;
+                }
+            }
+
+            const api = await gridMgr.createGridAndWait('tooltip-group-rows-renderer-formatted', {
+                columnDefs: [
+                    { field: 'country', rowGroup: true, hide: true, valueFormatter, tooltipComponent: CaptureTooltip },
+                    { field: 'athlete' },
+                ],
+                rowData: [{ country: 'Australia', athlete: 'Alice' }],
+                groupDisplayType: 'groupRows',
+                groupRowRenderer: SetTooltipRenderer,
+                tooltipShowDelay: TOOLTIP_SHOW_DELAY,
+                tooltipSwitchShowDelay: TOOLTIP_SHOW_DELAY,
+            });
+            const gridDiv = getGridHTMLElement(api)!;
+            const groupRow = await waitFor(() =>
+                getByTestId(gridDiv, agTestIdFor.rowNode('row-group-country-Australia'))
+            );
+
+            await userEvent.hover(groupRow);
+            await waitForTooltips(1);
+            gridMgr.reset();
+            return captured;
+        };
+
+        // as the group's display read gives it: the formatter's output, else null
+        expect({
+            unformatted: await captureFor(undefined),
+            formatted: await captureFor((params) => `formatted:${params.value}`),
+        }).toEqual({
+            unformatted: { value: 'Renderer tooltip', valueFormatted: null },
+            formatted: { value: 'Renderer tooltip', valueFormatted: 'formatted:Australia' },
+        });
+    });
+
+    /** Hovers the full-width row `rowId`; reads its tooltips once `expected` shows, or after the 0 ms timer. */
+    const hoverFullWidthRow = async (api: GridApi, rowId: string, expected: string[]) => {
+        const row = await waitFor(() => getByTestId(getGridHTMLElement(api)!, agTestIdFor.rowNode(rowId)));
+        await userEvent.hover(row);
+        const shownTexts = () => getTooltips().map((element) => element.textContent);
+        if (expected.length) {
+            await waitFor(() => expect(shownTexts()).toEqual(expected), { timeout: 2000 });
+        } else {
+            // a negative check: no positive signal follows a tooltip that never shows
+            await asyncSetTimeout(0);
+        }
+        const shown = shownTexts();
+        await userEvent.unhover(row);
+        await waitFor(() => expect(getTooltips()).toEqual([]));
+        return { row, shown };
+    };
+
+    test('a full-width group row follows new columnDefs on the same row: a tooltip added shows, tooltip false hides the truncated group label, lifting it shows the label again', async () => {
+        const cases: [GridOptions['tooltipShowMode'], ColDef, string[], ColDef, string[]][] = [
+            ['standard', {}, [], { tooltip: 'Y' }, ['Y']],
+            ['auto', { tooltip: 'X' }, ['X'], { tooltip: false }, []],
+            ['auto', {}, ['Australia'], { tooltip: false }, []],
+            ['auto', { tooltip: false }, [], {}, ['Australia']],
+        ];
+        const results = [];
+        for (const [tooltipShowMode, before, shownBefore, after, shownAfter] of cases) {
+            const columnDefs = (country: ColDef): ColDef[] => [
+                { field: 'country', rowGroup: true, hide: true, ...country },
+                { field: 'athlete' },
+            ];
+            const api = await gridMgr.createGridAndWait('tooltip-group-rows-redefined', {
+                columnDefs: columnDefs(before),
+                rowData: [{ country: 'Australia', athlete: 'Alice' }],
+                groupDisplayType: 'groupRows',
+                tooltipShowMode,
+                tooltipShowDelay: TOOLTIP_SHOW_DELAY,
+                tooltipSwitchShowDelay: TOOLTIP_SHOW_DELAY,
+            });
+            const first = await hoverFullWidthRow(api, 'row-group-country-Australia', shownBefore);
+            api.setGridOption('columnDefs', columnDefs(after));
+            const second = await hoverFullWidthRow(api, 'row-group-country-Australia', shownAfter);
+            results.push({ before: first.shown, after: second.shown, sameRow: first.row === second.row });
+            gridMgr.reset();
+        }
+
+        // group rows inherit their column's tooltip, and tooltip: false turns a column's tooltips off
+        expect(results).toEqual([
+            { before: [], after: ['Y'], sameRow: true },
+            { before: ['X'], after: [], sameRow: true },
+            { before: ['Australia'], after: [], sameRow: true },
+            { before: [], after: ['Australia'], sameRow: true },
+        ]);
+    });
+
+    test('a full-width group row browser title follows new columnDefs on the same row', async () => {
+        const columnDefs = (tooltip: string): ColDef[] => [
+            { field: 'country', rowGroup: true, hide: true, tooltip },
+            { field: 'athlete' },
+        ];
+        const api = await gridMgr.createGridAndWait('tooltip-group-rows-redefined-title', {
+            columnDefs: columnDefs('X'),
+            rowData: [{ country: 'Australia', athlete: 'Alice' }],
+            groupDisplayType: 'groupRows',
+            enableBrowserTooltips: true,
+        });
+        const groupRow = () =>
+            getByTestId(getGridHTMLElement(api)!, agTestIdFor.rowNode('row-group-country-Australia'));
+        const before = await waitFor(groupRow);
+        const titleBefore = before.getAttribute('title');
+        api.setGridOption('columnDefs', columnDefs('Y'));
+
+        expect({ titleBefore, titleAfter: groupRow().getAttribute('title'), sameRow: groupRow() === before }).toEqual({
+            titleBefore: 'X',
+            titleAfter: 'Y',
+            sameRow: true,
+        });
+    });
+
+    class GroupRowTooltipRenderer implements ICellRendererComp {
+        private readonly eGui = document.createElement('span');
+        init(params: ICellRendererParams) {
+            this.eGui.textContent = String(params.value);
+            params.setTooltip('R');
+        }
+        getGui() {
+            return this.eGui;
+        }
+        refresh() {
+            return false;
+        }
+    }
+
+    test("a full-width group row renderer tooltip closes when new columnDefs drop its grouped column's tooltipComponent (groupRows)", async () => {
+        class CompA implements ITooltipComp {
+            private readonly eGui = document.createElement('div');
+            init(params: ITooltipParams) {
+                this.eGui.className = 'ag-tooltip-custom';
+                this.eGui.textContent = `A:${params.value}`;
+            }
+            getGui() {
+                return this.eGui;
+            }
+        }
+        const api = await gridMgr.createGridAndWait('tooltip-group-rows-renderer-follow', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true, tooltip: 'X', tooltipComponent: CompA },
+                { field: 'athlete' },
+            ],
+            rowData: [{ country: 'Australia', athlete: 'Alice' }],
+            groupDisplayType: 'groupRows',
+            groupRowRenderer: GroupRowTooltipRenderer,
+            tooltipShowDelay: TOOLTIP_SHOW_DELAY,
+            tooltipSwitchShowDelay: TOOLTIP_SHOW_DELAY,
+        });
+        const groupRow = () =>
+            getByTestId(getGridHTMLElement(api)!, agTestIdFor.rowNode('row-group-country-Australia'));
+        const before = await waitFor(groupRow);
+        const shownTexts = () => getTooltips().map((element) => element.textContent);
+
+        await userEvent.hover(before);
+        await waitFor(() => expect(shownTexts()).toEqual(['A:R']));
+
+        api.setGridOption('columnDefs', [{ field: 'country', rowGroup: true, hide: true }, { field: 'athlete' }]);
+        await waitFor(() => expect(shownTexts()).toEqual([]));
+        expect(groupRow()).toBe(before);
+
+        await userEvent.unhover(before);
+        await userEvent.hover(before);
+        await waitFor(() => expect(shownTexts()).toEqual(['R']));
+    });
+
+    test('a full-width group row renderer tooltip closes when its column definition changes, and shows again on the next hover after new columnDefs that give its column no tooltip (groupRows)', async () => {
+        const columnDefs = (headerName: string): ColDef[] => [
+            { field: 'country', rowGroup: true, hide: true, headerName },
+            { field: 'athlete' },
+        ];
+        const api = await gridMgr.createGridAndWait('tooltip-group-rows-renderer-kept', {
+            columnDefs: columnDefs('A'),
+            rowData: [{ country: 'Australia', athlete: 'Alice' }],
+            groupDisplayType: 'groupRows',
+            groupRowRenderer: GroupRowTooltipRenderer,
+            tooltipShowDelay: TOOLTIP_SHOW_DELAY,
+            tooltipSwitchShowDelay: TOOLTIP_SHOW_DELAY,
+        });
+        const shownTexts = () => getTooltips().map((element) => element.textContent);
+
+        // a definition change closes the open tooltip (component-tooltip/index.mdoc)
+        const row = await waitFor(() =>
+            getByTestId(getGridHTMLElement(api)!, agTestIdFor.rowNode('row-group-country-Australia'))
+        );
+        await userEvent.hover(row);
+        await waitFor(() => expect(shownTexts()).toEqual(['R']), { timeout: 2000 });
+        api.setGridOption('columnDefs', columnDefs('B'));
+        await waitFor(() => expect(shownTexts()).toEqual([]), { timeout: 2000 });
+        const afterOpenChange = {
+            sameRow: getByTestId(getGridHTMLElement(api)!, agTestIdFor.rowNode('row-group-country-Australia')) === row,
+        };
+        await userEvent.unhover(row);
+
+        const again = await hoverFullWidthRow(api, 'row-group-country-Australia', ['R']);
+        api.setGridOption('columnDefs', columnDefs('C'));
+        const afterUnhovered = await hoverFullWidthRow(api, 'row-group-country-Australia', ['R']);
+
+        expect({
+            afterOpenChange,
+            again: { shown: again.shown, sameRow: again.row === row },
+            afterUnhovered: { shown: afterUnhovered.shown, sameRow: afterUnhovered.row === row },
+        }).toEqual({
+            afterOpenChange: { sameRow: true },
+            again: { shown: ['R'], sameRow: true },
+            afterUnhovered: { shown: ['R'], sameRow: true },
+        });
+    });
+
+    test('a tree data full-width group row follows a new autoGroupColumnDef: a tooltip added shows, tooltip false hides the truncated group label', async () => {
+        const cases: [GridOptions['tooltipShowMode'], ColDef, string[], ColDef, string[]][] = [
+            ['standard', {}, [], { tooltip: 'Y' }, ['Y']],
+            ['auto', { tooltip: 'X' }, ['X'], { tooltip: false }, []],
+        ];
+        const results = [];
+        for (const [tooltipShowMode, before, shownBefore, after, shownAfter] of cases) {
+            const api = await gridMgr.createGridAndWait('tooltip-tree-group-rows-redefined', {
+                treeData: true,
+                treeDataParentIdField: 'parentId',
+                getRowId: (params) => params.data.id,
+                autoGroupColumnDef: { field: 'name', ...before },
+                columnDefs: [],
+                rowData: [
+                    { id: 'au', parentId: null, name: 'Australia' },
+                    { id: 'au-syd', parentId: 'au', name: 'Sydney' },
+                ],
+                groupDisplayType: 'groupRows',
+                tooltipShowMode,
+                tooltipShowDelay: TOOLTIP_SHOW_DELAY,
+                tooltipSwitchShowDelay: TOOLTIP_SHOW_DELAY,
+            });
+            const first = await hoverFullWidthRow(api, 'au', shownBefore);
+            api.setGridOption('autoGroupColumnDef', { field: 'name', ...after });
+            const second = await hoverFullWidthRow(api, 'au', shownAfter);
+            results.push({ before: first.shown, after: second.shown, sameRow: first.row === second.row });
+            gridMgr.reset();
+        }
+
+        expect(results).toEqual([
+            { before: [], after: ['Y'], sameRow: true },
+            { before: ['X'], after: [], sameRow: true },
+        ]);
+    });
+
+    test('redrawing a full-width row closes the tooltip its renderer shows', async () => {
+        class FullWidthRenderer implements ICellRendererComp {
+            private readonly eGui = document.createElement('span');
+            init(params: ICellRendererParams) {
+                this.eGui.textContent = String(params.data.name);
+                params.setTooltip('Own tooltip');
+            }
+            getGui() {
+                return this.eGui;
+            }
+            refresh() {
+                return false;
+            }
+        }
+        const api = await gridMgr.createGridAndWait('tooltip-full-width-redraw', {
+            columnDefs: [{ field: 'name' }],
+            rowData: [{ id: 'r1', name: 'Alice' }],
+            getRowId: (params) => params.data.id,
+            isFullWidthRow: () => true,
+            fullWidthCellRenderer: FullWidthRenderer,
+            tooltipShowDelay: TOOLTIP_SHOW_DELAY,
+        });
+        const row = await waitFor(() => getByTestId(getGridHTMLElement(api)!, agTestIdFor.rowNode('r1')));
+        await userEvent.hover(row);
+        await waitForTooltips(1);
+        expect(getTooltips().map((element) => element.textContent)).toEqual(['Own tooltip']);
+
+        api.redrawRows({ rowNodes: [api.getRowNode('r1')!] });
+        await waitForTooltips(0);
+    });
+
+    test('a full-width row that is not a group shows no autoGroupColumnDef tooltip, set at creation or later', async () => {
+        class FullWidthRenderer implements ICellRendererComp {
+            private readonly eGui = document.createElement('span');
+            init(params: ICellRendererParams) {
+                this.eGui.textContent = String(params.data.name);
+                if (params.data.id === 'r2') {
+                    params.setTooltip('Own tooltip');
+                }
+            }
+            getGui() {
+                return this.eGui;
+            }
+            refresh() {
+                return false;
+            }
+        }
+        const api = await gridMgr.createGridAndWait('tooltip-full-width-not-group', {
+            columnDefs: [{ field: 'name' }],
+            autoGroupColumnDef: { tooltip: 'Group tooltip' },
+            rowData: [
+                { id: 'r1', name: 'Alice' },
+                { id: 'r2', name: 'Bob' },
+            ],
+            getRowId: (params) => params.data.id,
+            isFullWidthRow: () => true,
+            fullWidthCellRenderer: FullWidthRenderer,
+            tooltipShowMode: 'auto',
+            tooltipShowDelay: TOOLTIP_SHOW_DELAY,
+            tooltipSwitchShowDelay: TOOLTIP_SHOW_DELAY,
+        });
+        const first = await hoverFullWidthRow(api, 'r1', []);
+        api.setGridOption('autoGroupColumnDef', { tooltip: 'New group tooltip' });
+        const second = await hoverFullWidthRow(api, 'r1', []);
+        // the control: a full-width row of the same grid shows the tooltip its renderer sets
+        const control = await hoverFullWidthRow(api, 'r2', ['Own tooltip']);
+
+        expect({
+            before: first.shown,
+            after: second.shown,
+            sameRow: first.row === second.row,
+            control: control.shown,
+        }).toEqual({
+            before: [],
+            after: [],
+            sameRow: true,
+            control: ['Own tooltip'],
+        });
+    });
+
+    test('a full-width renderer clearing its tooltip leaves a group row its grouped column tooltip, and no tooltip where that column has none or turns it off, or the row is not a group', async () => {
+        let rendererParams: ICellRendererParams | undefined;
+        class ClearingRenderer implements ICellRendererComp {
+            private readonly eGui = document.createElement('span');
+            public init(params: ICellRendererParams) {
+                rendererParams = params;
+                this.eGui.textContent = String(params.value ?? params.data?.name);
+                params.setTooltip('R');
+            }
+            public getGui() {
+                return this.eGui;
+            }
+            public refresh() {
+                return false;
+            }
+        }
+        const groupRows = (country: ColDef, tooltipShowMode: GridOptions['tooltipShowMode']): GridOptions => ({
+            columnDefs: [{ field: 'country', rowGroup: true, hide: true, ...country }, { field: 'athlete' }],
+            rowData: [{ country: 'Australia', athlete: 'Alice' }],
+            groupDisplayType: 'groupRows',
+            groupRowRenderer: ClearingRenderer,
+            tooltipShowMode,
+        });
+        // the renderer's display check governs only its own text, so clearing the text drops it too
+        const cases: [string, GridOptions, string, (() => boolean) | undefined][] = [
+            ['column tooltip', groupRows({ tooltip: 'X' }, 'standard'), 'row-group-country-Australia', () => false],
+            ['no column tooltip', groupRows({}, 'standard'), 'row-group-country-Australia', undefined],
+            ['tooltip false', groupRows({ tooltip: false }, 'auto'), 'row-group-country-Australia', () => true],
+            [
+                'not a group',
+                {
+                    columnDefs: [{ field: 'name' }],
+                    autoGroupColumnDef: { tooltip: 'Group tooltip' },
+                    rowData: [{ id: 'r1', name: 'Alice' }],
+                    getRowId: (params) => params.data.id,
+                    isFullWidthRow: () => true,
+                    fullWidthCellRenderer: ClearingRenderer,
+                    tooltipShowMode: 'auto',
+                },
+                'r1',
+                undefined,
+            ],
+        ];
+        const results: { name: string; before: string[]; after: string[] }[] = [];
+        for (const [name, options, rowId, shouldDisplay] of cases) {
+            const api = await gridMgr.createGridAndWait('tooltip-full-width-renderer-clears', {
+                ...options,
+                tooltipShowDelay: TOOLTIP_SHOW_DELAY,
+                tooltipSwitchShowDelay: TOOLTIP_SHOW_DELAY,
+            });
+            const before = await hoverFullWidthRow(api, rowId, ['R']);
+            // `setTooltip` types its value as a string; JavaScript renderers clear it with undefined
+            const clearTooltip: (value: string | undefined, shouldDisplayTooltip?: () => boolean) => void =
+                rendererParams!.setTooltip;
+            clearTooltip(undefined, shouldDisplay);
+            const expectedAfter = name === 'column tooltip' ? ['X'] : [];
+            const after = await hoverFullWidthRow(api, rowId, expectedAfter);
+            results.push({ name, before: before.shown, after: after.shown });
+            gridMgr.reset();
+        }
+
+        expect(results).toEqual([
+            { name: 'column tooltip', before: ['R'], after: ['X'] },
+            { name: 'no column tooltip', before: ['R'], after: [] },
+            { name: 'tooltip false', before: ['R'], after: [] },
+            { name: 'not a group', before: ['R'], after: [] },
+        ]);
+    });
+
+    test('the single group column keeps its definition across a refresh, and its tooltip follows the grouped columns', async () => {
+        const columnDefs = (): GridOptions['columnDefs'] => [
+            { field: 'country', rowGroup: true, hide: true, tooltip: (params) => `Country ${params.value}` },
+            { field: 'sport', hide: true },
+            { field: 'athlete' },
+        ];
+        const api = await gridMgr.createGridAndWait('tooltip-group-single-stable', {
+            columnDefs: columnDefs(),
+            rowData: [{ country: 'Australia', sport: 'Swimming', athlete: 'Alice' }],
+        });
+        const autoCol = api.getColumn(GROUP_AUTO_COLUMN_ID)!;
+        const colDef = autoCol.getColDef();
+        const read = (step: string) => {
+            const col = api.getColumn(GROUP_AUTO_COLUMN_ID)!;
+            return { step, kept: col === autoCol && col.getColDef() === colDef, enabled: col.isTooltipEnabled() };
+        };
+        const states = [read('created')];
+        api.setGridOption('columnDefs', columnDefs());
+        states.push(read('redefined'));
+        api.setRowGroupColumns(['sport']);
+        states.push(read('by sport'));
+        api.setRowGroupColumns(['country']);
+        states.push(read('by country'));
+
+        expect(states).toEqual([
+            { step: 'created', kept: true, enabled: true },
+            { step: 'redefined', kept: true, enabled: true },
+            { step: 'by sport', kept: true, enabled: false },
+            { step: 'by country', kept: true, enabled: true },
+        ]);
+    });
+
+    test('tooltip false on autoGroupColumnDef turns its tooltipComponent off until the grouped column has a tooltip', async () => {
+        class CustomTooltip implements ITooltipComp {
+            private readonly eGui = document.createElement('div');
+
+            init(params: ITooltipParams) {
+                this.eGui.textContent = `custom:${params.value}`;
+            }
+
+            getGui() {
+                return this.eGui;
+            }
+        }
+
+        const api = await gridMgr.createGridAndWait('tooltip-group-false-component', {
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'sport', hide: true, tooltip: (params) => `Sport ${params.value}` },
+                { field: 'athlete' },
+            ],
+            autoGroupColumnDef: { tooltip: false, tooltipComponent: CustomTooltip },
+            rowData: [{ country: 'Australia', sport: 'Swimming', athlete: 'Alice' }],
+        });
+        const read = (step: string) => ({ step, enabled: api.getColumn(GROUP_AUTO_COLUMN_ID)!.isTooltipEnabled() });
+        const states = [read('by country')];
+        api.setRowGroupColumns(['sport']);
+        states.push(read('by sport'));
+
+        expect(states).toEqual([
+            { step: 'by country', enabled: false },
+            { step: 'by sport', enabled: true },
+        ]);
+    });
+
+    test('leaf rows of the single group column show the autoGroupColumnDef tooltipField of their own row', async () => {
+        allowLegacyTooltipProperties();
+        const api = await gridMgr.createGridAndWait('tooltip-group-leaf-field', {
+            columnDefs: [{ field: 'country', rowGroup: true, hide: true }, { field: 'athlete' }],
+            autoGroupColumnDef: { tooltipField: 'athlete' },
+            rowData: [
+                { country: 'Australia', athlete: 'Alice' },
+                { country: 'Australia', athlete: 'Bob' },
+            ],
+            groupDefaultExpanded: -1,
+            tooltipShowDelay: TOOLTIP_SHOW_DELAY,
+            tooltipSwitchShowDelay: TOOLTIP_SHOW_DELAY,
+        });
+        const gridDiv = getGridHTMLElement(api)!;
+
+        await userEvent.hover(await waitFor(() => getByTestId(gridDiv, agTestIdFor.autoGroupCell('1'))));
+        await waitForTooltips(1);
+        expect(getTooltips().map((element) => element.textContent)).toEqual(['Bob']);
+    });
+
+    test('a tree data leaf reads a dotted autoGroupColumnDef tooltipField as one key with suppressFieldDotNotation', async () => {
+        allowLegacyTooltipProperties();
+        const api = await gridMgr.createGridAndWait('tooltip-tree-leaf-dotted-field', {
+            treeData: true,
+            groupDefaultExpanded: -1,
+            getDataPath: (data) => data.path,
+            suppressFieldDotNotation: true,
+            autoGroupColumnDef: { tooltipField: 'info.name' },
+            columnDefs: [{ field: 'size' }],
+            rowData: [
+                {
+                    path: ['Desktop', 'proposal.xlsx'],
+                    size: 512,
+                    'info.name': 'Flat key',
+                    info: { name: 'Nested path' },
+                },
+            ],
+            tooltipShowDelay: TOOLTIP_SHOW_DELAY,
+            tooltipSwitchShowDelay: TOOLTIP_SHOW_DELAY,
+        });
+        const gridDiv = getGridHTMLElement(api)!;
+
+        await userEvent.hover(await waitFor(() => getByTestId(gridDiv, agTestIdFor.autoGroupCell('0'))));
+        await waitForTooltips(1);
+        expect(getTooltips().map((element) => element.textContent)).toEqual(['Flat key']);
+    });
+
+    test('a tree data full-width group row reads a dotted autoGroupColumnDef tooltipField as a path, and as one key with suppressFieldDotNotation', async () => {
+        const shown: { suppressFieldDotNotation: boolean; texts: string[] }[] = [];
+        for (const suppressFieldDotNotation of [false, true]) {
+            const api = await gridMgr.createGridAndWait('tooltip-tree-group-rows-dotted-field', {
+                treeData: true,
+                treeDataParentIdField: 'parentId',
+                getRowId: (params) => params.data.id,
+                autoGroupColumnDef: { field: 'name', tooltipField: 'info.name' },
+                columnDefs: [],
+                rowData: [
+                    { id: 'au', parentId: null, name: 'Australia', info: { name: 'Nested' }, 'info.name': 'Flat' },
+                    { id: 'au-syd', parentId: 'au', name: 'Sydney' },
+                ],
+                groupDisplayType: 'groupRows',
+                suppressFieldDotNotation,
+                tooltipShowDelay: TOOLTIP_SHOW_DELAY,
+                tooltipSwitchShowDelay: TOOLTIP_SHOW_DELAY,
+            });
+            const row = await waitFor(() => getByTestId(getGridHTMLElement(api)!, agTestIdFor.rowNode('au')));
+            await userEvent.hover(row);
+            await waitForTooltips(1);
+            shown.push({
+                suppressFieldDotNotation,
+                texts: getTooltips().map((element) => element.textContent),
+            });
+            await userEvent.unhover(row);
+            gridMgr.reset();
+        }
+
+        expect(shown).toEqual([
+            { suppressFieldDotNotation: false, texts: ['Nested'] },
+            { suppressFieldDotNotation: true, texts: ['Flat'] },
+        ]);
+    });
+
+    test('a tree data full-width group row without autoGroupColumnDef previews its truncated label in auto mode, and shows nothing in standard mode', async () => {
+        const shown: { tooltipShowMode: string; texts: string[] }[] = [];
+        let label: string | null | undefined;
+        for (const tooltipShowMode of ['auto', 'standard'] as const) {
+            const api = await gridMgr.createGridAndWait('tooltip-tree-group-rows-no-auto-group-def', {
+                treeData: true,
+                treeDataParentIdField: 'parentId',
+                getRowId: (params) => params.data.id,
+                columnDefs: [{ field: 'name' }],
+                rowData: [
+                    { id: 'au', parentId: null, name: 'Australia' },
+                    { id: 'au-syd', parentId: 'au', name: 'Sydney' },
+                ],
+                groupDisplayType: 'groupRows',
+                tooltipShowMode,
+                tooltipShowDelay: TOOLTIP_SHOW_DELAY,
+                tooltipSwitchShowDelay: TOOLTIP_SHOW_DELAY,
+            });
+            const row = await waitFor(() => getByTestId(getGridHTMLElement(api)!, agTestIdFor.rowNode('au')));
+            label = row.querySelector('.ag-group-value')?.textContent;
+            const hovered = await hoverFullWidthRow(api, 'au', tooltipShowMode === 'auto' && label ? [label] : []);
+            shown.push({ tooltipShowMode, texts: hovered.shown });
+            gridMgr.reset();
+        }
+
+        // the preview is the label the row shows
+        expect(label).toMatch(/\S/);
+        expect(shown).toEqual([
+            { tooltipShowMode: 'auto', texts: [label] },
+            { tooltipShowMode: 'standard', texts: [] },
+        ]);
+    });
+
+    test('a shown group cell tooltip closes when new columnDefs change its value, and the next hover shows the new value', async () => {
+        const columnDefs = (prefix: string): GridOptions['columnDefs'] => [
+            { field: 'country', rowGroup: true, hide: true, tooltip: (params) => `${prefix} ${params.value}` },
+            { field: 'athlete' },
+        ];
+        const api = await gridMgr.createGridAndWait('tooltip-group-redefined-closes', {
+            columnDefs: columnDefs('A'),
+            rowData: [{ country: 'Australia', athlete: 'Alice' }],
+            tooltipShowDelay: TOOLTIP_SHOW_DELAY,
+            tooltipSwitchShowDelay: TOOLTIP_SHOW_DELAY,
+        });
+        const gridDiv = getGridHTMLElement(api)!;
+        const groupCell = () => getByTestId(gridDiv, agTestIdFor.autoGroupCell('row-group-country-Australia'));
+        const shownTexts = () => getTooltips().map((element) => element.textContent);
+
+        await userEvent.hover(await waitFor(groupCell));
+        await waitForTooltips(1);
+        const shown = shownTexts();
+
+        api.setGridOption('columnDefs', columnDefs('B'));
+        // fails naming the tooltip still shown when it never closes
+        await waitFor(() => expect(shownTexts()).toEqual([]), { timeout: 2000 });
+        const afterUpdate = shownTexts();
+
+        await userEvent.unhover(await waitFor(groupCell));
+        await userEvent.hover(await waitFor(groupCell));
+        await waitForTooltips(1);
+
+        expect({ shown, afterUpdate, hoveredAgain: shownTexts() }).toEqual({
+            shown: ['A Australia'],
+            afterUpdate: [],
+            hoveredAgain: ['B Australia'],
+        });
     });
 });

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { mountGrid } from '../src/mountGrid';
 
@@ -252,6 +252,41 @@ test('focus tooltips describe cells and headers without changing their accessibl
     await expect(header).not.toHaveAttribute('aria-owns');
 });
 
+test('focus tooltips show on a cell focused by a click, but on a built-in control only when focus is visible', async ({
+    page,
+}) => {
+    const { cell, grid } = await mountGrid(page, {
+        options: () => ({
+            tooltipShowMode: 'standard',
+            columnDefs: [{ field: 'value', tooltip: true }],
+            rowData: [{ value: 'First' }, { value: 'Second' }, { value: 'Third' }],
+            tooltipTrigger: 'focus',
+            tooltipShowDelay: 0,
+            enableControlTooltips: true,
+            pagination: true,
+            paginationPageSize: 1,
+            paginationPageSizeSelector: false,
+        }),
+    });
+    const tooltip = page.getByRole('tooltip');
+    const source = cell(0, 'value');
+    await source.click();
+    await expect(source).toBeFocused();
+    await expect(tooltip).toHaveText('First');
+
+    const next = grid.locator('[data-ref="btNext"]');
+    await next.click();
+    await expect(next).toBeFocused();
+    expect(await next.evaluate((element) => element.matches(':focus-visible'))).toBe(false);
+    // Past the show delay: a control focused by the pointer must not open its tooltip.
+    await page.waitForTimeout(200);
+    await expect(tooltip).toHaveCount(0);
+
+    await page.keyboard.press('Tab');
+    await expect(grid.locator('[data-ref="btLast"]')).toBeFocused();
+    await expect(tooltip).toHaveText('Go to last page');
+});
+
 test('focus tooltips survive keyboard scrolling into view', async ({ page }) => {
     const { cell, withApi } = await mountGrid(page, {
         width: 400,
@@ -428,6 +463,73 @@ for (const mode of ['open', 'closed'] as const) {
     });
 }
 
+for (const mode of ['light DOM', 'open', 'closed', 'nested closed'] as const) {
+    const where = {
+        'light DOM': 'in the light DOM',
+        open: 'inside an open shadow root',
+        closed: 'inside a closed shadow root',
+        'nested closed': 'inside a closed shadow root inside a closed one',
+    }[mode];
+    for (const onOtherCell of [false, true]) {
+        const title = onOtherCell
+            ? `during a long press on a cell ${where}, the native context menu of another cell is left alone`
+            : `a long press on a cell ${where} suppresses the native context menu and shows its tooltip`;
+        test(title, async ({ page }) => {
+            await mountGrid(page, { options: () => ({ columnDefs: [{ field: 'value' }], rowData: [] }) });
+            const gridDiv = await page.evaluateHandle((mode) => {
+                const div = document.createElement('div');
+                div.style.width = '400px';
+                div.style.height = '200px';
+                const host = document.body.appendChild(document.createElement('div'));
+                if (mode === 'light DOM') {
+                    host.appendChild(div);
+                } else if (mode === 'nested closed') {
+                    const inner = host.attachShadow({ mode: 'closed' }).appendChild(document.createElement('div'));
+                    inner.attachShadow({ mode: 'closed' }).appendChild(div);
+                } else {
+                    host.attachShadow({ mode }).appendChild(div);
+                }
+                window.agGrid.createGrid(div, {
+                    columnDefs: [{ field: 'value', tooltip: true }],
+                    rowData: [{ value: 'Pressed tooltip' }, { value: 'Other' }],
+                    tooltipShowMode: 'standard',
+                });
+                return div;
+            }, mode);
+            await page.waitForFunction((div) => div.querySelectorAll('.ag-cell[col-id="value"]').length === 2, gridDiv);
+            const prevented = await gridDiv.evaluate((div, onOtherCell) => {
+                const [cell, otherCell] = div.querySelectorAll('.ag-cell[col-id="value"]');
+                const centreOf = (element: Element) => {
+                    const rect = element.getBoundingClientRect();
+                    return { clientX: rect.x + rect.width / 2, clientY: rect.y + rect.height / 2 };
+                };
+                const touch = { identifier: 1, target: cell, ...centreOf(cell) };
+                const touchStart = new Event('touchstart', { bubbles: true, composed: true, cancelable: true });
+                Object.defineProperties(touchStart, {
+                    touches: { value: [touch] },
+                    targetTouches: { value: [touch] },
+                    changedTouches: { value: [touch] },
+                });
+                cell.dispatchEvent(touchStart);
+                // a held touch raises the browser's composed contextmenu at the touched point
+                const target = onOtherCell ? otherCell : cell;
+                const contextMenu = new MouseEvent('contextmenu', {
+                    bubbles: true,
+                    composed: true,
+                    cancelable: true,
+                    ...centreOf(target),
+                });
+                target.dispatchEvent(contextMenu);
+                return contextMenu.defaultPrevented;
+            }, onOtherCell);
+            expect(prevented).toBe(!onOtherCell);
+            await expect
+                .poll(() => gridDiv.evaluate((div) => div.querySelector('[role="tooltip"]')?.textContent ?? null))
+                .toBe('Pressed tooltip');
+        });
+    }
+}
+
 for (const mode of ['open', 'closed'] as const) {
     test(`an interactive tooltip inside a ${mode} shadow root stays open while it is used`, async ({ page }) => {
         await mountGrid(page, { options: () => ({ columnDefs: [{ field: 'value' }], rowData: [] }) });
@@ -498,7 +600,9 @@ for (const mode of ['open', 'closed'] as const) {
                 },
                 { selector, point }
             );
-        await touch('.ag-tooltip a', await centre('.ag-tooltip a'));
+        // the shown tooltip's link: the one it replaced can still be hiding beneath it
+        const shownLink = '.ag-tooltip:not(.ag-tooltip-hiding) a';
+        await touch(shownLink, await centre(shownLink));
         expect(await links()).toBe(2);
         await touch('.ag-header', await centre('.ag-header'));
         await expect.poll(links).toBe(0);
@@ -517,6 +621,39 @@ test('long press resolves a tooltip inside Shadow DOM after the touch event fini
     });
     await dispatchTouch(cell(0, 'value'), 'touchstart');
     await expect(page.getByRole('tooltip')).toHaveText('Shadow tooltip');
+});
+
+test('a touch on an element over the tooltip inside an open shadow root dismisses it', async ({ page }) => {
+    const grid = await mountGrid(page, {
+        shadowDom: true,
+        options: () => ({
+            tooltipShowMode: 'standard',
+            columnDefs: [{ field: 'value', tooltip: true }],
+            rowData: [{ value: 'Shadow tooltip' }],
+            suppressContextMenu: true,
+        }),
+    });
+    const source = grid.cell(0, 'value');
+    await dispatchTouch(source, 'touchstart');
+    const tooltip = page.getByRole('tooltip');
+    await expect(tooltip).toHaveText('Shadow tooltip');
+    await dispatchTouch(source, 'touchend');
+    // the document sees the touch retargeted to the shadow host, inside the tooltip's box
+    await tooltip.evaluate((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        const cover = document.createElement('div');
+        cover.style.cssText = `position:fixed;left:${left}px;top:${top}px;width:${width}px;height:${height}px`;
+        element.getRootNode().appendChild(cover);
+        const touch = { identifier: 2, target: cover, clientX: left + width / 2, clientY: top + height / 2 };
+        const event = new Event('touchstart', { bubbles: true, composed: true, cancelable: true });
+        Object.defineProperties(event, {
+            touches: { value: [touch] },
+            targetTouches: { value: [touch] },
+            changedTouches: { value: [touch] },
+        });
+        cover.dispatchEvent(event);
+    });
+    await expect(tooltip).toHaveCount(0);
 });
 
 for (const header of [false, true]) {
@@ -562,44 +699,163 @@ for (const header of [false, true]) {
     }
 }
 
-test('pressing a validation element inside a closed shadow root hides its message', async ({ page }) => {
-    const { withApi } = await mountGrid(page, {
-        options: () => {
-            class ShadowEditor {
-                private readonly eGui = document.createElement('div');
-                private readonly eInput = document.createElement('input');
-                public init(): void {
-                    this.eGui.attachShadow({ mode: 'closed' }).append(this.eInput);
+declare global {
+    interface Window {
+        /** The mode of the shadow root an editor below attaches, set before editing starts. */
+        shadowMode: ShadowRootMode;
+        /** The input that editor puts in its shadow root. */
+        shadowInput: HTMLInputElement;
+        /** The `tooltipTrigger` a grid below is created with. */
+        tooltipTrigger: 'focus' | 'hoverOrFocus';
+    }
+}
+
+const validationEditorBox = (page: Page) => page.locator('.ag-cell[col-id="value"]').boundingBox();
+
+for (const mode of ['open', 'closed'] as const) {
+    test(`pressing a validation element inside a ${mode} shadow root hides its message`, async ({ page }) => {
+        const grid = await mountGrid(page, {
+            options: () => {
+                class ShadowEditor {
+                    private readonly eGui = document.createElement('div');
+                    private readonly eInput = document.createElement('input');
+                    public init(): void {
+                        this.eGui.attachShadow({ mode: window.shadowMode }).append(this.eInput);
+                    }
+                    public getGui(): HTMLElement {
+                        return this.eGui;
+                    }
+                    public getValue(): string {
+                        return 'Bad';
+                    }
+                    public getValidationErrors(): string[] {
+                        return ['Invalid value'];
+                    }
+                    public getValidationElement(): HTMLElement {
+                        return this.eInput;
+                    }
                 }
-                public getGui(): HTMLElement {
-                    return this.eGui;
-                }
-                public getValue(): string {
-                    return 'Bad';
-                }
-                public getValidationErrors(): string[] {
-                    return ['Invalid value'];
-                }
-                public getValidationElement(): HTMLElement {
-                    return this.eInput;
-                }
-            }
-            return {
-                columnDefs: [{ field: 'value', editable: true, cellEditor: ShadowEditor }],
-                rowData: [{ value: 'First' }],
-                tooltipShowDelay: 0,
-                invalidEditValueMode: 'block',
-            };
-        },
+                return {
+                    columnDefs: [{ field: 'value', editable: true, cellEditor: ShadowEditor }],
+                    rowData: [{ value: 'First' }],
+                    tooltipShowDelay: 0,
+                    invalidEditValueMode: 'block',
+                };
+            },
+        });
+        await page.evaluate((mode) => (window.shadowMode = mode), mode);
+        await grid.withApi((api) => api.startEditingCell({ rowIndex: 0, colKey: 'value' }));
+        const box = (await validationEditorBox(page))!;
+        const tooltip = page.getByRole('tooltip');
+        await page.mouse.move(box.x + 40, box.y + box.height / 2, { steps: 3 });
+        await expect(tooltip).toContainText('Invalid value');
+        await page.mouse.down();
+        await expect(tooltip).toHaveCount(0);
     });
-    await withApi((api) => api.startEditingCell({ rowIndex: 0, colKey: 'value' }));
-    const box = (await page.locator('.ag-cell[col-id="value"]').boundingBox())!;
-    const tooltip = page.getByRole('tooltip');
-    await page.mouse.move(box.x + 40, box.y + box.height / 2, { steps: 3 });
-    await expect(tooltip).toContainText('Invalid value');
-    await page.mouse.down();
-    await expect(tooltip).toHaveCount(0);
-});
+
+    test(`Tab from a validation element inside a ${mode} shadow root moves focus into its interactive tooltip`, async ({
+        page,
+    }) => {
+        const grid = await mountGrid(page, {
+            options: () => {
+                class ShadowEditor {
+                    private readonly eGui = document.createElement('div');
+                    private readonly eInput = document.createElement('input');
+                    public init(): void {
+                        this.eGui.attachShadow({ mode: window.shadowMode }).append(this.eInput);
+                        window.shadowInput = this.eInput;
+                    }
+                    public getGui(): HTMLElement {
+                        return this.eGui;
+                    }
+                    public getValue(): string {
+                        return 'Bad';
+                    }
+                    public getValidationErrors(): string[] {
+                        return ['Invalid value'];
+                    }
+                    public getValidationElement(): HTMLElement {
+                        return this.eInput;
+                    }
+                }
+                class FixTooltip {
+                    private readonly eGui = document.createElement('div');
+                    public init(): void {
+                        this.eGui.innerHTML = '<button>Fix</button>';
+                    }
+                    public getGui(): HTMLElement {
+                        return this.eGui;
+                    }
+                }
+                return {
+                    columnDefs: [
+                        { field: 'value', editable: true, cellEditor: ShadowEditor, tooltipComponent: FixTooltip },
+                    ],
+                    rowData: [{ value: 'First' }],
+                    tooltipShowDelay: 0,
+                    tooltipInteraction: true,
+                    invalidEditValueMode: 'block',
+                };
+            },
+        });
+        await page.evaluate((mode) => (window.shadowMode = mode), mode);
+        await grid.withApi((api) => api.startEditingCell({ rowIndex: 0, colKey: 'value' }));
+        const box = (await validationEditorBox(page))!;
+        const fix = page.getByRole('button', { name: 'Fix' });
+        await page.mouse.move(box.x + 40, box.y + box.height / 2, { steps: 3 });
+        await expect(fix).toBeVisible();
+        await page.evaluate(() => window.shadowInput.focus());
+        await page.keyboard.press('Tab');
+        await expect(fix).toBeFocused();
+    });
+    for (const tooltipTrigger of ['focus', 'hoverOrFocus'] as const) {
+        test(`focusing a validation element inside a ${mode} shadow root shows its message (tooltipTrigger: ${tooltipTrigger})`, async ({
+            page,
+        }) => {
+            await page.evaluate(
+                ([mode, trigger]) => {
+                    window.shadowMode = mode;
+                    window.tooltipTrigger = trigger;
+                },
+                [mode, tooltipTrigger] as const
+            );
+            const grid = await mountGrid(page, {
+                options: () => {
+                    class ShadowEditor {
+                        private readonly eGui = document.createElement('div');
+                        private readonly eInput = document.createElement('input');
+                        public init(): void {
+                            this.eGui.attachShadow({ mode: window.shadowMode }).append(this.eInput);
+                            window.shadowInput = this.eInput;
+                        }
+                        public getGui(): HTMLElement {
+                            return this.eGui;
+                        }
+                        public getValue(): string {
+                            return 'Bad';
+                        }
+                        public getValidationErrors(): string[] {
+                            return ['Invalid value'];
+                        }
+                        public getValidationElement(): HTMLElement {
+                            return this.eInput;
+                        }
+                    }
+                    return {
+                        columnDefs: [{ field: 'value', editable: true, cellEditor: ShadowEditor }],
+                        rowData: [{ value: 'First' }],
+                        tooltipShowDelay: 0,
+                        tooltipTrigger: window.tooltipTrigger,
+                        invalidEditValueMode: 'block',
+                    };
+                },
+            });
+            await grid.withApi((api) => api.startEditingCell({ rowIndex: 0, colKey: 'value' }));
+            await page.evaluate(() => window.shadowInput.focus());
+            await expect(page.getByRole('tooltip')).toHaveText('Invalid value');
+        });
+    }
+}
 
 test('Escape dismisses a validation tooltip without cancelling editing', async ({ page }) => {
     const { cell, withApi } = await mountGrid(page, {

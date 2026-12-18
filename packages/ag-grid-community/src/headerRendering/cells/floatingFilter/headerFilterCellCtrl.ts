@@ -114,6 +114,7 @@ export class HeaderFilterCellCtrl
     }
 
     protected override releaseComp(): void {
+        this.beans.tooltipSourceSvc?.removeTooltip(this.eButtonShowMainFilter);
         (this.eButtonShowMainFilter as any) = null;
         (this.eFloatingFilterBody as any) = null;
         (this.userCompDetails as any) = null;

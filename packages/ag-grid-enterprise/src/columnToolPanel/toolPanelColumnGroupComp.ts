@@ -113,6 +113,7 @@ export class ToolPanelColumnGroupComp extends Component {
         if (dragSource) {
             this.beans.dragAndDrop!.removeDragSource(dragSource);
         }
+        this.beans.tooltipSourceSvc?.removeTooltip(this.focusWrapper);
         super.destroy();
     }
 
@@ -192,7 +193,7 @@ export class ToolPanelColumnGroupComp extends Component {
         this.refreshAriaExpanded();
         this.refreshAriaLabel();
         this.refreshAriaChecked();
-        this.beans.tooltipSourceSvc?.deferTooltip(this, this.focusWrapper);
+        this.beans.tooltipSourceSvc?.addDeferredTooltip(this, this.focusWrapper);
 
         const classes = _getToolPanelClassesFromColDef(
             columnGroup.getColGroupDef(),
@@ -211,7 +212,7 @@ export class ToolPanelColumnGroupComp extends Component {
 
     public createTooltip(): void {
         const { beans, focusWrapper, eLabel } = this;
-        this.tooltipFeature = beans.tooltipSourceSvc?.addColumnItemTooltip(
+        this.tooltipFeature = beans.tooltipSourceSvc!.addColumnItemTooltip(
             this,
             'columnToolPanelColumnGroup',
             focusWrapper,

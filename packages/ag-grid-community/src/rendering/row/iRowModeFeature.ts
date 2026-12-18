@@ -34,6 +34,8 @@ export interface IRowModeFeature {
     onCellChanged?(event: CellChangedEvent): void;
     /** Tells the row's cells its new index; absent where the row draws no cells. */
     onRowIndexChanged?(): void;
+    /** Follows a new definition of its group column, or of `autoGroupColumnDef` (null) for a row grouped by none. */
+    onGroupColRedefined?(column: AgColumn | null): void;
 
     // Optional Features
     getModeCellRenderers?(): (ICellRenderer | null | undefined)[] | undefined;

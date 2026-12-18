@@ -100,12 +100,20 @@ describe('Tooltip touch ownership', () => {
         touchEvent(other, 'touchend', 2);
     });
 
-    test.each(['open', 'closed'] as const)(
-        'a long press in a grid inside a %s shadow root shows the tooltip',
-        async (mode) => {
+    test.each([
+        ['open', 'open', false],
+        ['closed', 'closed', false],
+        ['nested closed', 'closed', true],
+        ['closed in open', 'open', true],
+    ] as const)(
+        'a long press in a grid inside a %s shadow root shows the tooltip, which a later touch keeps only on the tooltip',
+        async (mode, outerMode, nested) => {
             const host = document.body.appendChild(document.createElement('div'));
             onTestFinished(() => host.remove());
-            const gridDiv = host.attachShadow({ mode }).appendChild(document.createElement('div'));
+            const shadowRoot = host.attachShadow({ mode: outerMode });
+            const innerHost = nested ? shadowRoot.appendChild(document.createElement('div')) : null;
+            const gridRoot = innerHost ? innerHost.attachShadow({ mode: 'closed' }) : shadowRoot;
+            const gridDiv = gridRoot.appendChild(document.createElement('div'));
             await grids.createGridAndWait(gridDiv, {
                 columnDefs: [{ field: 'value', tooltip: true }],
                 rowData: [{ value: 'First' }],
@@ -120,9 +128,44 @@ describe('Tooltip touch ownership', () => {
             vi.useFakeTimers();
             touchEvent(cell, 'touchstart');
             await vi.advanceTimersByTimeAsync(600);
-            const tooltips = Array.from(gridDiv.querySelectorAll('.ag-tooltip'));
-            expect(tooltips.map((tooltip) => tooltip.textContent)).toEqual(['First']);
+            const texts = () => Array.from(gridDiv.querySelectorAll('.ag-tooltip'), (tooltip) => tooltip.textContent);
+            expect(texts()).toEqual(['First']);
             touchEvent(cell, 'touchend');
+
+            // A closed root retargets a touch to its host, so its position places it; an open one's path names it.
+            const tooltip = gridDiv.querySelector<HTMLElement>('.ag-tooltip')!;
+            const box = vi.spyOn(tooltip, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 30));
+            const open = mode === 'open';
+            // a document listener sees the outermost closed host in place of the tooltip
+            const closedHost = outerMode === 'open' && innerHost ? innerHost : host;
+            const onTooltip = open ? tooltip : closedHost;
+            touchEvent(onTooltip, 'touchstart', 2);
+            touchEvent(onTooltip, 'touchend', 2);
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(texts()).toEqual(['First']);
+            // an element of the open root laid over the tooltip's box, or a touch beside the box in a closed one
+            const offTooltip = open ? gridRoot.appendChild(document.createElement('div')) : closedHost;
+            if (!open) {
+                box.mockReturnValue(new DOMRect(50, 50, 100, 30));
+            }
+            touchEvent(offTooltip, 'touchstart', 3);
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(texts()).toEqual([]);
+            touchEvent(offTooltip, 'touchend', 3);
+
+            // a touch outside every shadow root is placed by its target, though it lands on the tooltip's box
+            touchEvent(cell, 'touchstart', 4);
+            await vi.advanceTimersByTimeAsync(600);
+            touchEvent(cell, 'touchend', 4);
+            expect(texts()).toEqual(['First']);
+            const shownAgain = gridDiv.querySelector<HTMLElement>('.ag-tooltip')!;
+            vi.spyOn(shownAgain, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 30));
+            const outside = document.body.appendChild(document.createElement('div'));
+            onTestFinished(() => outside.remove());
+            touchEvent(outside, 'touchstart', 5);
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(texts()).toEqual([]);
+            touchEvent(outside, 'touchend', 5);
         }
     );
 

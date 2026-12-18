@@ -206,9 +206,8 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
 
     private addFeatures(compBean: BeanStub): void {
         const { beans } = this;
-        const tooltipSvc = beans.tooltipSvc;
-        if (tooltipSvc?.eagerFeatures) {
-            tooltipSvc.addCellTooltip(this);
+        if (beans.tooltipSvc?.browserTooltips) {
+            beans.tooltipSourceSvc?.addCellTooltip(this);
         }
 
         const { rangeSvc } = beans;
@@ -257,7 +256,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         if (this.editorTooltipFeature) {
             this.disableEditorTooltipFeature();
         }
-        this.editorTooltipFeature = this.beans.tooltipSvc?.addCellEditorTooltip(this, editor);
+        this.editorTooltipFeature = this.editSvc?.createEditorTooltip(this, editor);
 
         // Cell identity lets a delayed framework editor consume only its own preflight validation snapshot.
         this.editSvc?.populateModelValidationErrors(this);
@@ -276,6 +275,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         startEditing: boolean,
         compBean: BeanStub | undefined
     ): void {
+        this.releaseComp(); // unsetComp ignores an earlier mount's comp, so each mount releases what the last left
         this.comp = comp;
         this.eGui = eCell;
         this.drawnAriaColIndex = -1;
@@ -1140,7 +1140,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
     private releaseComp(): void {
         const eGui = this.eGui;
         if (eGui == null) {
-            return; // never mounted
+            return; // never mounted; an unmount keeps eGui for its readers, so a later release repeats
         }
         _setDomData(this.beans.gos, eGui, DOM_DATA_KEY_CELL_CTRL, null);
         this.removeFeatures();

@@ -1,17 +1,17 @@
-import { BaseTooltipService } from 'ag-stack';
+import { BaseTooltipService, _isTooltipPosition } from 'ag-stack';
 import type { IComponent, TooltipSourceEntry } from 'ag-stack';
 
-import { _getBuiltInTooltipCompDetails, _getTooltipCompDetails } from '../components/framework/userCompUtils';
+import { _getTooltipCompDetails } from '../components/framework/userCompUtils';
 import type { NamedBean } from '../context/bean';
 import type { BeanCollection } from '../context/context';
 import { isColumn } from '../entities/agColumn';
+import type { ColDef, ColGroupDef } from '../entities/colDef';
 import type { AgEventTypeParams } from '../events';
 import type { GridOptionsWithDefaults } from '../gridOptionsDefault';
 import type { GridOptionsService } from '../gridOptionsService';
-import { _getDomData, _isClientSideLoadingRow } from '../gridOptionsUtils';
+import { _getDomData } from '../gridOptionsUtils';
 import type { AbstractHeaderCellCtrl } from '../headerRendering/cells/abstractCell/abstractHeaderCellCtrl';
 import { DOM_DATA_KEY_HEADER_CTRL } from '../headerRendering/cells/abstractCell/abstractHeaderCellCtrl';
-import type { ICellEditor } from '../interfaces/iCellEditor';
 import type { AgGridCommon, WithoutGridCommon } from '../interfaces/iCommon';
 import type { PopupPositionParams } from '../interfaces/iPopupPositionParams';
 import type { CellCtrl } from '../rendering/cell/cellCtrl';
@@ -22,8 +22,7 @@ import {
 } from '../rendering/renderUtils';
 import type { LongTapEvent } from '../widgets/touchListener';
 import { TouchListener } from '../widgets/touchListener';
-import { CellEditorTooltipSource } from './cellEditorTooltipSource';
-import { CellTooltipSource } from './cellTooltipSource';
+import { CellMessageTooltipSource } from './cellMessageTooltipSource';
 import type {
     BuiltInTooltipControl,
     ITooltipParams,
@@ -32,12 +31,11 @@ import type {
     TooltipPosition,
     TooltipPositionParams,
 } from './tooltipComponent';
-import type { ResolvedTooltip, TooltipFeature, TooltipSource, TooltipSourceParams } from './tooltipFeature';
-import { isTooltipPosition } from './tooltipValueUtils';
+import type { ResolvedTooltip, TooltipSource, TooltipSourceParams } from './tooltipFeature';
 
 const COMPATIBILITY_MOUSE_EVENT_WINDOW_MS = 800;
 
-/** Creates the grid's tooltip sources and shows them on hover, focus or long touch. */
+/** Shows the grid's tooltips on hover, focus or long touch. */
 export class TooltipService
     extends BaseTooltipService<
         BeanCollection,
@@ -52,17 +50,14 @@ export class TooltipService
     implements NamedBean
 {
     private isContextMenuOpen = false;
-    /** Sources are created with their element, as a native title must be set before the browser reads it. */
-    public eagerFeatures = false;
 
     private lastTouchEventTime = 0;
     private lastTouchPath: EventTarget[] | undefined;
 
     public override postConstruct(): void {
         super.postConstruct();
-        this.eagerFeatures = !!this.gos.get('enableBrowserTooltips');
         this.addManagedEventListeners({
-            columnMoved: () => this.hideTooltip(true),
+            columnMoved: () => this.dismissTooltip(),
             contextMenuVisibleChanged: ({ visible }) => {
                 this.isContextMenuOpen = visible;
                 if (!visible) {
@@ -91,6 +86,8 @@ export class TooltipService
             // Tooltips must not steal the long press from context menu / column menu listeners.
             yieldsLongTap: true,
             shouldTrackTouch: (event) => {
+                // A long press yielded to another listener is never consumed.
+                pressed = undefined;
                 const path = this.recordTouch(event);
                 if (!path) {
                     return false;
@@ -110,19 +107,24 @@ export class TooltipService
             },
         });
         touchListener.addEventListener('longTap', (event: LongTapEvent) => {
-            if (!pressed) {
-                return;
+            const entry = pressed;
+            pressed = undefined;
+            if (entry) {
+                this.prepareToShowTooltip(entry, event.touchStart, 0);
             }
-            this.prepareToShowTooltip(pressed, event.touchStart, 0);
         });
+        // A listener per call, as the DOM merges one added again and another holder's remover would drop it.
+        const recordTouch = (event: TouchEvent): void => {
+            this.recordTouch(event);
+        };
         const options = { capture: true, passive: true };
-        container.addEventListener('touchend', this.recordTouch, options);
-        container.addEventListener('touchcancel', this.recordTouch, options);
+        container.addEventListener('touchend', recordTouch, options);
+        container.addEventListener('touchcancel', recordTouch, options);
         return () => {
             stopListening();
             touchListener.destroy();
-            container.removeEventListener('touchend', this.recordTouch, true);
-            container.removeEventListener('touchcancel', this.recordTouch, true);
+            container.removeEventListener('touchend', recordTouch, true);
+            container.removeEventListener('touchcancel', recordTouch, true);
         };
     }
 
@@ -153,82 +155,44 @@ export class TooltipService
         return path;
     };
 
-    /** Creates the cell's tooltip feature: at render with browser tooltips, else on hover, focus, touch or edit. */
-    public addCellTooltip(ctrl: CellCtrl): void {
-        if (ctrl.tooltipFeature || _isClientSideLoadingRow(this.gos, ctrl.rowNode)) {
-            return;
-        }
-        const feature = this.createTooltipFeature(new CellTooltipSource(this.beans, ctrl));
-        ctrl.tooltipFeature = feature;
-        feature.refreshTooltip();
-    }
-
-    /** The editor's validation tooltip, on its validation element, else a non-popup editor's cell. */
-    public addCellEditorTooltip(ctrl: CellCtrl, editor: ICellEditor): TooltipFeature | undefined {
-        const eGui = editor.getValidationElement?.(true) ?? (!editor.isPopup?.() && ctrl.eGui);
-        if (!eGui) {
-            return undefined;
-        }
-        // An editor's source on the cell element follows the cell's: it decides last, and stops a hover creating it.
-        if (eGui === ctrl.eGui) {
-            this.addCellTooltip(ctrl);
-        }
-        const feature = this.createTooltip(new CellEditorTooltipSource(this.beans, ctrl, eGui));
-        // An application can mount its element in a shadow root or outside the grid.
-        const stopListening = this.listenOutsideRoot(eGui);
-        if (stopListening) {
-            feature.addDestroyFunc(stopListening);
-        }
-        return feature;
-    }
-
     /** A recent touch's compatibility mouse event on the touched element; a real hover elsewhere still shows. */
     protected override isCompatibilityMouseEvent(sourceElement: HTMLElement): boolean {
         const path = this.lastTouchPath;
-        if (!path || Date.now() - this.lastTouchEventTime >= COMPATIBILITY_MOUSE_EVENT_WINDOW_MS) {
+        if (!path) {
+            return false;
+        }
+        if (Date.now() - this.lastTouchEventTime >= COMPATIBILITY_MOUSE_EVENT_WINDOW_MS) {
+            // An expired path must not keep the touched DOM alive.
+            this.lastTouchPath = undefined;
             return false;
         }
         const target = path[0];
         return path.includes(sourceElement) || (target instanceof Node && target.contains(sourceElement));
     }
 
-    /** Cell, header cell and deferred control tooltip features are created here, on a first hover, focus or touch. */
+    /** Cell, header, control and deferred item tooltip features are created here, on a first hover, focus or touch. */
     protected override getSources(node: Node): TooltipSourceEntry<TooltipLocation, ResolvedTooltip> | undefined {
         const sources = this.readSources(node);
-        return sources || !this.createFeatureFor(node) ? sources : this.readSources(node);
+        if (sources) {
+            return sources;
+        }
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        const created = tooltipSourceSvc ? tooltipSourceSvc.createFeatureFor(node) : this.addCellMessageTooltip(node);
+        return created ? this.readSources(node) : undefined;
     }
 
-    /** Creates the tooltip feature waiting for `node`'s first hover, focus or touch; false when none is. */
-    private createFeatureFor(node: Node): boolean {
-        const cellCtrl: CellCtrl | null | undefined = _getDomData(this.gos, node, DOM_DATA_KEY_CELL_CTRL);
-        if (!cellCtrl) {
-            return this.beans.tooltipSourceSvc!.createFeatureFor(node);
-        }
-        if (cellCtrl.tooltipFeature) {
+    /** Without the default tooltips, a cell still shows its formula and validation errors. */
+    private addCellMessageTooltip(node: Node): boolean {
+        const ctrl: CellCtrl | null | undefined = _getDomData(this.gos, node, DOM_DATA_KEY_CELL_CTRL);
+        if (!ctrl || ctrl.tooltipFeature) {
             return false;
         }
-        this.addCellTooltip(cellCtrl);
-        return !!cellCtrl.tooltipFeature;
+        ctrl.tooltipFeature = this.createTooltip(new CellMessageTooltipSource(this.beans, ctrl, ctrl.eGui));
+        return true;
     }
 
     protected override isTooltipAllowed(ctrl: TooltipSource): boolean {
         return !this.isContextMenuOpen || ctrl.getLocation?.() === 'menu';
-    }
-
-    /** Compares all a custom component reads; a control is refreshed only as what it does changes. */
-    protected override isTooltipUnchanged(
-        ctrl: TooltipSource,
-        tooltip: ResolvedTooltip,
-        shownParams: ITooltipParams
-    ): boolean {
-        const params = ctrl.getTooltipParams?.();
-        return (
-            !ctrl.control &&
-            params?.data === shownParams.data &&
-            params?.colDef === shownParams.colDef &&
-            params?.valueFormatted === shownParams.valueFormatted &&
-            super.isTooltipUnchanged(ctrl, tooltip, shownParams)
-        );
     }
 
     protected override getTooltipPosition(
@@ -245,19 +209,17 @@ export class TooltipService
             params.trigger = trigger;
             position = configured(params);
         }
-        if (isTooltipPosition(position)) {
+        if (_isTooltipPosition(position)) {
             return position;
         }
-        const control = ctrl.control as BuiltInTooltipControl | undefined;
-        if (control === 'toolPanel') {
-            const sideBarOnLeft = this.beans.sideBar?.comp.getSideBarPosition() === 'left';
-            const visuallyOnLeft = sideBarOnLeft !== gos.get('enableRtl');
-            return visuallyOnLeft ? 'right' : 'left';
+        const defaultPosition = ctrl.getDefaultTooltipPosition?.();
+        if (defaultPosition) {
+            return defaultPosition;
         }
-        if (control === 'groupExpand' || control === 'selectAll' || ctrl.sidePlacement) {
+        if (ctrl.sidePlacement) {
             return gos.get('enableRtl') ? 'left' : 'right';
         }
-        return control ? 'top' : super.getTooltipPosition(ctrl, tooltip, sourceParams, trigger);
+        return super.getTooltipPosition(ctrl, tooltip, sourceParams, trigger);
     }
 
     protected override getTooltipInteraction(
@@ -288,7 +250,7 @@ export class TooltipService
         sourceParams: TooltipSourceParams | undefined
     ): TooltipCallbackParams {
         const params: WithoutGridCommon<TooltipCallbackParams> = {
-            location: tooltip.location ?? ctrl.getLocation?.() ?? 'UNKNOWN',
+            location: this.getLocation(ctrl, tooltip),
             value: tooltip.value,
             ...sourceParams,
             ...ctrl.getTooltipCallbackValues?.(),
@@ -313,32 +275,21 @@ export class TooltipService
         return description === undefined ? super.getAriaDescription(ctrl, tooltip) : (description ?? undefined);
     }
 
+    protected override getTooltipDefinition(ctrl: TooltipSource): ColDef | ColGroupDef | undefined {
+        return ctrl.getTooltipComponentDefinition?.();
+    }
+
     protected override createTooltipComp(
         ctrl: TooltipSource,
         params: ITooltipParams<any, any, any>,
         _tooltip: ResolvedTooltip,
         callback: (comp: IComponent<ITooltipParams<any, any, any>>) => void
     ): void {
-        const userCompFactory = this.beans.userCompFactory;
-        const control = ctrl.control as BuiltInTooltipControl | undefined;
-        if (control) {
-            const { value, ...common } = params;
-            const userDetails = _getBuiltInTooltipCompDetails(userCompFactory, {
-                ...common,
-                control,
-                text: String(value),
-                hideTooltipCallback: params.hideTooltipCallback!,
-            });
-            userDetails?.newAgStackInstance().then((comp) => {
-                if (!comp) {
-                    return;
-                }
-                comp.getGui().classList.add('ag-tooltip');
-                callback(comp);
-            });
+        if (ctrl.createTooltipComp) {
+            ctrl.createTooltipComp(params, callback);
             return;
         }
-        const userDetails = _getTooltipCompDetails(userCompFactory, params, ctrl.getTooltipComponentDefinition?.());
+        const userDetails = _getTooltipCompDetails(this.beans.userCompFactory, params, this.getTooltipDefinition(ctrl));
         userDetails?.newAgStackInstance().then(callback);
     }
 
@@ -368,7 +319,7 @@ export class TooltipService
         const bodyCtrl = beans.ctrlsSvc.getGridBodyCtrl();
         const viewport = bodyCtrl.eGridViewport;
         const bounds = viewport.getBoundingClientRect();
-        // Sticky rows and columns occlude scrolling sources without clipping their DOM ancestors.
+        // Pinned columns and pinned or sticky rows occlude scrolling sources without clipping their DOM ancestors.
         if (scrollingColumn) {
             const scale = viewport.offsetWidth ? bounds.width / viewport.offsetWidth : 1;
             const left = bounds.left + viewport.clientLeft * scale;

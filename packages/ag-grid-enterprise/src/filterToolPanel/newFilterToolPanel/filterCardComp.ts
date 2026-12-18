@@ -100,11 +100,11 @@ export class FilterCardComp extends Component {
         });
         this.addManagedEventListeners({ filterOpened: this.onFilterOpened.bind(this) });
         eEditing.appendChild(_createIcon('filterCardEditing', beans, null));
-        beans.tooltipSourceSvc?.deferTooltip(this, eExpand);
+        beans.tooltipSourceSvc?.addDeferredTooltip(this, eExpand);
     }
 
     public createTooltip(): void {
-        this.tooltipFeature = this.beans.tooltipSourceSvc?.addColumnItemTooltip(
+        this.tooltipFeature = this.beans.tooltipSourceSvc!.addColumnItemTooltip(
             this,
             'filterToolPanelColumnGroup',
             this.eExpand
@@ -204,6 +204,7 @@ export class FilterCardComp extends Component {
         this.detailComp = this.destroyBean(this.detailComp);
         this.summaryComp = this.destroyBean(this.summaryComp);
         this.state = undefined;
+        this.beans.tooltipSourceSvc?.removeTooltip(this.eExpand);
         super.destroy();
     }
 }

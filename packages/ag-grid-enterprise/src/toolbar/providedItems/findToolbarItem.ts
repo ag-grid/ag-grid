@@ -146,7 +146,11 @@ export class FindToolbarItem extends Component implements IToolbarItemComp, Cont
     }
 
     public override destroy(): void {
-        this.beans.ariaAnnounce?.cancelAnnouncement('find');
+        const { ariaAnnounce, tooltipSourceSvc } = this.beans;
+        ariaAnnounce?.cancelAnnouncement('find');
+        // The buttons are unset when init stopped at its module check.
+        tooltipSourceSvc?.removeTooltip(this.ePrevButton);
+        tooltipSourceSvc?.removeTooltip(this.eNextButton);
         super.destroy();
     }
 

@@ -22,13 +22,13 @@ import {
     DragSourceType,
     KeyCode,
     TabGuardComp,
+    _MessageTooltipSource,
     _createElement,
     _createIconNoSpan,
     _stopPropagationForAgGrid,
 } from 'ag-grid-community';
 
 import type { AdvancedFilterExpressionService } from '../advancedFilterExpressionService';
-import { AdvancedFilterTooltipSource } from '../advancedFilterTooltipSource';
 import type { AutocompleteEntry } from '../autocomplete/autocompleteParams';
 import { SetValuesPillComp } from '../set/setValuesPillComp';
 import { AddDropdownComp } from './addDropdownComp';
@@ -241,7 +241,7 @@ export class AdvancedFilterBuilderItemComp extends TabGuardComp<AdvancedFilterBu
         this.eValidation.appendChild(_createIconNoSpan('advancedFilterBuilderInvalid', this.beans)!);
         this.validationTooltipFeature = this.beans.tooltipSvc?.addTooltip(
             this,
-            new AdvancedFilterTooltipSource(this.eValidation)
+            new _MessageTooltipSource(this.eValidation, 'advancedFilter', 1000)
         );
         this.updateValidity();
     }

@@ -44,7 +44,10 @@ export class SideBarButtonComp extends Component<SideBarButtonCompEvent> impleme
         this.setTemplate(SideBarButtonElement, []);
         this.setLabel();
         this.setIcon();
-        this.beans.tooltipSourceSvc?.addControlTooltip(this, this.eToggleButton, 'toolPanel');
+        const { tooltipKey, tooltipDefault } = this.toolPanelDef;
+        if (tooltipKey != null || tooltipDefault != null) {
+            this.beans.tooltipSourceSvc?.addControlTooltip(this, this.eToggleButton, 'toolPanel');
+        }
         _addManagedElementListeners(this, this.eToggleButton, { click: this.onButtonPressed.bind(this) });
         this.eToggleButton.setAttribute('id', `ag-${this.getCompId()}-button`);
     }
@@ -80,5 +83,10 @@ export class SideBarButtonComp extends Component<SideBarButtonCompEvent> impleme
     public setSelected(selected: boolean): void {
         this.toggleCss('ag-selected', selected);
         _setAriaExpanded(this.eToggleButton, selected);
+    }
+
+    public override destroy(): void {
+        this.beans.tooltipSourceSvc?.removeTooltip(this.eToggleButton);
+        super.destroy();
     }
 }

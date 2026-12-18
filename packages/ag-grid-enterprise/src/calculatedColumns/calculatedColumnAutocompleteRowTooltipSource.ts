@@ -23,7 +23,6 @@ export class CalculatedColumnAutocompleteRowTooltipSource implements TooltipSour
         return 'calculatedColumnAutocomplete';
     }
 
-    /** Mirrors AgListItem: a tooltip that only shows when the row text is truncated. */
     public shouldDisplayTooltip(): boolean {
         const label = this.eGui.lastElementChild as HTMLElement;
         const segments = label.children;

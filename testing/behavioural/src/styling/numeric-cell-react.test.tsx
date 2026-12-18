@@ -25,8 +25,9 @@ describe('Numeric cell class (react)', () => {
         );
         const cell = (colId: string) => container.querySelector(`.ag-row[row-index="0"] .ag-cell[col-id="${colId}"]`);
 
-        await waitFor(() => expect(cell('num')).toHaveClass('ag-numeric-cell'));
+        // Synchronisation, not an assertion: StrictMode destroys its first mount, so wait for the live api.
         await waitFor(() => expect(api?.isDestroyed()).toBe(false));
+        await waitFor(() => expect(cell('num')).toHaveClass('ag-numeric-cell'));
         expect(cell('text')).toHaveClass('ag-right-aligned-cell');
         expect(cell('text')).not.toHaveClass('ag-numeric-cell');
 

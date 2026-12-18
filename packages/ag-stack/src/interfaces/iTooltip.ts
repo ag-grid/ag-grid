@@ -4,7 +4,7 @@ import type { TooltipSidePlacement } from '../popup/tooltipPositionUtils';
 export interface ITooltipFeature {
     setTooltipAndRefresh(tooltip: string | null | undefined): void;
 
-    /** For a source whose content may have changed: closes the tooltip on screen only when what it shows did. */
+    /** For a source whose content may have changed: closes its tooltip unless the service finds it unchanged. */
     refreshTooltip(clearWithEmptyString?: boolean): void;
 
     attemptToHideTooltip(): void;
@@ -30,8 +30,14 @@ export interface TooltipCtrl<TLocation extends string, TDetails extends TooltipD
     /** Set on a source whose tooltip, changed by a refresh while in use, shows again at once. */
     readonly keepsVisibleOnRefresh?: boolean;
     getTooltip?(): TDetails;
-    /** Fields the tooltip component and callbacks receive besides location and value, read once per use. */
-    getTooltipParams?(): object | undefined;
+    /**
+     * Fields, `value` included, that the tooltip component and callbacks receive besides `location`; a refresh
+     * compares them.
+     */
+    getTooltipParams?(): Readonly<Record<string, unknown>> | undefined;
+    /** Whether two reads of its `value` param hold the same value; identity without it. */
+    isValueParamUnchanged?(shown: unknown, latest: unknown): boolean;
+    /** The source element, the same one for the feature's life, as the feature registers on it once. */
     getGui(): HTMLElement;
     /** The grid-rendered text whose truncation controls a text preview. */
     getTextElement?(): HTMLElement | undefined;
@@ -41,14 +47,14 @@ export interface TooltipCtrl<TLocation extends string, TDetails extends TooltipD
     readonly sidePlacement?: TooltipSidePlacement;
     /** Neighbouring content, e.g. the other inputs of a range, that a side-placed tooltip falls back to clearing. */
     getPositionGroupElement?(): HTMLElement | undefined;
-    /** The container receiving keyboard focus when it is outside the pointer source. */
+    /** The container receiving keyboard focus when outside the pointer source; the same one for the source's life. */
     getFocusElement?(): HTMLElement;
     /** The accessible owner when keyboard focus is managed outside the tooltip source. */
     getAriaElement?(): HTMLElement;
     getTooltipAccessibleName?(): string | null | undefined;
     getLocation?(): TLocation | 'UNKNOWN';
 
-    getTooltipShowDelayOverride?(): number;
+    getTooltipShowDelayOverride?(): number | undefined;
     shouldDisplayTooltip?(tooltip: TDetails): boolean;
     /**
      * Whether focus within the source should trigger the tooltip, e.g. excluding hover-driven focus in menus.

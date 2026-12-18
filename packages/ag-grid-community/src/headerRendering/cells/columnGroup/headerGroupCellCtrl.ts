@@ -16,8 +16,6 @@ import type { IRangeHighlightFeature } from '../../../interfaces/IRangeService';
 import { ColumnHighlightPosition } from '../../../interfaces/iColumn';
 import type { UserCompDetails } from '../../../interfaces/iUserCompDetails';
 import { CSS_COLUMN_HEADER_EDIT_HIGHLIGHTED } from '../../../styling/columnHeaderEditCss';
-import type { ComponentTooltip } from '../../../tooltip/columnHeaderTooltipSource';
-import type { TooltipFeature } from '../../../tooltip/tooltipFeature';
 import { ManagedFocusFeature } from '../../../widgets/managedFocusFeature';
 import { createHeaderMenuSource } from '../../headerUtils';
 import type { IAbstractHeaderCellComp } from '../abstractCell/abstractHeaderCellCtrl';
@@ -63,9 +61,6 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
     private expandable: boolean;
     private displayName: string | null;
     public userCompDetails: UserCompDetails | undefined;
-    public tooltipFeature: TooltipFeature | undefined = undefined;
-    /** Tooltip supplied by a custom header component via `setTooltip`. */
-    public readonly componentTooltip: ComponentTooltip = {};
     private readonly headerCompGuard = new ComponentInstanceGuard();
     /** The features {@link wireLeafFeatures} wired for the leaves at `leavesVersion`, with their resize decision. */
     private leafBean: EmptyBean | undefined;
@@ -83,7 +78,6 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         eHeaderCompWrapper: HTMLElement,
         compBean: BeanStub<any> | undefined
     ): void {
-        this.tooltipFeature = this.destroyBean(this.tooltipFeature);
         const { column, beans } = this;
         const { colNames, rangeSvc, tooltipSvc } = beans;
         this.comp = comp;
@@ -97,7 +91,7 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
 
         this.addClasses();
         this.setupExpandable(compBean); // draws the header styles, which follow the expanded state
-        if (tooltipSvc?.eagerFeatures) {
+        if (tooltipSvc?.browserTooltips) {
             beans.tooltipSourceSvc?.addHeaderTooltip(this);
         }
         this.refreshAnnouncement();
@@ -129,10 +123,8 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
     }
 
     protected override releaseComp(): void {
-        this.tooltipFeature = this.destroyBean(this.tooltipFeature);
         this.leafBean = this.destroyBean(this.leafBean);
         this.headerCompGuard.invalidate();
-        this.clearComponentTooltip();
         this.userCompDetails = undefined;
         super.releaseComp();
     }
@@ -334,7 +326,8 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
             setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => {
                 gos.assertModuleRegistered('Tooltip', 3);
                 if (componentClaim.isCurrent()) {
-                    this.setComponentTooltip(value, shouldDisplayTooltip);
+                    this.componentTooltip = { value, shouldDisplay: shouldDisplayTooltip };
+                    this.tooltipFeature?.refreshTooltip();
                 }
             },
             showColumnMenu: (buttonElement, onClosedCallback) =>
@@ -404,17 +397,8 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         });
     }
 
-    private setComponentTooltip(value?: string, shouldDisplayTooltip?: () => boolean): void {
-        const componentTooltip = this.componentTooltip;
-        componentTooltip.value = value;
-        componentTooltip.shouldDisplay = shouldDisplayTooltip;
-        this.tooltipFeature?.refreshTooltip();
-    }
-
-    private clearComponentTooltip(): void {
-        const componentTooltip = this.componentTooltip;
-        componentTooltip.value = undefined;
-        componentTooltip.shouldDisplay = undefined;
+    public getUserCompInstance(): IHeaderGroupComp | undefined {
+        return this.comp?.getUserCompInstance();
     }
 
     private setupExpandable(compBean: BeanStub): void {
@@ -449,7 +433,7 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         const compDetails = _getHeaderGroupCompDetails(this.beans.userCompFactory, this.createUserCompParams());
         // refresh in place with the params init got; recreate only if it cannot
         if (!compDetails || !this.comp.getUserCompInstance()?.refresh?.(compDetails.params)) {
-            this.clearComponentTooltip();
+            this.componentTooltip = undefined;
             this.setupUserComp(compDetails);
         }
         this.tooltipFeature?.refreshTooltip();

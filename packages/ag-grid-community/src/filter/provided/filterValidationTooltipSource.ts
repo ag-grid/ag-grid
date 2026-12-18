@@ -3,7 +3,6 @@ import { _setAriaInvalid } from 'ag-stack';
 import type { BeanCollection } from '../../context/context';
 import type { ResolvedTooltip, TooltipFeature, TooltipSource } from '../../tooltip/tooltipFeature';
 
-/** Beside the input, so it does not cover the other input of a range. */
 const SIDE_PLACEMENT = { maxWidth: 300, minWidth: 200 };
 
 /**
@@ -34,12 +33,14 @@ export class FilterValidationTooltipSource implements TooltipSource, ResolvedToo
             return;
         }
 
-        if (!this.tooltipFeature) {
-            this.tooltipFeature = this.beans.tooltipSvc?.createTooltip(this);
+        let tooltipFeature = this.tooltipFeature;
+        if (!tooltipFeature) {
+            tooltipFeature = this.beans.tooltipSvc?.createTooltip(this);
+            this.tooltipFeature = tooltipFeature;
         } else if (messageChanged) {
-            this.tooltipFeature.refreshTooltip();
+            tooltipFeature.refreshTooltip();
         }
-        this.tooltipFeature?.showTooltipOnFocus();
+        tooltipFeature?.showTooltipOnFocus();
     }
 
     public hide(): void {

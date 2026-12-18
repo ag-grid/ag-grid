@@ -27,7 +27,7 @@ export class RichSelectTooltipSource<TValue> implements TooltipSource {
         return this.location === 'richSelectListItem' ? eGui.parentElement! : eGui;
     }
 
-    /** The tooltip itself is the formatted value or row text, set by `setTooltipAndRefresh`. */
+    /** The value and formatted value a tooltip callback gets; the tooltip text comes from `setTooltipAndRefresh`. */
     public getTooltipCallbackValues(): TooltipCallbackValues {
         return { value: this.comp.getValue(), valueFormatted: this.valueFormatted };
     }

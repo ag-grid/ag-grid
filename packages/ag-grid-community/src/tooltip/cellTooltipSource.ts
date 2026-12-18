@@ -1,30 +1,26 @@
-import type { LocaleTextFunc } from 'ag-stack';
-import { _getLocaleTextFunc } from 'ag-stack';
-
 import type { BeanCollection } from '../context/context';
-import type { AgColumn } from '../entities/agColumn';
 import type { ColDef } from '../entities/colDef';
 import { _addGridCommonParams } from '../gridOptionsUtils';
-import type { IFormulaService } from '../interfaces/formulas';
 import type { WithoutGridCommon } from '../interfaces/iCommon';
 import type { IsEditingParams } from '../interfaces/iEditService';
 import type { CellCtrl } from '../rendering/cell/cellCtrl';
-import { getCellEditErrors } from './cellEditorTooltipSource';
+import { _getCellMessage, _getCellTooltipParams } from './cellMessageTooltipSource';
+import {
+    _evaluateTooltipDefinition,
+    _getTooltipFieldValue,
+    _hasCellTooltip,
+    _isCellTooltipConfigured,
+    _resolveGroupTooltipValue,
+} from './cellTooltipOptions';
+import { _getGroupTextElement } from './groupRowTooltipSource';
 import { TextTooltipSource } from './textTooltipSource';
 import type { TooltipCallbackParams, TooltipLocation } from './tooltipComponent';
 import type { ResolvedTooltip, TooltipCallbackValues, TooltipSourceParams } from './tooltipFeature';
-import type { TooltipDefinitionSource } from './tooltipValueUtils';
-import { _evaluateTooltipDefinition, _getLegacyTooltipFieldValue, _isCellTooltipConfigured } from './tooltipValueUtils';
-
-type LocalisableError = Error & {
-    getTranslatedMessage?: (translate: LocaleTextFunc) => string;
-};
 
 /** Shared, as a browser title refresh would allocate one per cell. */
 const WITH_OPEN_EDITOR: IsEditingParams = { withOpenEditor: true };
 
-/** A cell's tooltip; it is its own resolved tooltip, rewritten by each resolution. */
-export class CellTooltipSource extends TextTooltipSource implements TooltipDefinitionSource<TooltipCallbackParams> {
+export class CellTooltipSource extends TextTooltipSource {
     public location: TooltipLocation | undefined = undefined;
 
     constructor(
@@ -44,59 +40,58 @@ export class CellTooltipSource extends TextTooltipSource implements TooltipDefin
         const overflowTarget = eCell.classList.contains('ag-cell-value')
             ? eCell
             : (eCell.querySelector<HTMLElement>('.ag-cell-value') ?? undefined);
-        return ctrl.hasConfiguredCellRenderer()
-            ? getGroupTooltipTextElement(overflowTarget, ':scope > ')
-            : overflowTarget;
+        return ctrl.hasConfiguredCellRenderer() ? _getGroupTextElement(overflowTarget, ':scope > ') : overflowTarget;
     }
 
     public getTooltip(): ResolvedTooltip {
         const { beans, ctrl } = this;
         const { column, rowNode } = ctrl;
         const colDef = column.colDef;
-        const { editSvc, formula } = beans;
 
-        if (isFormulaCell(column, formula)) {
-            const error: LocalisableError | null | undefined = formula.getFormulaError(column, rowNode);
-            if (error) {
-                const message = error.getTranslatedMessage?.(_getLocaleTextFunc(beans.localeSvc)) ?? error.message;
-                return this.setMessage(message, 'cellFormula');
-            }
-        }
-
-        if (!editSvc?.isEditing(ctrl)) {
-            const errors = getCellEditErrors(beans, ctrl);
-            if (errors) {
-                return this.setMessage(errors, 'cellEditor');
-            }
-        }
-
-        const rendererTooltipValue = ctrl.rendererTooltipValue;
-        if (rendererTooltipValue != null) {
-            this.location = 'cell';
-            return this.resolveText(rendererTooltipValue, false);
-        }
-
-        const tooltipColDef = beans.autoColSvc?.getTooltipColDef(column, rowNode) ?? colDef;
-        if (tooltipColDef.tooltip === false) {
-            return this.setMessage(undefined, 'cell');
+        const message = _getCellMessage(beans, ctrl, this);
+        if (message) {
+            return this.setValue(message);
         }
 
         this.location = 'cell';
-        return this.resolveText(this.resolveTooltipValue(colDef), !_isCellTooltipConfigured(tooltipColDef));
+        const rendererTooltipValue = ctrl.rendererTooltipValue;
+        if (rendererTooltipValue != null) {
+            return this.resolveText(rendererTooltipValue, false);
+        }
+
+        const groupColDef = this.getGroupColDef();
+        const tooltipColDef = groupColDef ?? colDef;
+        if (tooltipColDef.tooltip === false) {
+            return this.setValue(undefined);
+        }
+
+        let value: any;
+        if (groupColDef) {
+            // the auto column's own field reads the row's data; a grouped column's shows the group's value
+            const ownColDef = groupColDef === colDef;
+            value = _resolveGroupTooltipValue(
+                this,
+                beans.gos,
+                groupColDef,
+                ownColDef ? rowNode.data : undefined,
+                ownColDef ? undefined : ctrl.value
+            );
+        } else {
+            value = this.resolveTooltipValue(colDef);
+        }
+        return this.resolveText(value, !_isCellTooltipConfigured(tooltipColDef));
     }
 
     public getTooltipParams(): TooltipSourceParams {
         const ctrl = this.ctrl;
-        const { column, rowNode } = ctrl;
-        return {
-            column,
-            colDef: column.colDef,
-            rowIndex: ctrl.cellPosition.rowIndex,
-            node: rowNode,
-            data: rowNode.data,
-            value: ctrl.value,
-            valueFormatted: ctrl.valueFormatted,
-        };
+        const params = _getCellTooltipParams(ctrl);
+        params.value = ctrl.value;
+        params.valueFormatted = ctrl.valueFormatted;
+        return params;
+    }
+
+    public isValueParamUnchanged(shown: unknown, latest: unknown): boolean {
+        return !!this.ctrl.column.colDef.equals?.(shown, latest);
     }
 
     /** An error's callbacks receive its message as the value. */
@@ -105,7 +100,7 @@ export class CellTooltipSource extends TextTooltipSource implements TooltipDefin
     }
 
     public getTooltipComponentDefinition(): ColDef {
-        return this.ctrl.column.colDef;
+        return this.getGroupColDef() ?? this.ctrl.column.colDef;
     }
 
     public override getTooltipDisplayOverride(): (() => boolean) | undefined {
@@ -132,15 +127,22 @@ export class CellTooltipSource extends TextTooltipSource implements TooltipDefin
         return !editing && super.shouldDisplayTooltip();
     }
 
-    private setMessage(message: string | undefined, location: TooltipLocation): ResolvedTooltip {
-        this.location = location;
-        return this.setValue(message);
+    /** The single auto column shows each group row's grouped column, so it shows that column's tooltip there. */
+    private getGroupColDef(): ColDef | undefined {
+        const { column, rowNode } = this.ctrl;
+        if (column.colKind !== 'auto-group' || column.derivedFromCol !== null) {
+            return undefined;
+        }
+        const colDef = column.colDef;
+        const groupColDef = rowNode.group ? rowNode.rowGroupColumn?.colDef : undefined;
+        // its own `tooltip: false` holds unless the grouped column has a tooltip
+        return groupColDef && (colDef.tooltip !== false || _hasCellTooltip(groupColDef)) ? groupColDef : colDef;
     }
 
     private resolveTooltipValue(colDef: ColDef): any {
         const definition = colDef.tooltip;
         if (definition !== undefined) {
-            return _evaluateTooltipDefinition(definition, this);
+            return _evaluateTooltipDefinition(this, definition);
         }
         const tooltipField = colDef.tooltipField;
         const rowNode = this.ctrl.rowNode;
@@ -172,19 +174,6 @@ export class CellTooltipSource extends TextTooltipSource implements TooltipDefin
                 return pendingValue;
             }
         }
-        return _getLegacyTooltipFieldValue(data, tooltipField, column.isTooltipFieldContainsDots());
+        return _getTooltipFieldValue(data, tooltipField, column.isTooltipFieldContainsDots());
     }
-}
-
-function isFormulaCell(column: AgColumn, formula: IFormulaService | undefined): formula is IFormulaService {
-    return !!formula && (column.calculated || (column.allowFormula && formula.active));
-}
-
-/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export function getGroupTooltipTextElement(element: HTMLElement | undefined, scope = ''): HTMLElement | undefined {
-    return (
-        element?.querySelector<HTMLElement>(
-            `${scope}.ag-cell-wrapper.ag-group-default-inner-renderer > .ag-group-value`
-        ) ?? undefined
-    );
 }

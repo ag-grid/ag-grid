@@ -4,6 +4,7 @@ import {
     _getActiveDomElement,
     _getDeepActiveElement,
     _getDocument,
+    _isElementOnListenerPath,
     _isNothingFocused,
     _last,
     _makeNull,
@@ -193,23 +194,12 @@ export class FocusService extends BeanStub implements NamedBean {
 
     /** A press outside the grid, or focus moved where the grid would not take it from, gives the owed focus up. */
     private readonly onActionWhileFocusOwed = (event: Event): void => {
-        const staysWithGrid = event.type === 'focusin' ? this.isFocusFreeForGrid() : this.mayPressBeOnGrid(event);
+        const staysWithGrid =
+            event.type === 'focusin' ? this.isFocusFreeForGrid() : _isElementOnListenerPath(this.beans.eRootDiv, event);
         if (!staysWithGrid) {
             this.dropOwedFocus();
         }
     };
-
-    /** Whether a press is on the grid as the listening root sees it: a closed root holding it shows only its host. */
-    private mayPressBeOnGrid(event: Event): boolean {
-        let gridNode: Node = this.beans.eRootDiv;
-        let root = gridNode.getRootNode();
-        while (root !== event.currentTarget && root instanceof ShadowRoot) {
-            const host = root.host;
-            gridNode = root.mode === 'closed' ? host : gridNode;
-            root = host.getRootNode();
-        }
-        return event.composedPath().includes(gridNode);
-    }
 
     /** Whether a cell or row owed nothing takes focus: a grid row or cell has it, unless suppressFocusAfterRefresh. */
     public shouldTakeFocus(): boolean {

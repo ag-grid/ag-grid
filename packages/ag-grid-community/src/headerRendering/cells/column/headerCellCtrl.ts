@@ -27,8 +27,6 @@ import type { DisplaySortDef, SortDef, SortDirection } from '../../../interfaces
 import type { UserCompDetails } from '../../../interfaces/iUserCompDetails';
 import type { SelectAllFeature } from '../../../selection/selectAllFeature';
 import { CSS_COLUMN_HEADER_EDIT_HIGHLIGHTED } from '../../../styling/columnHeaderEditCss';
-import type { ComponentTooltip } from '../../../tooltip/columnHeaderTooltipSource';
-import type { TooltipFeature } from '../../../tooltip/tooltipFeature';
 import { ManagedFocusFeature } from '../../../widgets/managedFocusFeature';
 import {
     createHeaderMenuSource,
@@ -72,9 +70,6 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
 
     private userHeaderClasses: Set<string> | undefined;
     private readonly ariaDescriptionProperties = new Map<HeaderAriaDescriptionKey, string>();
-    public tooltipFeature: TooltipFeature | undefined = undefined;
-    /** Tooltip supplied by a custom header component via `setTooltip`. */
-    public readonly componentTooltip: ComponentTooltip = {};
     private readonly headerCompGuard = new ComponentInstanceGuard();
 
     public override wireComp(
@@ -84,7 +79,6 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         eHeaderCompWrapper: HTMLElement,
         compBeanInput: BeanStub | undefined
     ): void {
-        this.tooltipFeature = this.destroyBean(this.tooltipFeature);
         this.comp = comp;
 
         const { column, beans } = this;
@@ -113,7 +107,7 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         this.setupFilterClass(compBean);
         this.setupStylesFromColDef();
         this.setupClassesFromColDef();
-        if (tooltipSvc?.eagerFeatures) {
+        if (tooltipSvc?.browserTooltips) {
             beans.tooltipSourceSvc?.addHeaderTooltip(this);
         }
         this.addActiveHeaderMouseListeners(compBean);
@@ -147,9 +141,7 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
     }
 
     protected override releaseComp(): void {
-        this.tooltipFeature = this.destroyBean(this.tooltipFeature);
         this.headerCompGuard.invalidate();
-        this.clearComponentTooltip();
         this.refreshFunctions = {};
         (this.selectAllFeature as any) = null;
         this.dragSourceElement = undefined;
@@ -243,7 +235,8 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
             setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => {
                 gos.assertModuleRegistered('Tooltip', 3);
                 if (componentClaim.isCurrent()) {
-                    this.setComponentTooltip(value, shouldDisplayTooltip);
+                    this.componentTooltip = { value, shouldDisplay: shouldDisplayTooltip };
+                    this.tooltipFeature?.refreshTooltip();
                 }
             },
         });
@@ -414,17 +407,8 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
         this.setActiveHeader(false);
     }
 
-    private setComponentTooltip(value?: string, shouldDisplayTooltip?: () => boolean): void {
-        const componentTooltip = this.componentTooltip;
-        componentTooltip.value = value;
-        componentTooltip.shouldDisplay = shouldDisplayTooltip;
-        this.tooltipFeature?.refreshTooltip();
-    }
-
-    private clearComponentTooltip(): void {
-        const componentTooltip = this.componentTooltip;
-        componentTooltip.value = undefined;
-        componentTooltip.shouldDisplay = undefined;
+    public getUserCompInstance(): IHeader | undefined {
+        return this.comp?.getUserCompInstance();
     }
 
     private setupStylesFromColDef(): void {
@@ -520,7 +504,7 @@ export class HeaderCellCtrl extends AbstractHeaderCellCtrl<IHeaderCellComp, AgCo
             // as part of appendHeaderComp
             this.setDragSource(this.dragSourceElement);
         } else {
-            this.clearComponentTooltip();
+            this.componentTooltip = undefined;
             this.setCompDetails(newCompDetails);
         }
         return headerCompRefreshed;

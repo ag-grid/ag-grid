@@ -103,7 +103,7 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
             eFilterToolPanelHeader.removeAttribute('tabindex');
         } else {
             eFilterToolPanelHeader.setAttribute('tabindex', '0');
-            this.beans.tooltipSourceSvc?.deferTooltip(this, eFilterToolPanelHeader);
+            this.beans.tooltipSourceSvc?.addDeferredTooltip(this, eFilterToolPanelHeader);
         }
 
         this.addManagedListeners(column, { filterChanged: this.onFilterChanged.bind(this) });
@@ -117,7 +117,7 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
 
     public createTooltip(): void {
         const beans = this.beans;
-        this.tooltipFeature = beans.tooltipSourceSvc?.addColumnItemTooltip(
+        this.tooltipFeature = beans.tooltipSourceSvc!.addColumnItemTooltip(
             this,
             'filterToolPanelColumnGroup',
             this.eFilterToolPanelHeader
@@ -289,5 +289,10 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
         }
 
         this.collapse();
+    }
+
+    public override destroy(): void {
+        this.beans.tooltipSourceSvc?.removeTooltip(this.eFilterToolPanelHeader);
+        super.destroy();
     }
 }

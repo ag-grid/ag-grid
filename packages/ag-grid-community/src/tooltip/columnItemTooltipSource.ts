@@ -11,7 +11,6 @@ export interface ColumnItemTooltipHost {
     getTooltipTextElement(): HTMLElement | undefined;
 }
 
-/** The header tooltip of a column's or group's item outside the header. */
 export class ColumnItemTooltipSource extends ColumnHeaderTooltipSource {
     constructor(
         beans: BeanCollection,

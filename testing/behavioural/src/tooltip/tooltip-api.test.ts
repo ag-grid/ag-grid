@@ -6,6 +6,7 @@ import {
     asyncSetTimeout,
     getVisibleTooltips as getTooltips,
     mockGridLayout,
+    openMenuOption,
     waitForTooltips,
 } from 'ag-test-utils';
 
@@ -23,11 +24,13 @@ import type {
     ICellRendererParams,
     IHeaderComp,
     IHeaderParams,
+    IMenuItemComp,
+    IMenuItemParams,
     ITooltipComp,
     ITooltipParams,
-    Module,
     TooltipCallbackParams,
 } from 'ag-grid-community';
+import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
 import { allowLegacyTooltipProperties, resetLegacyTooltipProperties } from './legacyTooltipTestUtils';
 
@@ -54,7 +57,7 @@ function dispatchTouchEvent(
 function touchStart(element: HTMLElement, identifier = 1): Touch {
     // The mocked layout sizes a tooltip as the grid; a real one leaves the finger uncovered.
     const clientX = mockGridLayout.gridWidth + 5;
-    const touch = { identifier, target: element, clientX, clientY: 5 } as unknown as Touch;
+    const touch = new Touch({ identifier, target: element, clientX, clientY: 5 });
     dispatchTouchEvent(element, 'touchstart', touch);
     return touch;
 }
@@ -66,7 +69,7 @@ function touchEnd(touch: Touch): void {
 describe('Unified tooltip API', () => {
     const gridMgr = new TestGridsManager({
         includeDefaultModules: true,
-        modules: [TooltipModule, RenderApiModule, SelectEditorModule] as Module[],
+        modules: [TooltipModule, RenderApiModule, SelectEditorModule],
     });
 
     beforeAll(() => setupAgTestIds());
@@ -158,7 +161,7 @@ describe('Unified tooltip API', () => {
         const wrapper = document.querySelector('.ag-cell .ag-picker-field-wrapper');
         expect(wrapper).toHaveAttribute('aria-expanded', 'true');
 
-        // A press outside the picker closes it while the cell stays in edit.
+        // A press outside lands on no tooltip source: only the picker closing hides the option's tooltip.
         document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
 
         await waitFor(() => expect(wrapper).toHaveAttribute('aria-expanded', 'false'));
@@ -518,5 +521,48 @@ describe('Unified tooltip API', () => {
         } finally {
             host.remove();
         }
+    });
+});
+
+describe('Unified tooltip API with browser tooltips on menu items', () => {
+    const gridMgr = new TestGridsManager({ modules: [AllEnterpriseModule] });
+    afterEach(() => gridMgr.reset());
+
+    test('a menu item keeps its native title when its tooltip condition says not to display it', async () => {
+        const updates = new Map<string, IMenuItemParams['updateTooltip']>();
+
+        class TipMenuItem implements IMenuItemComp {
+            private readonly eGui = document.createElement('div');
+            public init(params: IMenuItemParams): void {
+                this.eGui.innerHTML = `<span class="ag-menu-option-text">${params.name}</span>`;
+                updates.set(params.name, params.updateTooltip);
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+        }
+
+        const api = await gridMgr.createGridAndWait('menu-item-native-title', {
+            columnDefs: [{ field: 'athlete' }],
+            rowData: [{ athlete: 'Michael Phelps' }],
+            enableBrowserTooltips: true,
+            getColumnMenuItems: () => [
+                { name: 'Unconditional', menuItem: TipMenuItem },
+                { name: 'Conditional', menuItem: TipMenuItem },
+            ],
+        });
+
+        api.showColumnMenu('athlete');
+        const itemOf = async (name: string) => (await openMenuOption(name)).parentElement!;
+        const unconditional = await itemOf('Unconditional');
+        const conditional = await itemOf('Conditional');
+
+        updates.get('Unconditional')!('Tip');
+        updates.get('Conditional')!('Tip', () => false);
+
+        expect({ unconditional: unconditional.title, conditional: conditional.title }).toEqual({
+            unconditional: 'Tip',
+            conditional: 'Tip',
+        });
     });
 });

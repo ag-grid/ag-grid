@@ -10,15 +10,15 @@ import type {
     IFloatingFilterParams,
     IProvidedFilterParams,
     SetFilterModel,
+    _FloatingFilterValueTooltipSource,
 } from 'ag-grid-community';
 import {
     AgInputTextFieldSelector,
     Component,
-    _FloatingFilterValueTooltipSource,
+    _addFloatingFilterValueTooltip,
     _addReadOnlyFilterInputListeners,
     _clearFloatingFilterModel,
     _getFloatingFilterAriaLabel,
-    _isFloatingFilterValueTooltipEnabled,
 } from 'ag-grid-community';
 
 import { SetFilter } from './setFilter';
@@ -58,14 +58,12 @@ export class SetFloatingFilterComp<V = string> extends Component implements IFlo
         this.setParams(params);
         this.addManagedListeners(params.column as AgColumn, { headerNameChanged: () => this.refreshAriaLabel() });
         const beans = this.beans;
-        if (_isFloatingFilterValueTooltipEnabled(beans)) {
-            this.tooltipSource = new _FloatingFilterValueTooltipSource(
-                this.eFloatingFilterText,
-                beans,
-                params.column,
-                () => beans.setFilterSvc?.getFloatingFilterTooltip(this.tooltipFilter, this.tooltipModel) ?? ''
-            );
-        }
+        this.tooltipSource = _addFloatingFilterValueTooltip(
+            beans,
+            this.eFloatingFilterText,
+            params.column,
+            () => beans.setFilterSvc?.getFloatingFilterTooltip(this.tooltipFilter, this.tooltipModel) ?? ''
+        );
     }
 
     private setParams(params: IFloatingFilterParams): void {

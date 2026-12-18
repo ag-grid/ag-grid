@@ -30,6 +30,8 @@ import {
     getPrintLayoutOffset,
     isRightAnchored,
 } from '../../../rendering/features/horizontalPositionUtils';
+import type { ComponentTooltip } from '../../../tooltip/columnHeaderTooltipSource';
+import type { TooltipFeature } from '../../../tooltip/tooltipFeature';
 import { _isStopPropagationForAgGrid } from '../../../utils/gridEvent';
 import { _isHeaderFocusSuppressed } from '../../../utils/gridFocus';
 import { createHeaderMenuSource } from '../../headerUtils';
@@ -76,8 +78,11 @@ export abstract class AbstractHeaderCellCtrl<
 
     public eGui: HTMLElement;
     protected resizeFeature: TFeature | null = null;
-    public comp: TComp;
+    protected comp: TComp;
     public compBean: BeanStub | undefined = undefined;
+    public tooltipFeature: TooltipFeature | undefined = undefined;
+    /** Tooltip supplied by a custom header component via `setTooltip`. */
+    public componentTooltip: ComponentTooltip | undefined = undefined;
 
     public lastFocusEvent: KeyboardEvent | null = null;
 
@@ -121,6 +126,7 @@ export abstract class AbstractHeaderCellCtrl<
         eHeaderCompWrapper: HTMLElement,
         compBean: BeanStub<any> | undefined
     ): void {
+        this.releaseComp(); // unsetComp ignores an earlier mount's comp, so each mount releases what the last left
         eGui.setAttribute('col-id', this.column.colIdSanitised);
 
         this.wireComp(comp, eGui, eResize, eHeaderCompWrapper, compBean);
@@ -632,6 +638,8 @@ export abstract class AbstractHeaderCellCtrl<
         if (eGui == null) {
             return; // never mounted, or unset already
         }
+        this.tooltipFeature = this.destroyBean(this.tooltipFeature);
+        this.componentTooltip = undefined;
         _setDomData(this.gos, eGui, DOM_DATA_KEY_HEADER_CTRL, null);
         this.removeDragSource();
         this.userStyleKeys = undefined;

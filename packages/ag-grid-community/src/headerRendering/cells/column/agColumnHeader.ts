@@ -582,6 +582,10 @@ export class AgColumnHeader extends Component implements IHeaderComp, ControlToo
     }
 
     public override destroy(): void {
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        tooltipSourceSvc?.removeTooltip(this.eMenu);
+        tooltipSourceSvc?.removeTooltip(this.eFilter);
+        tooltipSourceSvc?.removeTooltip(this.eFilterButton);
         super.destroy();
 
         this.innerHeaderComponent = this.destroyBean(this.innerHeaderComponent);

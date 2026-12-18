@@ -15,11 +15,7 @@ export function _setupColumnIndicatorIcon(
     icon: ColumnIndicatorIcon,
     eIcon: HTMLElement
 ): () => void {
-    const tooltipSourceSvc = beans.tooltipSourceSvc;
-    const tooltipFeature = tooltipSourceSvc?.addTooltip(
-        owner,
-        new tooltipSourceSvc.ColumnIndicatorTooltipSource(eIcon, icon, column)
-    );
+    const tooltipFeature = beans.tooltipSourceSvc?.addColumnIndicatorTooltip(owner, eIcon, icon, column);
     const refresh = () => {
         _setDisplayed(eIcon, icon.refresh(column, eIcon), { skipAriaHidden: true });
         if (tooltipFeature) {

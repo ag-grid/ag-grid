@@ -14,10 +14,8 @@ import type {
 import { trimInputForFilter } from '../../provided/text/textFilterUtils';
 import type { FloatingFilterDisplayParams } from '../floatingFilter';
 import { _addReadOnlyFilterInputListeners, _clearFloatingFilterModel } from '../floatingFilterUtils';
-import {
-    FloatingFilterValueTooltipSource,
-    _isFloatingFilterValueTooltipEnabled,
-} from './floatingFilterValueTooltipSource';
+import { _addFloatingFilterValueTooltip } from '../floatingFilterValueTooltipSource';
+import type { FloatingFilterValueTooltipSource } from '../floatingFilterValueTooltipSource';
 import type { FloatingFilterInputService } from './iFloatingFilterInputService';
 import { SimpleFloatingFilter } from './simpleFloatingFilter';
 
@@ -75,10 +73,10 @@ export abstract class TextInputFloatingFilter<
         this.setupFloatingFilterInputService(params);
         super.setParams(params);
         this.setTextInputParams(params);
-        const beans = this.beans;
-        if (_isFloatingFilterValueTooltipEnabled(beans)) {
-            this.addManagedListeners(this.getGui(), { input: () => this.tooltipSource?.refresh() });
-            this.tooltipSource = new FloatingFilterValueTooltipSource(this, beans, params.column);
+        const tooltipSource = _addFloatingFilterValueTooltip(this.beans, this, params.column);
+        this.tooltipSource = tooltipSource;
+        if (tooltipSource) {
+            this.addManagedListeners(this.getGui(), { input: () => tooltipSource.refresh() });
         }
     }
 

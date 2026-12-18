@@ -257,6 +257,35 @@ describe('Tooltip focus surfaces', () => {
         expect(visibleText()).toEqual([]);
     });
 
+    test.each(['Escape', 'a column move'])(
+        'dismissing with %s while the pointer crosses to another source shows nothing until the pointer enters again',
+        async (dismissal) => {
+            const api = await grids.createGridAndWait('grace-dismissal', {
+                columnDefs: [{ field: 'value', tooltip: (params) => `Tip ${params.value}` }, { field: 'other' }],
+                rowData: [{ value: 'First' }, { value: 'Second' }],
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            });
+            const [first, second] = getGridElement(api)!.querySelectorAll<HTMLElement>('.ag-cell[col-id="value"]');
+            vi.useFakeTimers();
+            enter(first, 10);
+            await vi.advanceTimersByTimeAsync(0);
+            leave(first);
+            enter(second, 50);
+            if (dismissal === 'Escape') {
+                press(second, 'Escape');
+            } else {
+                api.moveColumns(['other'], 0);
+            }
+            await vi.advanceTimersByTimeAsync(500);
+            const dismissed = visibleText();
+            leave(second);
+            enter(second, 60);
+            await vi.advanceTimersByTimeAsync(0);
+            expect({ dismissed, reentered: visibleText() }).toEqual({ dismissed: [], reentered: ['Tip Second'] });
+        }
+    );
+
     test.each([0, 1])(
         'focus arriving while a left tooltip waits out its leave delay lets the next hovered source show at once (focused cell %s)',
         async (focusedIndex) => {
@@ -308,7 +337,7 @@ describe('Tooltip focus surfaces', () => {
         vi.spyOn(tooltip, 'getBoundingClientRect').mockReturnValue(new DOMRect(140, 100, 100, 30));
         selectAll.dispatchEvent(new MouseEvent('mouseleave', { clientX: 125, clientY: 110 }));
         await vi.advanceTimersByTimeAsync(200);
-        expect(getVisibleTooltips()).toEqual([tooltip]);
+        expect(getVisibleTooltips().map((element) => element === tooltip)).toEqual([true]);
         cell.focus();
         await vi.advanceTimersByTimeAsync(0);
         expect(visibleText()).toEqual(['Tip First']);
@@ -561,10 +590,16 @@ describe('Tooltip focus surfaces', () => {
         api.startEditingCell({ rowIndex: 0, colKey: 'value', key: 'Enter' });
         await waitFor(() => expect(document.querySelectorAll('.ag-rich-select-row')).toHaveLength(2));
         const richSelect = document.activeElement!.closest('.ag-rich-select')!;
+        const activeRow = () => {
+            const id = richSelect.querySelector('[aria-activedescendant]')!.getAttribute('aria-activedescendant')!;
+            return document.getElementById(id)!.textContent;
+        };
         expect(richSelect).toHaveAccessibleDescription('First');
         await userEvent.keyboard('{ArrowDown}');
+        expect(activeRow()).toBe('Second');
         expect(richSelect).toHaveAccessibleDescription('First');
         await userEvent.keyboard('{ArrowUp}');
+        expect(activeRow()).toBe('First');
         expect(richSelect).toHaveAccessibleDescription('First');
     });
 });

@@ -78,7 +78,10 @@ export {
     toRelativeRect as _toRelativeRect,
 } from './popup/popupPositionUtils';
 export type { Alignment, Anchor } from './popup/popupPositionUtils';
-export { TOOLTIP_POSITION_ALIGNMENTS as _TOOLTIP_POSITION_ALIGNMENTS } from './popup/tooltipPositionUtils';
+export {
+    isTooltipPosition as _isTooltipPosition,
+    getTooltipPositions as _getTooltipPositions,
+} from './popup/tooltipPositionUtils';
 export { AgPositionableFeature } from './rendering/agPositionableFeature';
 export type { PositionableOptions, ResizableSides, ResizableStructure } from './rendering/agPositionableFeature';
 export { AutoScrollService } from './rendering/autoScrollService';
@@ -133,7 +136,6 @@ export {
     foregroundMix,
     paramToVariableName,
 } from './theming/themeUtils';
-export { AgComponentTooltipSource } from './tooltip/agComponentTooltipSource';
 export { AgTooltipComponent } from './tooltip/agTooltipComponent';
 export { AgTooltipFeature } from './tooltip/agTooltipFeature';
 export type { TooltipSourceEntry } from './tooltip/baseTooltipService';
@@ -267,6 +269,7 @@ export {
     _areEventsNear,
     _getFirstActiveTouch,
     _isElementInEventPath,
+    _isElementOnListenerPath,
     _isEventFromThisInstance,
     _isEventSupported,
     addTempEventHandlers,

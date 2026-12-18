@@ -19,7 +19,11 @@ export interface IEnvironment {
     /** Subscribes to theme-change events. Returns an unsubscribe fn. */
     onThemeChanged(handler: () => void): () => void;
 
-    /** Routes the instance's UI events in `element`, a styled root it mounts on its own; returns the remover. */
+    /**
+     * Has the tooltip service hear the events of `element`, a styled root mounted on its own; returns the remover, or
+     * `undefined` when `element` is in the root's own tree, not a shadow root under it, or no tooltip service is
+     * registered.
+     */
     addDetachedRoot(element: HTMLElement): (() => void) | undefined;
 
     /** Tags `element` as belonging to this instance. */

@@ -26,6 +26,9 @@ import type { GridCheckbox } from '../widgets/gridWidgetTypes';
 export class SelectAllFeature extends BeanStub implements ControlTooltipHost {
     private cbSelectAllVisible = false;
     private processingEventFromCheckbox = false;
+    /** The state and mode its tooltip was last refreshed for, so it refreshes only as they change. */
+    private tooltipSelected: boolean | undefined = undefined;
+    private tooltipSelectAllMode: SelectAllMode | undefined = undefined;
     private headerCellCtrl: HeaderCellCtrl;
 
     private cbSelectAll: GridCheckbox;
@@ -150,7 +153,13 @@ export class SelectAllFeature extends BeanStub implements ControlTooltipHost {
         );
 
         cbSelectAll.setInputAriaLabel(translate('ariaHeaderSelection', 'Column with Header Selection'));
-        this.beans.tooltipSourceSvc?.refreshControlTooltip(cbSelectAll.getGui());
+        const selected = checked === true;
+        const selectAllMode = this.getSelectAllMode();
+        if (this.tooltipSelected !== selected || this.tooltipSelectAllMode !== selectAllMode) {
+            this.tooltipSelected = selected;
+            this.tooltipSelectAllMode = selectAllMode;
+            this.beans.tooltipSourceSvc?.refreshControlTooltip(cbSelectAll.getGui());
+        }
 
         // skip repetitive announcements during column move
         if (!fromColumnMoved) {
@@ -239,7 +248,9 @@ export class SelectAllFeature extends BeanStub implements ControlTooltipHost {
     }
 
     public override destroy(): void {
-        this.beans.selectionSvc?.unregisterSelectAllFeature(this);
+        const beans = this.beans;
+        beans.selectionSvc?.unregisterSelectAllFeature(this);
+        beans.tooltipSourceSvc?.removeTooltip(this.cbSelectAll?.getGui());
         super.destroy();
         (this.cbSelectAll as any) = undefined;
         (this.headerCellCtrl as any) = undefined;

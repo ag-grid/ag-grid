@@ -77,7 +77,7 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> implements Contro
         this.displayName = colNames.getDisplayNameForColumn(this.column, 'columnDrop');
 
         super.postConstruct();
-        this.beans.tooltipSourceSvc?.deferTooltip(this, this.getGui());
+        this.beans.tooltipSourceSvc?.addDeferredTooltip(this, this.getGui());
 
         this.createManagedBean(new ColumnIndicatorIconsFeature(this.column, this.eText));
 
@@ -408,6 +408,9 @@ export class DropZoneColumnComp extends PillDragComp<AgColumn> implements Contro
     }
 
     public override destroy(): void {
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        tooltipSourceSvc?.removeTooltip(this.getGui());
+        tooltipSourceSvc?.removeTooltip(this.eMenuButton);
         super.destroy();
         (this.column as any) = null;
     }

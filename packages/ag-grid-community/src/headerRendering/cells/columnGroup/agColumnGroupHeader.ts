@@ -298,6 +298,9 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp, 
     }
 
     public override destroy(): void {
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        tooltipSourceSvc?.removeTooltip(this.agOpened);
+        tooltipSourceSvc?.removeTooltip(this.agClosed);
         super.destroy();
 
         if (this.innerHeaderGroupComponent) {

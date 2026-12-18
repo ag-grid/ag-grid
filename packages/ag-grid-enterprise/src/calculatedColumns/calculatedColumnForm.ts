@@ -32,6 +32,7 @@ import {
     AgSelectSelector,
     Component,
     KeyCode,
+    _MessageTooltipSource,
     _createElement,
 } from 'ag-grid-community';
 
@@ -46,7 +47,6 @@ import type {
     ColumnSuggestion,
 } from './calculatedColumnFormTypes';
 import { getDisplayReferenceToken, getOperatorReplacementRange, isInsideStringLiteral } from './calculatedColumnUtils';
-import { CalculatedColumnValidationTooltipSource } from './calculatedColumnValidationTooltipSource';
 
 export const DEFAULT_DRAFT: Omit<CalculatedColumnDraft, 'colId' | 'headerName'> = {
     cellDataType: 'text',
@@ -457,7 +457,7 @@ export class CalculatedColumnForm extends Component {
         if (message && !feedback.tooltip) {
             feedback.tooltip = this.beans.tooltipSvc?.addTooltip(
                 this,
-                new CalculatedColumnValidationTooltipSource(input)
+                new _MessageTooltipSource(input, 'calculatedColumnExpression', undefined)
             );
         }
         feedback.tooltip?.setTooltipAndRefresh(message);

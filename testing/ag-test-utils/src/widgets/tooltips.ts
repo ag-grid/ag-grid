@@ -25,7 +25,7 @@ export const waitForTooltips = async (count: number): Promise<void> =>
 export const waitForTooltipsDestroyed = async (): Promise<void> =>
     await waitFor(() => expect(getAttachedTooltips()).toEqual([]), { timeout: 4000 });
 
-/** The tooltip sources each element holds or receives focus for, once each, any grid: a released source is gone. */
+/** The tooltip sources linked on `elements`, each once, whichever grid owns them; a released one is unlinked. */
 export const getRegisteredTooltipSources = (elements: Iterable<Element>): TooltipSourceEntry[] => {
     const sources = new Set<TooltipSourceEntry>();
     for (const element of elements) {

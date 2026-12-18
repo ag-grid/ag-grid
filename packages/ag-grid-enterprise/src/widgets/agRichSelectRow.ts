@@ -47,7 +47,7 @@ export class RichSelectRow<TValue> extends Component {
     }
 
     public postConstruct(): void {
-        this.tooltipFeature = this.beans.tooltipSourceSvc?.addTooltip(this, this.tooltipSource);
+        this.tooltipFeature = this.beans.tooltipSvc?.addTooltip(this, this.tooltipSource);
     }
 
     public setState(value: TValue): void {
@@ -148,8 +148,11 @@ export class RichSelectRow<TValue> extends Component {
 
         eContent.appendChild(span);
         this.renderValueWithoutRenderer(parsedValue);
-        this.tooltipSource.shouldDisplay = this.tooltipFeature && _isElementOverflowingCallback(() => span);
-        this.tooltipFeature?.setTooltipAndRefresh(this.parsedValue);
+        const tooltipFeature = this.tooltipFeature;
+        if (tooltipFeature) {
+            this.tooltipSource.shouldDisplay = _isElementOverflowingCallback(() => span);
+            tooltipFeature.setTooltipAndRefresh(this.parsedValue);
+        }
     }
 
     private renderValueWithoutRenderer(value: string | null): void {

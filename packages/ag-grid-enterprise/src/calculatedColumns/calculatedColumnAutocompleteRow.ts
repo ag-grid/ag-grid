@@ -27,7 +27,7 @@ export class CalculatedColumnAutocompleteRow extends Component {
     }
 
     public postConstruct(): void {
-        this.tooltipFeature = this.beans.tooltipSourceSvc?.addTooltip(this, this.tooltipSource);
+        this.tooltipFeature = this.beans.tooltipSvc?.addTooltip(this, this.tooltipSource);
     }
 
     public setState(suggestion: ColumnSuggestion, selected: boolean): void {
