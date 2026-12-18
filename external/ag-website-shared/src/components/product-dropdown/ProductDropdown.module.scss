@@ -62,7 +62,7 @@ $popup-width: 800px;
 }
 
 .customTrigger:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: color-mix(in srgb, var(--color-white) 10%, transparent);
     border: none;
     border-radius: var(--radius-3xl);
 
@@ -81,13 +81,13 @@ $popup-width: 800px;
 }
 
 .customTrigger.open {
-    background: rgba(255, 255, 255, 0.1);
+    background: color-mix(in srgb, var(--color-white) 10%, transparent);
     border: none;
 }
 
 .arrow {
     display: inline-block;
-    border: solid #fff;
+    border: solid var(--color-white);
     border-width: 0 2px 2px 0;
     padding: 3px;
     transform: rotate(45deg);

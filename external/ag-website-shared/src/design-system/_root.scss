@@ -170,6 +170,19 @@
     --color-green-900: #084c2e;
     --color-green-950: #052e1c;
 
+    --color-error-25: #fffbfa;
+    --color-error-50: #fef3f2;
+    --color-error-100: #fee4e2;
+    --color-error-200: #fecdca;
+    --color-error-300: #fda29b;
+    --color-error-400: #f97066;
+    --color-error-500: #f04438;
+    --color-error-600: #d92d20;
+    --color-error-700: #b42318;
+    --color-error-800: #912018;
+    --color-error-900: #7a271a;
+    --color-error-950: #55160c;
+
     --color-success: #28a745;
 
     --color-logo-text: #003264;
@@ -222,6 +235,8 @@
     --color-code-important: #e90;
     --color-code-class-name: #0e4491;
     --color-code-property: #2ea248;
+    --color-code-line-number: var(--color-util-brand-500);
+    --color-code-line-number-opacity: 0.33;
 
     // Border colors
     --color-border-primary: var(--color-gray-300);
@@ -281,6 +296,16 @@
     --color-util-warning-600: var(--color-warning-600);
     --color-util-warning-700: var(--color-warning-700);
 
+    // Error colors
+    --color-util-error-50: var(--color-error-50);
+    --color-util-error-100: var(--color-error-100);
+    --color-util-error-200: var(--color-error-200);
+    --color-util-error-300: var(--color-error-300);
+    --color-util-error-400: var(--color-error-400);
+    --color-util-error-500: var(--color-error-500);
+    --color-util-error-600: var(--color-error-600);
+    --color-util-error-700: var(--color-error-700);
+
     // Brand
     --color-text-brand-primary: var(--color-brand-500);
 
@@ -333,6 +358,9 @@
         0 20px 25px -5px color-mix(in srgb, var(--color-gray-950) 10%, transparent),
         0 8px 10px -6px color-mix(in srgb, var(--color-gray-950) 10%, transparent);
     --shadow-2xl: 0 25px 50px -12px color-mix(in srgb, var(--color-gray-950) 25%, transparent);
+    --shadow-popover:
+        0 10px 38px -10px color-mix(in srgb, var(--color-gray-950) 35%, transparent),
+        0 10px 20px -15px color-mix(in srgb, var(--color-gray-950) 20%, transparent);
 
     // TODO: Find a way to use base url here. Moved to Layout for now
     // --dark-icon: url(urlWithBaseUrl('/images/moon.svg'));
@@ -388,6 +416,7 @@ html[data-dark-mode='true'] {
     --color-code-important: #e90;
     --color-code-class-name: #2b91af;
     --color-code-property: #7ac1d1;
+    --color-code-line-number: var(--color-fg-primary);
 
     // Border colors
     --color-border-primary: var(--color-gray-700);
@@ -432,6 +461,16 @@ html[data-dark-mode='true'] {
     --color-util-warning-500: var(--color-warning-500);
     --color-util-warning-600: var(--color-warning-400);
     --color-util-warning-700: var(--color-warning-300);
+
+    // Error colors
+    --color-util-error-50: var(--color-error-950);
+    --color-util-error-100: var(--color-error-900);
+    --color-util-error-200: var(--color-error-800);
+    --color-util-error-300: var(--color-error-700);
+    --color-util-error-400: var(--color-error-600);
+    --color-util-error-500: var(--color-error-500);
+    --color-util-error-600: var(--color-error-400);
+    --color-util-error-700: var(--color-error-300);
 
     // Brand
     --color-text-brand-primary: var(--color-brand-200);

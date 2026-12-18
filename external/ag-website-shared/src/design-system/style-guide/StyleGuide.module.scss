@@ -231,31 +231,31 @@
 }
 
 .iconsSpan {
-    --icon-color: red;
+    --icon-color: var(--color-util-error-500);
 
-    color: red;
+    color: var(--color-util-error-500);
 }
 
 .iconsButton {
-    --icon-color: white;
+    --icon-color: var(--color-white);
 
-    background-color: blue;
-    color: white;
+    background-color: var(--color-util-brand-500);
+    color: var(--color-white);
 
     &:hover {
-        background-color: green;
-        color: white;
+        background-color: var(--color-positive);
+        color: var(--color-white);
     }
 }
 
 .iconsLink {
-    --icon-color: green;
+    --icon-color: var(--color-positive);
 
-    color: green;
+    color: var(--color-positive);
 
     &:hover {
-        --icon-color: orange;
+        --icon-color: var(--color-util-warning-500);
 
-        color: orange;
+        color: var(--color-util-warning-500);
     }
 }
