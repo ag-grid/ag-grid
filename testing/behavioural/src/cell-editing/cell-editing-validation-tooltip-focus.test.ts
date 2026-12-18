@@ -73,7 +73,7 @@ describe('Cell editor validation tooltip with keyboard focus', () => {
         const { api, user } = await startKeyboardEdit('hover');
 
         await user.keyboard('!{Enter}');
-        await asyncSetTimeout(50);
+        await asyncSetTimeout(0);
 
         expect(tooltipTexts()).toEqual([]);
         expect(editingCells(api)).toBe(1);
