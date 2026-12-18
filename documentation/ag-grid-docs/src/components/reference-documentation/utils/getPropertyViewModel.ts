@@ -18,6 +18,7 @@ import {
     getTypeUrl,
     removeDefaultValue,
 } from './documentation-helpers';
+import { getFrameworkEventName } from './getFrameworkEventName';
 import { formatJson, getInterfaceName } from './interface-helpers';
 
 function getDisplayNameSplit({ name, definition }: { name: string; definition: ChildDocEntry }) {
@@ -198,6 +199,7 @@ export function getPropertyViewModel({
 
     return {
         displayNameSplit: getDisplayNameSplit({ name, definition }),
+        frameworkEventName: getFrameworkEventName({ name, framework, isEvent: gridOpProp?.meta?.isEvent }),
         description,
         isObject,
         // The object case links to its own section, which only the rendering <Section> knows the id of.

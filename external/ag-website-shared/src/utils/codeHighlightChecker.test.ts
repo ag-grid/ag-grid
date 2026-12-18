@@ -7,9 +7,16 @@ import { findInvalidCodeBlocks } from './codeHighlightChecker';
 
 const INVALID = 'color:var(--color-code-deleted)';
 
-const codeBlock = (language: string, tokens: string) =>
-    `<pre class="code language-${language} _shikiPre_x"><code data-shiki=""><span class="line">${tokens}</span></code></pre>`;
 const span = (style: string, text: string) => `<span style="${style}">${text}</span>`;
+
+// The two shapes of highlighted block the sites build: the shared `Code` component's (Grid, Studio)
+// and Markdoc's Shiki extension's (Charts' docs fences).
+const MARKUPS = {
+    'Code component': (language: string, tokens: string) =>
+        `<pre class="code language-${language} _shikiPre_x"><code data-shiki=""><span class="line">${tokens}</span></code></pre>`,
+    'Markdoc Shiki': (language: string, tokens: string) =>
+        `<pre class="astro-code ag-docs code" style="background-color:var(--color-code-background)" tabindex="0" data-language="${language}"><code><span class="line">${tokens}</span></code></pre>`,
+};
 
 const roots: string[] = [];
 const buildSite = (files: Record<string, string>) => {
@@ -26,7 +33,7 @@ afterEach(() => {
     roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
 });
 
-describe('findInvalidCodeBlocks', () => {
+describe.each(Object.entries(MARKUPS))('findInvalidCodeBlocks with %s markup', (_, codeBlock) => {
     it('reports a block with an invalid token, with the page, language and token text', () => {
         const root = buildSite({
             'vue-data-grid/page/index.html': codeBlock(
@@ -77,5 +84,13 @@ describe('findInvalidCodeBlocks', () => {
         });
 
         expect(findInvalidCodeBlocks(root).map((block) => block.language)).toEqual(['ts', 'js']);
+    });
+});
+
+describe('findInvalidCodeBlocks', () => {
+    it('reports a block that names no language', () => {
+        const root = buildSite({ 'index.html': `<pre><code>${span(INVALID, 'oops')}</code></pre>` });
+
+        expect(findInvalidCodeBlocks(root)).toEqual([{ path: 'index.html', language: 'unknown', tokens: ['oops'] }]);
     });
 });

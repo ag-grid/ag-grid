@@ -8,7 +8,10 @@ const INVALID_TOKEN_COLOUR = 'var(--color-code-deleted)';
 // A diff colours its removed lines in the same colour on purpose.
 const IGNORED_LANGUAGES = new Set(['diff']);
 
-const CODE_BLOCK = /<pre class="[^"]*\blanguage-(\w+)\b[^"]*"[^>]*>([\s\S]*?)<\/pre>/g;
+const CODE_BLOCK = /<pre\b([^>]*)>([\s\S]*?)<\/pre>/g;
+// The shared `Code` component names the language in a `language-x` class, Markdoc's Shiki extension
+// (Charts' docs fences) in `data-language="x"`.
+const LANGUAGE = /\bclass="[^"]*\blanguage-([\w-]+)|\bdata-language="([\w-]+)"/;
 const INVALID_TOKEN = new RegExp(`<span style="color:${escapeRegExp(INVALID_TOKEN_COLOUR)}[^"]*">([^<]*)</span>`, 'g');
 
 export type InvalidCodeBlock = {
@@ -40,7 +43,9 @@ export function findInvalidCodeBlocks(buildDir: string): InvalidCodeBlock[] {
         .flatMap((file) => {
             const html = readFileSync(path.join(buildDir, file), 'utf8');
             const blocks: InvalidCodeBlock[] = [];
-            for (const [, language, code] of html.matchAll(CODE_BLOCK)) {
+            for (const [, attributes, code] of html.matchAll(CODE_BLOCK)) {
+                const [, classLanguage, dataLanguage] = LANGUAGE.exec(attributes) ?? [];
+                const language = classLanguage ?? dataLanguage ?? 'unknown';
                 if (IGNORED_LANGUAGES.has(language)) {
                     continue;
                 }

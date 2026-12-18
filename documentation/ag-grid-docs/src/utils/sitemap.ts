@@ -108,18 +108,22 @@ export function getSitemapConfig({
     studioSitemap,
     blogSitemaps,
     blogTagSitemap,
+    blogAuthorSitemap,
 }: {
     chartsSitemap?: string;
     studioSitemap?: string;
     blogSitemaps?: string[];
     /** SE-106: our filtered copy of Ghost's tag sitemap - see agBlogTagSitemap */
     blogTagSitemap?: string;
+    /** SE-265: our filtered copy of Ghost's author sitemap - see agBlogAuthorSitemap */
+    blogAuthorSitemap?: string;
 }) {
     const customSitemaps = [
         ...(chartsSitemap ? [chartsSitemap] : []),
         ...(studioSitemap ? [studioSitemap] : []),
         ...(blogSitemaps ?? []),
         ...(blogTagSitemap ? [blogTagSitemap] : []),
+        ...(blogAuthorSitemap ? [blogAuthorSitemap] : []),
     ];
 
     return {

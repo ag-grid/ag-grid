@@ -450,7 +450,17 @@ const BLOG_SCRIPT_HOSTS = [
     MAILCHIMP_JSONP_HOST,
 ];
 
-const BLOG_STYLE_HOSTS = [MAILCHIMP_STYLE_HOST]; // Mailchimp embed stylesheet
+// Ghost Admin (/blog/ghost/) loads its editor and settings fonts from Bunny Fonts. The
+// settings screen is a lazy-loaded chunk whose preload fails when that stylesheet is
+// blocked, so without these the whole settings page fails to open.
+const BUNNY_FONTS_HOST = 'https://fonts.bunny.net';
+
+const BLOG_STYLE_HOSTS = [
+    MAILCHIMP_STYLE_HOST, // Mailchimp embed stylesheet
+    BUNNY_FONTS_HOST,
+];
+
+const BLOG_FONT_HOSTS = [BUNNY_FONTS_HOST];
 
 const BLOG_FRAME_HOSTS = [
     // The apex, listed explicitly: CSP host wildcards do not match a bare domain, so
@@ -648,6 +658,7 @@ export function getCspDirectives(options: CspOptions): CspDirectives {
         // evaluates strings as JavaScript.
         directives['script-src'].push(UNSAFE_INLINE, ...BLOG_SCRIPT_HOSTS);
         directives['style-src'].push(...BLOG_STYLE_HOSTS);
+        directives['font-src'].push(...BLOG_FONT_HOSTS);
         directives['frame-src'].push(AG_GRID_HOSTS, ...BLOG_FRAME_HOSTS);
     } else if (env === 'dev') {
         // Dev server (Vite/Astro) injects its own inline scripts for HMR/hydration
