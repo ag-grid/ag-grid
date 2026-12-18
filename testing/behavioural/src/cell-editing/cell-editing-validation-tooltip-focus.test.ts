@@ -1,9 +1,9 @@
 import { waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { userEvent } from '@testing-library/user-event';
-import { TestGridsManager, asyncSetTimeout, getVisibleTooltips } from 'ag-test-utils';
+import { TestGridsManager, asyncSetTimeout, getVisibleTooltips, waitForInput } from 'ag-test-utils';
 
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, TextEditorModule, TooltipModule, getGridElement } from 'ag-grid-community';
 
 describe('Cell editor validation tooltip with keyboard focus', () => {
@@ -17,7 +17,7 @@ describe('Cell editor validation tooltip with keyboard focus', () => {
 
     const tooltipTexts = () => getVisibleTooltips().map((tooltip) => tooltip.textContent);
 
-    async function startKeyboardEdit(tooltipTrigger: GridOptions['tooltipTrigger']) {
+    async function startKeyboardEdit(tooltipTrigger: GridOptions['tooltipTrigger'], options: GridOptions = {}) {
         const api = await gridsManager.createGridAndWait('editorTooltipFocus', {
             columnDefs: [
                 {
@@ -34,19 +34,17 @@ describe('Cell editor validation tooltip with keyboard focus', () => {
             tooltipTrigger,
             tooltipShowDelay: 0,
             invalidEditValueMode: 'block',
+            ...options,
         });
         api.setFocusedCell(0, 'value');
         const user = userEvent.setup();
         await user.keyboard('{Enter}');
-        const input = await waitFor(() => {
-            const element = getGridElement(api)!.querySelector<HTMLInputElement>('.ag-cell-inline-editing input');
-            expect(element).toHaveFocus();
-            return element!;
+        const input = await waitForInput(getGridElement(api)! as HTMLElement, undefined, {
+            selector: '.ag-cell-inline-editing input',
         });
+        expect(input).toHaveFocus();
         return { api, user, input };
     }
-
-    const editingCells = (api: GridApi) => api.getEditingCells().length;
 
     test.each(['hoverOrFocus', 'focus'] as const)(
         'with tooltipTrigger %s, an error found while typing shows in a tooltip',
@@ -65,8 +63,35 @@ describe('Cell editor validation tooltip with keyboard focus', () => {
         await user.keyboard('!{Enter}');
 
         await waitFor(() => expect(tooltipTexts()).toEqual(['Invalid value']));
-        expect(editingCells(api)).toBe(1);
+        expect(api.getEditingCells()).toHaveLength(1);
         expect(input).toHaveFocus();
+    });
+
+    test('in full row editing, a row error found while typing shows in the focused editor tooltip', async () => {
+        const { user } = await startKeyboardEdit('focus', {
+            columnDefs: [{ field: 'value', editable: true }],
+            editType: 'fullRow',
+            getFullRowEditValidationErrors: ({ editorsState }) =>
+                editorsState.some((editor) => String(editor.newValue).includes('!')) ? ['Invalid row'] : [],
+        });
+
+        await user.keyboard('!');
+
+        await waitFor(() => expect(tooltipTexts()).toEqual(['Invalid row']));
+    });
+
+    test('a tooltip dismissed with Escape stays hidden while typing continues', async () => {
+        const { api, user } = await startKeyboardEdit('focus');
+        await user.keyboard('!');
+        await waitFor(() => expect(tooltipTexts()).toEqual(['Invalid value']));
+
+        await user.keyboard('{Escape}');
+        await waitFor(() => expect(tooltipTexts()).toEqual([]));
+        await user.keyboard('!');
+        await asyncSetTimeout(0);
+
+        expect(tooltipTexts()).toEqual([]);
+        expect(api.getEditingCells()).toHaveLength(1);
     });
 
     test('with tooltipTrigger hover, keyboard focus alone never shows the tooltip', async () => {
@@ -76,6 +101,6 @@ describe('Cell editor validation tooltip with keyboard focus', () => {
         await asyncSetTimeout(0);
 
         expect(tooltipTexts()).toEqual([]);
-        expect(editingCells(api)).toBe(1);
+        expect(api.getEditingCells()).toHaveLength(1);
     });
 });

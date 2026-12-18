@@ -16,7 +16,7 @@ import type {
     ICellEditorValidationError,
 } from '../../interfaces/iCellEditor';
 import type { Column } from '../../interfaces/iColumn';
-import type { EditMap, EditState, EditValue } from '../../interfaces/iEditModelService';
+import type { EditMap, EditState, EditValidation, EditValue } from '../../interfaces/iEditModelService';
 import type { EditPosition } from '../../interfaces/iEditService';
 import type { IRowNode } from '../../interfaces/iRowNode';
 import type { CellCtrl } from '../../rendering/cell/cellCtrl';
@@ -972,6 +972,7 @@ export function _populateModelValidationErrors(
     // Keep this after cell verdict collection: invalid editors sync to source, so the row rule sees stageable values.
     _populateRowValidationErrors(beans);
 
+    const rowValidationModel = editModelSvc?.getRowValidationModel();
     if (editModelSvc && previousCellValidationModel && previousRowValidationModel) {
         _announceChangedValidationErrors(
             beans,
@@ -982,17 +983,36 @@ export function _populateModelValidationErrors(
 
     for (const rowCtrl of rowCtrlSet.values()) {
         editSvc?.applyRowEditStyles(rowCtrl);
+        const rowErrorsChanged = errorsDiffer(
+            previousRowValidationModel?.getRowValidation(rowCtrl),
+            rowValidationModel?.getRowValidation(rowCtrl)
+        );
         for (const cellCtrl of rowCtrl.getAllCellCtrls()) {
+            const editorTooltip = cellCtrl.editorTooltipFeature;
+            const wasShowing = editorTooltip?.isTooltipShowing();
             cellCtrl.tooltipFeature?.refreshTooltip(true);
-            cellCtrl.editorTooltipFeature?.refreshTooltip(true);
-            // The editor took focus before its tooltip existed, so no focusin will ever announce it.
-            cellCtrl.editorTooltipFeature?.showTooltipOnFocus();
+            editorTooltip?.refreshTooltip(true);
+            // The editor took focus before its tooltip existed, so no focusin announces it. Like other
+            // validation tooltips, a dismissed one reopens only when its errors change.
+            if (
+                wasShowing ||
+                rowErrorsChanged ||
+                errorsDiffer(
+                    previousCellValidationModel?.getCellValidation(cellCtrl),
+                    cellValidationModel.getCellValidation(cellCtrl)
+                )
+            ) {
+                editorTooltip?.showTooltipOnFocus();
+            }
             editSvc?.applyCellEditStyles(cellCtrl);
         }
     }
 
     return validationCache;
 }
+
+const errorsDiffer = (previous: EditValidation | undefined, next: EditValidation | undefined): boolean =>
+    previous?.errorMessages.join('\n') !== next?.errorMessages.join('\n');
 
 /** The row half of {@link _populateModelValidationErrors}: cell errors, and the editors behind them, untouched.
  *  Row rules only ever apply to a full row, so any other edit type leaves the map as it is — empty. */

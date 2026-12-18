@@ -175,6 +175,10 @@ export class AgTooltipFeature<
         this.tooltipManager?.hideTooltip();
     }
 
+    public isTooltipShowing(): boolean {
+        return !!this.tooltipManager?.isShowing();
+    }
+
     public showTooltipOnFocus(): void {
         this.tooltipManager?.showTooltipOnFocus();
     }
