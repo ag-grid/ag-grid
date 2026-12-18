@@ -362,7 +362,8 @@ export class AdvancedFilterBuilderItemComp extends TabGuardComp<AdvancedFilterBu
         const onUpdated = this.onPillUpdated(params.update);
         if (params.isSelect) {
             const { getEditorParams, pickerAriaLabelKey, pickerAriaLabelValue, displayValue, searchable } = params;
-            const { pillSelectMinWidth, pillSelectMaxWidth } = this.gos.get('advancedFilterBuilderParams') ?? {};
+            const { pillSelectMinWidth, pillSelectMaxWidth, enablePillSearch } =
+                this.gos.get('advancedFilterBuilderParams') ?? {};
             const comp = this.createBean(
                 new SelectPillComp({
                     pickerAriaLabelKey,
@@ -382,7 +383,7 @@ export class AdvancedFilterBuilderItemComp extends TabGuardComp<AdvancedFilterBu
                     wrapperClassName: cssClass,
                     ariaLabel,
                     pickerIcon: 'advancedFilterBuilderSelectOpen',
-                    ...(searchable ? SEARCHABLE_PILL_PARAMS : undefined),
+                    ...(searchable && enablePillSearch ? SEARCHABLE_PILL_PARAMS : undefined),
                 })
             );
             this.addManagedListeners(comp, {

@@ -13,7 +13,7 @@ import type { AdvancedFilterModel, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, NumberFilterModule, TextFilterModule, setupAgTestIds } from 'ag-grid-community';
 import { AdvancedFilterModule } from 'ag-grid-enterprise';
 
-/** AG-14781: typing in the builder's column and operator pickers filters the list on any part of the name. */
+/** With `enablePillSearch`, typing in the builder's column and operator pickers filters the list on any part of the name. */
 interface Row {
     athlete: string;
     age: number;
@@ -30,6 +30,7 @@ const OPTS: GridOptions<Row> = {
     ],
     rowData: [{ athlete: 'Bolt', age: 25, country: 'Jamaica', sport: 'Sprint' }],
     enableAdvancedFilter: true,
+    advancedFilterBuilderParams: { enablePillSearch: true },
 };
 
 const MODEL: AdvancedFilterModel = { filterType: 'text', colId: 'athlete', type: 'contains', filter: 'B' };
@@ -200,5 +201,79 @@ describe('Advanced Filter Builder — column picker search', () => {
 
         await typeKeys('{ArrowDown}{Enter}');
         await waitFor(() => expect(builder.operatorPillText(condition)).toBe('ends with'));
+    });
+    test('typing on a focused column pill opens it on the column it starts, and Enter selects it', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', OPTS);
+        api.setAdvancedFilterModel(MODEL);
+        await asyncSetTimeout(0);
+
+        const builder = await AdvancedFilterBuilderHarness.open(api);
+        const [condition] = await builder.conditionItems();
+        const pill = condition.querySelector<HTMLElement>(COLUMN_PILL)!;
+
+        pill.focus();
+        await typeKeys('ag');
+        await waitFor(() => expect(getRichSelectRowLabels()).toEqual(['Age']));
+        // The typed letters went into the pill's search input, which the picker focused.
+        const input = searchInput(pill);
+        expect(input.value).toBe('ag');
+        expect(document.activeElement).toBe(input);
+
+        await typeKeys('{Enter}');
+        await waitFor(() => expect(builder.columnPillText(condition)).toBe('Age'));
+        await waitFor(() => expect(document.activeElement?.matches(COLUMN_PILL)).toBe(true));
+    });
+
+    test('Tab from the search input commits the column and moves to the operator pill', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', OPTS);
+        api.setAdvancedFilterModel(MODEL);
+        await asyncSetTimeout(0);
+
+        const builder = await AdvancedFilterBuilderHarness.open(api);
+        const [condition] = await builder.conditionItems();
+        condition.querySelector<HTMLElement>(COLUMN_PILL)!.focus();
+        await typeKeys('ag');
+        await waitFor(() => expect(getRichSelectRowLabels()).toEqual(['Age']));
+        await typeKeys('{Tab}');
+
+        await waitFor(() => expect(builder.operatorPillText(condition)).toBe('Select an option'));
+        await waitFor(() => expect(document.querySelector('.ag-rich-select-list')).toBeNull());
+        expect(builder.columnPillText(condition)).toBe('Age');
+        await waitFor(() =>
+            expect(document.activeElement?.classList.contains('ag-advanced-filter-builder-option-pill')).toBe(true)
+        );
+    });
+});
+
+describe('Advanced Filter Builder — pill search off by default', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [TextFilterModule, NumberFilterModule, AdvancedFilterModule, ClientSideRowModelModule],
+    });
+
+    beforeAll(() => {
+        setupAgTestIds();
+        installFilterLayoutMock();
+    });
+    afterAll(() => uninstallFilterLayoutMock());
+    afterEach(() => gridsManager.reset());
+
+    test('without enablePillSearch the open column picker has no search input and lists every column', async () => {
+        const { advancedFilterBuilderParams: _, ...opts } = OPTS;
+        const api = await gridsManager.createGridAndWait('grid1', opts);
+        api.setAdvancedFilterModel(MODEL);
+        await asyncSetTimeout(0);
+
+        const builder = await AdvancedFilterBuilderHarness.open(api);
+        const [condition] = await builder.conditionItems();
+        const pill = await builder.openColumnPicker(condition);
+        await waitFor(() => expect(getRichSelectRowLabels()).toEqual(['Age', 'Athlete', 'Country', 'Sport']));
+
+        expect(isShown(pill.querySelector('.ag-rich-select-field-input'))).toBe(false);
+        expect(isShown(pill.querySelector('.ag-advanced-filter-builder-pill-display'))).toBe(true);
+        expect(pill.getAttribute('role')).toBe('combobox');
+
+        await typeKeys('sp');
+        await asyncSetTimeout(0);
+        expect(getRichSelectRowLabels()).toEqual(['Age', 'Athlete', 'Country', 'Sport']);
     });
 });

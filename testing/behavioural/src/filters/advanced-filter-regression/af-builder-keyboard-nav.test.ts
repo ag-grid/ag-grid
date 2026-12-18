@@ -1,5 +1,4 @@
 import { waitFor } from '@testing-library/dom';
-import { userEvent } from '@testing-library/user-event';
 import {
     AdvancedFilterBuilderHarness,
     FilterDom,
@@ -98,31 +97,24 @@ describe('Advanced Filter — builder keyboard navigation & reorder', () => {
         await waitFor(() => expect(wrapper.classList.contains(HIGHLIGHT)).toBe(false));
     });
 
-    test('typing on a focused column pill opens it on the column it starts, and Enter selects it', async () => {
+    test('typing in an open column pill highlights the column it starts, and Enter selects it', async () => {
         const api = await gridsManager.createGridAndWait('grid1', OPTS);
         api.setAdvancedFilterModel(AND_MODEL);
         await asyncSetTimeout(0);
 
         const builder = await AdvancedFilterBuilderHarness.open(api);
         const [condition] = await builder.conditionItems();
-        const pill = condition.querySelector<HTMLElement>('.ag-advanced-filter-builder-column-pill')!;
+        const pill = await builder.openColumnPicker(condition);
         const highlighted = () =>
             document.querySelector('.ag-rich-select-row-highlighted')?.textContent?.trim() ?? null;
-        const user = userEvent.setup();
 
-        pill.focus();
-        await user.keyboard('ag');
-        await waitFor(() => expect(highlighted()).toBe('Age'));
-        // The typed letters went into the pill's search input, which the picker focused.
-        const input = pill.querySelector<HTMLInputElement>('.ag-rich-select-field-input input')!;
-        expect(input.value).toBe('ag');
-        expect(document.activeElement).toBe(input);
+        for (const key of 'ag') {
+            pill.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        }
+        expect(highlighted()).toBe('Age');
 
-        await user.keyboard('{Enter}');
+        pill.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         await waitFor(() => expect(builder.columnPillText(condition)).toBe('Age'));
-        await waitFor(() =>
-            expect(document.activeElement?.classList.contains('ag-advanced-filter-builder-column-pill')).toBe(true)
-        );
     });
 
     test.each(['Tab', 'Enter'])('%s commits the first operator and its operand to the filter model', async (key) => {
@@ -152,19 +144,14 @@ describe('Advanced Filter — builder keyboard navigation & reorder', () => {
         api.setAdvancedFilterModel({ filterType: 'text', colId: 'athlete', type: 'contains', filter: 'B' });
         const builder = await AdvancedFilterBuilderHarness.open(api);
         const [condition] = await builder.conditionItems();
-        const pill = condition.querySelector<HTMLElement>('.ag-advanced-filter-builder-column-pill')!;
-        const user = userEvent.setup();
-        pill.focus();
-        await user.keyboard('ag');
-        await waitFor(() => expect(document.querySelector('.ag-rich-select-row-highlighted')?.textContent).toBe('Age'));
-        await user.keyboard('{Tab}');
+        const pill = await builder.openColumnPicker(condition);
+        for (const key of 'ag') {
+            pill.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        }
+        pill.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
 
         await waitFor(() => expect(builder.operatorPillText(condition)).toBe('Select an option'));
         await waitFor(() => expect(document.querySelector('.ag-rich-select-list')).toBeNull());
-        expect(builder.columnPillText(condition)).toBe('Age');
-        await waitFor(() =>
-            expect(document.activeElement?.classList.contains('ag-advanced-filter-builder-option-pill')).toBe(true)
-        );
         await builder.selectOperator(condition, '=');
         await builder.setValue(condition, '25');
         await builder.apply();
