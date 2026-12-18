@@ -47,3 +47,13 @@ export const DST_TIMES: Record<TestTimezone, { gap: string; overlap: string } | 
     // Clocks go forward at midnight: 2020-09-06T00:00 is skipped.
     'America/Santiago': { gap: '2020-09-06T00:30:00', overlap: '2020-04-04T23:30:00' },
 };
+
+/** What `Date.prototype.toString` appends to a local time in October 2020 in each zone. */
+export const TO_STRING_ZONE: Record<TestTimezone, string> = {
+    UTC: 'GMT+0000 (Coordinated Universal Time)',
+    'America/New_York': 'GMT-0400 (Eastern Daylight Time)',
+    'Europe/London': 'GMT+0100 (British Summer Time)',
+    'Asia/Kolkata': 'GMT+0530 (India Standard Time)',
+    'Pacific/Auckland': 'GMT+1300 (New Zealand Daylight Time)',
+    'America/Santiago': 'GMT-0300 (Chile Summer Time)',
+};
