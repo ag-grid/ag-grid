@@ -29,7 +29,11 @@ export function reloadIfLicenseStateIsStale(currentLicenseType: string | undefin
 
     if (currentLicenseType !== 'BOTH') {
         if (reloadedPath === path) {
-            win.sessionStorage.removeItem(RELOADED_PATH_KEY);
+            try {
+                win.sessionStorage.removeItem(RELOADED_PATH_KEY);
+            } catch {
+                // Leaving the marker only means a later visit to this path won't reload: harmless.
+            }
         }
         return false;
     }
@@ -39,7 +43,13 @@ export function reloadIfLicenseStateIsStale(currentLicenseType: string | undefin
         return false;
     }
 
-    win.sessionStorage.setItem(RELOADED_PATH_KEY, path);
+    try {
+        // Reads can succeed while writes throw (QuotaExceededError when storage is full).
+        win.sessionStorage.setItem(RELOADED_PATH_KEY, path);
+    } catch {
+        // Without the marker there is no loop guard, so don't reload.
+        return false;
+    }
     win.location.reload();
     return true;
 }

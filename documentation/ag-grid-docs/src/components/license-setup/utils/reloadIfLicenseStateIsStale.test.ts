@@ -64,4 +64,35 @@ describe('reloadIfLicenseStateIsStale', () => {
         expect(reloadIfLicenseStateIsStale('BOTH', win)).toBe(false);
         expect(reload).not.toHaveBeenCalled();
     });
+
+    it('does not reload, or throw, when sessionStorage can be read but not written', () => {
+        const { win, reload } = fakeWindow();
+        Object.assign(win, {
+            sessionStorage: {
+                getItem: () => null,
+                setItem: () => {
+                    throw new DOMException('Storage full', 'QuotaExceededError');
+                },
+                removeItem: () => {},
+            },
+        });
+
+        expect(reloadIfLicenseStateIsStale('BOTH', win)).toBe(false);
+        expect(reload).not.toHaveBeenCalled();
+    });
+
+    it('does not throw when clearing the marker fails', () => {
+        const { win } = fakeWindow();
+        Object.assign(win, {
+            sessionStorage: {
+                getItem: () => '/javascript-data-grid/license-install/',
+                setItem: () => {},
+                removeItem: () => {
+                    throw new DOMException('Blocked', 'SecurityError');
+                },
+            },
+        });
+
+        expect(reloadIfLicenseStateIsStale('GRID', win)).toBe(false);
+    });
 });
