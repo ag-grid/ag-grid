@@ -474,6 +474,9 @@ test('Escape dismisses a validation tooltip without cancelling editing', async (
         }),
     });
     await cell(0, 'value').dblclick();
+    await expect(cell(0, 'value').locator('input')).toBeFocused();
+    // Off the editor, so only keyboard focus can show the tooltip.
+    await page.mouse.move(0, 0);
     await page.keyboard.press('Enter');
     const tooltip = page.getByRole('tooltip');
     await expect(tooltip).toContainText('Invalid value');

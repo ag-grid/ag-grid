@@ -402,22 +402,24 @@ test.describe('native tab navigation in a multi filter sub-menu', () => {
         await menuItem.focus();
         await page.keyboard.press('Enter');
         const subMenu = page.locator('.ag-menu[role="dialog"]:not(.ag-filter-menu)');
+        const operator = subMenu.locator('.ag-filter-select [role="combobox"]').first();
         const input = subMenu.locator('.ag-filter-body input').first();
-        await expect(input).toBeFocused();
-        return { menuItem, subMenu, input };
+        await expect(operator).toBeFocused();
+        return { menuItem, subMenu, operator, input };
     }
 
     for (const positiveTabIndex of [false, true]) {
         test(`text filter controls are reachable with Tab and Shift+Tab${positiveTabIndex ? ' with a positive grid tabIndex' : ''}`, async ({
             page,
         }) => {
-            const { menuItem, subMenu, input } = await openSubMenu(
+            const { menuItem, subMenu, operator, input } = await openSubMenu(
                 page,
                 { filter: 'agTextColumnFilter' },
                 positiveTabIndex
             );
-            const operator = subMenu.getByRole('combobox').first();
 
+            await page.keyboard.press('Tab');
+            await expect(input).toBeFocused();
             await page.keyboard.press('Shift+Tab');
             await expect(operator).toBeFocused();
             await page.keyboard.press('Tab');
