@@ -47,6 +47,33 @@ export function _isElementInEventPath(element: HTMLElement, event: Event): boole
     return _getEventPath(event).indexOf(element) >= 0;
 }
 
+/**
+ * Whether `event`'s listener sees it pass `element`. Past a closed root it sees the event come from the host: without a
+ * `point` any event from inside the host counts; with one, the point must be inside `element`.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export function _isElementOnListenerPath(element: Element, event: Event, point?: MouseEvent | Touch): boolean {
+    const currentTarget = event.currentTarget;
+    const listenerRoot = currentTarget instanceof Node ? currentTarget.getRootNode() : null;
+    let seen: Node = element;
+    let root = element.getRootNode();
+    while (root !== listenerRoot && root instanceof ShadowRoot) {
+        seen = root.mode === 'closed' ? root.host : seen;
+        root = root.host.getRootNode();
+    }
+    const path = event.composedPath();
+    return seen === element
+        ? path.includes(element)
+        : path[0] === seen && (!point || _isPointInside(point, element.getBoundingClientRect()));
+}
+
+export function _isPointInside(
+    { clientX, clientY }: MouseEvent | Touch,
+    { left, right, top, bottom }: { left: number; right: number; top: number; bottom: number }
+): boolean {
+    return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
+}
+
 function _createEventPath(event: { target: EventTarget }): EventTarget[] {
     const res: EventTarget[] = [];
     let pointer: any = event.target;

@@ -106,3 +106,38 @@ test('automatic previews use the current virtualised row after scrolling', async
     await page.keyboard.press('Escape');
     await expect(tooltip).toHaveCount(0);
 });
+
+for (const kind of ['header', 'group header']) {
+    test(`moving straight from one truncated ${kind} to the next shows the next one's preview`, async ({ page }) => {
+        const mounted = await mountGrid(page, {
+            options: () => ({
+                tooltipShowMode: 'auto',
+                columnDefs: [
+                    {
+                        headerName: 'First long group name',
+                        children: [{ field: 'a', headerName: 'First long header', width: 80 }],
+                    },
+                    {
+                        headerName: 'Second long group name',
+                        children: [{ field: 'b', headerName: 'Second long header', width: 80 }],
+                    },
+                ],
+                rowData: [{ a: 1, b: 2 }],
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            }),
+        });
+        const grid = mounted.grid;
+        const tooltip = page.locator('.ag-tooltip:not(.ag-tooltip-hiding)');
+        const texts =
+            kind === 'header'
+                ? grid.locator('.ag-header-cell .ag-header-cell-text')
+                : grid.locator('.ag-header-group-cell .ag-header-group-text');
+        const first = (await texts.nth(0).boundingBox())!;
+        await page.mouse.move(first.x + 5, first.y + first.height / 2);
+        await expect(tooltip).toHaveText(kind === 'header' ? 'First long header' : 'First long group name');
+        const second = (await texts.nth(1).boundingBox())!;
+        await page.mouse.move(second.x + 5, second.y + second.height / 2, { steps: 4 });
+        await expect(tooltip).toHaveText(kind === 'header' ? 'Second long header' : 'Second long group name');
+    });
+}

@@ -1,19 +1,15 @@
 import type {
     AgBeanCollection,
     AgComponentSelector,
-    AgCoreBean,
     AgEvent,
     BaseEvents,
     BaseProperties,
     IPropertiesService,
     ITooltipFeature,
-    TooltipCtrl,
-    TooltipDetails,
 } from 'ag-stack';
 import {
     KeyCode,
     _addManagedElementListeners,
-    _isElementOverflowingCallback,
     _isEventFromPrintableCharacter,
     _setAriaActiveDescendant,
     _setAriaLabelledBy,
@@ -75,7 +71,7 @@ export class AgSelect<
         TValue
     >
 > {
-    protected listComponent:
+    public listComponent:
         | AgList<
               TBeanCollection,
               TProperties,
@@ -105,22 +101,10 @@ export class AgSelect<
     }
 
     public override postConstruct(): void {
-        this.tooltipFeature = this.createOptionalManagedBean(
-            this.beans.registry.createDynamicBean<ITooltipFeature & AgCoreBean<TBeanCollection>>(
-                'tooltipFeature',
-                false,
-                {
-                    shouldDisplayTooltip: _isElementOverflowingCallback(() => this.eDisplayField),
-                    getGui: () => this.getGui(),
-                    getLocation: () => 'select',
-                    getTooltip: () => ({
-                        params: {
-                            value: this.listComponent?.getValue(),
-                            valueFormatted: this.listComponent?.getDisplayValue(),
-                        },
-                    }),
-                } satisfies TooltipCtrl<'select', TooltipDetails<'select'>>
-            )
+        const tooltipSvc = this.beans.tooltipSvc;
+        this.tooltipFeature = tooltipSvc?.addTooltip(
+            this,
+            new tooltipSvc.AgSelectTooltipSource(this, this.eDisplayField)
         );
         super.postConstruct();
         this.createListComponent();

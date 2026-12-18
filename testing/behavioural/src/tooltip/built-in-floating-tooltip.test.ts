@@ -15,7 +15,7 @@ import {
     enableDevValidations,
     getGridElement,
 } from 'ag-grid-community';
-import { GroupFilterModule, RowGroupingModule, SetFilterModule } from 'ag-grid-enterprise';
+import { GroupFilterModule, MultiFilterModule, RowGroupingModule, SetFilterModule } from 'ag-grid-enterprise';
 
 /** Asserts AG Grid logged warning `#id`, its message containing `phrase`, to the silenced `console.warn`. */
 const expectWarned = (warnSpy: MockInstance, id: number, phrase: string): void =>
@@ -581,5 +581,235 @@ describe('Floating filter tooltip formatting', () => {
             )
         );
         expect(valueFormatter.mock.calls.map(([params]) => params.value)).not.toContain(values[10]);
+    });
+});
+
+describe('Multi floating filter tooltips', () => {
+    const grids = new TestGridsManager();
+
+    afterEach(() => {
+        grids.reset();
+        vi.restoreAllMocks();
+    });
+
+    test('focusing the visible child of a multi floating filter describes its truncated value', async () => {
+        const matches = HTMLElement.prototype.matches;
+        vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function (this: HTMLElement, selector) {
+            return selector === ':focus-visible' ? document.activeElement === this : matches.call(this, selector);
+        });
+        const api = await grids.createGridAndWait(
+            'multi',
+            {
+                tooltipShowMode: 'auto',
+                tooltipTrigger: 'hoverOrFocus',
+                tooltipShowDelay: 0,
+                columnDefs: [
+                    {
+                        field: 'value',
+                        filter: 'agMultiColumnFilter',
+                        floatingFilter: true,
+                        filterParams: { filters: [{ filter: 'agTextColumnFilter' }, { filter: 'agSetColumnFilter' }] },
+                    },
+                ],
+                rowData: [{ value: 'A long text filter value' }],
+                enableFilterHandlers: true,
+            },
+            { modules: [MultiFilterModule, SetFilterModule, TextFilterModule, TooltipModule] }
+        );
+        const input = getGridElement(api)!.querySelector<HTMLInputElement>('.ag-floating-filter-input input')!;
+        await userEvent.type(input, 'A long text filter value');
+        vi.spyOn(input, 'scrollWidth', 'get').mockReturnValue(2000);
+        vi.spyOn(input, 'clientWidth', 'get').mockReturnValue(100);
+        input.blur();
+        input.focus();
+
+        await waitFor(() =>
+            expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['A long text filter value'])
+        );
+        expect(input).toHaveAccessibleDescription('A long text filter value');
+    });
+
+    test('focusing a multi floating filter header describes the displayed child, never a hidden one', async () => {
+        const checkVisibility = Element.prototype.checkVisibility;
+        vi.spyOn(Element.prototype, 'checkVisibility').mockImplementation(function (this: Element, options) {
+            // happy-dom loads no grid CSS, so `.ag-hidden` stands for its `display: none`.
+            return !this.closest('.ag-hidden') && checkVisibility.call(this, options);
+        });
+        const matches = HTMLElement.prototype.matches;
+        vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function (this: HTMLElement, selector) {
+            return selector === ':focus-visible' ? document.activeElement === this : matches.call(this, selector);
+        });
+        const api = await grids.createGridAndWait(
+            'multi-set-displayed',
+            {
+                tooltipShowMode: 'auto',
+                tooltipTrigger: 'hoverOrFocus',
+                tooltipShowDelay: 0,
+                columnDefs: [
+                    {
+                        field: 'value',
+                        filter: 'agMultiColumnFilter',
+                        floatingFilter: true,
+                        filterParams: { filters: [{ filter: 'agTextColumnFilter' }, { filter: 'agSetColumnFilter' }] },
+                    },
+                ],
+                rowData: [{ value: 'A long text filter value' }, { value: 'Another long value' }],
+                enableFilterHandlers: true,
+            },
+            { modules: [MultiFilterModule, SetFilterModule, TextFilterModule, TooltipModule] }
+        );
+        await api.setColumnFilterModel('value', {
+            filterType: 'multi',
+            filterModels: [
+                {
+                    filterType: 'text',
+                    operator: 'OR',
+                    conditions: [
+                        { type: 'contains', filter: 'A' },
+                        { type: 'contains', filter: 'n' },
+                    ],
+                },
+                { filterType: 'set', values: ['A long text filter value'] },
+            ],
+        });
+        api.onFilterChanged();
+        const header = getGridElement(api)!.querySelector<HTMLElement>('.ag-floating-filter')!;
+        const readInputs = () =>
+            Array.from(header.querySelectorAll<HTMLInputElement>('input')).map((input) => ({
+                input,
+                value: input.value,
+                displayed: !input.closest('.ag-hidden'),
+            }));
+        const focusHeader = (inputs: ReturnType<typeof readInputs>) => {
+            for (const { input } of inputs) {
+                vi.spyOn(input, 'scrollWidth', 'get').mockReturnValue(2000);
+                vi.spyOn(input, 'clientWidth', 'get').mockReturnValue(100);
+            }
+            header.focus();
+        };
+
+        // The later-registered set child is displayed, the text child hidden.
+        const setShown = await waitFor(() => {
+            const found = readInputs();
+            expect(found.map(({ value, displayed }) => ({ value, displayed }))).toEqual([
+                { value: 'A OR n', displayed: false },
+                { value: '(1) A long text filter value', displayed: true },
+            ]);
+            return found;
+        });
+        focusHeader(setShown);
+        await waitFor(() =>
+            expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['(1) A long text filter value'])
+        );
+        expect(header).toHaveAccessibleDescription('(1) A long text filter value');
+
+        header.blur();
+        await waitFor(() => expect(getVisibleTooltips()).toEqual([]));
+
+        // The earlier-registered text child is displayed, the empty set child hidden.
+        await api.setColumnFilterModel('value', {
+            filterType: 'multi',
+            filterModels: [
+                {
+                    filterType: 'text',
+                    operator: 'OR',
+                    conditions: [
+                        { type: 'contains', filter: 'A' },
+                        { type: 'contains', filter: 'n' },
+                    ],
+                },
+                null,
+            ],
+        });
+        api.onFilterChanged();
+        const textShown = await waitFor(() => {
+            const found = readInputs();
+            expect(found.map(({ value, displayed }) => ({ value, displayed }))).toEqual([
+                { value: 'A OR n', displayed: true },
+                { value: '', displayed: false },
+            ]);
+            return found;
+        });
+        focusHeader(textShown);
+        await waitFor(() => expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['A OR n']));
+        expect(header).toHaveAccessibleDescription('A OR n');
+    });
+
+    test('model updates switching between the set child and the text child under a focused header move its tooltip and description along', async () => {
+        const checkVisibility = Element.prototype.checkVisibility;
+        vi.spyOn(Element.prototype, 'checkVisibility').mockImplementation(function (this: Element, options) {
+            // happy-dom loads no grid CSS, so `.ag-hidden` stands for its `display: none`.
+            return !this.closest('.ag-hidden') && checkVisibility.call(this, options);
+        });
+        const matches = HTMLElement.prototype.matches;
+        vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function (this: HTMLElement, selector) {
+            return selector === ':focus-visible' ? document.activeElement === this : matches.call(this, selector);
+        });
+        const api = await grids.createGridAndWait(
+            'multi-switch-displayed',
+            {
+                tooltipShowMode: 'auto',
+                tooltipTrigger: 'hoverOrFocus',
+                tooltipShowDelay: 0,
+                columnDefs: [
+                    {
+                        field: 'value',
+                        filter: 'agMultiColumnFilter',
+                        floatingFilter: true,
+                        filterParams: {
+                            filters: [{ filter: 'agTextColumnFilter' }, { filter: 'agSetColumnFilter' }],
+                        },
+                    },
+                ],
+                rowData: [{ value: 'A long text filter value' }, { value: 'Another long value' }],
+                enableFilterHandlers: true,
+            },
+            { modules: [MultiFilterModule, SetFilterModule, TextFilterModule, TooltipModule] }
+        );
+        const textModel = {
+            filterType: 'text',
+            operator: 'OR',
+            conditions: [
+                { type: 'contains', filter: 'A' },
+                { type: 'contains', filter: 'n' },
+            ],
+        };
+        // With both models the later-registered set child is displayed; with the text model alone, the text child.
+        const bothModels = {
+            filterType: 'multi',
+            filterModels: [textModel, { filterType: 'set', values: ['A long text filter value'] }],
+        };
+        const textOnly = { filterType: 'multi', filterModels: [textModel, null] };
+        const header = getGridElement(api)!.querySelector<HTMLElement>('.ag-floating-filter')!;
+        const displayed = () =>
+            Array.from(header.querySelectorAll<HTMLInputElement>('input')).filter(
+                (input) => !input.closest('.ag-hidden')
+            );
+        const showModel = async (model: typeof bothModels | typeof textOnly, shownValue: string) => {
+            await api.setColumnFilterModel('value', model);
+            api.onFilterChanged();
+            await waitFor(() => expect(displayed().map((input) => input.value)).toEqual([shownValue]));
+        };
+
+        const setValue = '(1) A long text filter value';
+        const textValue = 'A OR n';
+        await showModel(bothModels, setValue);
+        for (const input of Array.from(header.querySelectorAll<HTMLInputElement>('input'))) {
+            vi.spyOn(input, 'scrollWidth', 'get').mockReturnValue(2000);
+            vi.spyOn(input, 'clientWidth', 'get').mockReturnValue(100);
+        }
+        header.focus();
+        await waitFor(() => expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual([setValue]));
+
+        // the set child to the text child, then back
+        for (const [model, value] of [
+            [textOnly, textValue],
+            [bothModels, setValue],
+        ] as const) {
+            await showModel(model, value);
+            await waitFor(() => expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual([value]));
+            expect(document.activeElement).toBe(header);
+            expect(header).toHaveAccessibleDescription(value);
+        }
     });
 });

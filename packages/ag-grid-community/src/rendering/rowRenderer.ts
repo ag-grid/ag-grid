@@ -430,6 +430,8 @@ export class RowRenderer extends BeanStub implements NamedBean {
                     // a new definition can add, change or drop a legacy `rowSpan`
                     _refreshCellRowSpan(beans, cellCtrl);
                     cellCtrl.onColDefChanged();
+                } else {
+                    rowCtrl.rowModeFeature.onGroupColRedefined?.(col);
                 }
             }
         }

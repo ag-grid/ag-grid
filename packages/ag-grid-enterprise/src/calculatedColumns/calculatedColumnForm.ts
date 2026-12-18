@@ -32,6 +32,7 @@ import {
     AgSelectSelector,
     Component,
     KeyCode,
+    _MessageTooltipSource,
     _createElement,
 } from 'ag-grid-community';
 
@@ -454,9 +455,9 @@ export class CalculatedColumnForm extends Component {
         feedback.message = message;
         _setAriaDescribedBy(input, message ? description.id : undefined);
         if (message && !feedback.tooltip) {
-            feedback.tooltip = this.createValidationTooltip(
-                () => input,
-                () => feedback.message
+            feedback.tooltip = this.beans.tooltipSvc?.addTooltip(
+                this,
+                new _MessageTooltipSource(input, 'calculatedColumnExpression', undefined)
             );
         }
         feedback.tooltip?.setTooltipAndRefresh(message);
@@ -465,20 +466,6 @@ export class CalculatedColumnForm extends Component {
         }
         // suppress the browser's validation tooltip, including after the grid tooltip changes
         input.setAttribute('title', '');
-    }
-
-    private createValidationTooltip(
-        getGui: () => HTMLElement,
-        getMessage: () => string | null
-    ): TooltipFeature | undefined {
-        return this.createOptionalManagedBean(
-            this.beans.tooltipSvc?.createTooltip({
-                getGui,
-                getTooltip: () => ({ value: getMessage() }),
-                getLocation: () => 'calculatedColumnExpression',
-                shouldDisplayTooltip: () => !!getMessage(),
-            })
-        );
     }
 
     private updateDraft(partial: Partial<CalculatedColumnDraft>): void {

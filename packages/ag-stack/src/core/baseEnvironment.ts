@@ -77,6 +77,10 @@ export abstract class BaseEnvironment<
 
     protected abstract varError(cssName: string, defaultValue: number): void;
 
+    public addDetachedRoot(element: HTMLElement): (() => void) | undefined {
+        return this.beans.tooltipSvc?.listenOutsideRoot(element);
+    }
+
     public setInstanceDomData(element: HTMLElement): void {
         (element as InstanceTaggedElement)[INSTANCE_DOM_KEY] = this.instanceId;
     }

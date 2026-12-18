@@ -5,7 +5,7 @@ import type { BaseProperties } from '../interfaces/baseProperties';
 import type { ICommonSource } from '../interfaces/iEvent';
 import type { IPropertiesService } from '../interfaces/iProperties';
 import type { ITooltipFeature, TooltipCtrl, TooltipDetails } from '../interfaces/iTooltip';
-import type { BaseTooltipParams, BaseTooltipStateManager } from './baseTooltipStateManager';
+import type { TooltipSourceEntry } from './baseTooltipService';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgTooltipFeature<
@@ -14,82 +14,60 @@ export class AgTooltipFeature<
     TGlobalEvents extends BaseEvents,
     TCommon,
     TPropertiesService extends IPropertiesService<TProperties> & ICommonSource<TCommon>,
-    TTooltipParams extends BaseTooltipParams<TLocation>,
     TTooltipCtrlParams extends TooltipDetails<TLocation>,
     TLocation extends string,
 >
     extends AgAbstractBean<TBeanCollection, TProperties, TGlobalEvents, TPropertiesService>
-    implements ITooltipFeature
+    implements ITooltipFeature, TooltipSourceEntry<TLocation, TTooltipCtrlParams>
 {
-    private tooltip: any;
+    /** The tooltip set by `setTooltipAndRefresh`, for a ctrl without `getTooltip`. */
+    private tooltip = { value: undefined } as TTooltipCtrlParams;
     private nativeTitle: string | null = null;
+    /** The `title` this feature may clear while the source shows it: one it set, or a control's own it restores. */
+    private ownTitle: string | null = null;
 
-    private tooltipManager:
-        | BaseTooltipStateManager<
-              TBeanCollection,
-              TProperties,
-              TGlobalEvents,
-              TCommon,
-              TPropertiesService,
-              TTooltipParams,
-              TTooltipCtrlParams,
-              TLocation
-          >
-        | undefined;
-    private browserTooltips: boolean;
     private browserTooltipActive = false;
-    private eventSource?: HTMLElement;
-    private removeSourceListeners?: () => void;
+    private removeSourceListeners: (() => void) | undefined = undefined;
+    /** The element this source is registered on while it can own a tooltip. */
+    private registeredElement: HTMLElement | undefined = undefined;
+    public nextTooltipSource: TooltipSourceEntry<TLocation, TTooltipCtrlParams> | undefined = undefined;
+    public nextFocusSource: TooltipSourceEntry<TLocation, TTooltipCtrlParams> | undefined = undefined;
+    public focused = false;
+    public focusDescription: TooltipSourceEntry['focusDescription'] = undefined;
+    public dismissed = false;
+    public refreshing = false;
 
     constructor(
-        private readonly ctrl: TooltipCtrl<TLocation, TTooltipCtrlParams>,
-        beans?: TBeanCollection
+        public readonly ctrl: TooltipCtrl<TLocation, TTooltipCtrlParams>,
+        beans: TBeanCollection
     ) {
         super();
-
-        if (beans) {
-            this.preWireBeans(beans);
-        }
+        this.preWireBeans(beans);
     }
 
     public postConstruct() {
         if (this.ctrl.control) {
             this.nativeTitle = this.ctrl.getGui().getAttribute('title');
+            this.ownTitle = this.nativeTitle;
+            this.addManagedPropertyListeners(['enableControlTooltips'], () => this.refreshTooltip());
         }
         this.refreshTooltip();
     }
 
     private setupSourceListeners(): void {
-        if (!this.ctrl.control && !this.ctrl.getTextElement) {
-            return;
+        if (this.removeSourceListeners || (!this.ctrl.control && !this.ctrl.getTextElement)) {
+            return; // added already, on the element the source keeps for the feature's life
         }
         const source = this.ctrl.getGui();
-        if (this.eventSource === source && !!this.removeSourceListeners === this.browserTooltips) {
-            return;
-        }
-        if (!this.eventSource && this.ctrl.control) {
-            this.addManagedPropertyListeners(['enableControlTooltips', 'enableBrowserTooltips'], () =>
-                this.refreshTooltip()
-            );
-        }
-        this.removeSourceListeners?.();
-        this.removeSourceListeners = undefined;
-        this.eventSource = source;
-        this.browserTooltipActive = false;
-        if (!this.browserTooltips) {
-            return;
-        }
         let observer: MutationObserver | undefined;
         const removeListeners = this.addManagedListeners(source, {
             mouseenter: () => {
-                if (this.browserTooltips) {
-                    this.browserTooltipActive = true;
-                    this.refreshTooltip();
-                    if (this.ctrl.getTextElement) {
-                        // Frameworks can commit text after refreshTooltip; observe only the hovered native source.
-                        observer ??= new MutationObserver(() => this.refreshBrowserTooltip());
-                        observer.observe(source, { childList: true, characterData: true, subtree: true });
-                    }
+                this.browserTooltipActive = true;
+                this.refreshTooltip();
+                if (this.ctrl.getTextElement && this.isAlive()) {
+                    // Frameworks can commit text after refreshTooltip; observe only the hovered native source.
+                    observer ??= new MutationObserver(() => this.refreshBrowserTooltip());
+                    observer.observe(source, { childList: true, characterData: true, subtree: true });
                 }
             },
             mouseleave: () => {
@@ -107,117 +85,107 @@ export class AgTooltipFeature<
 
     private refreshBrowserTooltip(): void {
         const tooltip = this.getLatestTooltip();
-        if (tooltip.requiresTruncation && !this.browserTooltipActive) {
-            this.setBrowserTooltip('', true);
+        // Each callback resolving or displaying the tooltip can destroy this feature with its element.
+        if (!this.isAlive()) {
             return;
         }
+        const untilHovered = tooltip.requiresTruncation && !this.browserTooltipActive;
         const hidden =
-            (this.ctrl.control || this.ctrl.getTextElement) && this.ctrl.shouldDisplayTooltip?.(tooltip) === false;
+            untilHovered ||
+            ((this.ctrl.control || this.ctrl.getTextElement) && this.ctrl.shouldDisplayTooltip?.(tooltip) === false);
+        if (!this.isAlive()) {
+            return;
+        }
         // An empty title also prevents a nested source from inheriting an ancestor's tooltip.
         this.setBrowserTooltip(hidden ? '' : tooltip.value, hidden || !!this.ctrl.getTextElement);
     }
 
-    /**
-     *
-     * @param tooltip The tooltip value
-     * @param allowEmptyString Set it to true to allow the title to be set to `''`. This is necessary
-     * when the browser adds a default tooltip the element and the tooltip service will be displayed
-     * next to a browser tooltip causing confusion.
-     */
     private setBrowserTooltip(tooltip: string | null, allowEmptyString?: boolean): void {
-        const name = 'title';
         const eGui = this.ctrl.getGui();
-
-        if (!eGui) {
-            return;
-        }
-
-        if (tooltip != null && (tooltip != '' || allowEmptyString)) {
-            eGui.setAttribute(name, tooltip);
-        } else {
-            eGui.removeAttribute(name);
-        }
-    }
-
-    private readonly getLatestTooltip = (): TTooltipCtrlParams => {
-        const tooltip = { value: this.tooltip, ...this.ctrl.getTooltip?.() } as TTooltipCtrlParams;
-        if (this.ctrl.control) {
-            tooltip.params = { ...tooltip.params, control: this.ctrl.control };
-        }
-        return tooltip;
-    };
-
-    private createTooltipFeatureIfNeeded(): void {
-        if (this.tooltipManager == null) {
-            const tooltipManager = this.beans.registry.createDynamicBean<
-                BaseTooltipStateManager<
-                    TBeanCollection,
-                    TProperties,
-                    TGlobalEvents,
-                    TCommon,
-                    TPropertiesService,
-                    TTooltipParams,
-                    TTooltipCtrlParams,
-                    TLocation
-                >
-            >('tooltipStateManager', true, this.ctrl, this.getLatestTooltip);
-            if (tooltipManager) {
-                this.tooltipManager = this.createBean(tooltipManager, this.beans.context);
+        const ownTitle = this.ownTitle;
+        const title = eGui.getAttribute('title');
+        // A title the app or a renderer set is theirs to keep; an empty one, such as an editor's, holds no text.
+        const othersTitle = !!title && title !== ownTitle;
+        if (tooltip != null && (tooltip !== '' || (allowEmptyString && !othersTitle))) {
+            eGui.setAttribute('title', tooltip);
+            this.ownTitle = eGui.getAttribute('title');
+        } else if (ownTitle != null || title === '') {
+            if (!othersTitle) {
+                eGui.removeAttribute('title');
             }
+            this.ownTitle = null;
         }
     }
 
-    public attemptToShowTooltip(): void {
-        this.tooltipManager?.prepareToShowTooltip();
+    public getLatestTooltip(): TTooltipCtrlParams {
+        return this.ctrl.getTooltip?.() ?? this.tooltip;
+    }
+
+    private release(): void {
+        const element = this.registeredElement;
+        if (element) {
+            this.registeredElement = undefined;
+            this.beans.tooltipSvc!.unregisterSource(element, this);
+        }
+    }
+
+    private getRegisteredSvc() {
+        return this.registeredElement ? this.beans.tooltipSvc : undefined;
     }
 
     public attemptToHideTooltip(): void {
-        this.tooltipManager?.hideTooltip();
+        this.getRegisteredSvc()?.hideSourceTooltip(this);
     }
 
     public showTooltipOnFocus(): void {
-        this.tooltipManager?.showTooltipOnFocus();
+        this.getRegisteredSvc()?.showTooltipOnFocus(this);
     }
 
-    protected setTooltipFocused(focused: boolean): void {
-        this.tooltipManager?.setFocused(focused);
+    public setTooltipFocused(focused: boolean): void {
+        this.getRegisteredSvc()?.setFocused(this, focused);
     }
 
-    public setTooltipAndRefresh(tooltip: any): void {
-        this.tooltip = tooltip;
+    public setTooltipAndRefresh(tooltip: string | null | undefined): void {
+        this.tooltip = { value: tooltip } as TTooltipCtrlParams;
         this.refreshTooltip();
     }
 
     public refreshTooltip(clearWithEmptyString?: boolean): void {
-        this.browserTooltips = this.beans.gos.get('enableBrowserTooltips')!;
-        if (!this.eventSource || this.browserTooltips || this.removeSourceListeners) {
+        const tooltipSvc = this.beans.tooltipSvc!;
+        const browserTooltips = tooltipSvc.browserTooltips;
+        if (browserTooltips) {
             this.setupSourceListeners();
         }
 
         if (this.ctrl.control && !this.gos.get('enableControlTooltips')) {
             this.setBrowserTooltip(this.nativeTitle);
-            this.tooltipManager = this.destroyBean(this.tooltipManager, this.beans.context);
+            this.release();
             return;
         }
 
-        // a tooltip on screen renders the value, component and params it was shown with; this refresh
-        // means any of them may have moved on, and none can be updated in place, so take it down
-        const tooltipManager = this.tooltipManager;
-        tooltipManager?.refreshTooltip();
-
-        if (this.browserTooltips) {
+        if (browserTooltips) {
+            this.release();
             this.refreshBrowserTooltip();
-            this.tooltipManager = this.destroyBean(this.tooltipManager, this.beans.context);
-        } else {
+            return;
+        }
+        // A first resolve keeps an empty title that predates the feature, as one created at render did.
+        if (this.registeredElement || this.ownTitle != null) {
             this.setBrowserTooltip(clearWithEmptyString ? '' : null, clearWithEmptyString);
-            this.createTooltipFeatureIfNeeded();
+        }
+        if (this.registeredElement) {
+            // Last: the tooltip callbacks it runs can destroy this feature.
+            tooltipSvc.refreshSourceTooltip(this);
+        } else {
+            const element = this.ctrl.getGui();
+            this.registeredElement = element;
+            tooltipSvc.registerSource(element, this);
         }
     }
 
     public override destroy() {
         this.removeSourceListeners?.();
         this.setBrowserTooltip(this.ctrl.control ? this.nativeTitle : null);
-        this.tooltipManager = this.destroyBean(this.tooltipManager, this.beans.context);
+        this.release();
         super.destroy();
     }
 }
