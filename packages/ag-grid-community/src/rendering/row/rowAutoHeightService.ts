@@ -216,7 +216,8 @@ export class RowAutoHeightService extends BeanStub implements NamedBean {
 
             // A border-box row's own border takes height from its cells, wherever the theme draws it.
             const eRow = eParentCell.closest<HTMLElement>('.ag-row');
-            const extraHeight = _getVerticalPaddingAndBorder(eParentCell) + (eRow ? _getVerticalPaddingAndBorder(eRow) : 0);
+            const extraHeight =
+                _getVerticalPaddingAndBorder(eParentCell) + (eRow ? _getVerticalPaddingAndBorder(eRow) : 0);
 
             const wrapperHeight = eCellWrapper.offsetHeight;
             const autoHeight = wrapperHeight + extraHeight;
