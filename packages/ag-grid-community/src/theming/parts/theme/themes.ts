@@ -25,6 +25,7 @@ import type { CheckboxStyleParams } from '../checkbox-style/checkbox-styles';
 import { checkboxStyleDefault } from '../checkbox-style/checkbox-styles';
 import {
     colorSchemeOpalVariable,
+    colorSchemeQuartzAAVariable,
     colorSchemeVariable,
     opalSeparatorColorPrimary,
     opalSeparatorColorTertiary,
@@ -78,6 +79,62 @@ const makeThemeQuartzTreeShakeable = () =>
 export const themeQuartz: Theme<ThemeDefaultParams> =
     /*#__PURE__*/
     makeThemeQuartzTreeShakeable();
+
+const quartzAAControlBorderColor = foregroundBackgroundMix(0.52);
+
+// The smallest changes to Quartz that meet WCAG 2.2 AA contrast, with a small margin: 4.6:1
+// for text and 3.1:1 for UI components against every surface they appear on, in every mode
+const themeQuartzAAParams = () => ({
+    ...themeQuartzParams(),
+    subtleTextColor: foregroundBackgroundMix(0.63),
+    inputPlaceholderTextColor: { ref: 'subtleTextColor' },
+    advancedFilterBuilderEmptyValueTextColor: foregroundBackgroundMix(0.81),
+    // read-only fields such as the calculated column form reuse the disabled palette
+    inputDisabledTextColor: foregroundBackgroundMix(0.65),
+    // decorative borders keep Quartz's border colour; only borders that identify a control or
+    // show its state are raised to 3:1
+    inputBorder: { color: quartzAAControlBorderColor },
+    // disabled controls don't need 3:1
+    inputDisabledBorder: true,
+    pickerButtonBorder: { color: quartzAAControlBorderColor },
+    sliderTrackColor: quartzAAControlBorderColor,
+    sliderThumbBorder: { color: quartzAAControlBorderColor },
+    headerColumnResizeHandleColor: quartzAAControlBorderColor,
+    // dashed so that it isn't told apart from the focused cell border by colour alone
+    cellBatchEditBorder: { style: 'dashed', color: quartzAAControlBorderColor },
+    dragAndDropImageNotAllowedBorder: { color: { ref: 'invalidColor' } },
+    checkboxUncheckedBorderColor: foregroundBackgroundMix(0.54),
+    checkboxIndeterminateBackgroundColor: foregroundBackgroundMix(0.54),
+    toggleButtonOffBackgroundColor: foregroundBackgroundMix(0.54),
+    focusShadow: { spread: 3, color: accentColor },
+    listItemFocusShadow: { spread: 2, color: accentColor },
+    focusErrorShadow: { spread: 3, color: { ref: 'invalidColor', mix: 0.75 } },
+    selectedRowBorder: { color: accentColor },
+    tabSelectedUnderlineColor: accentColor,
+    tabSelectedUnderlineWidth: 2,
+    tabSelectedFocusShadowInset: { ref: 'tabSelectedUnderlineWidth' },
+    sideButtonSelectedUnderlineColor: accentColor,
+    sideButtonSelectedFocusShadowInset: { ref: 'sideButtonSelectedUnderlineWidth' },
+});
+
+const makeThemeQuartzAATreeShakeable = () =>
+    createTheme()
+        .withPart(buttonStyleQuartz)
+        .withPart(checkboxStyleDefault)
+        .withPart(iconSetQuartzRegular)
+        .withPart(tabStyleQuartz)
+        .withPart(inputStyleBordered)
+        .withPart(columnDropStyleBordered)
+        .withPart(colorSchemeQuartzAAVariable)
+        .withParams(themeQuartzAAParams());
+
+/**
+ * Quartz with the changes it needs to meet WCAG 2.2 AA contrast requirements. This is the
+ * default theme.
+ */
+export const themeQuartzAA: Theme<ThemeDefaultParams> =
+    /*#__PURE__*/
+    makeThemeQuartzAATreeShakeable();
 
 const themeOpalParams = () => ({
     fontFamily: [{ googleFont: 'Atkinson Hyperlegible Next' }, ...defaultFontFamily()],

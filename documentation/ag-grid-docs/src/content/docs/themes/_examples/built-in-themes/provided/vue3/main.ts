@@ -1,7 +1,14 @@
 import { createApp, defineComponent, ref } from 'vue';
 
 import type { ColDef } from 'ag-grid-community';
-import { ModuleRegistry, enableDevValidations, themeMaterial, themeOpal, themeQuartz } from 'ag-grid-community';
+import {
+    ModuleRegistry,
+    enableDevValidations,
+    themeMaterial,
+    themeOpal,
+    themeQuartz,
+    themeQuartzAA,
+} from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 import { AgGridVue } from 'ag-grid-vue3';
 
@@ -40,10 +47,11 @@ const VueExample = defineComponent({
         'ag-grid-vue': AgGridVue,
     },
     setup() {
-        const theme = ref(themeQuartz);
+        const theme = ref(themeQuartzAA);
         return {
             theme,
             themes: {
+                themeQuartzAA,
                 themeQuartz,
                 themeMaterial,
                 themeOpal,

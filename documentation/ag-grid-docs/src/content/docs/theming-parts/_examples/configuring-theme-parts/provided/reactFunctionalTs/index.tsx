@@ -22,11 +22,13 @@ import {
     themeMaterial,
     themeOpal,
     themeQuartz,
+    themeQuartzAA,
 } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 import { AgGridProvider, AgGridReact } from 'ag-grid-react';
 
 const baseThemes = [
+    { id: 'themeQuartzAA', value: themeQuartzAA },
     { id: 'themeQuartz', value: themeQuartz },
     { id: 'themeOpal', value: themeOpal },
     { id: 'themeMaterial', value: themeMaterial },
