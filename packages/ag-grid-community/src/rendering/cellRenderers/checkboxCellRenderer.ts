@@ -19,14 +19,8 @@ import checkboxCellRendererCSS from './checkboxCellRenderer.css';
 import type { ICellRenderer, ICellRendererParams } from './iCellRenderer';
 
 /** To type the options you set in `colDef.cellRendererParams`, use `CheckboxCellRendererUserParams`. */
-export interface ICheckboxCellRendererParams<TData = any, TContext = any> extends ICellRendererParams<
-    TData,
-    boolean,
-    TContext
-> {
-    /** Set to `true` for the input to be disabled. */
-    disabled?: boolean;
-}
+export interface ICheckboxCellRendererParams<TData = any, TContext = any>
+    extends ICellRendererParams<TData, boolean, TContext>, CheckboxCellRendererUserParams {}
 
 /**
  * Options for the provided checkbox cell renderer that you set in `colDef.cellRendererParams`.

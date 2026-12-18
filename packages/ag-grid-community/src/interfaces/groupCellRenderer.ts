@@ -18,28 +18,10 @@ export type GroupCheckboxSelectionCallback<TData = any, TValue = any> = (
  *
  * To type the options you set in `colDef.cellRendererParams` or `gridOptions.groupRowRendererParams`, use `GroupCellRendererUserParams`.
  */
-export interface IGroupCellRendererParams<TData = any, TValue = any> {
-    /** Set to `true` to not include any padding (indentation) in the child rows. */
-    suppressPadding?: boolean;
-    /** Set to `true` to suppress expand on double click. */
-    suppressDoubleClickExpand?: boolean;
-    /** Set to `true` to suppress expand on <kbd>↵ Enter</kbd> */
-    suppressEnterExpand?: boolean;
-    /** The value getter for the total row text. Can be a function or expression. */
-    totalValueGetter?: string | TotalValueGetterFunc<TData, TValue>;
-    /** If `true`, count is not displayed beside the name. */
-    suppressCount?: boolean;
-    /**
-     * Set to `true`, or a function that returns `true`, if a checkbox should be included.
-     *
-     * @deprecated v33 Use `rowSelection.checkboxes` and `rowSelection.checkboxLocation` instead.
-     */
-    checkbox?: boolean | GroupCheckboxSelectionCallback<TData, TValue>;
-
-    /** The renderer to use for inside the cell (after grouping functions are added) */
-    innerRenderer?: any;
-    /** Additional params to customise to the `innerRenderer`. */
-    innerRendererParams?: any;
+export interface IGroupCellRendererParams<TData = any, TValue = any> extends GroupCellRendererUserParams<
+    TData,
+    TValue
+> {
     /** Callback to enable different innerRenderers to be used based of value of params. */
     innerRendererSelector?: CellRendererSelectorFunc;
 }

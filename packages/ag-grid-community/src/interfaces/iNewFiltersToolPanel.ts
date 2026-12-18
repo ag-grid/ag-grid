@@ -34,23 +34,7 @@ export interface SelectableFilterDef {
 }
 
 /** To type the options you set in `colDef.filterParams`, use `SelectableFilterUserParams`. */
-export interface SelectableFilterParams {
-    /**
-     * List of possible filters which will show in the filter card.
-     * If not provided, will default to grid-provided filters
-     */
-    filters?: SelectableFilterDef[];
-    /**
-     * The index of the filter that should be active by default, in `filters` or else in the default list.
-     * Without one the first is active, except that the default list starts at its Set Filter where that is the
-     * default filter. An index naming no filter selects the first.
-     */
-    defaultFilterIndex?: number;
-    /**
-     * Params which will be passed to all filters
-     */
-    defaultFilterParams?: FilterWrapperParams;
-}
+export interface SelectableFilterParams extends SelectableFilterUserParams {}
 
 /**
  * Options for the provided selectable filter (`agSelectableColumnFilter`) that you set in `colDef.filterParams`.

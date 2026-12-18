@@ -13,7 +13,6 @@ import type {
     ICombinedSimpleModel,
     IFilterOptionDef,
     ISimpleFilterModel,
-    ISimpleFilterParams,
     SimpleFilterUserParams,
     TextFilterOptionKey,
 } from '../iSimpleFilter';
@@ -87,34 +86,7 @@ export type TextFilterParams<TData = any> = ITextFilterParams & IFilterParams<TD
  * To type the options you set in `colDef.filterParams`, use `TextFilterUserParams`.
  */
 
-export interface ITextFilterParams extends ISimpleFilterParams {
-    /** Array of filter options to present to the user, and the options the Advanced Filter offers for the column. */
-    filterOptions?: (IFilterOptionDef | TextFilterOptionKey | AdvancedFilterOnlyOptionKey)[];
-    /** The default filter option to be selected. Must be one of the offered options. */
-    defaultOption?: TextFilterOptionKey | CustomFilterOptionKey;
-    /**
-     * Used to override how to filter based on the user input.
-     * Returns `true` if the value passes the filter, otherwise `false`.
-     */
-    textMatcher?: TextMatcher;
-    /**
-     * By default, text filtering is case-insensitive. Set this to `true` to make text filtering case-sensitive.
-     * @default false
-     */
-    caseSensitive?: boolean;
-    /**
-     * Formats the text before applying the filter compare logic.
-     * Useful if you want to substitute accented characters, for example.
-     */
-    textFormatter?: (from: string, params: FilterInputCallbackParams) => string | null;
-    /**
-     * If `true`, the input that the user enters will be trimmed when the filter is applied, so any leading or trailing whitespace will be removed.
-     * If only whitespace is entered, it will be left as-is.
-     * If you enable `trimInput`, it is best to also increase the `debounceMs` to give users more time to enter text.
-     * @default false
-     */
-    trimInput?: boolean;
-}
+export interface ITextFilterParams extends TextFilterUserParams {}
 
 /**
  * Options for the provided text filter that you set in `colDef.filterParams`.

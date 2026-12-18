@@ -22,9 +22,7 @@ export interface IStatusPanelValueFormatterParams<TData = any, TContext = any> e
     key: string;
 }
 /** To type the options you set in `statusPanelParams`, use `ProvidedStatusPanelUserParams`. */
-export interface IProvidedStatusPanelParams {
-    valueFormatter?: (params: IStatusPanelValueFormatterParams) => string;
-}
+export interface IProvidedStatusPanelParams extends ProvidedStatusPanelUserParams {}
 
 /**
  * Options shared by the provided status panels that you set in `statusPanelParams`.

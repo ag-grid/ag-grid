@@ -5,7 +5,10 @@ import type { Column } from './iColumn';
 import type { AgGridCommon } from './iCommon';
 
 /** To type the options you set in `colDef.headerComponentParams` for the provided header, use `HeaderUserParams`. */
-export interface IHeaderParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext> {
+export interface IHeaderParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext>, HeaderUserParams {
+    /** Custom header template if provided to `headerComponentParams`, otherwise will be `undefined`. See [Custom Template](https://www.ag-grid.com/javascript-data-grid/column-headers-components/#custom-template) */
+    template?: string;
+
     /** The column the header is for. */
     column: Column;
     /**
@@ -62,13 +65,6 @@ export interface IHeaderParams<TData = any, TContext = any> extends AgGridCommon
      * Pass `multiSort=true` if you want to do a multi sort (eg user has Shift held down when they click)
      */
     setSort: (sort: SortDirection | SortDef, multiSort?: boolean) => void;
-
-    /** Custom header template if provided to `headerComponentParams`, otherwise will be `undefined`. See [Custom Template](https://www.ag-grid.com/javascript-data-grid/column-headers-components/#custom-template) */
-    template?: string;
-    /** The component to use for inside the header (replaces the text value and leaves the remainder of the Grid's original component). */
-    innerHeaderComponent?: any;
-    /** Additional params to customise to the `innerHeaderComponent`. */
-    innerHeaderComponentParams?: any;
     /**
      * The header the grid provides.
      * The custom header component is a child of the grid provided header.

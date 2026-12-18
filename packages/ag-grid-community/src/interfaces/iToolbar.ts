@@ -75,10 +75,10 @@ export interface ToolbarButtonItemDef<TData = any, TContext = any> extends Toolb
  *
  * `toolbarItemParams` on a menu item definition is already typed as this. To type options you define separately, use `MenuToolbarItemUserParams`.
  */
-export interface ToolbarMenuItemParams<TData = any, TContext = any> {
-    /** Items shown in the dropdown. Accepts `MenuItemDef` objects or built-in string names (e.g. `'copy'`, `'export'`, `'separator'`). */
-    menuItems?: (MenuItemDef<TData, TContext> | DefaultMenuItem)[];
-}
+export interface ToolbarMenuItemParams<TData = any, TContext = any> extends MenuToolbarItemUserParams<
+    TData,
+    TContext
+> {}
 
 /**
  * Options for the provided menu toolbar item that you set in `toolbarItemParams`.

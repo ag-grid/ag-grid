@@ -97,17 +97,7 @@ export type MultiFilterParams<TData = any> = IMultiFilterParams & IFilterParams<
  *
  * To type the options you set in `colDef.filterParams`, use `MultiFilterUserParams`.
  */
-export interface IMultiFilterParams {
-    /** An array of filter definition objects. Without one, or with an empty one, the defaults are shown. */
-    filters?: IMultiFilterDef[];
-    /**
-     * If true, all UI inputs managed by this filter are for display only, and the filter can only
-     * be affected by API calls. Does NOT affect child filters, they need to be individually
-     * configured with `readOnly` where applicable.
-     * @default false
-     */
-    readOnly?: boolean;
-}
+export interface IMultiFilterParams extends MultiFilterUserParams {}
 
 /**
  * Options for the provided multi filter that you set in `colDef.filterParams`.

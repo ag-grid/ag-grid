@@ -3,12 +3,8 @@ import type { AgChartInstance, AgSparklineOptions } from 'ag-charts-types';
 import type { ICellRendererParams } from '../rendering/cellRenderers/iCellRenderer';
 
 /** To type the options you set in `colDef.cellRendererParams`, use `SparklineCellRendererUserParams`. */
-export interface ISparklineCellRendererParams<TData = any, TContext = any> extends ICellRendererParams<
-    TData,
-    any,
-    TContext
-> {
-    sparklineOptions?: AgSparklineOptions;
+export interface ISparklineCellRendererParams<TData = any, TContext = any>
+    extends ICellRendererParams<TData, any, TContext>, SparklineCellRendererUserParams {
     createSparkline?: (options: AgSparklineOptions) => AgChartInstance<AgSparklineOptions>;
 }
 

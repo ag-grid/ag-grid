@@ -65,40 +65,8 @@ export type SimpleFilterParams<TData = any> = ISimpleFilterParams & IFilterParam
  *
  * To type the options you set in `colDef.filterParams`, use `SimpleFilterUserParams`.
  */
-export interface ISimpleFilterParams extends IProvidedFilterParams, IAutoCompleteComponentParams {
-    /** Array of filter options to present to the user, and the options the Advanced Filter offers for the column. */
-    filterOptions?: (IFilterOptionDef | ISimpleFilterModelType | AdvancedFilterOnlyOptionKey)[];
-    /** The default filter option to be selected. Must be one of the offered options. */
-    defaultOption?: ISimpleFilterModelType | CustomFilterOptionKey;
-    /**
-     * By default, the two conditions are combined using `AND`.
-     * You can change this default by setting this property.
-     * Options: `AND`, `OR`
-     */
-    defaultJoinOperator?: JoinOperator;
-    /**
-     * Maximum number of conditions allowed in the filter.
-     * Must be at least one - anything smaller is treated as one.
-     *
-     * @default 2
-     */
-    maxNumConditions?: number;
-    /**
-     * By default only one condition is shown, and additional conditions are made visible when the previous conditions are entered
-     * (up to `maxNumConditions`). To have more conditions shown by default, set this to the number required.
-     * Conditions will be disabled until the previous conditions have been entered.
-     * Note that this cannot be greater than `maxNumConditions` - anything larger will be ignored.
-     * Must be at least one - anything smaller is treated as one.
-     *
-     * @default 1
-     */
-    numAlwaysVisibleConditions?: number;
-
-    /**
-     * Placeholder text for the filter textbox.
-     */
-    filterPlaceholder?: FilterPlaceholderFunction | string;
-}
+export interface ISimpleFilterParams
+    extends IProvidedFilterParams, IAutoCompleteComponentParams, SimpleFilterUserParams {}
 
 /**
  * Options shared by the provided text, number, bigint and date filters that you set in `colDef.filterParams`.
