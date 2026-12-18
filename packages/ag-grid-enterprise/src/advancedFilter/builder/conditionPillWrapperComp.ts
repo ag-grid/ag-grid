@@ -100,6 +100,7 @@ export class ConditionPillWrapperComp extends Component<AdvancedFilterBuilderEve
             update: (key) => this.setColumnKey(key),
             pickerAriaLabelKey: 'ariaLabelAdvancedFilterBuilderColumnSelectField',
             pickerAriaLabelValue: 'Advanced Filter Builder Column Select Field',
+            searchable: true,
             ariaLabel: this.advFilterExpSvc.translate('ariaAdvancedFilterBuilderColumn'),
         });
         this.getGui().appendChild(this.eColumnPill.getGui());
@@ -118,6 +119,7 @@ export class ConditionPillWrapperComp extends Component<AdvancedFilterBuilderEve
                 this.advFilterExpSvc.translate('advancedFilterBuilderSelectOption'),
             cssClass: 'ag-advanced-filter-builder-option-pill',
             isSelect: true,
+            searchable: true,
             getEditorParams: () => ({ values: this.getOperatorAutocompleteEntries() }),
             update: (key) => this.setOperatorKey(key),
             pickerAriaLabelKey: 'ariaLabelAdvancedFilterBuilderOptionSelectField',

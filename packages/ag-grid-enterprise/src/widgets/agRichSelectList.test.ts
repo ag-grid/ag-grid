@@ -13,7 +13,7 @@ function createList<TValue>(params?: Partial<RichSelectParams<TValue>>) {
             pickerType: 'ag-list',
             ...(params as any),
         },
-        wrapper,
+        () => wrapper,
         () => ''
     ) as AgRichSelectList<TValue> & Record<string, any>;
 

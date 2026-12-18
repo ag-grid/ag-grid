@@ -46,4 +46,9 @@ export interface IAdvancedFilterBuilderParams {
      * @default false
      */
     suppressFullScreenButton?: boolean;
+    /**
+     * Set to `true` to let users type into an open column or operator pill to filter its list of options.
+     * @default false
+     */
+    enablePillSearch?: boolean;
 }
