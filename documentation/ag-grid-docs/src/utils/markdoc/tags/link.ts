@@ -25,7 +25,7 @@ export const link: Schema = {
         // the path keep their destination. Mark the former so `FrameworkLinks` can retarget them.
         const followsFramework = config.variables?.markFrameworkLinks && nodeAttributes.href?.startsWith('./');
 
-        const href = urlWithPrefix({ url: replaceHrefVariables(nodeAttributes.href), framework });
+        const href = urlWithPrefix({ url: replaceHrefVariables(nodeAttributes.href, framework), framework });
 
         const attributes = {
             ...nodeAttributes,
