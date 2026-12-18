@@ -19,12 +19,8 @@ export const TEST_TIMEZONES = [
 export type TestTimezone = (typeof TEST_TIMEZONES)[number];
 
 /**
- * Runs each test of the enclosing `describe` with `process.env.TZ` set to `timezone`, and restores the previous value
- * afterwards, including when the test fails. Node reads `TZ` on assignment, so local-time `Date`s built inside the test
- * use it. Build them in the test or a `beforeEach` registered after this call, never at module load.
- *
- * Works only on a process's main thread: name the file `*.timezone.test.ts` so it runs in the `behavioural-timezone`
- * project, whose `forks` pool gives it one. In a worker thread, `process.env.TZ` is ignored.
+ * Sets `process.env.TZ` to `timezone` for each test of the enclosing `describe`. Build local `Date`s inside the test,
+ * never at module load, and name the file `*.timezone.test.ts`: worker threads ignore `TZ`, the forks pool does not.
  */
 export function useTimezone(timezone: string): void {
     let saved: string | undefined;
