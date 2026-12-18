@@ -41,7 +41,11 @@ test.describe('enterprise grid in a real browser', () => {
                                 const content = element.querySelector('.ag-group-value')!.getBoundingClientRect();
                                 const row = element.closest('.ag-row')!.getBoundingClientRect();
                                 const bounds = element.getBoundingClientRect();
-                                return content.bottom <= row.bottom && content.right <= bounds.right;
+                                return (
+                                    content.bottom <= row.bottom &&
+                                    content.bottom <= bounds.bottom &&
+                                    content.right <= bounds.right
+                                );
                             })
                     );
                     expect(fits).toBe(true);
@@ -77,6 +81,34 @@ test.describe('enterprise grid in a real browser', () => {
                 }
             }).toPass();
         }
+    });
+
+    test('CSRM sticky-bottom total and pinned-bottom rows fit wrapped auto-height content', async ({ page }) => {
+        const { grid } = await mountGrid(page, {
+            enterprise: true,
+            options: () => ({
+                columnDefs: [{ field: 'athlete', rowGroup: true, hide: true }, { field: 'gold' }],
+                autoGroupColumnDef: { width: 140, wrapText: true, autoHeight: true },
+                groupTotalRow: 'bottom',
+                groupDefaultExpanded: 1,
+                pinnedBottomRowData: [{ athlete: 'Michael Phelps', gold: 1 }],
+                rowData: Array.from({ length: 30 }, () => ({ athlete: 'Michael Phelps', gold: 8 })),
+            }),
+        });
+        await expect(grid.locator('.ag-grid-sticky-bottom-rows-container .ag-cell-auto-height')).toHaveCount(1);
+        await expect(grid.locator('.ag-grid-pinned-bottom-rows .ag-cell-auto-height')).toHaveCount(1);
+
+        await expect(async () => {
+            const overflowing = await grid.locator('.ag-cell-auto-height').evaluateAll(
+                (cells) =>
+                    cells.filter((cell) => {
+                        const content = cell.querySelector('.ag-cell-wrapper')!.getBoundingClientRect();
+                        const row = cell.closest('.ag-row')!.getBoundingClientRect();
+                        return content.bottom > row.bottom || content.bottom > cell.getBoundingClientRect().bottom;
+                    }).length
+            );
+            expect(overflowing).toBe(0);
+        }).toPass();
     });
 
     test('clicking a row group expands it and the arrow keys then move through its children', async ({ page }) => {
