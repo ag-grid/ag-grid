@@ -1,7 +1,7 @@
 import type { UtilBeanCollection } from '../interfaces/agBeanCollection';
 import { _last } from './array';
 import { _getTabIndex } from './browser';
-import { _getActiveDomElement, _getDocument } from './document';
+import { _getActiveDomElement, _getDocument, _getElementRootNode } from './document';
 import { FOCUSABLE_EXCLUDE, FOCUSABLE_SELECTOR, _isVisible } from './dom';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
@@ -194,13 +194,17 @@ export function _focusIntoTabbableFirst(rootNode: HTMLElement, up = false, exclu
               return managedRoot !== null && rootNode.contains(managedRoot);
           });
     const tabStops = _removeNonTabStopRadios(rootNode, pool);
-    const toFocus = up ? _last(tabStops) : tabStops[0];
-
-    if (toFocus) {
+    const root = _getElementRootNode(rootNode);
+    const previous = root.activeElement;
+    for (let i = 0, len = tabStops.length; i < len; ++i) {
+        const toFocus = tabStops[up ? len - 1 - i : i];
         // Scroll before focusing: a nested tab guard moves focus on, and its component places the new target.
         _scrollVerticallyToShow(toFocus, rootNode);
         toFocus.focus({ preventScroll: true });
-        return true;
+        // inert content and controls in a disabled fieldset can silently reject focus.
+        if (toFocus === previous || root.activeElement !== previous) {
+            return true;
+        }
     }
 
     return false;
