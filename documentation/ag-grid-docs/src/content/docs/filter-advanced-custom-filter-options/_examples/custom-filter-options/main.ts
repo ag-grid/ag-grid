@@ -1,9 +1,9 @@
 import type {
+    DateFilterUserParams,
     GridApi,
     GridOptions,
-    IDateFilterParams,
-    INumberFilterParams,
-    ITextFilterParams,
+    NumberFilterUserParams,
+    TextFilterUserParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
@@ -33,7 +33,7 @@ ModuleRegistry.registerModules([
 
 let gridApi: GridApi<IOlympicData>;
 
-const athleteFilterParams: ITextFilterParams = {
+const athleteFilterParams: TextFilterUserParams = {
     filterOptions: [
         'contains',
         {
@@ -52,7 +52,7 @@ const athleteFilterParams: ITextFilterParams = {
     ],
 };
 
-const ageFilterParams: INumberFilterParams = {
+const ageFilterParams: NumberFilterUserParams = {
     filterOptions: [
         'equals',
         {
@@ -70,7 +70,7 @@ const ageFilterParams: INumberFilterParams = {
     ],
 };
 
-const dateFilterParams: IDateFilterParams = {
+const dateFilterParams: DateFilterUserParams = {
     filterOptions: [
         'equals',
         {

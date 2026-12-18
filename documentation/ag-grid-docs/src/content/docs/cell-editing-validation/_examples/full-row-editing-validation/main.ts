@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions, NumberCellEditorUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -39,7 +39,7 @@ const gridOptions: GridOptions = {
             cellEditorParams: {
                 min: 0,
                 max: 500,
-            },
+            } as NumberCellEditorUserParams,
         },
         {
             field: 'height',
@@ -48,7 +48,7 @@ const gridOptions: GridOptions = {
             cellEditorParams: {
                 min: 0,
                 max: 300,
-            },
+            } as NumberCellEditorUserParams,
         },
         {
             headerName: 'BMI',

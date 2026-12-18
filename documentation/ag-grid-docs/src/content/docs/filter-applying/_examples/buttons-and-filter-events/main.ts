@@ -5,8 +5,8 @@ import type {
     FilterUiChangedEvent,
     GridApi,
     GridOptions,
-    INumberFilterParams,
-    ITextFilterParams,
+    NumberFilterUserParams,
+    TextFilterUserParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
@@ -30,7 +30,7 @@ const columnDefs: ColDef[] = [
         filter: 'agTextColumnFilter',
         filterParams: {
             buttons: ['reset', 'apply'],
-        } as ITextFilterParams,
+        } as TextFilterUserParams,
     },
     {
         field: 'age',
@@ -39,14 +39,14 @@ const columnDefs: ColDef[] = [
         filterParams: {
             buttons: ['apply', 'reset'],
             closeOnApply: true,
-        } as INumberFilterParams,
+        } as NumberFilterUserParams,
     },
     {
         field: 'country',
         filter: 'agTextColumnFilter',
         filterParams: {
             buttons: ['clear', 'apply'],
-        } as ITextFilterParams,
+        } as TextFilterUserParams,
     },
     {
         field: 'year',
@@ -54,7 +54,7 @@ const columnDefs: ColDef[] = [
         filterParams: {
             buttons: ['apply', 'cancel'],
             closeOnApply: true,
-        } as INumberFilterParams,
+        } as NumberFilterUserParams,
         maxWidth: 100,
     },
     { field: 'sport' },

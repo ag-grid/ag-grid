@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 
-import type { ColDef } from 'ag-grid-community';
+import type { ColDef, SelectCellEditorUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ColumnApiModule,
@@ -73,7 +73,7 @@ function getColumnDefs() {
             cellEditor: 'agSelectCellEditor',
             cellEditorParams: {
                 values: ['Porsche', 'Toyota', 'Ford', 'AAA', 'BBB', 'CCC'],
-            },
+            } as SelectCellEditorUserParams,
         },
         { field: 'model' },
         { field: 'field4', headerName: 'Read Only', editable: false },

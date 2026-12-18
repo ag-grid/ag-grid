@@ -36,7 +36,7 @@ const gridOptions = {
                     <span data-ref="eFilter" class="ag-header-icon ag-filter-icon"></span>
                   </div>
                 </div>`
-        }
+        } as HeaderUserParams
     }
 }
 ```
@@ -48,6 +48,10 @@ The example below demonstrates a custom template. Note that specifying your own 
 - **Gold** is the only column that doesn't have `sortable=false` or `suppressHeaderFilterButton`
 
 {% gridExampleRunner title="Header template" name="header-template" /%}
+
+The options you can set in `headerComponentParams` for the Provided Header Component are typed by `HeaderUserParams`:
+
+{% interfaceDocumentation interfaceName="HeaderUserParams" config={ "description": "" } /%}
 
 ### Default Template
 
@@ -113,7 +117,7 @@ the whole header functionality (sorting, filter, menu, etc...).
 
 {% if isFramework("javascript", "angular", "react") %}
 
-```js
+```ts
 colDef = {
     ...
     headerComponentParams : {
@@ -121,7 +125,7 @@ colDef = {
         innerHeaderComponentParams: {
             currencySymbol: '£' // the pound symbol will be placed into params
         }
-    }
+    } as HeaderUserParams
 }
 ```
 
@@ -129,15 +133,15 @@ colDef = {
 
 {% if isFramework("vue") %}
 
-```js
+```ts
 colDef = {
     ...
-        headerComponentParams : {
+    headerComponentParams : {
         innerHeaderComponent: 'MyInnerHeaderComponent',
         innerHeaderComponentParams: {
             currencySymbol: '£' // the pound symbol will be placed into params
         }
-    }
+    } as HeaderUserParams
 }
 ```
 
@@ -146,6 +150,8 @@ colDef = {
 {% if not(isFramework("react")) %}
 An inner header component is refreshed as [Refreshing Headers](#refreshing-headers) describes: if its `refresh` method returns `false`, or it has no `refresh` method, the grid destroys and recreates it.
 {% /if %}
+
+Both properties are part of `HeaderUserParams`, listed under [Custom Template](#custom-template).
 
 {% gridExampleRunner title="Custom Inner Header Component" name="inner-header-component" /%}
 

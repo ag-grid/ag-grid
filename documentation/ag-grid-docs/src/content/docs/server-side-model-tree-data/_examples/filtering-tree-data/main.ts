@@ -3,9 +3,9 @@ import type {
     GridApi,
     GridOptions,
     IServerSideDatasource,
-    ISetFilterParams,
     IsServerSideGroupOpenByDefaultParams,
     KeyCreatorParams,
+    SetFilterUserParams,
     SetFilterValuesFuncParams,
     ValueFormatterParams,
     ValueGetterParams,
@@ -52,7 +52,7 @@ const columnDefs: ColDef[] = [
             keyCreator: dateKeyCreator,
             valueFormatter: floatingFilterValueFormatter,
             values: getDatesAsync,
-        } as ISetFilterParams<any, Date>,
+        } as SetFilterUserParams<any, Date>,
     },
 ];
 
@@ -74,7 +74,7 @@ const gridOptions: GridOptions = {
             excelMode: 'windows',
             keyCreator: treeDataKeyCreator,
             values: getEmployeesAsync,
-        } as ISetFilterParams<any, string[]>,
+        } as SetFilterUserParams<any, string[]>,
     },
     rowModelType: 'serverSide',
     treeData: true,

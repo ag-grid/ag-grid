@@ -2,6 +2,7 @@ import {
     ClientSideRowModelModule,
     GridApi,
     GridOptions,
+    type GroupCellRendererUserParams,
     HeaderValueGetterParams,
     ModuleRegistry,
     createGrid,
@@ -35,7 +36,7 @@ const gridOptions: GridOptions<IOlympicData> = {
         minWidth: 220,
         cellRendererParams: {
             suppressCount: true,
-        },
+        } as GroupCellRendererUserParams,
     },
     groupDisplayType: 'multipleColumns',
 };

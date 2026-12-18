@@ -1,9 +1,9 @@
 import type {
+    DetailCellRendererUserParams,
     FirstDataRenderedEvent,
     GetRowIdParams,
     GridApi,
     GridOptions,
-    IDetailCellRendererParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
@@ -63,7 +63,7 @@ const gridOptions: GridOptions<IAccount> = {
         getDetailRowData: (params) => {
             params.successCallback(params.data.callRecords);
         },
-    } as IDetailCellRendererParams<IAccount, ICallRecord>,
+    } as DetailCellRendererUserParams<IAccount, ICallRecord>,
     getRowId: (params: GetRowIdParams) => {
         // use 'account' as the row ID
         return String(params.data.account);

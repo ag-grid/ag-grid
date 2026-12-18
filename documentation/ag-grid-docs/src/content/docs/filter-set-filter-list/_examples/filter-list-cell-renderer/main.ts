@@ -1,4 +1,4 @@
-import type { FirstDataRenderedEvent, GridApi, GridOptions, ISetFilterParams } from 'ag-grid-community';
+import type { FirstDataRenderedEvent, GridApi, GridOptions, SetFilterUserParams } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import {
     ColumnMenuModule,
@@ -57,7 +57,7 @@ const gridOptions: GridOptions<IOlympicData> = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 // no cell renderer!
-            },
+            } as SetFilterUserParams,
         },
         {
             headerName: 'With Cell Renderers',
@@ -67,7 +67,7 @@ const gridOptions: GridOptions<IOlympicData> = {
             filterParams: {
                 cellRenderer: CountryCellRenderer,
                 cellRendererParams: { isFilterRenderer: true },
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
         },
     ],
     context: {

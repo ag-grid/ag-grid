@@ -14,7 +14,9 @@ import { _createIconNoSpan } from '../../../utils/icon';
 import { Component } from '../../../widgets/component';
 import { GroupStickyLabelFeature } from './groupStickyLabelFeature';
 
-export interface IHeaderGroupParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext> {
+/** To type the options you set in `colGroupDef.headerGroupComponentParams` for the provided header group, use `HeaderGroupUserParams`. */
+export interface IHeaderGroupParams<TData = any, TContext = any>
+    extends AgGridCommon<TData, TContext>, HeaderGroupUserParams {
     /** The column group the header is for. */
     columnGroup: ColumnGroup;
     /**
@@ -45,11 +47,6 @@ export interface IHeaderGroupParams<TData = any, TContext = any> extends AgGridC
      * Note that this only works with the new column menu.
      */
     showColumnMenuAfterMouseClick: (mouseEvent: MouseEvent | Touch, onClosedCallback?: () => void) => void;
-
-    /** The component to use for inside the header group (replaces the text value and leaves the remainder of the Grid's original component). */
-    innerHeaderGroupComponent?: any;
-    /** Additional params to customise to the `innerHeaderGroupComponent`. */
-    innerHeaderGroupComponentParams?: any;
     /**
      * The header the grid provides.
      * The custom group header component is a child of the grid provided header.
@@ -58,6 +55,17 @@ export interface IHeaderGroupParams<TData = any, TContext = any> extends AgGridC
      * eg add ARIA tags, or add keyboard event listener (as focus goes here when navigating to the header).
      */
     eGridHeader: HTMLElement;
+}
+
+/**
+ * Options for the provided header group component that you set in `colGroupDef.headerGroupComponentParams`.
+ * A custom `innerHeaderGroupComponent` receives these merged with the grid-supplied fields, as `IHeaderGroupParams`.
+ */
+export interface HeaderGroupUserParams {
+    /** The component to use for inside the header group (replaces the text value and leaves the remainder of the Grid's original component). */
+    innerHeaderGroupComponent?: any;
+    /** Additional params to customise to the `innerHeaderGroupComponent`. */
+    innerHeaderGroupComponentParams?: any;
 }
 
 export interface IHeaderGroup<TData = any, TContext = any> {

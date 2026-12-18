@@ -2,9 +2,9 @@ import type {
     FirstDataRenderedEvent,
     GridApi,
     GridOptions,
-    ISetFilterParams,
     KeyCreatorParams,
     SetFilterHandler,
+    SetFilterUserParams,
     ValueFormatterParams,
 } from 'ag-grid-community';
 import {
@@ -44,7 +44,9 @@ const gridOptions: GridOptions<IOlympicData> = {
                 return `${params.value.name} (${params.value.code})`;
             },
             keyCreator: countryKeyCreator,
-            filterParams: { valueFormatter: (params: ValueFormatterParams) => params.value.name } as ISetFilterParams,
+            filterParams: {
+                valueFormatter: (params: ValueFormatterParams) => params.value.name,
+            } as SetFilterUserParams,
         },
         { field: 'age', maxWidth: 120, filter: 'agNumberColumnFilter' },
         { field: 'year', maxWidth: 120 },

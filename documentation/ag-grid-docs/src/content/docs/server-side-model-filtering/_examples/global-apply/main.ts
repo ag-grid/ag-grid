@@ -1,6 +1,12 @@
 import { FakeServer } from '@example-fake-servers/standard';
 
-import type { FilterWrapperParams, GridApi, GridOptions, IServerSideDatasource } from 'ag-grid-community';
+import type {
+    FilterWrapperParams,
+    GridApi,
+    GridOptions,
+    IServerSideDatasource,
+    NewFiltersToolPanelUserParams,
+} from 'ag-grid-community';
 import {
     ModuleRegistry,
     NumberFilterModule,
@@ -67,7 +73,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                 toolPanel: 'agNewFiltersToolPanel',
                 toolPanelParams: {
                     buttons: ['reset', 'apply'],
-                },
+                } as NewFiltersToolPanelUserParams,
             },
         ],
         defaultToolPanel: 'filters-new',

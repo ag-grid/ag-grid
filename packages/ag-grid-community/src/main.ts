@@ -223,6 +223,8 @@ export type {
     BigIntFilterDisplayParams,
     IBigIntFilterParams,
     IBigIntFloatingFilterParams,
+    BigIntFloatingFilterUserParams,
+    BigIntFilterUserParams,
 } from './filter/provided/bigInt/iBigIntFilter';
 export type { DateFilter } from './filter/provided/date/dateFilter';
 export type {
@@ -232,6 +234,7 @@ export type {
     IDateComparatorFunc,
     IDateFilterParams,
     PresetDateRangeFilterModel,
+    DateFilterUserParams,
 } from './filter/provided/date/iDateFilter';
 export type {
     IProvidedFilter,
@@ -239,8 +242,9 @@ export type {
     ProvidedFilterModel,
     ProvidedFilterParams,
     ProvidedFilterDisplayParams,
+    ProvidedFilterUserParams,
 } from './filter/provided/iProvidedFilter';
-export type { IScalarFilterParams } from './filter/provided/iScalarFilter';
+export type { IScalarFilterParams, ScalarFilterUserParams } from './filter/provided/iScalarFilter';
 export { isCombinedFilterModel } from './filter/provided/iSimpleFilter';
 export type {
     CommonFilterOptionKey,
@@ -261,6 +265,7 @@ export type {
     SimpleFilterParams,
     SimpleFilterDisplayParams,
     TextFilterOptionKey,
+    SimpleFilterUserParams,
 } from './filter/provided/iSimpleFilter';
 export type {
     INumberFilterParams,
@@ -268,6 +273,8 @@ export type {
     NumberFilterModel,
     NumberFilterParams,
     NumberFilterDisplayParams,
+    NumberFloatingFilterUserParams,
+    NumberFilterUserParams,
 } from './filter/provided/number/iNumberFilter';
 export type { NumberFilter } from './filter/provided/number/numberFilter';
 export { ProvidedFilter } from './filter/provided/providedFilter';
@@ -280,6 +287,9 @@ export type {
     TextFormatter,
     TextMatcher,
     TextMatcherParams,
+    TextFloatingFilterUserParams,
+    TextInputFloatingFilterUserParams,
+    TextFilterUserParams,
 } from './filter/provided/text/iTextFilter';
 export type { TextFilter } from './filter/provided/text/textFilter';
 export type { TextFloatingFilter } from './filter/provided/text/textFloatingFilter';
@@ -368,6 +378,7 @@ export type {
     MultiFilterHandler,
     MultiFilterParams,
     MultiFilterDisplayParams,
+    MultiFilterUserParams,
 } from './interfaces/iMultiFilter';
 export type {
     ISetFilterParams,
@@ -382,6 +393,7 @@ export type {
     SetFilterValues,
     SetFilterValuesFunc,
     SetFilterValuesFuncParams,
+    SetFilterUserParams,
 } from './interfaces/iSetFilter';
 
 // AI Toolkit
@@ -420,13 +432,17 @@ export { AgAbstractCellEditor } from './edit/cellEditors/agAbstractCellEditor';
 export type { CheckboxCellEditor } from './edit/cellEditors/checkboxCellEditor';
 export type { DateCellEditor } from './edit/cellEditors/dateCellEditor';
 export type { DateStringCellEditor } from './edit/cellEditors/dateStringCellEditor';
-export type { IDateCellEditorParams } from './edit/cellEditors/iDateCellEditor';
-export type { IDateStringCellEditorParams } from './edit/cellEditors/iDateStringCellEditor';
-export type { IFormulaCellEditorParams } from './edit/cellEditors/iFormulaCellEditor';
-export type { ILargeTextEditorParams } from './edit/cellEditors/iLargeTextCellEditor';
-export type { INumberCellEditorParams } from './edit/cellEditors/iNumberCellEditor';
-export type { ISelectCellEditorParams } from './edit/cellEditors/iSelectCellEditor';
-export type { ITextCellEditorParams } from './edit/cellEditors/iTextCellEditor';
+export type { CheckboxCellEditorUserParams } from './edit/cellEditors/iCheckboxCellEditor';
+export type { DateCellEditorUserParams, IDateCellEditorParams } from './edit/cellEditors/iDateCellEditor';
+export type {
+    DateStringCellEditorUserParams,
+    IDateStringCellEditorParams,
+} from './edit/cellEditors/iDateStringCellEditor';
+export type { FormulaCellEditorUserParams, IFormulaCellEditorParams } from './edit/cellEditors/iFormulaCellEditor';
+export type { ILargeTextEditorParams, LargeTextCellEditorUserParams } from './edit/cellEditors/iLargeTextCellEditor';
+export type { INumberCellEditorParams, NumberCellEditorUserParams } from './edit/cellEditors/iNumberCellEditor';
+export type { ISelectCellEditorParams, SelectCellEditorUserParams } from './edit/cellEditors/iSelectCellEditor';
+export type { ITextCellEditorParams, TextCellEditorUserParams } from './edit/cellEditors/iTextCellEditor';
 export type { LargeTextCellEditor } from './edit/cellEditors/largeTextCellEditor';
 export type { NumberCellEditor } from './edit/cellEditors/numberCellEditor';
 export type { PopupEditorWrapper } from './edit/cellEditors/popupEditorWrapper';
@@ -454,6 +470,7 @@ export type {
     IColumnSelectionLabelRendererComp,
     IColumnSelectionLabelRendererParams,
     IColumnSelectionPanelParams,
+    ColumnSelectionPanelUserParams,
 } from './interfaces/iColumnSelectionPanel';
 export type {
     IRichCellEditorParams,
@@ -466,6 +483,9 @@ export type {
     RichCellEditorValuesPageResult,
     RichCellEditorValuesPageStartRowCallback,
     RichSelectParams,
+    RichCellEditorSearchType,
+    RichCellEditorSelection,
+    RichSelectCellEditorUserParams,
 } from './interfaces/iRichCellEditorParams';
 export type { CheckboxSelectionComponent } from './selection/checkboxSelectionComponent';
 
@@ -480,6 +500,7 @@ export type {
     IGroupCellRendererFullRowParams,
     IGroupCellRendererParams,
     TotalValueGetterFunc,
+    GroupCellRendererUserParams,
 } from './interfaces/groupCellRenderer';
 export type {
     EventCellRendererParams,
@@ -506,6 +527,8 @@ export type {
     IStatusPanelValueFormatterParams,
     StatusBar,
     StatusPanelDef,
+    ProvidedStatusPanelUserParams,
+    AggregationStatusPanelUserParams,
 } from './interfaces/iStatusPanel';
 
 // Toolbar
@@ -526,6 +549,8 @@ export type {
     ToolbarItemShorthand,
     ToolbarMenuBuiltInItemDef,
     ToolbarMenuItemParams,
+    InputToolbarItemUserParams,
+    MenuToolbarItemUserParams,
 } from './interfaces/iToolbar';
 
 // Tool Panel
@@ -540,6 +565,7 @@ export type {
     ISelectableFilterService,
     SelectableFilterDef,
     SelectableFilterParams,
+    SelectableFilterUserParams,
 } from './interfaces/iNewFiltersToolPanel';
 export type {
     BaseToolPanelParams,
@@ -550,6 +576,9 @@ export type {
     IToolPanelFiltersCompParams,
     IToolPanelNewFiltersCompParams,
     IToolPanelParams,
+    ColumnsToolPanelUserParams,
+    FiltersToolPanelUserParams,
+    NewFiltersToolPanelUserParams,
 } from './interfaces/iToolPanel';
 
 // File Processor
@@ -592,7 +621,10 @@ export type {
     ILoadingCellRendererParams,
 } from './interfaces/iLoadingCellRenderer';
 export type { RedrawRowsParams } from './interfaces/iRedrawRowsParams';
-export type { ICheckboxCellRendererParams } from './rendering/cellRenderers/checkboxCellRenderer';
+export type {
+    CheckboxCellRendererUserParams,
+    ICheckboxCellRendererParams,
+} from './rendering/cellRenderers/checkboxCellRenderer';
 
 // Row Model
 export type { RowBounds, RowModelType } from './interfaces/iRowModel';
@@ -668,6 +700,7 @@ export type {
 
 // Master Detail
 export type {
+    DetailCellRendererUserParams,
     DetailGridInfo,
     GetDetailRowData,
     GetDetailRowDataParams,
@@ -1062,10 +1095,17 @@ export type { IRowNumbersRowResizeFeature, RowNumbersOptions } from './interface
 export type {
     IHeaderGroup,
     IHeaderGroupComp,
+    HeaderGroupUserParams,
     IHeaderGroupParams,
     IInnerHeaderGroupComponent,
 } from './headerRendering/cells/columnGroup/agColumnGroupHeader';
-export type { IHeader, IHeaderComp, IHeaderParams, IInnerHeaderComponent } from './interfaces/iHeader';
+export type {
+    HeaderUserParams,
+    IHeader,
+    IHeaderComp,
+    IHeaderParams,
+    IInnerHeaderComponent,
+} from './interfaces/iHeader';
 
 // Tooltips
 export type {

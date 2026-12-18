@@ -24,7 +24,7 @@ const gridOptions = {
                     if (valA === valB) return 0;
                     return valA > valB ? 1 : -1;
                 }
-            }
+            } as SetFilterUserParams
         }
     ]
 }
@@ -73,7 +73,7 @@ const gridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 valueFormatter: countryValueFormatter,
-            },
+            } as SetFilterUserParams,
         }
     ]
 }
@@ -114,7 +114,7 @@ const gridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 cellRenderer: countryCellRenderer
-            }
+            } as SetFilterUserParams
         }
     ]
 }
@@ -153,7 +153,7 @@ const gridOptions = {
             filterParams: {
                 // provide all days, even if days are missing in data!
                 values: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-            }
+            } as SetFilterUserParams
         }
     ],
 }
@@ -193,7 +193,7 @@ const gridOptions = {
                         params.success(values);
                     }, 3000);
                 }
-            }
+            } as SetFilterUserParams
         }
     ],
 }
@@ -247,7 +247,7 @@ const gridOptions = {
             filterParams: {
                 values: params => params.success(getValuesFromServer()),
                 refreshValuesOnOpen: true,
-            }
+            } as SetFilterUserParams
         }
     ],
 }
@@ -285,7 +285,7 @@ const gridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 caseSensitive: true
-            }
+            } as SetFilterUserParams
         }
     ]
 }
@@ -336,7 +336,7 @@ const gridOptions = {
             filterParams: {
                 keyCreator: params => params.value?.code ?? '',
                 valueFormatter: params => params.value?.name ?? '',
-            },
+            } as SetFilterUserParams,
         }
     ],
 }
@@ -385,7 +385,7 @@ const gridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 defaultToNothingSelected: true,
-            }
+            } as SetFilterUserParams
         }
     ],
 }
@@ -415,7 +415,7 @@ const gridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 showTooltips: true,
-            }
+            } as SetFilterUserParams
         }
     ],
 }

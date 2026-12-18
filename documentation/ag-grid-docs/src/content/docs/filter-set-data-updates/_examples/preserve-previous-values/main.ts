@@ -1,4 +1,4 @@
-import type { FirstDataRenderedEvent, GridApi, GridOptions } from 'ag-grid-community';
+import type { FirstDataRenderedEvent, GridApi, GridOptions, SetFilterUserParams } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import {
     ColumnMenuModule,
@@ -32,7 +32,7 @@ const gridOptions: GridOptions<IOlympicData> = {
             filterParams: {
                 preservePreviousValues: true,
                 preservePreviousValuesLabel: '(not in rows)',
-            },
+            } as SetFilterUserParams,
             floatingFilter: true,
             minWidth: 200,
         },

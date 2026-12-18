@@ -3,6 +3,7 @@
 import React, { StrictMode, useCallback, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import type { ColumnsToolPanelUserParams } from 'ag-grid-community';
 import type { ColDef } from 'ag-grid-enterprise';
 import {
     ClientSideRowModelModule,
@@ -65,7 +66,7 @@ const GridExample = () => {
                 suppressRowGroups: true,
                 suppressValues: true,
                 suppressPivotMode: true,
-            },
+            } as ColumnsToolPanelUserParams,
             parent: popupContentRef.current,
         };
     }, [popupRef.current, popupContentRef.current]);

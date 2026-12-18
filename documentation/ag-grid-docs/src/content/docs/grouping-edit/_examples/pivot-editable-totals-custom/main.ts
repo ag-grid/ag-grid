@@ -1,4 +1,10 @@
-import type { GridApi, GridOptions, GroupRowValueSetterFunc, ValueParserParams } from 'ag-grid-community';
+import type {
+    GridApi,
+    GridOptions,
+    GroupCellRendererUserParams,
+    GroupRowValueSetterFunc,
+    ValueParserParams,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -103,7 +109,7 @@ const gridOptions: GridOptions<SalesRecord> = {
         minWidth: 200,
         cellRendererParams: {
             suppressCount: true,
-        },
+        } as GroupCellRendererUserParams,
     },
     defaultColDef: {
         flex: 1,

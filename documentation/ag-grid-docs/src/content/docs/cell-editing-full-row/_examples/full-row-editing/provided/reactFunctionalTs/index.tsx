@@ -1,7 +1,12 @@
 import React, { StrictMode, useCallback, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import type { CellValueChangedEvent, ColDef, RowValueChangedEvent } from 'ag-grid-community';
+import type {
+    CellValueChangedEvent,
+    ColDef,
+    RowValueChangedEvent,
+    SelectCellEditorUserParams,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     CustomEditorModule,
@@ -71,7 +76,7 @@ const GridExample = () => {
             cellEditor: 'agSelectCellEditor',
             cellEditorParams: {
                 values: ['Porsche', 'Toyota', 'Ford', 'AAA', 'BBB', 'CCC'],
-            },
+            } as SelectCellEditorUserParams,
         },
         { field: 'model' },
         { field: 'field4', headerName: 'Read Only', editable: false },

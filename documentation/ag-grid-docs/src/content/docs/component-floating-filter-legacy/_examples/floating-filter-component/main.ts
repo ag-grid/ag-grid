@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, INumberFilterParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, NumberFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -17,7 +17,7 @@ if (process.env.NODE_ENV !== 'production') {
 
 ModuleRegistry.registerModules([TextFilterModule, ClientSideRowModelModule, NumberFilterModule]);
 
-const filterParams: INumberFilterParams = {
+const filterParams: NumberFilterUserParams = {
     filterOptions: ['greaterThan'],
     maxNumConditions: 1,
 };
