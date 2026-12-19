@@ -180,7 +180,8 @@ export function _focusInto(
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
 export function _focusIntoTabbableFirst(rootNode: HTMLElement, up = false, excludeOwnTabGuards = false): boolean {
-    let candidates = _findFocusableElements(rootNode);
+    // an unreachable checked radio must not exclude the rest of its group.
+    let candidates = _findFocusableElements(rootNode, ':disabled, [inert], [inert] *');
     if (excludeOwnTabGuards) {
         candidates = candidates.filter(
             (element) => !element.classList.contains('ag-tab-guard') || isEnterableNestedTabGuard(element, rootNode)
@@ -193,16 +194,17 @@ export function _focusIntoTabbableFirst(rootNode: HTMLElement, up = false, exclu
               const managedRoot = element.closest(`.${FOCUS_MANAGED_CLASS}`);
               return managedRoot !== null && rootNode.contains(managedRoot);
           });
-    const tabStops = _removeNonTabStopRadios(rootNode, pool);
     const root = _getElementRootNode(rootNode);
     const previous = root.activeElement;
+    const tabStops = _removeNonTabStopRadios(rootNode, pool, previous);
     for (let i = 0, len = tabStops.length; i < len; ++i) {
         const toFocus = tabStops[up ? len - 1 - i : i];
         // Scroll before focusing: a nested tab guard moves focus on, and its component places the new target.
         _scrollVerticallyToShow(toFocus, rootNode);
         toFocus.focus({ preventScroll: true });
-        // inert content and controls in a disabled fieldset can silently reject focus.
-        if (toFocus === previous || root.activeElement !== previous) {
+        // accept a redirect, but not focus lost when a control blurs or removes itself.
+        const active = root.activeElement;
+        if (active === toFocus || (active && active !== previous && active !== rootNode.ownerDocument.body)) {
             return true;
         }
     }
