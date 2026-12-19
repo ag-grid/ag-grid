@@ -1,0 +1,287 @@
+/* Used to detect that this file is loaded, and from which version */
+
+.ag-measurement-container {
+  --ag-static-css-icon-set-quartz-light-linked-loaded: "37.0.0-beta.20261208.1612";
+}
+
+:where(.ag-static-css-theme.ag-theme-part-icon-set-quartz-light-linked) {
+  .ag-icon-aggregation::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/aggregation.svg");
+  }
+
+  .ag-icon-arrows::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/arrows.svg");
+  }
+
+  .ag-icon-asc::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/asc.svg");
+  }
+
+  .ag-icon-cancel::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/cancel.svg");
+  }
+
+  .ag-icon-chart::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/chart.svg");
+  }
+
+  .ag-icon-color-picker::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/color-picker.svg");
+  }
+
+  .ag-icon-columns::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/columns.svg");
+  }
+
+  .ag-icon-contracted::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/contracted.svg");
+  }
+
+  .ag-icon-copy::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/copy.svg");
+  }
+
+  .ag-icon-cross::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/cross.svg");
+  }
+
+  .ag-icon-csv::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/csv.svg");
+  }
+
+  .ag-icon-cut::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/cut.svg");
+  }
+
+  .ag-icon-desc::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/desc.svg");
+  }
+
+  .ag-icon-down::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/down.svg");
+  }
+
+  .ag-icon-excel::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/excel.svg");
+  }
+
+  .ag-icon-pdf::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/pdf.svg");
+  }
+
+  .ag-icon-expanded::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/expanded.svg");
+  }
+
+  .ag-icon-eye::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/eye.svg");
+  }
+
+  .ag-icon-eye-slash::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/eye-slash.svg");
+  }
+
+  .ag-icon-filter::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/filter.svg");
+  }
+
+  .ag-icon-first::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/first.svg");
+  }
+
+  .ag-icon-grip::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/grip.svg");
+  }
+
+  .ag-icon-group::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/group.svg");
+  }
+
+  .ag-icon-last::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/last.svg");
+  }
+
+  .ag-icon-left::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/left.svg");
+  }
+
+  .ag-icon-linked::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/linked.svg");
+  }
+
+  .ag-icon-loading::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/loading.svg");
+  }
+
+  .ag-icon-maximize::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/maximize.svg");
+  }
+
+  .ag-icon-menu::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/menu.svg");
+  }
+
+  .ag-icon-menu-alt::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/menu-alt.svg");
+  }
+
+  .ag-icon-minimize::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/minimize.svg");
+  }
+
+  .ag-icon-minus::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/minus.svg");
+  }
+
+  .ag-icon-next::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/next.svg");
+  }
+
+  .ag-icon-none::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/none.svg");
+  }
+
+  .ag-icon-not-allowed::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/not-allowed.svg");
+  }
+
+  .ag-icon-paste::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/paste.svg");
+  }
+
+  .ag-icon-pin::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/pin.svg");
+  }
+
+  .ag-icon-pivot::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/pivot.svg");
+  }
+
+  .ag-icon-plus::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/plus.svg");
+  }
+
+  .ag-icon-previous::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/previous.svg");
+  }
+
+  .ag-icon-right::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/right.svg");
+  }
+
+  .ag-icon-save::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/save.svg");
+  }
+
+  .ag-icon-search::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/search.svg");
+  }
+
+  .ag-icon-settings::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/settings.svg");
+  }
+
+  .ag-icon-small-left::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/small-left.svg");
+  }
+
+  .ag-icon-small-right::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/small-right.svg");
+  }
+
+  .ag-icon-tick::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/tick.svg");
+  }
+
+  .ag-icon-tree-closed::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/tree-closed.svg");
+  }
+
+  .ag-icon-tree-indeterminate::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/tree-indeterminate.svg");
+  }
+
+  .ag-icon-tree-open::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/tree-open.svg");
+  }
+
+  .ag-icon-unlinked::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/unlinked.svg");
+  }
+
+  .ag-icon-up::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/up.svg");
+  }
+
+  .ag-icon-values-as::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/values-as.svg");
+  }
+
+  .ag-icon-aasc::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/aasc.svg");
+  }
+
+  .ag-icon-adesc::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/adesc.svg");
+  }
+
+  .ag-icon-chevron-down::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/chevron-down.svg");
+  }
+
+  .ag-icon-chevron-left::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/chevron-left.svg");
+  }
+
+  .ag-icon-chevron-right::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/chevron-right.svg");
+  }
+
+  .ag-icon-chevron-up::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/chevron-up.svg");
+  }
+
+  .ag-icon-column-arrow::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/column-arrow.svg");
+  }
+
+  .ag-icon-document::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/document.svg");
+  }
+
+  .ag-icon-edit::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/edit.svg");
+  }
+
+  .ag-icon-filter-add::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/filter-add.svg");
+  }
+
+  .ag-icon-filter-remove::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/filter-remove.svg");
+  }
+
+  .ag-icon-pinned-bottom::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/pinned-bottom.svg");
+  }
+
+  .ag-icon-pinned-top::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/pinned-top.svg");
+  }
+
+  .ag-icon-small-down::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/small-down.svg");
+  }
+
+  .ag-icon-small-up::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/small-up.svg");
+  }
+
+  .ag-icon-un-pin::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/un-pin.svg");
+  }
+
+  .ag-icon-fx::before {
+    mask-image: url("ag-grid-files/icon-set-quartz-light/fx.svg");
+  }
+}
