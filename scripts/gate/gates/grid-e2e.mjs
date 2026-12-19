@@ -127,7 +127,7 @@ Options:
   --all-browsers          Run all browsers (chromium, firefox, webkit)
   --no-build              Skip the UMD build; use the bundles already in each package's dist
   --url <url>             Load the bundles from <url>/files/<package>/dist/ instead of the local build, e.g.
-                          https://localhost:4610 (dev server) or https://grid-staging.ag-grid.com. Implies
+                          https://localhost:<PORT> (this checkout's dev server; documentation/ag-grid-docs/scripts/dev-url.ts prints it) or https://grid-staging.ag-grid.com. Implies
                           --no-build. Also settable as BASE_URL.
   --help                  Show this help message
 

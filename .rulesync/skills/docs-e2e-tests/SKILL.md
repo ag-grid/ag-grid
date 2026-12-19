@@ -12,7 +12,7 @@ If the user names a doc page (e.g., `aggregation-total-rows`) or a path, work th
 
 ## Prerequisites
 
-- **The docs dev server must be serving** (`yarn nx dev`): specs run against `https://localhost:<PORT>` (`PORT` from `.env.local` or `.env`, default 4610), so a stopped server fails every spec in a way that looks like a broken example. `node_modules/.cache/ag-watch-status.json` reports the package build watch (`STARTING`, `RUNNING`, `BUILDING`, `IDLE`, `STOPPED`), not whether the site answers on its port: check that with `curl -sk -o /dev/null -w '%{http_code}' https://localhost:4610/` (200), and otherwise start `yarn nx dev` and wait for it to answer.
+- **The docs dev server must be serving** (`yarn nx dev`): specs run against `https://localhost:<PORT>` (`PORT` resolved from the shell, then `documentation/ag-grid-docs/.env.dev.local`, `.env.local`, `.env.dev`, `.env`, then the repo root's, default 4610; `./docs-e2e.sh` does this itself), so a stopped server fails every spec in a way that looks like a broken example. `node_modules/.cache/ag-watch-status.json` reports the package build watch (`STARTING`, `RUNNING`, `BUILDING`, `IDLE`, `STOPPED`), not whether the site answers on its port: check that with `npx tsx documentation/ag-grid-docs/scripts/dev-url.ts` (prints the URL, then `serving (HTTP 200)` or `NOT serving`; never assume 4610), and otherwise start `yarn nx dev` and wait for it to answer.
 - Playwright browsers: `npx playwright install --with-deps chromium` from `documentation/ag-grid-docs/`.
 
 ## STEP 1: Discover and Plan

@@ -1,20 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { resolveDevPort } from './scripts/devPort';
 import { isLocalRun } from './src/utils/grid/test/localRun';
 import { wafBypassSecret } from './src/utils/grid/test/wafBypass';
 
 // The dev server takes its port from `PORT`, but `docs-e2e.sh` runs Playwright directly rather than through Nx,
-// so Nx's own dotenv loading never reaches here and a moved port would be tested at the one it moved off.
-// Neither file is required, and an already-set variable wins, so the shell still overrides both.
-for (const envFile of ['../../.env.local', '../../.env']) {
-    try {
-        process.loadEnvFile(new URL(envFile, import.meta.url));
-    } catch {
-        // absent in a checkout that has not overridden anything
-    }
-}
-
-const LOCAL_PORT = process.env.PORT || '4610';
+// so Nx's own dotenv loading never reaches here. `resolveDevPort` reads the same files in the same order
+// (including `.env.dev.local`, where a second server's port lives), so a moved port is tested where it moved to.
+const LOCAL_PORT = resolveDevPort();
 
 const PRE_34_VERSION = process.env.PRE_34_VERSION;
 
