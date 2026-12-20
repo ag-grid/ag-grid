@@ -147,7 +147,7 @@
   ],
   "homepage": "https://www.ag-grid.com/",
   "dependencies": {
-    "ag-charts-types": "15.0.0-beta.20261213",
+    "ag-charts-types": "15.0.0-beta.20261220",
     "ag-stack": "37.0.0-beta.20261213.2028"
   }
 }
