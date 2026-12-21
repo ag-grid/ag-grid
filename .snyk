@@ -4912,6 +4912,18 @@ ignore:
             Used in build & dev - not included in final production build
         expires: '2027-03-02T00:00:00.000Z'
         created: 2026-12-06T01:38:48.692Z
+  SNYK-JS-DIFF-24169313:
+    - 'ts-node@10.9.2 > diff@4.0.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-13T01:40:51.292Z
+  SNYK-JS-ADMZIP-23787353:
+    - '@axe-core/cli@4.13.0 > chromedriver@154.0.0 > adm-zip@0.6.1':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-13T01:40:51.292Z
 patch: {}
 
 # Snyk Code (SAST) exclusion.
