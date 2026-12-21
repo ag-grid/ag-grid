@@ -1,3 +1,7 @@
+import { ColumnFilterHarness, asyncSetTimeout, firePointerLikeClick } from 'ag-test-utils';
+
+import type { GridApi, SetFilterHandler } from 'ag-grid-community';
+
 import type { TestTimezone } from '../timezone-test-utils';
 
 /**
@@ -57,3 +61,49 @@ export const TO_STRING_ZONE: Record<TestTimezone, string> = {
     'Pacific/Auckland': 'GMT+1300 (New Zealand Daylight Time)',
     'America/Santiago': 'GMT-0300 (Chile Summer Time)',
 };
+
+/**
+ * Opens the tree list Set Filter of `colId` from its header, expands every group and maps each rendered leaf, as the
+ * `/`-joined labels of its path, to the keys, sorted, that selecting it alone puts in the model. Needs
+ * `setupAgTestIds()` and `installFilterLayoutMock()`, tall enough to draw every item.
+ */
+export async function setFilterTreeLeaves(api: GridApi, colId: string): Promise<Record<string, string[]>> {
+    const filter = await ColumnFilterHarness.open(api, colId);
+    const popup = document.querySelector<HTMLElement>('.ag-filter-menu')!;
+    // The (Select All) row's icon expands every group.
+    popup.querySelector<HTMLElement>('.ag-set-filter-group-closed-icon')!.click();
+    await asyncSetTimeout(0);
+
+    const items = () =>
+        Array.from(popup.querySelectorAll<HTMLElement>('.ag-filter-virtual-list-item')).sort(
+            (a, b) => Number(a.getAttribute('aria-posinset')) - Number(b.getAttribute('aria-posinset'))
+        );
+    const label = (item: HTMLElement) => item.querySelector('.ag-checkbox-label')!.textContent!.trim();
+    const level = (item: HTMLElement) =>
+        Number((item.closest('[aria-level]') ?? item.querySelector('[aria-level]'))?.getAttribute('aria-level') ?? 1);
+    const toggle = async (index: number) => {
+        await firePointerLikeClick(items()[index].querySelector<HTMLElement>('input[type="checkbox"]')!);
+        await asyncSetTimeout(0);
+    };
+
+    const allKeys = (api.getColumnFilterHandler(colId) as SetFilterHandler).getFilterKeys() as string[];
+    const rendered = items();
+    expect(label(rendered[0])).toBe('(Select All)');
+    await toggle(0);
+
+    const leaves: Record<string, string[]> = {};
+    const path: string[] = [];
+    for (let index = 1; index < rendered.length; index++) {
+        const depth = level(rendered[index]);
+        path.length = depth - 1;
+        path.push(label(rendered[index]));
+        if (index + 1 < rendered.length && level(rendered[index + 1]) > depth) {
+            continue;
+        }
+        await toggle(index);
+        // Selecting every key leaves no model.
+        leaves[path.join('/')] = [...(filter.getModel()?.values ?? allKeys)].sort();
+        await toggle(index);
+    }
+    return leaves;
+}

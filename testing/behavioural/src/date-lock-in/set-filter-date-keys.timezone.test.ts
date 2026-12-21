@@ -1,12 +1,12 @@
-import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { TestGridsManager, asyncSetTimeout, installFilterLayoutMock, uninstallFilterLayoutMock } from 'ag-test-utils';
 
-import type { GridApi } from 'ag-grid-community';
-import { ClientSideRowModelModule } from 'ag-grid-community';
+import type { GridApi, SetFilterHandler } from 'ag-grid-community';
+import { ClientSideRowModelModule, setupAgTestIds } from 'ag-grid-community';
 import { SetFilterModule } from 'ag-grid-enterprise';
 
 import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
-import { local } from './date-lock-in-utils';
+import { local, setFilterTreeLeaves } from './date-lock-in-utils';
 
 /**
  * Locks in how the Set Filter keys, buckets and matches `date` and `dateTime` values today, in every test zone. A
@@ -24,14 +24,14 @@ const DATE_KEYS: Record<TestTimezone, string[]> = {
     'America/Santiago': ['2020-10-09', '2020-10-10'],
 };
 
-/** The tree list leaves of the `date` keys above: year, month, day. */
+/** The rendered tree list leaves of the `date` keys above: year, month, day. */
 const DATE_LEAVES: Record<TestTimezone, Record<string, string[]>> = {
-    UTC: { '2020/10/10': ['2020-10-10'] },
-    'America/New_York': { '2020/10/09': ['2020-10-09'], '2020/10/10': ['2020-10-10'] },
-    'Europe/London': { '2020/10/10': ['2020-10-10'], '2020/10/11': ['2020-10-11'] },
-    'Asia/Kolkata': { '2020/10/10': ['2020-10-10'], '2020/10/11': ['2020-10-11'] },
-    'Pacific/Auckland': { '2020/10/10': ['2020-10-10'], '2020/10/11': ['2020-10-11'] },
-    'America/Santiago': { '2020/10/09': ['2020-10-09'], '2020/10/10': ['2020-10-10'] },
+    UTC: { '2020/October/10': ['2020-10-10'] },
+    'America/New_York': { '2020/October/09': ['2020-10-09'], '2020/October/10': ['2020-10-10'] },
+    'Europe/London': { '2020/October/10': ['2020-10-10'], '2020/October/11': ['2020-10-11'] },
+    'Asia/Kolkata': { '2020/October/10': ['2020-10-10'], '2020/October/11': ['2020-10-11'] },
+    'Pacific/Auckland': { '2020/October/10': ['2020-10-10'], '2020/October/11': ['2020-10-11'] },
+    'America/Santiago': { '2020/October/09': ['2020-10-09'], '2020/October/10': ['2020-10-10'] },
 };
 
 /** The local `dateTime` keys of the rows below, sorted. Rows 2 to 4 are local times, the same in every zone. */
@@ -74,43 +74,48 @@ const DATE_TIME_KEYS: Record<TestTimezone, string[]> = {
     ],
 };
 
-/** The tree list leaf paths of the `dateTime` keys above: year, month, day, hour, `:mm`, `:ss`. */
+/** The rendered tree list leaf paths of the `dateTime` keys above: year, month, day, hour, `:mm`, `:ss`. */
 const DATE_TIME_LEAVES: Record<TestTimezone, string[]> = {
-    UTC: ['2020/10/10/00/:00/:00', '2020/10/10/00/:30/:00', '2020/10/10/12/:00/:00', '2020/10/10/23/:30/:00'],
+    UTC: [
+        '2020/October/10/00/:00/:00',
+        '2020/October/10/00/:30/:00',
+        '2020/October/10/12/:00/:00',
+        '2020/October/10/23/:30/:00',
+    ],
     'America/New_York': [
-        '2020/10/09/20/:30/:00',
-        '2020/10/10/00/:00/:00',
-        '2020/10/10/12/:00/:00',
-        '2020/10/10/19/:30/:00',
-        '2020/10/10/23/:30/:00',
+        '2020/October/09/20/:30/:00',
+        '2020/October/10/00/:00/:00',
+        '2020/October/10/12/:00/:00',
+        '2020/October/10/19/:30/:00',
+        '2020/October/10/23/:30/:00',
     ],
     'Europe/London': [
-        '2020/10/10/00/:00/:00',
-        '2020/10/10/01/:30/:00',
-        '2020/10/10/12/:00/:00',
-        '2020/10/10/23/:30/:00',
-        '2020/10/11/00/:30/:00',
+        '2020/October/10/00/:00/:00',
+        '2020/October/10/01/:30/:00',
+        '2020/October/10/12/:00/:00',
+        '2020/October/10/23/:30/:00',
+        '2020/October/11/00/:30/:00',
     ],
     'Asia/Kolkata': [
-        '2020/10/10/00/:00/:00',
-        '2020/10/10/06/:00/:00',
-        '2020/10/10/12/:00/:00',
-        '2020/10/10/23/:30/:00',
-        '2020/10/11/05/:00/:00',
+        '2020/October/10/00/:00/:00',
+        '2020/October/10/06/:00/:00',
+        '2020/October/10/12/:00/:00',
+        '2020/October/10/23/:30/:00',
+        '2020/October/11/05/:00/:00',
     ],
     'Pacific/Auckland': [
-        '2020/10/10/00/:00/:00',
-        '2020/10/10/12/:00/:00',
-        '2020/10/10/13/:30/:00',
-        '2020/10/10/23/:30/:00',
-        '2020/10/11/12/:30/:00',
+        '2020/October/10/00/:00/:00',
+        '2020/October/10/12/:00/:00',
+        '2020/October/10/13/:30/:00',
+        '2020/October/10/23/:30/:00',
+        '2020/October/11/12/:30/:00',
     ],
     'America/Santiago': [
-        '2020/10/09/21/:30/:00',
-        '2020/10/10/00/:00/:00',
-        '2020/10/10/12/:00/:00',
-        '2020/10/10/20/:30/:00',
-        '2020/10/10/23/:30/:00',
+        '2020/October/09/21/:30/:00',
+        '2020/October/10/00/:00/:00',
+        '2020/October/10/12/:00/:00',
+        '2020/October/10/20/:30/:00',
+        '2020/October/10/23/:30/:00',
     ],
 };
 
@@ -134,24 +139,6 @@ const ROWS_AT_2330: Record<TestTimezone, number[]> = {
     'America/Santiago': [2],
 };
 
-/** Each tree list leaf, as its `/`-joined path, mapped to the keys under it. */
-function treeLeaves(api: GridApi, colId: string): Record<string, (string | null)[]> {
-    const handler: any = api.getColumnFilterHandler(colId);
-    const leaves: Record<string, (string | null)[]> = {};
-    const walk = (items: Map<any, any>, path: string[]) => {
-        for (const item of items.values()) {
-            const itemPath = [...path, String(item.treeKey)];
-            if (item.children) {
-                walk(item.children, itemPath);
-            } else {
-                leaves[itemPath.join('/')] = item.keys;
-            }
-        }
-    };
-    walk(handler.createDisplayValueTree(handler.getFilterKeys()), []);
-    return leaves;
-}
-
 async function rowsPassingSetFilter(api: GridApi, colId: string, values: string[]): Promise<number[]> {
     await api.setColumnFilterModel(colId, { filterType: 'set', values });
     api.onFilterChanged();
@@ -163,6 +150,11 @@ async function rowsPassingSetFilter(api: GridApi, colId: string, values: string[
 
 describeInTimezones('Set Filter date and dateTime keys', (timezone) => {
     const gridsManager = new TestGridsManager({ modules: [SetFilterModule, ClientSideRowModelModule] });
+    beforeAll(() => {
+        setupAgTestIds();
+        installFilterLayoutMock(2000);
+    });
+    afterAll(() => uninstallFilterLayoutMock());
     afterEach(() => gridsManager.reset());
 
     function createGrid() {
@@ -176,8 +168,13 @@ describeInTimezones('Set Filter date and dateTime keys', (timezone) => {
         return gridsManager.createGridAndWait('setFilterDateKeys', {
             columnDefs: [
                 { field: 'id' },
-                { field: 'date', cellDataType: 'date', filter: 'agSetColumnFilter' },
-                { field: 'dateTime', cellDataType: 'dateTime', filter: 'agSetColumnFilter' },
+                { field: 'date', cellDataType: 'date', filter: 'agSetColumnFilter', filterParams: { treeList: true } },
+                {
+                    field: 'dateTime',
+                    cellDataType: 'dateTime',
+                    filter: 'agSetColumnFilter',
+                    filterParams: { treeList: true },
+                },
             ],
             rowData: instants.map((instant, id) => ({ id, date: instant, dateTime: instant })),
         });
@@ -185,19 +182,16 @@ describeInTimezones('Set Filter date and dateTime keys', (timezone) => {
 
     test('date keys are the local day and bucket by local year, month and day', async () => {
         const api = await createGrid();
-        const handler: any = api.getColumnFilterHandler('date');
+        const handler = api.getColumnFilterHandler('date') as SetFilterHandler;
         expect([...handler.getFilterKeys()].sort()).toEqual(DATE_KEYS[timezone]);
-        // current behaviour: the month level is not zero-padded but the day level is (`2020/3/08` for March).
-        expect(treeLeaves(api, 'date')).toEqual(DATE_LEAVES[timezone]);
-        const formatter = handler.params.filterParams.treeListFormatter;
-        expect([formatter('2020', 0), formatter('10', 1), formatter('10', 2)]).toEqual(['2020', 'October', '10']);
+        expect(await setFilterTreeLeaves(api, 'date')).toEqual(DATE_LEAVES[timezone]);
     });
 
     test('dateTime keys are the local wall-clock time to the second, one leaf each', async () => {
         const api = await createGrid();
-        const handler: any = api.getColumnFilterHandler('dateTime');
+        const handler = api.getColumnFilterHandler('dateTime') as SetFilterHandler;
         expect([...handler.getFilterKeys()].sort()).toEqual(DATE_TIME_KEYS[timezone]);
-        const leaves = treeLeaves(api, 'dateTime');
+        const leaves = await setFilterTreeLeaves(api, 'dateTime');
         expect(Object.keys(leaves).sort()).toEqual(DATE_TIME_LEAVES[timezone]);
         expect(Object.values(leaves).every((keys) => keys.length === 1)).toBe(true);
     });
