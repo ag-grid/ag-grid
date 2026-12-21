@@ -72,13 +72,17 @@
     },
     "build:umd": {
       "executor": "ag-grid-task-autogen:esbuild-staged",
-      "dependsOn": ["build:package"],
+      "dependsOn": ["^build:package"],
       "inputs": [
         "{projectRoot}/package.json",
         "{projectRoot}/src/**/*",
         "{projectRoot}/tsconfig.*.json",
         "sharedGlobals",
-        "defaultExcludes"
+        "defaultExcludes",
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        }
       ],
       "outputs": ["{options.outputPath}"],
       "options": {

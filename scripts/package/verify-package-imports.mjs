@@ -219,30 +219,22 @@ function isTypeOnlyImport(clause) {
     if (!clause) {
         return false;
     }
-    if (clause.isTypeOnly) {
-        return true;
-    }
     const bindings = clause.namedBindings;
     return (
-        !clause.name &&
-        bindings !== undefined &&
-        ts.isNamedImports(bindings) &&
-        bindings.elements.length > 0 &&
-        bindings.elements.every((element) => element.isTypeOnly)
+        clause.isTypeOnly ||
+        (!clause.name && bindings !== undefined && ts.isNamedImports(bindings) && allTypeOnly(bindings.elements))
     );
 }
 
-function isTypeOnlyExport(node) {
-    if (node.isTypeOnly) {
-        return true;
-    }
-    const clause = node.exportClause;
+function isTypeOnlyExport({ isTypeOnly, exportClause }) {
     return (
-        clause !== undefined &&
-        ts.isNamedExports(clause) &&
-        clause.elements.length > 0 &&
-        clause.elements.every((element) => element.isTypeOnly)
+        isTypeOnly ||
+        (exportClause !== undefined && ts.isNamedExports(exportClause) && allTypeOnly(exportClause.elements))
     );
+}
+
+function allTypeOnly(elements) {
+    return elements.length > 0 && elements.every((element) => element.isTypeOnly);
 }
 
 function resolveSourceFile(base) {
