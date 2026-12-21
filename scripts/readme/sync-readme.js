@@ -177,7 +177,7 @@ async function syncReadme(readme) {
         fs.writeFileSync(readme, expected);
         return true;
     }
-    return fs.readFileSync(readme, 'utf8') === expected;
+    return fs.readFileSync(readme, 'utf8').replaceAll('\r\n', '\n') === expected;
 }
 
 Promise.all(packageReadmeList.map(syncReadme))
