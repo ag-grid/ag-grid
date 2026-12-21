@@ -8,29 +8,11 @@
 }
 
 .positive {
-    $positive-color: #35b65a;
-
-    color: $positive-color;
-    background-color: rgba($positive-color, 0.1);
-
-    #{$selector-darkmode} & {
-        $positive-color: #1ce61c;
-
-        color: $positive-color;
-        background-color: rgba($positive-color, 0.15);
-    }
+    color: var(--color-positive);
+    background-color: color-mix(in srgb, var(--color-positive) 10%, transparent);
 }
 
 .negative {
-    $negative-color: #c72f41;
-
-    color: $negative-color;
-    background-color: rgba($negative-color, 0.19);
-
-    #{$selector-darkmode} & {
-        $negative-color: #ff0552;
-
-        color: $negative-color;
-        background-color: rgba($negative-color, 0.24);
-    }
+    color: var(--color-negative);
+    background-color: color-mix(in srgb, var(--color-negative) 19%, transparent);
 }

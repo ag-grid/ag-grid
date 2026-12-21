@@ -194,6 +194,32 @@
     --color-positive: #28a745;
     --color-negative: #dc3545;
 
+    // Marketing pages
+    --color-bg-landing-hero: #dde9f9;
+    --color-border-landing-hero: color-mix(in srgb, var(--color-brand-500) 15%, transparent);
+    --color-bg-raised: var(--color-bg-primary);
+    --color-bg-subtle: #fbfbfc;
+    --color-bg-image-placeholder: #f5f7fa;
+
+    --color-accent-rose: #f43f5e;
+    --color-accent-amber: #f59e0b;
+    --color-accent-emerald: #10b981;
+    --color-accent-violet: #8b5cf6;
+    --color-accent-blue: #3b82f6;
+    --color-accent-teal: #14b8a6;
+
+    --color-beyond-the-prompt-orange: #f43800;
+    --color-beyond-the-prompt-orange-dark: #c02c00;
+    --color-beyond-the-prompt-bg: #f2f2f2;
+    --color-beyond-the-prompt-bg-alt: #e9e9e9;
+    --color-beyond-the-prompt-surface: #fbfbfb;
+
+    --color-code-panel-background: #111a4a;
+    --color-code-panel-keyword: #f472b6;
+    --color-code-panel-string: #7dd3fc;
+    --color-code-panel-property: #a2a6ba;
+    --color-code-panel-punctuation: #81869f;
+
     // Background colors
     --color-bg-primary: var(--color-white);
     --color-bg-secondary: var(--color-gray-50);
@@ -497,6 +523,10 @@ html[data-dark-mode='true'] {
     --color-util-gray-900: var(--color-gray-100);
 
     --color-success: #64ea82;
+
+    --color-bg-landing-hero: #29384b;
+    --color-border-landing-hero: #f1bbde26;
+    --color-bg-raised: #192232;
 
     // TODO: Find a way to use base url here. Moved to Layout for now
     // --dark-icon: url(urlWithBaseUrl('/images/sun.svg'));
