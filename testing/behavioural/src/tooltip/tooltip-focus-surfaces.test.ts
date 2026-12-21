@@ -436,12 +436,13 @@ describe('Tooltip focus surfaces', () => {
         const item = Array.from(document.querySelectorAll<HTMLElement>('.ag-set-filter-item')).find(
             (element) => element.textContent?.trim() === 'First'
         )!;
-        const source = item.closest<HTMLElement>('[tabindex]')!;
+        const source = item.closest<HTMLElement>('.ag-filter-virtual-list-item')!;
+        const checkbox = item.querySelector('input')!;
         expect(getRegisteredTooltipSources([source])).toHaveLength(0);
         vi.useFakeTimers();
-        source.focus();
+        checkbox.focus();
         expect(getRegisteredTooltipSources([source])).toHaveLength(1);
-        expect(source).toHaveAccessibleDescription('First');
+        expect(checkbox).toHaveAccessibleDescription('First');
         expect(getVisibleTooltips()).toHaveLength(0);
         await vi.advanceTimersByTimeAsync(200);
         expect(getVisibleTooltips()[0]).toHaveTextContent('First');

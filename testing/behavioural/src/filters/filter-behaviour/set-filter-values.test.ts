@@ -1258,8 +1258,6 @@ describe('Set Filter — value model & UI (coverage)', () => {
         const selectAll = items[0];
         expect(selectAll.textContent).toContain('(Select All)');
         expect(selectAll.querySelector<HTMLInputElement>('input[type="checkbox"]')!.indeterminate).toBe(true);
-        // The item's aria state sits on the virtual-list row wrapping it, not on the item itself.
-        expect(selectAll.closest('[role="option"]')!.getAttribute('aria-checked')).toBe('mixed');
         // ▪ is (Select All) indeterminate while every mounted value below it is checked.
         await new FilterDom(api, 'virtualised set filter', { colId: 'country' }).checkFilterDom(`
             COLUMN FILTER (set)

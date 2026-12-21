@@ -192,6 +192,7 @@
     min-width: max(200px, 100%);
 }
 
+.ag-filter-virtual-list-item:where([role='listitem']:has(:focus-visible)),
 .ag-filter-virtual-list-item:focus-visible {
     box-shadow: inset var(--ag-list-item-focus-shadow);
 

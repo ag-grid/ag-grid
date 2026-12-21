@@ -502,6 +502,7 @@ type RoleType =
     | 'gridcell'
     | 'heading'
     | 'listbox'
+    | 'listitem'
     | 'menu'
     | 'option'
     | 'presentation'
