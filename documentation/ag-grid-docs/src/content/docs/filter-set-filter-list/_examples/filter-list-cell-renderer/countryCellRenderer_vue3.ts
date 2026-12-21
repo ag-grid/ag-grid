@@ -10,22 +10,21 @@ export default defineComponent({
             required: true,
         },
     },
-    template: `<div v-html="value"></div>`,
+    template: `<div><img v-if="flagUrl" class="flag" border="0" width="15" height="10" :src="flagUrl" /> {{ text }}</div>`,
     data() {
         return {
-            value: '',
+            flagUrl: '',
+            text: '',
         };
     },
     beforeMount() {
         if (!this.params.value) {
-            this.value = this.params.isFilterRenderer ? '(Blanks)' : this.params.value;
+            this.text = this.params.isFilterRenderer ? '(Blanks)' : this.params.value;
         } else if (this.params.value === '(Select All)') {
-            this.value = this.params.value;
+            this.text = this.params.value;
         } else {
-            const url = `https://flags.fmcdn.net/data/flags/mini/${this.params.context.COUNTRY_CODES[this.params.value]}.png`;
-            const flagImage = `<img class="flag" border="0" width="15" height="10" src="${url}">`;
-
-            this.value = `${flagImage} ${this.params.value}`;
+            this.flagUrl = `https://flags.fmcdn.net/data/flags/mini/${this.params.context.COUNTRY_CODES[this.params.value]}.png`;
+            this.text = this.params.value;
         }
     },
 });

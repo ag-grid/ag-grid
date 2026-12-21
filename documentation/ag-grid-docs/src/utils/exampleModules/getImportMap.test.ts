@@ -47,6 +47,7 @@ describe('getImportMap', () => {
 
             expect(importMap['ag-grid-community']).toBeDefined();
             expect(importMap['ag-grid-community/styles/']).toMatch(/\/styles\/$/);
+            expect(importMap['ag-grid-community/css/']).toMatch(/\/ag-grid-community(@[^/]+)?\/css\/$/);
 
             const wrapper = {
                 typescript: undefined,

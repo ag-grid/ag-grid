@@ -37,6 +37,7 @@ const gridOptions: GridOptions = {
             mode: 'fill',
         },
     },
+    tooltipShowDelay: 500,
     defaultColDef: {
         cellDataType: 'text',
         allowFormula: true,

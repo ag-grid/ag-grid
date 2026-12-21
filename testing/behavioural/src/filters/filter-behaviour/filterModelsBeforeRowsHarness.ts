@@ -108,6 +108,21 @@ export const differences = (actual: unknown, expected: unknown, path = ''): stri
     return [`${path}: ${JSON.stringify(actual)} ≠ ${JSON.stringify(expected)}`];
 };
 
+/** The `filterChanged` of calls a grid holds until its rows load: they apply together, told once naming each column. */
+export const joinFilterChanged = (events: string[]): string[] => {
+    if (events.length < 2) {
+        return events;
+    }
+    const columns = new Set<string>();
+    for (const event of events) {
+        const named = /\[(.*)\]$/.exec(event)![1];
+        for (const column of named ? named.split(',') : []) {
+            columns.add(column);
+        }
+    }
+    return [`${events[0].slice(0, events[0].indexOf(':'))}:[${[...columns].sort()}]`];
+};
+
 /** What every reader of a grid's filters reports. */
 const observeFilters = (api: GridApi) => {
     const gridDiv = getGridElement(api) as HTMLElement;
@@ -243,7 +258,7 @@ const SCENARIOS: ExpectedScenario[] = [
             activeBefore: [],
             presentBefore: false,
             columnPresentBefore: false,
-            events: ['after:api:[height]:rows=5', 'after:api:[height]:rows=5'],
+            events: ['after:api:[height]:rows=5'],
             warnings: [],
             modelAfter: {},
             activeAfter: [],
@@ -293,7 +308,7 @@ const SCENARIOS: ExpectedScenario[] = [
             activeBefore: [],
             presentBefore: false,
             columnPresentBefore: false,
-            events: ['after:api:[age]:rows=5', 'after:api:[age]:rows=5'],
+            events: ['after:api:[age]:rows=5'],
             warnings: [],
             modelAfter: {},
             activeAfter: [],

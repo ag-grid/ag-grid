@@ -215,11 +215,8 @@ function getMasterDetailRowHeight(gos: GridOptionsService): { height: number; es
     return { height: 300, estimated: false };
 }
 
-/**
- * Calls `onChange` when the configured row height may have changed: the `rowHeight` option, or a theme row-height
- * parameter. Shared so that every row model reacts to both the same way rather than restating the triggers.
- */
-/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+/** Calls `onChange` when a theme row-height parameter changes.
+ *  @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _addRowHeightChangedListener(bean: BeanStub, onChange: () => void): void {
     bean.addManagedEventListeners({
         stylesChanged: (e: StylesChangedEvent) => {
@@ -228,7 +225,6 @@ export function _addRowHeightChangedListener(bean: BeanStub, onChange: () => voi
             }
         },
     });
-    bean.addManagedPropertyListener('rowHeight', onChange);
 }
 
 // we don't allow dynamic row height for virtual paging
@@ -281,12 +277,6 @@ export function _isAnimateRows(gos: GridOptionsService) {
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _isGroupRowsSticky(gos: GridOptionsService): boolean {
     return !(gos.get('paginateChildRows') || gos.get('groupHideOpenParents') || _isDomLayout(gos, 'print'));
-}
-
-/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export function _isColumnsSortingCoupledToGroup(gos: GridOptionsService): boolean {
-    const autoGroupColumnDef = gos.get('autoGroupColumnDef');
-    return !autoGroupColumnDef?.comparator && !gos.get('treeData');
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
@@ -407,12 +397,19 @@ export function _canSkipShowingRowGroup(gos: GridOptionsService, node: RowNode):
     if (isSkippingGroups === 'leafGroupsOnly' && node.leafGroup) {
         return true;
     }
+    // deprecated
+    if (gos.get('groupRemoveSingleChildren')) {
+        return true;
+    }
+    if (gos.get('groupRemoveLowestSingleChildren') && node.leafGroup) {
+        return true;
+    }
     return false;
 }
 
 /**
  * Returns true when a single-child group row is hidden from the UI (and from exports)
- * due to `groupHideParentOfSingleChild`.
+ * due to `groupHideParentOfSingleChild` (or its deprecated equivalents).
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
 export function _isHiddenSingleChildGroup(gos: GridOptionsService, node: RowNode): boolean {
@@ -436,6 +433,16 @@ export function _shouldUpdateColVisibilityAfterGroup(gos: GridOptionsService, is
         return false;
     }
     if (!isGrouped && preventVisibilityChanges === 'suppressShowOnUngroup') {
+        return false;
+    }
+
+    const legacySuppressOnGroup = gos.get('suppressRowGroupHidesColumns');
+    if (isGrouped && legacySuppressOnGroup) {
+        return false;
+    }
+
+    const legacySuppressOnUngroup = gos.get('suppressMakeColumnVisibleAfterUnGroup');
+    if (!isGrouped && legacySuppressOnUngroup) {
         return false;
     }
 

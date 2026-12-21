@@ -410,7 +410,7 @@ describe('deferred column tool panel pivot mode - the Apply button and regenerat
         expect(getApplyButton(toolPanelGui).disabled).toBe(true);
 
         // Remove Bronze from Values via its checkbox, then commit the removal
-        createPrimaryColumnComp(toolPanel, 'Bronze')['onChangeCommon'](false);
+        createPrimaryColumnComp(toolPanel, 'sum(Bronze)')['onChangeCommon'](false);
         commitChanges(toolPanel);
         toolPanel.refreshDeferredUi();
 

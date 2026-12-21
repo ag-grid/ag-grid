@@ -42,10 +42,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                   'separator',
                   {
                       name: 'Show details',
-                      action: () => {
-                          document.querySelector<HTMLElement>('#status')!.textContent =
-                              `Details for ${params.column.getColId()}`;
-                      },
+                      action: () => console.log(`Details for ${params.column.getColId()}`),
                   },
               ]
             : params.defaultItems,

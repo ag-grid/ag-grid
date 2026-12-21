@@ -1,4 +1,5 @@
 import type { RowNode } from '../entities/rowNode';
+import type { RowChanges } from '../gridChanges';
 import type { OverlayType } from '../rendering/overlays/overlayComponent';
 
 export interface RowBounds {
@@ -28,6 +29,12 @@ export interface IRowModel {
      * row-data update and its pipeline refresh, or an SSRM store giving a row new data. Unset on other models.
      */
     readonly refreshingData?: boolean;
+
+    /** Applies the fired reactions of an options call: in its update when it opens one, before its rows refresh. */
+    applyOptions?(): void;
+
+    /** Called by the sync service after each pass of a column update, or at once outside one, with what changed. */
+    refreshAfterChange(change: Readonly<RowChanges>): void;
 
     /** Returns the rowNode at the given index. */
     getRow(index: number): RowNode | undefined;
@@ -92,6 +99,9 @@ export interface IRowModel {
     /** Gets called after grid is initialised. What happens depends on row model. Client Side will take rowData
      * from gridOptions, the other row models will start calling their datasources. */
     start(): void;
+
+    /** The grid is ready while its columns wait for `columnDefs`: rows the API reaches meanwhile are loaded. */
+    loadBeforeColumns?(): void;
 
     /**
      * Tells the grid to recalculate the row heights.

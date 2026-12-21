@@ -1,22 +1,30 @@
 import { waitFor } from '@testing-library/dom';
-import { ALL_SEVERITIES, GridColumns, GridRows, TestGridsManager, mockGridLayout } from 'ag-test-utils';
+import {
+    ALL_SEVERITIES,
+    GridColumns,
+    GridRows,
+    TestGridsManager,
+    asyncSetTimeout,
+    mockGridLayout,
+} from 'ag-test-utils';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import {
     ClientSideRowModelModule,
+    PaginationModule,
     PinnedRowModule,
     RowAutoHeightModule,
     enableDevValidations,
     getGridElement,
 } from 'ag-grid-community';
-import type { ColDef, GridApi, IRowNode, RowPinnedType } from 'ag-grid-community';
+import type { ColDef, GridApi, IRowNode, ManagedGridOptions, RowPinnedType } from 'ag-grid-community';
 
 import { VERSION } from '../version';
 
 describe('Pinned rows', () => {
     const gridsManager = new TestGridsManager({
-        modules: [PinnedRowModule, ClientSideRowModelModule, RowAutoHeightModule],
+        modules: [PinnedRowModule, ClientSideRowModelModule, PaginationModule, RowAutoHeightModule],
     });
 
     const columnDefs = [{ field: 'athlete' }, { field: 'sport' }, { field: 'age' }];
@@ -470,6 +478,59 @@ describe('Pinned rows', () => {
             expect(getPinnedRowLayout(api, 'top')).toEqual({ tops: [0, 80], heights: [80, 80] });
             expect(getPinnedRowLayout(api, 'bottom')).toEqual({ tops: [0, 80], heights: [80, 80] });
         });
+
+        test('resetRowHeights leaves the top and bottom rows of pinned row data at their heights', async () => {
+            let height = 30;
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs,
+                rowData: [{ athlete: 'Body Athlete', sport: 'Body Sport', age: 33 }],
+                pinnedTopRowData: [...topData, ...topData],
+                pinnedBottomRowData: [...bottomData, ...bottomData],
+                getRowHeight: () => height,
+            });
+            await waitFor(() => expect(getPinnedRowLayout(api, 'top').heights).toEqual([30, 30]));
+
+            height = 50;
+            api.resetRowHeights();
+
+            // control: the body row takes its new height
+            await waitFor(() => expect(api.getDisplayedRowAtIndex(0)!.rowHeight).toBe(50));
+            expect(getPinnedRowLayout(api, 'top')).toEqual({ tops: [0, 30], heights: [30, 30] });
+            expect(getPinnedRowLayout(api, 'bottom')).toEqual({ tops: [0, 30], heights: [30, 30] });
+        });
+
+        test('pinned rows cleared from a grid with no body rows free their sections, top then bottom', async () => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs,
+                rowData: [],
+                pinnedTopRowData: topData,
+                pinnedBottomRowData: bottomData,
+            });
+            const sections = () => {
+                const gridElement = getGridElement(api)!;
+                const viewportStyle = gridElement.querySelector<HTMLElement>('.ag-grid-viewport')!.style;
+                const scrollableArea = gridElement.querySelector<HTMLElement>('.ag-grid-scrollable-area')!.classList;
+                return {
+                    top: scrollableArea.contains('ag-has-top-pinned-rows'),
+                    topHeight: viewportStyle.getPropertyValue('--ag-internal-top-rows-height'),
+                    bottom: scrollableArea.contains('ag-has-bottom-pinned-rows'),
+                    bottomHeight: viewportStyle.getPropertyValue('--ag-internal-bottom-rows-height'),
+                };
+            };
+            await waitFor(() =>
+                expect(sections()).toEqual({ top: true, topHeight: '43px', bottom: true, bottomHeight: '43px' })
+            );
+
+            api.setGridOption('pinnedTopRowData', []);
+            await waitFor(() =>
+                expect(sections()).toEqual({ top: false, topHeight: '0px', bottom: true, bottomHeight: '43px' })
+            );
+
+            api.setGridOption('pinnedBottomRowData', []);
+            await waitFor(() =>
+                expect(sections()).toEqual({ top: false, topHeight: '0px', bottom: false, bottomHeight: '0px' })
+            );
+        });
     });
 
     describe('bottom', () => {
@@ -796,6 +857,78 @@ describe('Pinned rows', () => {
         });
     });
 
+    // Each pinned row takes one body row's height out of the body viewport.
+    test('the auto page size follows pinned rows added and removed, top and bottom', async () => {
+        const api = await gridsManager.createGridAndWait('myGrid', {
+            columnDefs,
+            rowData: Array.from({ length: 100 }, (_, i) => ({ athlete: `Athlete ${i}`, sport: 'Sport', age: i })),
+            pagination: true,
+            paginationAutoPageSize: true,
+        });
+        const pageSize = api.paginationGetPageSize();
+        expect(pageSize).toBeGreaterThan(3);
+        const threeRows = [topData[0], topData[0], topData[0]];
+
+        api.setGridOption('pinnedTopRowData', threeRows);
+        await waitFor(() => expect(api.paginationGetPageSize()).toBe(pageSize - 3));
+        api.setGridOption('pinnedTopRowData', []);
+        await waitFor(() => expect(api.paginationGetPageSize()).toBe(pageSize));
+
+        api.setGridOption('pinnedBottomRowData', threeRows);
+        await waitFor(() => expect(api.paginationGetPageSize()).toBe(pageSize - 3));
+        api.setGridOption('pinnedBottomRowData', []);
+        await waitFor(() => expect(api.paginationGetPageSize()).toBe(pageSize));
+    });
+
+    test('pinned row data set in one call is told before modelUpdated, with columnDefs or rowData, whatever the key order', async () => {
+        const api = gridsManager.createGrid('pinnedRowDataOrder', { columnDefs, rowData: [] });
+        const events: string[] = [];
+        for (const type of ['modelUpdated', 'pinnedRowDataChanged'] as const) {
+            api.addEventListener(type, () => events.push(type));
+        }
+        const told = async (options: ManagedGridOptions) => {
+            events.length = 0;
+            api.updateGridOptions(options);
+            await asyncSetTimeout(0);
+            return events.slice();
+        };
+
+        const withColumns = [
+            await told({ columnDefs: [...columnDefs, { field: 'country' }], pinnedTopRowData: topData }),
+            await told({ pinnedTopRowData: bottomData, columnDefs }),
+        ];
+        const withRows = [
+            await told({ pinnedTopRowData: topData, rowData: [{ athlete: 'A', sport: 'S', age: 1 }] }),
+            await told({ rowData: [{ athlete: 'B', sport: 'S', age: 2 }], pinnedTopRowData: bottomData }),
+        ];
+
+        expect({ withColumns, withRows }).toEqual({
+            withColumns: [
+                ['pinnedRowDataChanged', 'modelUpdated'],
+                ['pinnedRowDataChanged', 'modelUpdated'],
+            ],
+            withRows: [
+                ['pinnedRowDataChanged', 'modelUpdated'],
+                ['pinnedRowDataChanged', 'modelUpdated'],
+            ],
+        });
+    });
+
+    test('top and bottom pinned row data set in one call are told once, with both sections in place', async () => {
+        const api = gridsManager.createGrid('pinnedRowDataOnce', { columnDefs, rowData: [] });
+        const told: string[] = [];
+        api.addEventListener('pinnedRowDataChanged', () =>
+            told.push(`top:${api.getPinnedTopRowCount()} bottom:${api.getPinnedBottomRowCount()}`)
+        );
+
+        api.updateGridOptions({ pinnedTopRowData: topData, pinnedBottomRowData: bottomData });
+        await asyncSetTimeout(0);
+
+        expect(told).toEqual([`top:${topData.length} bottom:${bottomData.length}`]);
+    });
+
+    // A pinned row's `row-index` is prefixed (`t-0`/`b-0`), so a mocked layout that parses it whole hands
+    // back NaN and every coordinate a test derives from the row — hover, click, hit-test — is NaN too.
     test('a pinned row measures to a usable rect in the mocked layout', () => {
         const api = gridsManager.createGrid('myGrid', {
             columnDefs,
@@ -816,6 +949,51 @@ describe('Pinned rows', () => {
                 height: mockGridLayout.rowHeight,
             });
         }
+    });
+    test.each(['top', 'bottom'] as const)(
+        'clearing the %s pinned rows of a grid with no body rows frees their section',
+        async (section) => {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs,
+                rowData: [],
+                pinnedTopRowData: section === 'top' ? topData : undefined,
+                pinnedBottomRowData: section === 'bottom' ? bottomData : undefined,
+            });
+            const gridElement = getGridElement(api)!;
+            const viewport = gridElement.querySelector<HTMLElement>('.ag-grid-viewport')!;
+            const readSection = () => ({
+                height: Number.parseFloat(viewport.style.getPropertyValue(`--ag-internal-${section}-rows-height`)),
+                hasPinnedRows: gridElement.querySelector(`.ag-has-${section}-pinned-rows`) !== null,
+            });
+            await asyncSetTimeout(0);
+            expect(readSection().hasPinnedRows).toBe(true);
+            expect(readSection().height).toBeGreaterThan(0);
+
+            api.setGridOption(section === 'top' ? 'pinnedTopRowData' : 'pinnedBottomRowData', []);
+            await asyncSetTimeout(0);
+
+            expect(readSection()).toEqual({ height: 0, hasPinnedRows: false });
+        }
+    );
+
+    test('a rowHeight change raises no pinnedRowDataChanged; pinned row data set again raises one', async () => {
+        let raised = 0;
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs,
+            rowData: [],
+            pinnedTopRowData: topData,
+            onPinnedRowDataChanged: () => ++raised,
+        });
+        await asyncSetTimeout(0);
+        raised = 0;
+
+        api.setGridOption('rowHeight', 50);
+        await asyncSetTimeout(0);
+        expect(raised).toBe(0);
+
+        api.setGridOption('pinnedTopRowData', [...topData]);
+        await asyncSetTimeout(0);
+        expect(raised).toBe(1);
     });
 });
 

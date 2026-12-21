@@ -17,6 +17,10 @@ import {
 } from 'ag-grid-community';
 import { ColumnMenuModule, ColumnsToolPanelModule, ContextMenuModule, MasterDetailModule } from 'ag-grid-enterprise';
 
+function escapeHtml(value: unknown): string {
+    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
 if (process.env.NODE_ENV !== 'production') {
     // Enable extended validations only for development
     enableDevValidations();
@@ -57,9 +61,9 @@ const gridOptions: GridOptions<IAccount> = {
             return (
                 '<div class="ag-details-row ag-details-row-fixed-height">' +
                 '<div style="padding: 4px; font-weight: bold;">' +
-                (params.data ? params.data!.name : '') +
+                escapeHtml(params.data ? params.data!.name : '') +
                 ' ' +
-                (params.data ? params.data!.calls : '') +
+                escapeHtml(params.data ? params.data!.calls : '') +
                 ' calls</div>' +
                 '<div data-ref="eDetailGrid" class="ag-details-grid ag-details-grid-fixed-height"/>' +
                 '</div>'

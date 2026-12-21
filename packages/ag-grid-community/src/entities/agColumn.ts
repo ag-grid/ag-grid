@@ -1,14 +1,14 @@
-import type { AgBeanStubEvent, AgEvent, IAgEventEmitter, StringComparator } from 'ag-stack';
+import type { AgEvent, IAgEventEmitter, StringComparator } from 'ag-stack';
 import { LocalEventService, _escapeString } from 'ag-stack';
 
 import { _addColumnDefaultAndTypes } from '../columns/colDefUtils';
-import type { QueuedEventOwner } from '../columns/columnModel';
 import { updateSomeColumnState } from '../columns/columnStateUtils';
 import type { ColumnStateParams } from '../columns/columnStateUtils';
 import type { VisibleColsService } from '../columns/visibleColsService';
 import { BeanStub } from '../context/beanStub';
 import type { BeanCollection } from '../context/context';
 import type { ColumnEvent, ColumnEventType, ColumnStateUpdatedEvent } from '../events';
+import type { GridOptionsService } from '../gridOptionsService';
 import { _addGridCommonParams } from '../gridOptionsUtils';
 import type {
     Column,
@@ -16,6 +16,7 @@ import type {
     ColumnGroup,
     ColumnGroupShowType,
     ColumnInstanceId,
+    ColumnPinnedSide,
     ColumnPinnedType,
     HeaderColumnId,
     ProvidedColumnGroup,
@@ -23,6 +24,7 @@ import type {
 import { ColumnHighlightPosition } from '../interfaces/iColumn';
 import type { IRowNode } from '../interfaces/iRowNode';
 import type { SortDef, SortDirection, SortType } from '../interfaces/iSort';
+import type { ColEventOwner } from '../syncService';
 import { _mergedEqual } from '../utils/mergeDeep';
 import { _clamp } from '../utils/number';
 import { _isProtoField } from '../utils/value';
@@ -107,8 +109,8 @@ const COL_FLAG_USER_SIZED = 0x00000010;
 const COL_FLAG_FILTER_ACTIVE = 0x00000020;
 /** `colDef` configures a cell tooltip, resolved on a colDef change. */
 const COL_FLAG_TOOLTIP_ENABLED = 0x00000040;
-/** `colDef.tooltipField` is a dotted path, read as one unless dot notation is suppressed. */
-const COL_FLAG_TOOLTIP_FIELD_CONTAINS_DOTS = 0x00000080;
+/** `colDef.field` is a dotted path, split unless dot notation is suppressed. */
+const COL_FLAG_FIELD_CONTAINS_DOTS = 0x00000080;
 /** Being dragged in the header; `movingChanged` follows a change. */
 const COL_FLAG_MOVING = 0x00000100;
 /** Being resized by a header drag. */
@@ -131,6 +133,23 @@ const COL_FLAG_WIDTH_SET = 0x00010000;
 const COL_FLAG_FILTER_REDEFINED = 0x00020000;
 /** `sortIndex` is the priority the sort service saved, unreported by `columnStateUpdated`; read only while set. */
 const COL_FLAG_SORT_INDEX_SAVED = 0x00040000;
+/** A column build gave its id by position or with a suffix, not from its def's own colId or field. */
+const COL_FLAG_ID_GENERATED = 0x00080000;
+/** `userProvidedColDef` set the field when `colDef` was last set: `colDef.field` may come from defaultColDef or a
+ *  column type. */
+const COL_FLAG_OWN_FIELD = 0x00100000;
+/** `colDef.tooltipField` contains a dot; `isTooltipFieldContainsDots` adds `suppressFieldDotNotation`. */
+const COL_FLAG_TOOLTIP_FIELD_CONTAINS_DOTS = 0x00200000;
+/** Its cells must re-read a new definition, which they are then taken to do. */
+const COL_FLAG_CELLS_REDEFINED = 0x00400000;
+/** Its header cells redraw at the header's next follow: renamed, redefined or given another formula reference. */
+const COL_FLAG_HEADER_CHANGED = 0x00800000;
+/** With {@link COL_FLAG_HEADER_CHANGED}: redefined, so its floating filter rebuilds. */
+const COL_FLAG_HEADER_REDEFINED = 0x01000000;
+/** Made as a copy with Duplicate Column; fixed for the column's life. */
+const COL_FLAG_COPY = 0x02000000;
+/** Its definition's `hide` is its own default: a redefinition leaves its visibility as the user did. */
+const COL_FLAG_HIDE_KEPT = 0x04000000;
 
 // Runtime wrapper around a (logic-free) column definition, holding all runtime state plus logic.
 // Child of either the original or the displayed tree; each group class implements only its own tree's interface.
@@ -140,7 +159,7 @@ const COL_FLAG_SORT_INDEX_SAVED = 0x00040000;
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgColumn<TValue = any>
     extends BeanStub<ColumnEventName>
-    implements Column, IAgEventEmitter<ColumnEventName>, QueuedEventOwner
+    implements Column, IAgEventEmitter<ColumnEventName>, ColEventOwner
 {
     public readonly isColumn = true as const;
 
@@ -155,7 +174,7 @@ export class AgColumn<TValue = any>
     // / {@link initDotNotation}); internal code reads these fields DIRECTLY (never the getters / colDef) to avoid
     // a megamorphic load on the user-supplied colDef. The getters exist only for the public interface.
     public aggFunc: ColAggFunc = undefined;
-    public isCalculatedCol = false;
+    public calculated = false;
     public field: ColDefField<any, TValue> | undefined = undefined;
     /** Cached split of a dotted `field` (`field.split('.')`); `null` when not dotted / dot-notation suppressed.
      *  Non-null doubles as the "field contains dots" indicator. Read per cell via `_getValueUsingDotPath`. */
@@ -168,6 +187,9 @@ export class AgColumn<TValue = any>
     public allowFormula: boolean = false;
     public showRowGroup: string | boolean | undefined = undefined;
     public pivotValueColumn: AgColumn | null | undefined = undefined;
+    /** The column whose features this column's header and menu offer: itself, or a pivot result column's value column;
+     *  `null` for a `pivotColumnGroupTotals` total, which sums every value column of its group. */
+    public primaryColumn: AgColumn | null = null;
     public valueFormatter: string | ValueFormatterFunc<any, TValue> | undefined = undefined;
     public refData: RefData | undefined = undefined;
     public enableCellChangeFlash: boolean | undefined = undefined;
@@ -176,6 +198,8 @@ export class AgColumn<TValue = any>
     public rowSpan: RowSpanFunc<any, TValue> | undefined = undefined;
     /** Read per cell on calculated columns (`formulaService.ensureCellFormula`/`fetchRawValue`). */
     public calculatedExpression: string | undefined = undefined;
+    /** Number or bigint based `cellDataType`; read per cell for the numeric cell class. */
+    public isNumeric = false;
 
     // ── Layout / display ── read during rendering and header layout (per column, per refresh).
     /** Current rendered width in px. Writes must go through `setActualWidth` for min/max clamping and flex ownership. */
@@ -185,7 +209,7 @@ export class AgColumn<TValue = any>
     public minWidth: number = 0;
     public maxWidth: number = 0;
     public flex: number | null = null;
-    public pinned: ColumnPinnedType = null;
+    public pinned: ColumnPinnedSide = null;
     /** `pinned` resolved to a lane; written wherever `pinned` is. */
     public pinnedLane: ColumnLane = 1;
     public left: number | null = null;
@@ -199,6 +223,8 @@ export class AgColumn<TValue = any>
     public displayed: boolean = false;
     public sortDef: SortDef = getSortDefFromInput();
     public sortIndex: number | null | undefined = undefined;
+    /** The column update `sortDef` was given in: between it and its group column's sort, the newer one applies. */
+    public sortGen = 0;
     /** Sort direction applied to this column's pivot result columns. Isolated from {@link sortDef}.
      *  `undefined` means unset and resolves to ascending; `null` means an explicit "no sort" (natural order). */
     public pivotSort: SortDirection | undefined = undefined;
@@ -214,8 +240,12 @@ export class AgColumn<TValue = any>
     public stringComparatorVersion = -1;
     public lastQueuedEventAt: number = 0;
 
-    /** Most recent build token that claimed this col — used to detect "already used in this refresh". */
+    /** The latest build that claimed this col, or the build that destroyed it. */
     public buildToken: number = 0;
+    /** The build that created this col; 0 when no column build did. */
+    public createdBuildToken: number = 0;
+    /** The key its last column build listed it under in `colsByKey` (`undefined`: none). */
+    public builtKey: string | null | undefined = undefined;
     /** 0-based index in `VisibleColsService.allCols` (displayed, visual order — RTL reversed), stamped each refresh. `-1` = not displayed. */
     public allColsIndex: number = -1;
     /** Slot in a row's colSpans cache, stamped with `allColsIndex`; `-1` without `colDef.colSpan` or not displayed. */
@@ -239,10 +269,8 @@ export class AgColumn<TValue = any>
      *  when none. `showValuesAs.type` is the active mode; the active mode is owned by column state. */
     public showValuesAs: AgShowValuesAsResolved | null = null;
 
-    /** colId this column sits immediately after in display order. Order restoration seats new cols after
-     *  this anchor — handles anchors absent from the tree (e.g. auto-group col) and stacks same-anchor adds
-     *  newest-first. `undefined` = not anchored. Column-kind agnostic (currently set by the calc-column contributor). */
-    public anchoredToColId: string | undefined = undefined;
+    /** The column a group or hierarchy column was generated for; reused, and kept in a saved order, only for it. */
+    public derivedFromCol: AgColumn | null = null;
 
     /** `COL_FLAG_*` bits; outside this file, read and written through the methods naming them. */
     public colFlags: number = 0;
@@ -258,6 +286,14 @@ export class AgColumn<TValue = any>
     public aggregationActiveIndex = -1;
     /** The display group col that shows this (source) column; set by `showRowGroupCols` on refresh */
     public showRowGroupCol: AgColumn | null = null;
+    /** The column a string `showRowGroup` names (colId first, then field); set by `showRowGroupCols` on refresh */
+    public showRowGroupSource: AgColumn | null = null;
+
+    /** A group row at `level` is grouped above the column this group column shows: its cell stays blank. */
+    public isAboveShowRowGroupSource(level: number): boolean {
+        const source = this.showRowGroupSource;
+        return !!source?.rowGroupActive && source.rowGroupActiveIndex > level;
+    }
 
     public parent: AgColumnGroup | null = null;
     public originalParent: AgProvidedColumnGroup | null = null;
@@ -267,15 +303,16 @@ export class AgColumn<TValue = any>
 
     constructor(
         public colDef: ColDef<any, TValue>,
-        // kept only for object-identity checks in ColumnFactory (matching an updated col list to an
-        // existing column); this.colDef can't serve as it is the merge result
+        // the def as given: the next build matches by it (object, colId, field, header); colDef is the merge result
         public userProvidedColDef: ColDef<any, TValue> | null,
         public readonly colId: string,
         public readonly primary: boolean,
-        public readonly colKind: ColKind
+        public readonly colKind: ColKind,
+        isCopy = false
     ) {
         super();
         this.colIdSanitised = _escapeString(colId)!;
+        this.colFlags = (userProvidedColDef?.field != null ? COL_FLAG_OWN_FIELD : 0) | (isCopy ? COL_FLAG_COPY : 0);
     }
 
     public override destroy() {
@@ -311,31 +348,49 @@ export class AgColumn<TValue = any>
         colFlex?.initCol(this);
     }
 
-    /** Called when user provides an alternative colDef. Returns whether the merged colDef differed (false = nothing changed). */
+    /** Called in a column update with an alternative colDef. Returns whether the merged colDef differed. */
     public setColDef(
         colDef: ColDef<any, TValue>,
         userProvidedColDef: ColDef<any, TValue> | null,
         source: ColumnEventType
     ): boolean {
         const oldColDef = this.colDef;
-        this.userProvidedColDef = userProvidedColDef;
-        this.colDef = colDef;
-        if (_mergedEqual(colDef, oldColDef)) {
-            this.initCalculatedColumnState(colDef);
-            return false;
+        if (changesSortInputs(oldColDef, colDef)) {
+            // the sort it has may change with these, so it is recorded before, for the update to report the change
+            this.beans.syncSvc.updateSource ??= source;
+            this.beans.sortSvc.recordSort(this, source);
         }
-        const { colModel, pivotResultCols, rowSpanSvc, showValuesAsSvc } = this.beans;
+        this.userProvidedColDef = userProvidedColDef;
+        this.colFlags =
+            userProvidedColDef?.field != null
+                ? this.colFlags | COL_FLAG_OWN_FIELD
+                : this.colFlags & ~COL_FLAG_OWN_FIELD;
+        if (
+            _mergedEqual(colDef, oldColDef) &&
+            // a dotted field is split by `suppressFieldDotNotation` too, so a change of it redefines the column
+            ((this.colFlags & COL_FLAG_FIELD_CONTAINS_DOTS) === 0 ||
+                (this.fieldPath === null) === this.gos.get('suppressFieldDotNotation'))
+        ) {
+            this.initCalculatedColumnState(oldColDef);
+            return false; // an equal merge keeps its object, so getColDef() is stable across equal updates
+        }
+        this.colDef = colDef;
+        const { colModel, pivotResultCols, rowSpanSvc, showValuesAsSvc, syncSvc } = this.beans;
+        const changes = syncSvc.changes;
         ++colModel.colDefsVersion; // a real colDef change invalidates anything derived from them
         this.colFlags &= ~COL_FLAG_SORT_TYPES_CACHED; // sort/initialSort/sortingOrder may have changed
         this.sortCycleIndex = undefined;
         this.initColDefHotFields();
-        if (
+        const stringsChanged =
             !_mergedEqual(colDef.accentedSort, oldColDef.accentedSort) ||
-            colDef.caseInsensitiveSort !== oldColDef.caseInsensitiveSort
-        ) {
+            colDef.caseInsensitiveSort !== oldColDef.caseInsensitiveSort;
+        if (stringsChanged) {
             // equal values keep the comparator, so client-side sorting does not re-sort for nothing
             this.stringComparatorVersion = -1;
-            colModel.accentedSortChangedCols.push(this);
+        }
+        if (stringsChanged || colDef.sortMissingValues !== oldColDef.sortMissingValues) {
+            // the row models re-sort only rows whose sort options now order them differently
+            changes.rowChanges.sortComparators = true;
         }
         showValuesAsSvc?.resolveColumn(this, false); // colDef change — `initialShowValuesAs` is create-only
         this.initMinAndMaxWidths();
@@ -344,43 +399,63 @@ export class AgColumn<TValue = any>
         if (colDef.spanRows !== oldColDef.spanRows) {
             rowSpanSvc?.columnRowSpanChanged(this);
         }
-        this.colFlags |= COL_FLAG_FILTER_REDEFINED;
-        // an update of its own when none is open, so the filter re-derives its params once the columns are final
-        colModel.beginColUpdate();
-        try {
-            this.dispatchColEvent('colDefChanged', source);
-            pivotResultCols?.recreateColDefsForSource(this, source);
-        } finally {
-            colModel.endColUpdate();
-        }
+        this.colFlags |=
+            COL_FLAG_FILTER_REDEFINED | COL_FLAG_CELLS_REDEFINED | COL_FLAG_HEADER_CHANGED | COL_FLAG_HEADER_REDEFINED;
+        changes.headerChanges.colDefs = true;
+        changes.cellsRedefined = true;
+        this.dispatchColEvent('colDefChanged', source);
+        pivotResultCols?.recreateColDefsForSource(this, source);
         return true;
     }
 
-    /** Re-apply `def` to a reused column. Stateful attrs are only (re)applied when the user authored the
-     *  definitions (`newColDefs`); an internal rebuild (e.g. calc-col add) must leave live state intact. */
-    public reapplyColDef(def: ColDef, source: ColumnEventType, newColDefs: boolean): void {
-        const merged = _addColumnDefaultAndTypes(this.beans, def, this.colId);
+    /** Re-apply `def` to a reused column, its live state kept: a build given new definitions applies their state
+     *  at its commit. `merged`: `def` merged with the defaults and column types, when the caller already made it. */
+    public reapplyColDef(
+        def: ColDef,
+        source: ColumnEventType,
+        merged = _addColumnDefaultAndTypes(this.beans, def, this.colId, false)
+    ): void {
         this.setColDef(merged, def, source);
-        if (newColDefs) {
-            updateSomeColumnState(
-                this.beans,
-                this,
-                merged.hide,
-                merged.sort,
-                merged.sortIndex,
-                merged.pinned,
-                merged.flex,
-                source
-            );
-            // `initialPivotSort` is create-only, so an update honours an explicit `pivotSort` only.
-            const pivotSort = merged.pivotSort;
-            if (pivotSort !== undefined) {
-                this.pivotSort = normalizeSortDirection(pivotSort);
-            }
-            // Read `flex` after the state update so a flex→fixed switch applies before width.
-            const colFlex = this.flex;
-            if (colFlex == null || colFlex <= 0) {
-                this.setActualWidth(merged.width ?? this.actualWidth, source);
+    }
+
+    /** At the commit of a build given new definitions: the state its redefinition gives, its pivot results' too. */
+    public applyRedefinedState(source: ColumnEventType): void {
+        this.applyColDefState((this.colFlags & COL_FLAG_HIDE_KEPT) === 0 ? this.colDef.hide : undefined, source);
+        this.beans.pivotResultCols?.reapplyStateForSource(this, source);
+    }
+
+    /** Applies the stateful attributes of the column's merged colDef, with `hide` as given (`undefined`: kept). */
+    public applyColDefState(hide: boolean | null | undefined, source: ColumnEventType): void {
+        const colDef = this.colDef;
+        updateSomeColumnState(
+            this.beans,
+            this,
+            hide,
+            colDef.sort,
+            colDef.sortIndex,
+            colDef.pinned,
+            colDef.flex,
+            source
+        );
+        // `initialPivotSort` is create-only, so an update honours an explicit `pivotSort` only.
+        const pivotSort = colDef.pivotSort;
+        if (pivotSort !== undefined) {
+            this.pivotSort = normalizeSortDirection(pivotSort);
+        }
+        // Read `flex` after the state update so a flex→fixed switch applies before width.
+        const colFlex = this.flex;
+        const flexes = colFlex != null && colFlex > 0;
+        // a pinned column never flexes, so it takes the width whatever its flex
+        if (!flexes || this.pinned) {
+            const width = colDef.width;
+            const actualWidth = this.actualWidth;
+            // no width of its own keeps the column's, set again only when its new bounds move it
+            if (width != null || actualWidth < this.minWidth || actualWidth > this.maxWidth) {
+                this.setActualWidth(width ?? actualWidth, source);
+                if (flexes) {
+                    // the width clears a flex, which the pinned column keeps for when it is unpinned
+                    this.flex = colFlex;
+                }
             }
         }
     }
@@ -414,16 +489,13 @@ export class AgColumn<TValue = any>
     private initDotNotation(): void {
         const { field, tooltipField, valueGetter, valueSetter } = this.colDef;
         this.field = field;
-        const suppress = this.gos.get('suppressFieldDotNotation');
-        this.colFlags &= ~COL_FLAG_TOOLTIP_FIELD_CONTAINS_DOTS;
-        if (suppress) {
-            this.fieldPath = null;
-        } else {
-            this.fieldPath = typeof field === 'string' && field.includes('.') ? field.split('.') : null;
-            if (typeof tooltipField === 'string' && tooltipField.includes('.')) {
-                this.colFlags |= COL_FLAG_TOOLTIP_FIELD_CONTAINS_DOTS;
-            }
-        }
+        const dotted = typeof field === 'string' && field.includes('.');
+        let flags = this.colFlags & ~(COL_FLAG_FIELD_CONTAINS_DOTS | COL_FLAG_TOOLTIP_FIELD_CONTAINS_DOTS);
+        flags |= dotted ? COL_FLAG_FIELD_CONTAINS_DOTS : 0;
+        flags |=
+            typeof tooltipField === 'string' && tooltipField.includes('.') ? COL_FLAG_TOOLTIP_FIELD_CONTAINS_DOTS : 0;
+        this.colFlags = flags;
+        this.fieldPath = dotted && !this.gos.get('suppressFieldDotNotation') ? field.split('.') : null;
         this.fieldHasProtoKey = false;
         if (typeof field === 'string' && _isProtoField(field, this.fieldPath)) {
             this.fieldHasProtoKey = true;
@@ -440,7 +512,7 @@ export class AgColumn<TValue = any>
     }
 
     private initTooltip(): void {
-        this.beans.tooltipSvc?.initCol(this);
+        this.beans.tooltipSourceSvc?.initCol(this);
     }
 
     /** Kept apart from `resetActualWidth`, which `sizeColumnsToFit` also uses and must not change ownership. */
@@ -488,7 +560,9 @@ export class AgColumn<TValue = any>
     }
 
     public isTooltipFieldContainsDots(): boolean {
-        return (this.colFlags & COL_FLAG_TOOLTIP_FIELD_CONTAINS_DOTS) !== 0;
+        return (
+            (this.colFlags & COL_FLAG_TOOLTIP_FIELD_CONTAINS_DOTS) !== 0 && !this.gos.get('suppressFieldDotNotation')
+        );
     }
 
     public getHighlighted(): ColumnHighlightPosition | null {
@@ -600,7 +674,7 @@ export class AgColumn<TValue = any>
     }
 
     public isSuppressPaste(rowNode: IRowNode): boolean {
-        return this.isCalculatedCol || this.isColumnFunc(rowNode, this.colDef.suppressPaste ?? null);
+        return this.calculated || this.isColumnFunc(rowNode, this.colDef.suppressPaste ?? null);
     }
 
     /** Mirror the hot-path colDef fields onto the column so per-cell reads avoid a megamorphic colDef load.
@@ -611,19 +685,30 @@ export class AgColumn<TValue = any>
         this.aggValueGetter = colDef.aggValueGetter;
         this.allowFormula = colDef.allowFormula === true;
         this.showRowGroup = colDef.showRowGroup;
-        this.pivotValueColumn = colDef.pivotValueColumn as AgColumn | null | undefined;
+        const pivotValueColumn = colDef.pivotValueColumn as AgColumn | null | undefined;
+        this.pivotValueColumn = pivotValueColumn;
+        if (this.primary) {
+            this.primaryColumn = this;
+        } else {
+            // a keyed total sums every value column only under `pivotColumnGroupTotals`, the one mode building such totals
+            const groupTotal =
+                colDef.pivotTotalColumnIds != null &&
+                !!colDef.pivotKeys?.length &&
+                !!this.gos.get('pivotColumnGroupTotals');
+            this.primaryColumn = groupTotal ? null : (pivotValueColumn ?? null);
+        }
         this.valueFormatter = colDef.valueFormatter;
         this.refData = colDef.refData;
         this.enableCellChangeFlash = colDef.enableCellChangeFlash;
         this.colSpan = colDef.colSpan;
         this.rowSpan = colDef.rowSpan;
         this.initCalculatedColumnState(colDef);
+        this.isNumeric = this.beans.dataTypeSvc?.isNumericBaseDataType(this) === true;
     }
 
     private initCalculatedColumnState(colDef: ColDef<any, TValue>): void {
         this.calculatedExpression = colDef.calculatedExpression;
-        this.isCalculatedCol =
-            this.calculatedExpression !== undefined && this.beans.calculatedColsSvc?.isEnabled() === true;
+        this.calculated = this.calculatedExpression !== undefined && this.beans.calculatedColsSvc?.isEnabled() === true;
     }
 
     public isResizable(): boolean {
@@ -657,13 +742,12 @@ export class AgColumn<TValue = any>
 
     public getSort(): SortDirection {
         // soft-deprecated v35 - use getSortDef instead
-        return this.sortDef.direction;
+        return this.getSortDef()?.direction ?? null;
     }
 
     /** Returns null if no sort direction applied */
     public getSortDef(): SortDef | null {
-        const sortDef = this.sortDef;
-        return sortDef.direction ? sortDef : null;
+        return this.beans.sortSvc.getColSortDef(this);
     }
 
     public setSortDef(sortDef: SortDef): void {
@@ -674,28 +758,27 @@ export class AgColumn<TValue = any>
         return this.colDef.sortable ?? true;
     }
 
-    /** @deprecated v32 use col.getSort() === 'asc */
+    /** @deprecated v32 use col.getSort() === 'asc' */
     public isSortAscending(): boolean {
         return this.getSort() === 'asc';
     }
 
-    /** @deprecated v32 use col.getSort() === 'desc */
+    /** @deprecated v32 use col.getSort() === 'desc' */
     public isSortDescending(): boolean {
         return this.getSort() === 'desc';
     }
-    /** @deprecated v32 use col.getSort() === undefined */
+    /** @deprecated v32 use col.getSort() == null */
     public isSortNone(): boolean {
         return !this.getSort();
     }
 
-    /** @deprecated v32 use col.getSort() !== undefined */
+    /** @deprecated v32 use col.getSort() != null */
     public isSorting(): boolean {
         return this.getSort() != null;
     }
 
     public getSortIndex(): number | null | undefined {
-        this.beans.sortSvc.getSortedCols(); // the sort priority saved first, so the first read reports it
-        return this.sortIndex;
+        return this.beans.sortSvc.getReportedSortIndex(this);
     }
 
     public isSortIndexSaved(): boolean {
@@ -750,6 +833,39 @@ export class AgColumn<TValue = any>
         return (flags & COL_FLAG_FILTER_REDEFINED) !== 0;
     }
 
+    /** Has its cells re-read their definition when `col`'s cells must, as they show `col`'s definition. */
+    public followCellsRedefined(col: AgColumn): void {
+        this.colFlags |= col.colFlags & COL_FLAG_CELLS_REDEFINED;
+    }
+
+    /** Whether its cells must re-read its definition, which they are then taken to do. */
+    public takeCellsRedefined(): boolean {
+        const flags = this.colFlags;
+        this.colFlags = flags & ~COL_FLAG_CELLS_REDEFINED;
+        return (flags & COL_FLAG_CELLS_REDEFINED) !== 0;
+    }
+
+    /** Call inside a column update, on a new name, definition or formula reference: its header cell redraws in it. */
+    public headerChanged(): void {
+        this.colFlags |= COL_FLAG_HEADER_CHANGED;
+        this.beans.syncSvc.changes.headerChanges.colDefs = true;
+    }
+
+    /** Whether it was renamed, redefined or given another formula reference since its header cells last followed. */
+    public isHeaderChanged(): boolean {
+        return (this.colFlags & COL_FLAG_HEADER_CHANGED) !== 0;
+    }
+
+    /** Whether its header cells must redraw (`null`: no; else whether it was redefined), as they are then taken to. */
+    public takeHeaderChange(): boolean | null {
+        const flags = this.colFlags;
+        if ((flags & COL_FLAG_HEADER_CHANGED) === 0) {
+            return null;
+        }
+        this.colFlags = flags & ~(COL_FLAG_HEADER_CHANGED | COL_FLAG_HEADER_REDEFINED);
+        return (flags & COL_FLAG_HEADER_REDEFINED) !== 0;
+    }
+
     /** @deprecated v33 Use `api.isColumnHovered(column)` instead. */
     public isHovered(): boolean {
         this.warn(261);
@@ -785,13 +901,16 @@ export class AgColumn<TValue = any>
         return this.pinned === 'right';
     }
 
-    public getPinned(): ColumnPinnedType {
+    public getPinned(): ColumnPinnedSide {
         return this.pinned;
     }
 
     public setVisible(visible: boolean, source: ColumnEventType): void {
         if (this.visible !== visible) {
             this.visible = visible;
+            const changes = this.beans.syncSvc.changes;
+            changes.columnsVisible = true;
+            changes.columnState = true;
             let group = this.originalParent;
             while (group) {
                 if (!group.setExpandable()) {
@@ -845,6 +964,15 @@ export class AgColumn<TValue = any>
     public getColDef(): ColDef<any, TValue> {
         return this.colDef;
     }
+
+    public isCalculated(): boolean {
+        return this.calculated;
+    }
+
+    public isDuplicate(): boolean {
+        return (this.colFlags & COL_FLAG_COPY) !== 0;
+    }
+
     public getDefinition(): AbstractColDef<any, TValue> {
         return this.colDef;
     }
@@ -879,6 +1007,25 @@ export class AgColumn<TValue = any>
 
     public setUserSized(userSized: boolean): void {
         this.colFlags = userSized ? this.colFlags | COL_FLAG_USER_SIZED : this.colFlags & ~COL_FLAG_USER_SIZED;
+    }
+
+    public isIdGenerated(): boolean {
+        return (this.colFlags & COL_FLAG_ID_GENERATED) !== 0;
+    }
+
+    /** Set once, by the column build that creates it. */
+    public markIdGenerated(): void {
+        this.colFlags |= COL_FLAG_ID_GENERATED;
+    }
+
+    /** Set by each build redefining it, for {@link applyRedefinedState}: whether its `hide` is kept as it is. */
+    public setHideKept(kept: boolean): void {
+        this.colFlags = kept ? this.colFlags | COL_FLAG_HIDE_KEPT : this.colFlags & ~COL_FLAG_HIDE_KEPT;
+    }
+
+    /** Whether the user's definition set `colDef.field` when `colDef` was last set. */
+    public isOwnField(): boolean {
+        return (this.colFlags & COL_FLAG_OWN_FIELD) !== 0;
     }
 
     public getAutoHeaderHeight(): number | null {
@@ -922,6 +1069,7 @@ export class AgColumn<TValue = any>
         if (this.actualWidth !== actualWidth) {
             // disable flex for this column if it was manually resized.
             this.actualWidth = actualWidth;
+            this.beans.syncSvc.changes.columnState = true;
             if (this.flex != null && source !== 'flex' && source !== 'gridInitializing') {
                 this.flex = null;
             }
@@ -938,12 +1086,12 @@ export class AgColumn<TValue = any>
         }
         if (actualWidth !== this.reportedWidth) {
             this.reportedWidth = actualWidth;
-            // a column still flexed was sized by its flex pass, as any other resize ends its flex
-            const widthSource = this.flex != null ? 'flex' : source;
+            // a flexed column was sized by its flex pass (any other resize ends its flex); a pinned one never flexes
+            const widthSource = this.flex != null && !this.pinned ? 'flex' : source;
             this.dispatchColEvent('widthChanged', widthSource);
             this.dispatchStateUpdatedEvent('width', widthSource);
         } else if (widthSet) {
-            this.dispatchStateUpdatedEvent('width', this.flex != null ? 'flex' : source);
+            this.dispatchStateUpdatedEvent('width', this.flex != null && !this.pinned ? 'flex' : source);
         }
         // read after `widthChanged`, whose listener's own update may have moved the column and reported it
         const left = this.left;
@@ -1022,12 +1170,17 @@ export class AgColumn<TValue = any>
             return;
         }
         this.headerNameOverride = headerName;
-        const colModel = this.beans.colModel;
+        const { syncSvc, autoColSvc, pivotResultCols } = this.beans;
+        const changes = syncSvc.changes;
+        changes.columnState = true;
+        changes.headerChanges.headerNameOverride = true;
         // one update with the auto columns a rename redefines, so each is told once all hold the new name
-        colModel.beginColUpdate();
+        syncSvc.beginUpdate();
         try {
-            // Column-scoped event for the column's own header cell and tool panel entry, so they refresh
-            // without filtering by colId; the grid-level event drives the state service.
+            autoColSvc?.onHeaderNameChanged(this, source);
+            pivotResultCols?.onValueColRenamed(this, source);
+            this.headerChanged();
+            // for the column's tool panel entry and filters; the grid-level event drives the state service
             this.dispatchColEvent('headerNameChanged', source);
             this.beans.eventSvc.dispatchEvent({
                 type: 'columnHeaderNameChanged',
@@ -1037,36 +1190,43 @@ export class AgColumn<TValue = any>
                 source,
             });
         } finally {
-            colModel.endColUpdate();
+            syncSvc.endUpdate();
         }
     }
 
     public dispatchColEvent(type: ColumnEventName, source: ColumnEventType, additionalEventAttributes?: any): void {
-        const localEventService = this.localEventService;
-        if (localEventService?.hasListeners(type)) {
-            this.raise(
-                localEventService,
-                _addGridCommonParams<ColumnEvent>(this.gos, {
-                    type,
-                    column: this,
-                    columns: [this],
-                    source,
-                    ...additionalEventAttributes,
-                })
-            );
+        if (!this.localEventService?.hasListeners(type)) {
+            return;
         }
+        this.beans.syncSvc.raiseColEvent(
+            this,
+            _addGridCommonParams<ColumnEvent>(this.gos, {
+                type,
+                column: this,
+                columns: [this],
+                source,
+                ...additionalEventAttributes,
+            })
+        );
+    }
+
+    /** A column update queues `sortChanged` before the write that may change the sort: raised only if it did. */
+    public override dispatchLocalEvent<TEvent extends AgEvent<ColumnEventName>>(event: TEvent): void {
+        if (event.type === 'sortChanged' && !this.beans.sortSvc.isSortChanged(this)) {
+            return;
+        }
+        super.dispatchLocalEvent(event);
     }
 
     /** `key` names the `ColumnState` property updated. */
     public dispatchStateUpdatedEvent(key: keyof ColumnStateParams, source: ColumnEventType): void {
         const dataTypeSvc = this.beans.dataTypeSvc;
-        if (dataTypeSvc?.isPendingInference) {
+        if (dataTypeSvc?.recordsStateBeforeData) {
             dataTypeSvc.columnStateUpdated(this, key);
         }
-        const localEventService = this.localEventService;
-        if (localEventService?.hasListeners('columnStateUpdated')) {
-            this.raise(
-                localEventService,
+        if (this.localEventService?.hasListeners('columnStateUpdated')) {
+            this.beans.syncSvc.raiseColEvent(
+                this,
                 _addGridCommonParams<ColumnStateUpdatedEvent>(this.gos, {
                     type: 'columnStateUpdated',
                     column: this,
@@ -1076,23 +1236,6 @@ export class AgColumn<TValue = any>
                 })
             );
         }
-    }
-
-    private raise(
-        localEventService: LocalEventService<ColumnEventName | AgBeanStubEvent>,
-        event: AgEvent<ColumnEventName>
-    ): void {
-        const colModel = this.beans.colModel;
-        if (colModel.colUpdateDepth > 0) {
-            colModel.queueColEvent(this, event);
-        } else {
-            localEventService.dispatchEvent(event);
-        }
-    }
-
-    /** A column destroyed since the event was queued has dropped its listeners. */
-    public raiseQueuedEvent(event: AgEvent<ColumnEventName>): void {
-        this.localEventService?.dispatchEvent(event);
     }
 }
 
@@ -1127,12 +1270,17 @@ const getColDefSortTypes = (column: AgColumn): number => {
     return res;
 };
 
-const getSortingOrderInputs = (column: AgColumn, colDefSortTypes: number): (SortDirection | SortDef)[] =>
+const getSortingOrderInputs = (
+    gos: GridOptionsService,
+    column: AgColumn,
+    colDefSortTypes: number
+): (SortDirection | SortDef)[] =>
     column.colDef.sortingOrder ??
+    gos.get('sortingOrder') ??
     ((colDefSortTypes & COL_FLAG_SORT_ABSOLUTE) !== 0 ? DEFAULT_ABSOLUTE_SORTING_ORDER : DEFAULT_SORTING_ORDER);
 
-export const getSortingOrder = (column: AgColumn): SortDef[] => {
-    const inputs = getSortingOrderInputs(column, getColDefSortTypes(column));
+export const getSortingOrder = (gos: GridOptionsService, column: AgColumn): SortDef[] => {
+    const inputs = getSortingOrderInputs(gos, column, getColDefSortTypes(column));
     const res = new Array<SortDef>(inputs.length);
     for (let i = 0, len = inputs.length; i < len; ++i) {
         res[i] = getSortDefFromInput(inputs[i]);
@@ -1141,14 +1289,15 @@ export const getSortingOrder = (column: AgColumn): SortDef[] => {
 };
 
 /** The `COL_FLAG_SORT_DEFAULT` and `COL_FLAG_SORT_ABSOLUTE` bits of the sort types the column offers. */
-const getAvailableSortTypes = (column: AgColumn): number => {
+const getAvailableSortTypes = (gos: GridOptionsService, column: AgColumn): number => {
+    const cacheable = gos.get('sortingOrder') == null; // deprecated `sortingOrder` disables the cache
     const flags = column.colFlags;
-    if ((flags & COL_FLAG_SORT_TYPES_CACHED) !== 0) {
+    if (cacheable && (flags & COL_FLAG_SORT_TYPES_CACHED) !== 0) {
         return flags & (COL_FLAG_SORT_DEFAULT | COL_FLAG_SORT_ABSOLUTE);
     }
     let types = getColDefSortTypes(column);
     // add each directional order entry's type — mirrors `getSortDefFromInput` without allocating a SortDef per entry
-    const order = getSortingOrderInputs(column, types);
+    const order = getSortingOrderInputs(gos, column, types);
     for (let i = 0, len = order.length; i < len; ++i) {
         const input = order[i];
         if (!_isSortDefValid(input)) {
@@ -1161,13 +1310,16 @@ const getAvailableSortTypes = (column: AgColumn): number => {
             types |= sortTypeFlag(input.type);
         }
     }
-    column.colFlags = (flags & ~(COL_FLAG_SORT_DEFAULT | COL_FLAG_SORT_ABSOLUTE)) | types | COL_FLAG_SORT_TYPES_CACHED;
+    if (cacheable) {
+        column.colFlags =
+            (flags & ~(COL_FLAG_SORT_DEFAULT | COL_FLAG_SORT_ABSOLUTE)) | types | COL_FLAG_SORT_TYPES_CACHED;
+    }
     return types;
 };
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export const _isSortTypeAvailable = (column: AgColumn, type: SortType): boolean =>
-    (getAvailableSortTypes(column) & sortTypeFlag(type)) !== 0;
+export const _isSortTypeAvailable = (gos: GridOptionsService, column: AgColumn, type: SortType): boolean =>
+    (getAvailableSortTypes(gos, column) & sortTypeFlag(type)) !== 0;
 
 export const isSortDirectionValid = (maybeSortDir: unknown): maybeSortDir is SortDirection =>
     maybeSortDir === 'asc' || maybeSortDir === 'desc' || maybeSortDir === null;
@@ -1252,3 +1404,10 @@ export const getDragSign = (isRtl: boolean, lane: ColumnLane): number => {
     const inverted = isRtl ? lane !== 0 : lane === 2;
     return inverted ? -1 : 1;
 };
+
+/** Whether a colDef change changes what the sort service reads for the column's sort. */
+const changesSortInputs = (oldColDef: ColDef, colDef: ColDef): boolean =>
+    oldColDef.sortable !== colDef.sortable ||
+    oldColDef.field !== colDef.field ||
+    oldColDef.valueGetter !== colDef.valueGetter ||
+    oldColDef.showRowGroup !== colDef.showRowGroup;

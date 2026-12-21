@@ -118,7 +118,7 @@ const createDefFromColumn = (col: AgColumn): ColDef => {
     colDefCloned.hide = visible ? undefined : true;
     colDefCloned.pinned = pinned === 'left' || pinned === 'right' ? pinned : null;
     colDefCloned.sort = col.getSortDef();
-    colDefCloned.sortIndex = col.sortIndex ?? null;
+    colDefCloned.sortIndex = col.getSortIndex() ?? null;
     return colDefCloned;
 };
 

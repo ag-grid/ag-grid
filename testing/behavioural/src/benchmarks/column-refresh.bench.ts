@@ -153,11 +153,6 @@ suite('column refresh — pure col-model rebuild paths (tiny rowData)', () => {
         }
     );
 
-    // maintainColumnOrder + grouped layout where one leaf per group has a variant-specific colId,
-    // so alternating A/B removes 10 cols and adds 10 NEW cols every refresh. This is the scenario
-    // that drives applyPrevOrder's slow path: partitionBySiblings + findPreviousSibling +
-    // groupHighestLeaf (the colPositionMap / groupHighestLeaf maps). The fast path (lengths + order
-    // match) does NOT trigger here because membership changes each iteration.
     const buildGroupedColChurn = (
         leavesPerGroup: number,
         groupCount: number,

@@ -117,6 +117,69 @@ describe('Advanced Filter — builder keyboard navigation & reorder', () => {
         await waitFor(() => expect(builder.columnPillText(condition)).toBe('Age'));
     });
 
+    test.each(['Tab', 'Enter'])('%s commits the first operator and its operand to the filter model', async (key) => {
+        const api = await gridsManager.createGridAndWait('grid1', OPTS);
+        const builder = await AdvancedFilterBuilderHarness.open(api);
+        await builder.addCondition();
+        const [condition] = await builder.conditionItems();
+        await builder.selectColumn(condition, 'Age');
+
+        const pill = await builder.openOperatorPicker(condition);
+        pill.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+
+        await waitFor(() => expect(builder.valuePills(condition)).toHaveLength(1));
+        expect(builder.operatorPillText(condition)).toBe('=');
+        await builder.setValue(condition, '25');
+        await builder.apply();
+        expect(api.getAdvancedFilterModel()).toEqual({
+            filterType: 'number',
+            colId: 'age',
+            type: 'equals',
+            filter: 25,
+        });
+    });
+
+    test('Tab commits a column change and rebuilds its operator and operand controls', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', OPTS);
+        api.setAdvancedFilterModel({ filterType: 'text', colId: 'athlete', type: 'contains', filter: 'B' });
+        const builder = await AdvancedFilterBuilderHarness.open(api);
+        const [condition] = await builder.conditionItems();
+        const pill = await builder.openColumnPicker(condition);
+        for (const key of 'ag') {
+            pill.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        }
+        pill.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+
+        await waitFor(() => expect(builder.operatorPillText(condition)).toBe('Select an option'));
+        await waitFor(() => expect(document.querySelector('.ag-rich-select-list')).toBeNull());
+        await builder.selectOperator(condition, '=');
+        await builder.setValue(condition, '25');
+        await builder.apply();
+        expect(api.getAdvancedFilterModel()).toEqual({
+            filterType: 'number',
+            colId: 'age',
+            type: 'equals',
+            filter: 25,
+        });
+    });
+
+    test.each(['Tab', 'Escape'])('%s commits or cancels a highlighted join operator', async (key) => {
+        const api = await gridsManager.createGridAndWait('grid1', OPTS);
+        api.setAdvancedFilterModel(AND_MODEL);
+        const builder = await AdvancedFilterBuilderHarness.open(api);
+        const [join] = await builder.joinItems();
+        const pill = await builder.openJoinPicker(join);
+        pill.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        await waitFor(() =>
+            expect(document.querySelector('.ag-rich-select-row-highlighted')?.textContent?.trim()).toBe('OR')
+        );
+        pill.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        await waitFor(() => expect(document.querySelector('.ag-rich-select-list')).toBeNull());
+        await builder.apply();
+
+        expect(api.getAdvancedFilterModel()).toEqual({ ...AND_MODEL, type: key === 'Tab' ? 'OR' : 'AND' });
+    });
+
     test('the Move Down button reorders sibling conditions (keyboard Enter)', async () => {
         const api = await gridsManager.createGridAndWait('grid1', OPTS);
         api.setAdvancedFilterModel(AND_MODEL);

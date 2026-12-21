@@ -66,7 +66,7 @@ export type {
     AgPropertyValueChangedListener,
     IPropertiesService,
 } from './interfaces/iProperties';
-export type { ComponentTooltipSource, ITooltipFeature, TooltipCtrl, TooltipDetails } from './interfaces/iTooltip';
+export type { ITooltipFeature, TooltipCtrl, TooltipDetails } from './interfaces/iTooltip';
 export { AgPopupComponent } from './popup/agPopupComponent';
 export { BasePopupService } from './popup/basePopupService';
 export {
@@ -80,7 +80,7 @@ export {
 export type { Alignment, Anchor } from './popup/popupPositionUtils';
 export {
     isTooltipPosition as _isTooltipPosition,
-    TOOLTIP_POSITIONS as _TOOLTIP_POSITIONS,
+    getTooltipPositions as _getTooltipPositions,
 } from './popup/tooltipPositionUtils';
 export { AgPositionableFeature } from './rendering/agPositionableFeature';
 export type { PositionableOptions, ResizableSides, ResizableStructure } from './rendering/agPositionableFeature';
@@ -100,7 +100,12 @@ export { _isStaticCssTheme } from './theming/staticCssThemeTypes';
 export type { StaticCssThemePart } from './theming/staticCssThemeTypes';
 export { _setStyleInjectionEnabledForTesting } from './theming/inject';
 export { PartImpl } from './theming/partImpl';
-export { defaultFontFamily, defaultLightColorSchemeParams, sharedDefaults } from './theming/shared/shared-css';
+export {
+    defaultFontFamily,
+    defaultLightColorSchemeParams,
+    defaultMonospaceFontFamily,
+    sharedDefaults,
+} from './theming/shared/shared-css';
 export type { SharedThemeParams } from './theming/shared/shared-css';
 export {
     _createStyledRootElements,
@@ -108,7 +113,7 @@ export {
     _initStyledRoot,
     _initStyledRootFromInnerOfThreeElements,
 } from './theming/styledRoot';
-export type { _ThemeHooks } from './theming/themeHooks';
+export type { _ThemeHooks, _ThemeType } from './theming/themeHooks';
 export { _asThemeImpl, createSharedTheme, ThemeImpl } from './theming/themeImpl';
 export type { ThemeLogger } from './theming/themeLogger';
 export {
@@ -131,12 +136,11 @@ export {
     foregroundMix,
     paramToVariableName,
 } from './theming/themeUtils';
-export { AgHighlightTooltipFeature } from './tooltip/agHighlightTooltipFeature';
-export type { HighlightTooltipEvent, HighlightTooltipEventType } from './tooltip/agHighlightTooltipFeature';
 export { AgTooltipComponent } from './tooltip/agTooltipComponent';
 export { AgTooltipFeature } from './tooltip/agTooltipFeature';
-export { BaseTooltipStateManager } from './tooltip/baseTooltipStateManager';
-export type { BaseTooltipParams } from './tooltip/baseTooltipStateManager';
+export type { TooltipSourceEntry } from './tooltip/baseTooltipService';
+export { BaseTooltipService } from './tooltip/baseTooltipService';
+export type { BaseTooltipParams } from './tooltip/baseTooltipService';
 export {
     _getAriaCheckboxStateName,
     _getAriaDescribedBy,
@@ -265,6 +269,7 @@ export {
     _areEventsNear,
     _getFirstActiveTouch,
     _isElementInEventPath,
+    _isElementOnListenerPath,
     _isEventFromThisInstance,
     _isEventSupported,
     addTempEventHandlers,
@@ -279,6 +284,7 @@ export {
     _findTabbableParent,
     _focusInto,
     _focusIntoTabbableFirst,
+    _getTabOrderedElements,
     _isKeyboardMode,
     _registerKeyboardFocusEvents,
     _resetKeyboardMode,

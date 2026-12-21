@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import {
     AdvancedFilterHarness,
     FilterDom,
@@ -269,6 +270,30 @@ describe('Advanced Filter — grid options', () => {
 
             firstParent.remove();
             secondParent.remove();
+        });
+    });
+
+    describe('advancedFilterParams', () => {
+        test('an Apply button rebuilt over an invalid expression stays disabled', async () => {
+            const api = await gridsManager.createGridAndWait('grid1', {
+                columnDefs: [{ field: 'athlete', filter: true }],
+                rowData: ROW_DATA,
+                enableAdvancedFilter: true,
+            });
+            const getApply = () =>
+                getGridElement(api)!.querySelector<HTMLButtonElement>('[data-ref="applyFilterButton"]')!;
+            const harness = AdvancedFilterHarness.get(api);
+            await harness.type('[Athlete] equals');
+            const invalid = getApply();
+            expect(invalid).toBeDisabled();
+
+            api.setGridOption('advancedFilterParams', { buttons: ['clear', 'apply'] });
+            const rebuilt = getApply();
+            expect(rebuilt).not.toBe(invalid);
+            expect(rebuilt).toBeDisabled();
+
+            await harness.type('[Athlete] equals "Bolt"');
+            expect(rebuilt).toBeEnabled();
         });
     });
 });

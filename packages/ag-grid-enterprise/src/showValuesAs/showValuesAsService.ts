@@ -6,7 +6,9 @@ import type {
     AgShowValuesAsResolved,
     BeanCollection,
     ColDef,
+    ColsStatePass,
     ColumnEventType,
+    ColumnIndicatorIcon,
     ColumnModel,
     ColumnState,
     ColumnStateParams,
@@ -35,6 +37,7 @@ import type {
 } from 'ag-grid-community';
 import { BeanStub, _addGridCommonParams, _mergeDeep } from 'ag-grid-community';
 
+import { discardDeferredToolPanelChanges } from '../columnToolPanel/toolPanelDeferredUiUtils';
 import { DEFAULT_PRECISION, makeBuiltinShowValuesAsModesDef } from './showValuesAsBuiltInModes';
 import { ShowValuesAsColumnListsImpl, ShowValuesAsMenuParamsImpl } from './showValuesAsMenuParams';
 import { ShowValuesAsTransformParamsImpl } from './showValuesAsTransformParams';
@@ -82,6 +85,24 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
      *  `showValuesAs` may move the active mode — with neither, the mode the user/state applied is left untouched.
      *  Cold path (column create / colDef change), never per-cell. */
     public resolveColumn(column: AgColumn, applyInitial: boolean): void {
+        if (applyInitial) {
+            this.resolveColDef(column, true);
+            return;
+        }
+        const colDef = column.colDef;
+        const shown =
+            colDef.showValuesAsDef !== undefined ||
+            colDef.showValuesAs !== undefined ||
+            column.showValuesAsDef !== undefined ||
+            column.showValuesAs != null;
+        this.resolveColDef(column, false);
+        if (shown) {
+            // a column taking part before or after the change: its header shows the mode as now resolved
+            this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.onShowValuesAsChanged(column);
+        }
+    }
+
+    private resolveColDef(column: AgColumn, applyInitial: boolean): void {
         const colDef = column.colDef;
         const svaConfig = colDef.showValuesAsDef;
         if (svaConfig === null) {
@@ -290,6 +311,37 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         return state;
     }
 
+    public readonly indicatorIcon: ColumnIndicatorIcon = {
+        iconName: 'showValuesAs',
+        cls: 'ag-show-values-as-icon',
+        tooltipLocation: 'showValuesAsIndicator',
+        // Dormant (selected but not applying in this view) flips on grouping/pivot change without a column-state event.
+        addRefreshListeners: (bean, column, refresh) => {
+            bean.addManagedListeners(column, {
+                columnStateUpdated: ({ key }) => {
+                    if (key !== 'showValuesAs') {
+                        return;
+                    }
+                    refresh();
+                },
+                colDefChanged: refresh,
+            });
+            bean.addManagedEventListeners({
+                columnRowGroupChanged: refresh,
+                columnPivotChanged: refresh,
+                columnPivotModeChanged: refresh,
+            });
+        },
+        refresh: (column, eIcon) => {
+            const show = column.showValuesAs != null && !column.showValuesAsDef?.suppressHeaderIndicator;
+            if (show) {
+                eIcon.classList.toggle('ag-show-values-as-dormant', !this.isApplying(column));
+            }
+            return show;
+        },
+        getTooltip: (column) => this.getActiveModeTooltip(column),
+    };
+
     public isApplying(column: AgColumn): boolean {
         const resolved = column.showValuesAs;
         if (!resolved) {
@@ -394,7 +446,8 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         column: AgColumn,
         stateItem: ColumnState | null,
         defaultState: ColumnStateParams | undefined,
-        source: ColumnEventType
+        source: ColumnEventType,
+        valuePass: ColsStatePass
     ): void {
         // Fall back to the default only when the state value is `undefined` (not `null`, which clears it).
         const stateValue = stateItem?.showValuesAs;
@@ -432,7 +485,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
             this.ensureConfig(column);
             this.applyActive(column, type, selection);
         }
-        this.applyModeChangeEffects(column, source, true);
+        this.applyModeChangeEffects(column, source, valuePass);
     }
 
     public getActiveModeLabel(column: AgColumn): string | null {
@@ -470,8 +523,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         if (column.aggregationActive) {
             return true;
         }
-        const baseType = this.dataTypeSvc?.getBaseDataType(column);
-        return baseType === 'number' || baseType === 'bigint';
+        return this.dataTypeSvc?.isNumericBaseDataType(column) === true;
     }
 
     public getMenuItems(
@@ -589,7 +641,7 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
             : label;
     }
 
-    public getActiveModeTooltip(column: AgColumn): string | null {
+    private getActiveModeTooltip(column: AgColumn): string | null {
         const resolved = column.showValuesAs;
         return resolved ? this.modeTooltip(resolved.type, resolved) : null;
     }
@@ -609,36 +661,41 @@ export class ShowValuesAsService extends BeanStub implements NamedBean, IShowVal
         this.applyModeChangeEffects(column);
     }
 
-    /** Propagate a mode change to the grid. A mode needing an aggregated total on a not-yet-aggregated column
-     *  promotes it to a value column (which re-aggregates). Otherwise just redraw the cells: a total mode reads the
-     *  root aggregate on demand via the transform params (which aggregates the root lazily), so no re-agg here. */
-    private applyModeChangeEffects(column: AgColumn, source: ColumnEventType = 'api', fromState = false): void {
-        const colModel = this.colModel;
-        colModel.beginColUpdate();
+    /** A mode needing an aggregated total promotes a not-yet-aggregated column to a value column (in `valuePass`, the
+     *  state pass applying it, if any); else only the cells redraw, as a total mode aggregates the root lazily. */
+    private applyModeChangeEffects(
+        column: AgColumn,
+        source: ColumnEventType = 'api',
+        valuePass: ColsStatePass | null = null
+    ): void {
+        const syncSvc = this.beans.syncSvc;
+        syncSvc.beginUpdate();
         try {
             column.dispatchStateUpdatedEvent('showValuesAs', source);
-            this.eventSvc.dispatchEvent({ type: 'columnShowValuesAsChanged' });
-            if (this.promoteToValueColumn(column, source, fromState)) {
+            this.beans.ctrlsSvc.getHeaderRowContainerCtrl()?.onShowValuesAsChanged(column);
+            syncSvc.changes.columnState = true;
+            discardDeferredToolPanelChanges(this.beans);
+            if (this.promoteToValueColumn(column, source, valuePass)) {
                 return; // promotion re-aggregates and refreshes
             }
             this.rowRenderer.refreshCells({ columns: [column.colId], force: true });
         } finally {
-            colModel.endColUpdate();
+            syncSvc.endUpdate();
         }
     }
 
     /** Promote a not-yet-aggregated column to a value column (the mode's `defaultAggFunc`) when its active mode
      *  needs an aggregated total. No-op (returns `false`) when not needed or already a
      *  value column / pivoting. Triggers a one-time re-aggregation. */
-    private promoteToValueColumn(column: AgColumn, source: ColumnEventType, fromState: boolean): boolean {
+    private promoteToValueColumn(column: AgColumn, source: ColumnEventType, valuePass: ColsStatePass | null): boolean {
         const aggFunc = column.showValuesAs?.def.defaultAggFunc;
         const valueColsSvc = this.valueColsSvc;
         if (!aggFunc || column.aggregationActive || this.colModel.isPivotActive() || !valueColsSvc) {
             return false;
         }
-        if (fromState) {
+        if (valuePass) {
             // as an `aggFunc` in the same state: the apply's refresh and events report it
-            valueColsSvc.syncColState(column, { colId: column.colId, aggFunc }, undefined, source);
+            valueColsSvc.syncColState(column, { colId: column.colId, aggFunc }, undefined, source, valuePass);
         } else {
             valueColsSvc.setColumnAggFunc(column, aggFunc, source);
         }

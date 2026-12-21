@@ -67,11 +67,11 @@ then
     full "Full review: the last complete review's commit ${base_sha} is not in this branch's history"
 fi
 
-# A changed shards file or planner can bring unchanged files into scope, which a changed-files review
-# would never see
+# A changed shards file or planner can bring unchanged files into scope, and a changed prompt can add
+# checks, which a changed-files review would never apply to unchanged files
 # Compared by object ID, which needs only trees: a blob:none checkout has no old file contents to diff
 changed_config=
-for f in "$SHARDS_FILE" "$PLAN_SCRIPT"
+for f in "$SHARDS_FILE" "$PLAN_SCRIPT" "$PROMPT_FILE"
 do
     path=$(git ls-files --full-name -- "$f")
     if [ "$(git rev-parse -q --verify "$base_sha:$path" || true)" != "$(git rev-parse -q --verify "HEAD:$path" || true)" ]
@@ -81,7 +81,7 @@ do
 done
 if [ -n "$changed_config" ]
 then
-    full "Full review: the shards file or the review planner changed since the last complete review"
+    full "Full review: the shards file, review planner or review prompt changed since the last complete review"
 fi
 
 echo "Changed-files review: files changed since ${base_sha}, the commit of the last complete review"

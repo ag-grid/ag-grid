@@ -163,7 +163,7 @@ export class RowContainerEventsFeature extends BeanStub {
                 // perform clipboard and undo / redo operations
                 this.doGridOperations(keyboardEvent, editing);
 
-                if (_isEventFromPrintableCharacter(keyboardEvent)) {
+                if (_isEventFromPrintableCharacter(keyboardEvent) || isCtrlSpace(keyboardEvent)) {
                     cellCtrl.processCharacter(keyboardEvent, this.spaceKeyAction);
                 }
             }
@@ -416,4 +416,8 @@ function isTouchPress(event: Event): boolean {
     }
     // assistive tech (e.g. Android Voice Access) injects touches with an empty pointerType
     return 'pointerType' in event && event.pointerType !== 'mouse' && event.pointerType !== 'pen';
+}
+
+function isCtrlSpace(event: KeyboardEvent): boolean {
+    return event.key === KeyCode.SPACE && (event.ctrlKey || event.metaKey) && !event.altKey;
 }

@@ -30,6 +30,7 @@ describe('Toolbar find item', () => {
     afterEach(() => {
         gridMgr.reset();
         vi.useRealTimers();
+        vi.restoreAllMocks();
         mockGridLayout.useRealOffsetDimensions = false;
     });
 
@@ -206,9 +207,9 @@ describe('Toolbar find item', () => {
     });
 
     test.each([
-        ['Next Match', [1, 2, 3], 'Go to next match'],
-        ['Previous Match', [3, 2, 1], 'Go to previous match'],
-    ] as const)('%s keeps its focused tooltip when navigating visible matches', async (name, matches, hint) => {
+        ['Go to next match', [1, 2, 3], 'Go to next match'],
+        ['Go to previous match', [3, 2, 1], 'Go to previous match'],
+    ] as const)('%s dismisses its hint on activation while keeping navigation focus', async (name, matches, hint) => {
         // Keep matches in the viewport so navigation does not trigger scroll dismissal.
         mockGridLayout.useRealOffsetDimensions = true;
         const rowData = [{ name: 'Alice' }, { name: 'Anna' }];
@@ -219,12 +220,19 @@ describe('Toolbar find item', () => {
                 rowData,
                 toolbar: { items: ['agFindToolbarItem'] },
                 findSearchValue: 'a',
+                enableControlTooltips: true,
             },
             { modules: [TooltipModule] }
         );
         const gridDiv = TestGridsManager.getHTMLElement(api)!;
-        const buttons = ['Next Match', 'Previous Match'].map((label) => getByRole(gridDiv, 'button', { name: label }));
+        const buttons = ['Go to next match', 'Go to previous match'].map((label) =>
+            getByRole(gridDiv, 'button', { name: label })
+        );
         const button = getByRole(gridDiv, 'button', { name });
+        const matchesSelector = button.matches;
+        vi.spyOn(button, 'matches').mockImplementation((selector) =>
+            selector === ':focus-visible' ? document.activeElement === button : matchesSelector.call(button, selector)
+        );
         vi.useFakeTimers();
         const user = userEvent.setup({ delay: null });
 
@@ -242,8 +250,7 @@ describe('Toolbar find item', () => {
             await vi.advanceTimersByTimeAsync(0);
             expect(api.findGetActiveMatch()?.numOverall).toBe(activeMatch);
             expect(button).toHaveFocus();
-            expect(getVisibleTooltips()).toHaveLength(1);
-            expect(getVisibleTooltips()[0]).toBe(tooltip);
+            expect(getVisibleTooltips()).toEqual([]);
         }
 
         await user.keyboard('{Escape}{Enter}');
@@ -392,8 +399,40 @@ describe('Toolbar find item', () => {
             expect(announcement.textContent).toBe('');
         });
 
-        test('announces the match count while the user types', async () => {
+        test('announces the match count in words while the user types', async () => {
             const { input, announcement } = await createFindGrid('find-announce-typing');
+
+            input.focus();
+            input.value = 'a';
+            input.dispatchEvent(new Event('input'));
+            await expectAnnouncement(announcement, '3 matches');
+
+            input.value = 'bob';
+            input.dispatchEvent(new Event('input'));
+            await expectAnnouncement(announcement, '1 match');
+
+            input.value = 'zzz';
+            input.dispatchEvent(new Event('input'));
+            await expectAnnouncement(announcement, 'No matches');
+        });
+
+        test('a locale phrases the match count announcement', async () => {
+            const { input, announcement } = await createFindGrid('find-announce-locale', {
+                localeText: { ariaFindMatchCount: '${total} 件一致' },
+            });
+
+            input.focus();
+            input.value = 'a';
+            input.dispatchEvent(new Event('input'));
+
+            await expectAnnouncement(announcement, '3 件一致');
+        });
+
+        test.each<[string, Partial<GridOptions>]>([
+            ['localeText', { localeText: { contains: 'Enthält' } }],
+            ['getLocaleText', { getLocaleText: ({ defaultValue }) => defaultValue }],
+        ])('an app locale set through %s without the count keys announces the bare counter', async (_, options) => {
+            const { input, announcement } = await createFindGrid('find-announce-app-locale', options);
 
             input.focus();
             input.value = 'a';

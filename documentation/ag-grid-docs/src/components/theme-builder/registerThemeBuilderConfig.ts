@@ -4,7 +4,7 @@ import { setThemeBuilderDocsUrl } from '@ag-website-shared/components/theme-buil
 import { setThemeCodeConfig } from '@ag-website-shared/components/theme-builder/themeImport';
 import { setNonAdvancedParams } from '@ag-website-shared/theming/ParamModel';
 import { FeatureModel, setFeatureModels } from '@ag-website-shared/theming/PartModel';
-import { setBaseTheme } from '@ag-website-shared/theming/base-theme';
+import { setBaseTheme, setRenderedBaseThemeAtom } from '@ag-website-shared/theming/base-theme';
 import { setRenderedFeatures } from '@ag-website-shared/theming/rendered-theme';
 import { setProductVersion } from '@ag-website-shared/theming/store';
 import { agGridVersion } from '@constants';
@@ -20,6 +20,7 @@ import {
     colorSchemeVariable,
     iconSetAlpine,
     iconSetMaterial,
+    iconSetOpal,
     iconSetQuartzBold,
     iconSetQuartzLight,
     iconSetQuartzRegular,
@@ -27,14 +28,18 @@ import {
     inputStyleUnderlined,
     tabStyleAlpine,
     tabStyleMaterial,
+    tabStyleOpal,
     tabStyleQuartz,
     tabStyleRolodex,
     themeQuartz,
 } from 'ag-grid-community';
 
+import { renderedGridBaseThemeAtom } from './baseTheme';
 import { GRID_FONT_FAMILY_OPTIONS } from './fonts';
 
+// Param and part defaults come from Quartz; the preview renders on the preset's base theme.
 setBaseTheme(themeQuartz);
+setRenderedBaseThemeAtom(renderedGridBaseThemeAtom);
 
 setThemeCodeConfig({ themeVariable: 'themeQuartz', importSource: 'ag-grid-community' });
 
@@ -51,6 +56,7 @@ setFeatureModels(() => [
     new FeatureModel('iconSet', {
         alpine: iconSetAlpine,
         material: iconSetMaterial,
+        opal: iconSetOpal,
         quartzLight: iconSetQuartzLight,
         quartzRegular: iconSetQuartzRegular,
         quartzBold: iconSetQuartzBold,
@@ -62,6 +68,7 @@ setFeatureModels(() => [
             alpine: tabStyleAlpine,
             material: tabStyleMaterial,
             rolodex: tabStyleRolodex,
+            opal: tabStyleOpal,
         },
         'The appearance of tabs in chart settings and legacy column menu'
     ),

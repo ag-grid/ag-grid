@@ -66,7 +66,7 @@ async function setupGrid(opts: {
     if (kind === 'dialog-created') {
         const before = new Set(api.getAllGridColumns().map((col) => col.getColId()));
         api.showColumnMenu('a');
-        await clickMenuOption('Add Calculated Column');
+        await clickMenuOption('Create Calculated Column');
         await waitFor(() => getCalculatedColumnDialog());
         setTitle(headerName ?? '');
         setExpression('[a] - [b]');

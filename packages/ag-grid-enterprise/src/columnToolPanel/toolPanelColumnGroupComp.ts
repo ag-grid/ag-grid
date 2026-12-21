@@ -21,21 +21,18 @@ import type {
     ElementParams,
     GridCheckbox,
     GridDragSource,
-    HeaderTooltipCallbackParams,
+    HeaderTooltipSourceParams,
     LongTapEvent,
-    TooltipFeature,
 } from 'ag-grid-community';
 import {
     AgCheckboxSelector,
     Component,
     KeyCode,
     TouchListener,
-    _addGridCommonParams,
     _createIcon,
     _createIconNoSpan,
     _getToolPanelClassesFromColDef,
     _isHeaderNameChangeForGroup,
-    _resolveHeaderTooltip,
 } from 'ag-grid-community';
 
 import { getGridColumnGroup } from '../columns/providedColumnGroupUtils';
@@ -84,8 +81,8 @@ export class ToolPanelColumnGroupComp extends Component {
     public readonly columnDepth: number;
 
     private processingColumnStateChange = false;
-    private tooltipFeature?: TooltipFeature;
-    private expandTooltip?: ITooltipFeature;
+    private tooltipFeature?: ITooltipFeature;
+
     private labelRendererFeature?: ColumnSelectionLabelRendererFeature;
     private touchListener: TouchListener | null = null;
     private iconsTouchListener: TouchListener | null = null;
@@ -116,6 +113,7 @@ export class ToolPanelColumnGroupComp extends Component {
         if (dragSource) {
             this.beans.dragAndDrop!.removeDragSource(dragSource);
         }
+        this.beans.tooltipSourceSvc?.removeTooltip(this.focusWrapper);
         super.destroy();
     }
 
@@ -135,7 +133,6 @@ export class ToolPanelColumnGroupComp extends Component {
         this.setTemplate(ToolPanelColumnGroupElement, [AgCheckboxSelector]);
 
         const { beans, cbSelect, eLabel, columnDepth, modelItem, focusWrapper, columnGroup, params, source } = this;
-        const { gos } = beans;
 
         const eDragHandle = _createIconNoSpan('columnDrag', beans)!;
         this.eDragHandle = eDragHandle;
@@ -162,45 +159,9 @@ export class ToolPanelColumnGroupComp extends Component {
             eLabel.textContent = this.displayName ?? '';
         }
         this.setupExpandContract();
-        this.expandTooltip = this.addTooltip({
-            control: 'groupExpand',
-            getGui: () => this.eColumnGroupIcons,
-            getLocation: () => 'columnToolPanelColumnGroup',
-            getTooltip: () => ({
-                value: this.modelItem.expanded
-                    ? this.getLocaleTextFunc()('tooltipCollapseGroup', 'Collapse group')
-                    : this.getLocaleTextFunc()('tooltipExpandGroup', 'Expand group'),
-                params: { column: this.gridColumnGroup },
-            }),
-        });
 
         this.addCss('ag-column-select-indent-' + columnDepth);
         this.getGui().style.setProperty('--ag-indentation-level', String(columnDepth));
-
-        this.tooltipFeature = this.createOptionalManagedBean(
-            this.beans.tooltipSvc?.createTooltip({
-                getGui: () => this.focusWrapper,
-                getLocation: () => 'columnToolPanelColumnGroup',
-                getTooltip: () => {
-                    const colDef = columnGroup.getColGroupDef();
-                    const displayName = this.displayName;
-                    const params = {
-                        ...(colDef ? { colDef } : {}),
-                        column: this.gridColumnGroup,
-                        value: displayName,
-                        valueFormatted: displayName,
-                    };
-                    return _resolveHeaderTooltip(
-                        gos,
-                        _addGridCommonParams<HeaderTooltipCallbackParams>(gos, {
-                            location: 'columnToolPanelColumnGroup',
-                            ...params,
-                        })
-                    );
-                },
-                getTextElement: () => (this.labelRendererFeature?.hasRenderer() ? undefined : eLabel),
-            })
-        );
 
         this.addManagedEventListeners({ columnPivotModeChanged: this.onColumnStateChanged.bind(this) });
         this.addManagedPropertyListener('functionsReadOnly', this.onColumnStateChanged.bind(this));
@@ -232,7 +193,7 @@ export class ToolPanelColumnGroupComp extends Component {
         this.refreshAriaExpanded();
         this.refreshAriaLabel();
         this.refreshAriaChecked();
-        this.setupTooltip();
+        this.beans.tooltipSourceSvc?.addDeferredTooltip(this, this.focusWrapper);
 
         const classes = _getToolPanelClassesFromColDef(
             columnGroup.getColGroupDef(),
@@ -249,18 +210,32 @@ export class ToolPanelColumnGroupComp extends Component {
         return this.columnGroup.getLeafColumns();
     }
 
-    private setupTooltip(): void {
-        const colGroupDef = this.columnGroup.getColGroupDef();
-
-        if (!colGroupDef) {
-            return;
+    public createTooltip(): void {
+        const { beans, focusWrapper, eLabel } = this;
+        this.tooltipFeature = beans.tooltipSourceSvc!.addColumnItemTooltip(
+            this,
+            'columnToolPanelColumnGroup',
+            focusWrapper,
+            eLabel
+        );
+        if (this.columnGroup.getColGroupDef()) {
+            this.addManagedEventListeners({ newColumnsLoaded: () => this.tooltipFeature?.refreshTooltip() });
         }
+    }
 
-        const refresh = () => this.tooltipFeature?.refreshTooltip();
+    public getHeaderTooltipParams(): HeaderTooltipSourceParams {
+        const displayName = this.displayName;
+        const colDef = this.columnGroup.getColGroupDef();
+        return {
+            ...(colDef ? { colDef } : {}),
+            column: this.gridColumnGroup,
+            value: displayName,
+            valueFormatted: displayName,
+        };
+    }
 
-        refresh();
-
-        this.addManagedEventListeners({ newColumnsLoaded: refresh });
+    public getTooltipTextElement(): HTMLElement | undefined {
+        return this.labelRendererFeature?.hasRenderer() ? undefined : this.eLabel;
     }
 
     private handleKeyDown(e: KeyboardEvent): void {
@@ -325,16 +300,6 @@ export class ToolPanelColumnGroupComp extends Component {
             _setDisplayed(this.eDragHandle, false);
             return;
         }
-
-        this.addTooltip({
-            getGui: () => this.eDragHandle as HTMLElement,
-            getLocation: () => 'columnToolPanelColumnGroup',
-            control: 'drag',
-            getTooltip: () => ({
-                value: this.getLocaleTextFunc()('tooltipDragToMove', 'Drag to move'),
-                params: { column: this.gridColumnGroup, colDef: this.columnGroup.getColGroupDef() },
-            }),
-        });
 
         const { beans, eDragHandle, columnGroup, eventType, params } = this;
         this.dragSource = addToolPanelDragSource(beans, this, eDragHandle, columnGroup, eventType, params);
@@ -511,7 +476,6 @@ export class ToolPanelColumnGroupComp extends Component {
     }
 
     private onExpandChanged() {
-        this.expandTooltip?.refreshTooltip();
         this.setOpenClosedIcons();
         this.refreshAriaExpanded();
     }

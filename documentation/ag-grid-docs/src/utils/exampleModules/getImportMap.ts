@@ -152,6 +152,7 @@ export const getImportMap = ({
         'ag-stack': esmEntryPoint('ag-stack'),
         'ag-grid-community': esmEntryPoint('ag-grid-community'),
         'ag-grid-community/styles/': stylesPrefix('ag-grid-community'),
+        'ag-grid-community/css/': `${getPackageRoot('ag-grid-community')}/css/`,
         'ag-grid-enterprise': esmEntryPoint('ag-grid-enterprise'),
         'ag-grid-enterprise/styles/': stylesPrefix('ag-grid-enterprise'),
         '@ag-grid-community/locale': esmEntryPoint('@ag-grid-community/locale'),

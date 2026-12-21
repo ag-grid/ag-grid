@@ -2,15 +2,14 @@ import type { Dispatch, SetStateAction } from 'react';
 import React, { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { themeAlpine, themeBalham, themeMaterial, themeQuartz } from 'ag-grid-community';
+import { themeMaterial, themeOpal, themeQuartz } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 import { AgGridProvider, AgGridReact } from 'ag-grid-react';
 
 const themes = [
     { id: 'themeQuartz', theme: themeQuartz },
-    { id: 'themeBalham', theme: themeBalham },
     { id: 'themeMaterial', theme: themeMaterial },
-    { id: 'themeAlpine', theme: themeAlpine },
+    { id: 'themeOpal', theme: themeOpal },
 ];
 
 const GridExample = () => {
@@ -27,6 +26,7 @@ const GridExample = () => {
                 <div style={{ flex: 1 }}>
                     <AgGridReact
                         theme={theme.theme}
+                        loadThemeGoogleFonts
                         columnDefs={columnDefs}
                         rowData={rowData}
                         defaultColDef={defaultColDef}

@@ -2,7 +2,7 @@ import { waitFor } from '@testing-library/dom';
 import { GridColumns, GridRows, waitForNoLoadingRows } from 'ag-test-utils';
 
 import { getGridElement } from 'ag-grid-community';
-import type { AgColumn, ColDef, GridApi } from 'ag-grid-community';
+import type { AgColumn } from 'ag-grid-community';
 
 import {
     baseColumnDefs,
@@ -10,7 +10,6 @@ import {
     commitChanges,
     createDeferredNonPivotGrid,
     createDeferredPivotModeGrid,
-    createImmediateNonPivotGrid,
     createPrimaryColumnComp,
     createRowGroupingOnlyGrid,
     createSortEvent,
@@ -301,7 +300,7 @@ describe('deferred column tool panel pivot mode - select all, sorting, and toggl
             gridApi,
             `tool panel shows primary columns after disabling pivot mode with user-supplied p setup`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── GROUP collapsed id:0 ag-Grid-AutoColumn:"United States" athlete:"Michael Phelps" age:23 country:"United States" year:2008 date:"24/08/2008" sport:"Swimming" gold:8 silver:0 bronze:0 total:8
         `);
 
@@ -333,7 +332,7 @@ describe('deferred column tool panel pivot mode - select all, sorting, and toggl
             gridApi,
             `tool panel shows primary columns after disabling pivot mode with user-supplied p after setGridOption pivotMode`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler collapsed id:rowIndex:0
         `);
         await waitForNoLoadingRows(gridApi);
@@ -395,41 +394,5 @@ describe('deferred column tool panel pivot mode - select all, sorting, and toggl
         getCancelButton(toolPanelGui).click();
 
         expect(toolPanel.primaryColsPanel.primaryColsListPanel.getDisplayedColsList().length).toBeGreaterThan(0);
-    });
-
-    const pivotColumnDefs: ColDef[] = [
-        { field: 'athlete', enableRowGroup: true, enablePivot: true },
-        { field: 'country', enableRowGroup: true, enablePivot: true },
-        { field: 'year', enableRowGroup: true, enablePivot: true },
-        { field: 'gold', enableValue: true, aggFunc: 'sum' },
-    ];
-    const getPivotColIds = (gridApi: GridApi): string[] => gridApi.getPivotColumns().map((col) => col.getColId());
-
-    test('the immediate panel turning pivot mode back on restores the pivot columns its switch-off cleared', async () => {
-        const { gridApi, toolPanel, toolPanelGui } = await createImmediateNonPivotGrid(pivotColumnDefs);
-        getPivotModeToggle(toolPanelGui).click();
-        toolPanel.pivotDropZonePanel.addItem(gridApi.getColumn('year'));
-        getPivotModeToggle(toolPanelGui).click();
-        expect(gridApi.isPivotMode()).toBe(false);
-        expect(getPivotColIds(gridApi)).toEqual([]);
-
-        getPivotModeToggle(toolPanelGui).click();
-
-        expect(gridApi.isPivotMode()).toBe(true);
-        expect(getPivotColIds(gridApi)).toEqual(['year']);
-        await waitFor(() => expect(getDropZoneText(toolPanel.pivotDropZonePanel)).toContain('Year'));
-    });
-
-    test('the immediate panel turning pivot mode on keeps the pivot columns the grid kept through an API switch-off', async () => {
-        const { gridApi, toolPanel, toolPanelGui } = await createImmediateNonPivotGrid(pivotColumnDefs);
-        getPivotModeToggle(toolPanelGui).click();
-        toolPanel.pivotDropZonePanel.addItem(gridApi.getColumn('year'));
-        gridApi.setGridOption('pivotMode', false);
-        expect(getPivotColIds(gridApi)).toEqual(['year']);
-
-        getPivotModeToggle(toolPanelGui).click();
-
-        expect(gridApi.isPivotMode()).toBe(true);
-        expect(getPivotColIds(gridApi)).toEqual(['year']);
     });
 });

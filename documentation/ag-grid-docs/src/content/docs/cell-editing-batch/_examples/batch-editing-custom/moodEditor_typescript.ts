@@ -27,20 +27,26 @@ export class MoodEditor implements ICellEditorComp {
 
     toggleMood() {
         this.selectMood(this.mood === 'Happy' ? 'Sad' : 'Happy');
+        this.getSelectedImg().focus();
     }
 
     init(params: ICellEditorParams) {
         this.container = document.createElement('div');
         this.container.style =
             'border-radius: 15px; border: 1px solid grey;background-color: #e6e6e6;padding: 15px; text-align:center;display:inline-block;outline:none';
-        this.container.tabIndex = '0'; // to allow the div to capture events
+        this.container.setAttribute('role', 'radiogroup');
+        this.container.setAttribute('aria-label', 'Mood');
 
         this.happyImg = document.createElement('img');
         this.happyImg.src = 'https://www.ag-grid.com/example-assets/smileys/happy.png';
+        this.happyImg.alt = 'Happy';
+        this.happyImg.setAttribute('role', 'radio');
         this.happyImg.style = this.defaultImgStyle;
 
         this.sadImg = document.createElement('img');
         this.sadImg.src = 'https://www.ag-grid.com/example-assets/smileys/sad.png';
+        this.sadImg.alt = 'Sad';
+        this.sadImg.setAttribute('role', 'radio');
         this.sadImg.style = this.defaultImgStyle;
 
         this.container.appendChild(this.happyImg);
@@ -63,8 +69,19 @@ export class MoodEditor implements ICellEditorComp {
 
     selectMood(mood: string) {
         this.mood = mood;
-        this.happyImg.style = mood === 'Happy' ? this.selectedImgStyle : this.defaultImgStyle;
-        this.sadImg.style = mood === 'Sad' ? this.selectedImgStyle : this.defaultImgStyle;
+        this.setSelected(this.happyImg, mood === 'Happy');
+        this.setSelected(this.sadImg, mood === 'Sad');
+    }
+
+    setSelected(img: any, selected: boolean) {
+        img.style = selected ? this.selectedImgStyle : this.defaultImgStyle;
+        img.setAttribute('aria-checked', String(selected));
+        // focus follows the chosen face, so screen readers announce each change
+        img.tabIndex = selected ? 0 : -1;
+    }
+
+    getSelectedImg(): HTMLImageElement {
+        return this.mood === 'Happy' ? this.happyImg : this.sadImg;
     }
 
     // gets called once when grid ready to insert the element
@@ -73,7 +90,7 @@ export class MoodEditor implements ICellEditorComp {
     }
 
     afterGuiAttached() {
-        this.container.focus();
+        this.getSelectedImg().focus();
     }
 
     getValue() {

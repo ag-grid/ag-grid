@@ -8,7 +8,9 @@ import {
     GridRows,
     TestGridsManager,
     asyncSetTimeout,
+    getVisibleTooltips,
     installFilterLayoutMock,
+    setNativeInputValue,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
 
@@ -233,6 +235,157 @@ describe('Number Range Filter', () => {
         `);
     });
 
+    test('the message shows in a validation tooltip that follows the touched input, not a native bubble', async () => {
+        const reportSpy = vi.spyOn(HTMLInputElement.prototype, 'reportValidity');
+        try {
+            const api = await gridsManager.createGridAndWait('grid1', {
+                columnDefs: [
+                    {
+                        field: 'gold',
+                        filter: 'agNumberColumnFilter',
+                        filterParams: { filterOptions: ['inRange', 'equals'] },
+                    },
+                ],
+                rowData: [{ gold: 2 }, { gold: 8 }, { gold: 3 }],
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            });
+
+            const filter = await ColumnFilterHarness.open(api, 'gold');
+            await filter.setNumber(6, 0);
+            await filter.setNumber(1, 1);
+            const from = filter.input('number', 0);
+            const to = filter.input('number', 1);
+            to.focus();
+
+            await waitFor(() =>
+                expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Must be greater than 6'])
+            );
+            const tooltip = getVisibleTooltips()[0];
+            expect(tooltip.getAttribute('role')).toBe('tooltip');
+            expect(tooltip.classList).toContain('ag-filter-validation-tooltip');
+            expect(to.getAttribute('aria-invalid')).toBe('true');
+
+            await filter.setNumber(7, 0);
+            from.focus();
+            await waitFor(() =>
+                expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Must be less than 1'])
+            );
+            expect(to.getAttribute('aria-invalid')).toBe('false');
+
+            await filter.setNumber(0, 0);
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(0));
+            expect(from.getAttribute('aria-invalid')).toBe('false');
+
+            await filter.setNumber(9, 0);
+            from.focus();
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(1));
+            await filter.selectOperator('Equals');
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(0));
+
+            await filter.selectOperator('Between');
+            await filter.setNumber(9, 0);
+            filter.input('number', 0).focus();
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(1));
+            api.hideColumnFilter();
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(0));
+
+            expect(reportSpy).not.toHaveBeenCalled();
+        } finally {
+            reportSpy.mockRestore();
+        }
+    });
+
+    test('the validation message of a filter whose popup is mounted in a shadow root shows while its input has focus', async () => {
+        const host = document.createElement('div');
+        document.body.append(host);
+        onTestFinished(() => host.remove());
+        const shadowRoot = host.attachShadow({ mode: 'open' });
+        const popupParent = document.createElement('div');
+        shadowRoot.append(popupParent);
+        const api = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [
+                { field: 'gold', filter: 'agNumberColumnFilter', filterParams: { filterOptions: ['inRange'] } },
+            ],
+            rowData: [{ gold: 2 }, { gold: 8 }],
+            popupParent,
+            tooltipShowDelay: 0,
+        });
+        api.showColumnFilter('gold');
+        const inputs = await waitFor(() => {
+            const found = shadowRoot.querySelectorAll<HTMLInputElement>('.ag-filter-body input[type="number"]');
+            expect(found).toHaveLength(2);
+            return found;
+        });
+        setNativeInputValue(inputs[0], '6');
+        inputs[1].focus();
+        setNativeInputValue(inputs[1], '1');
+        await waitFor(() =>
+            expect(
+                Array.from(
+                    shadowRoot.querySelectorAll('.ag-tooltip:not(.ag-tooltip-hiding)'),
+                    (tooltip) => tooltip.textContent
+                )
+            ).toEqual(['Must be greater than 6'])
+        );
+    });
+
+    test('a validation tooltip with no room beside its input clears the whole range group', async () => {
+        const getRect = Element.prototype.getBoundingClientRect;
+        const placeTooltip = async (groupBottom: number) => {
+            const api = await gridsManager.createGridAndWait('grid1', {
+                columnDefs: [
+                    { field: 'gold', filter: 'agNumberColumnFilter', filterParams: { filterOptions: ['inRange'] } },
+                ],
+                rowData: [{ gold: 2 }],
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            });
+            const filter = await ColumnFilterHarness.open(api, 'gold');
+            const from = filter.input('number', 0);
+            const to = filter.input('number', 1);
+            // the inputs fill a 300px popup parent, so neither side has room for the tooltip
+            const rect = (top: number, bottom: number) =>
+                DOMRect.fromRect({ x: 10, y: top, width: 280, height: bottom - top });
+            const filterRoot = to.closest('.ag-filter')!;
+            vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+                if (this.classList.contains('ag-tooltip')) {
+                    return getRect.call(this);
+                }
+                if (!this.contains(to) || !filterRoot.contains(this)) {
+                    return DOMRect.fromRect({ width: 300, height: 1000 });
+                }
+                return this.contains(from) ? rect(100, groupBottom) : rect(300, 330);
+            });
+            vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+            vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(1000);
+            vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+                return this.classList.contains('ag-tooltip') ? 250 : 0;
+            });
+            await filter.setNumber(6, 0);
+            await filter.setNumber(1, 1);
+            to.focus();
+            await waitFor(() => expect(getVisibleTooltips()).toHaveLength(1));
+            const tooltip = getVisibleTooltips()[0];
+            const placed = {
+                position: tooltip.classList.contains('ag-tooltip-position-bottom-start'),
+                top: Number.parseFloat(tooltip.style.top),
+            };
+            vi.restoreAllMocks();
+            gridsManager.reset();
+            return placed;
+        };
+        try {
+            // below the group's bottom edge by the default 6px gap, the arrow still on the input
+            expect([await placeTooltip(330), await placeTooltip(400)]).toEqual([
+                { position: true, top: 336 },
+                { position: true, top: 406 },
+            ]);
+        } finally {
+            vi.restoreAllMocks();
+        }
+    });
+
     test('a from value equal to the to value is invalid', async () => {
         const api = await gridsManager.createGridAndWait('grid1', {
             columnDefs: [
@@ -326,6 +479,40 @@ describe('Number Range Filter', () => {
 
         expect(filter.input('number', 1).validity.valid).toBe(false);
         expect(filter.input('number', 1).validationMessage).toBe('Must be greater than 8');
+    });
+
+    test('an Apply button rebuilt as the buttons change stays disabled over an invalid range', async () => {
+        const columnDefs = (buttons: ('apply' | 'clear')[]) => [
+            {
+                field: 'gold',
+                filter: 'agNumberColumnFilter' as const,
+                filterParams: { filterOptions: ['inRange'], buttons },
+            },
+        ];
+        const api = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: columnDefs(['apply']),
+            rowData: [{ gold: 2 }, { gold: 8 }],
+        });
+        const getApply = () => document.querySelector<HTMLButtonElement>('[data-ref="applyFilterButton"]')!;
+
+        const filter = await ColumnFilterHarness.open(api, 'gold');
+        await filter.setNumber(9, 0);
+        await filter.setNumber(1, 1);
+        const invalid = getApply();
+        expect(invalid).toBeDisabled();
+
+        api.setGridOption('columnDefs', columnDefs(['clear', 'apply']));
+        await asyncSetTimeout(0);
+        const rebuilt = getApply();
+        expect({
+            rebuilt: rebuilt !== invalid,
+            disabled: rebuilt.disabled,
+            to: filter.input('number', 1).value,
+        }).toEqual({
+            rebuilt: true,
+            disabled: true,
+            to: '1',
+        });
     });
 
     test('cancelling back to an applied range clears the message the edit left behind', async () => {

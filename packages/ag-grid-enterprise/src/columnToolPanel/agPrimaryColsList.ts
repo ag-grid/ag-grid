@@ -1,4 +1,13 @@
-import { _exists, _getActiveDomElement, _getDocument, _setAriaLabel, _setAriaLevel, _translateTokens } from 'ag-stack';
+import {
+    _exists,
+    _getActiveDomElement,
+    _getDocument,
+    _setAriaLabel,
+    _setAriaLevel,
+    _setAriaPosInSet,
+    _setAriaSetSize,
+    _translateTokens,
+} from 'ag-stack';
 
 import type {
     AbstractColDef,
@@ -14,7 +23,7 @@ import type {
     ColumnToolPanelState,
     ComponentSelector,
 } from 'ag-grid-community';
-import { Component, DragSourceType, isProvidedColumnGroup } from 'ag-grid-community';
+import { Component, DragSourceType, _toColumnId, isProvidedColumnGroup } from 'ag-grid-community';
 
 import type { VirtualListModel } from '../agStack/iVirtualList';
 import type { VirtualListDragItem } from '../agStack/iVirtualListDragFeature';
@@ -50,7 +59,14 @@ class UIColumnModel implements VirtualListModel {
 
 const PRIMARY_COLS_LIST_PANEL_CLASS = 'ag-column-select-list';
 
-type AgPrimaryColsListEvent = 'groupExpanded' | 'selectionChanged';
+type AgPrimaryColsListEvent = 'groupExpanded' | 'selectionChanged' | 'noRowsToFocus';
+
+/** What a list rebuild carries from the old group items to the new ones, matched by groupId. */
+interface GroupStates {
+    expanded: { [groupId: string]: boolean };
+    /** The group the open header name editor edits, when this list showed it. */
+    editedGroup: AgProvidedColumnGroup | null;
+}
 export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
     private colModel: ColumnModel;
 
@@ -129,7 +145,6 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
             columnRowGroupChanged: listener,
             columnValueChanged: listener,
             columnVisible: listener,
-            newColumnsLoaded: listener,
         });
 
         this.expandGroupsByDefault = !contractColumnSelection;
@@ -150,9 +165,11 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
 
         this.appendChild(virtualList.getGui());
 
-        virtualList.setComponentCreator((item: ColumnModelItem, listItemElement: HTMLElement) => {
+        virtualList.setComponentCreator((item: ColumnModelItem, listItemElement: HTMLElement, rowIndex: number) => {
             _setAriaLevel(listItemElement, item.depth + 1);
-            return this.createComponentFromItem(item, listItemElement);
+            _setAriaPosInSet(listItemElement, item.ariaPosInSet);
+            _setAriaSetSize(listItemElement, item.ariaSetSize);
+            return this.createComponentFromItem(item, listItemElement, rowIndex);
         });
 
         if (this.colModel.ready) {
@@ -256,8 +273,16 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
         );
     }
 
-    /** Only refocuses when the rebuild dropped focus, so focus an action moved on purpose (e.g. to an editor) stays put. */
-    private refocusItemIfLost(item: ColumnModelItem, eOldRow: HTMLElement): void {
+    private findRowElement(item: ColumnModelItem): HTMLElement | undefined {
+        const index = this.indexOfItem(item);
+        return (index === -1 ? undefined : this.virtualList.getComponentAt(index)?.getGui().parentElement) ?? undefined;
+    }
+
+    /**
+     * Only refocuses when the rebuild dropped focus, so focus an action moved on purpose (e.g. to an editor) stays put.
+     * An item the rebuild removed hands focus to the row now at its index, or out of the list when none remain.
+     */
+    private refocusItemIfLost(item: ColumnModelItem, eOldRow: HTMLElement, oldRowIndex: number): void {
         // After the redraw `refresh` queued, and after the closing menu has restored focus.
         this.virtualList.awaitStable(() =>
             window.setTimeout(() => {
@@ -269,7 +294,13 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
                 if (focusLost) {
                     // A group split by column order has several rows sharing its groupId; a leaf picks this one.
                     const leafColumn = item.group ? item.columnGroup.getLeafColumns()[0] : undefined;
-                    void this.focusRowIfAlive(this.indexOfItem(item, leafColumn));
+                    const index = this.indexOfItem(item, leafColumn);
+                    const rowCount = this.displayedColsList.length;
+                    if (index === -1 && rowCount === 0) {
+                        this.dispatchLocalEvent({ type: 'noRowsToFocus' });
+                    } else {
+                        void this.focusRowIfAlive(index === -1 ? Math.min(oldRowIndex, rowCount - 1) : index);
+                    }
                 }
             }, 0)
         );
@@ -286,7 +317,8 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
 
     private createComponentFromItem(
         item: ColumnModelItem,
-        listItemElement: HTMLElement
+        listItemElement: HTMLElement,
+        rowIndex: number
     ): ToolPanelColumnGroupComp | ToolPanelColumnComp {
         const { allowDragging, eventType, params, source, groupsExist } = this;
         const columnMove = this.isPreventMove
@@ -295,7 +327,7 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
                   canMove: (isUp: boolean) => !!this.getMoveTarget(item, isUp),
                   move: (isUp: boolean) => this.moveItems(item, isUp),
               };
-        const refocusIfLost = (eOldRow: HTMLElement) => this.refocusItemIfLost(item, eOldRow);
+        const refocusIfLost = (eOldRow: HTMLElement) => this.refocusItemIfLost(item, eOldRow, rowIndex);
         if (item.group) {
             const renderedGroup = new ToolPanelColumnGroupComp(
                 item,
@@ -321,7 +353,8 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
             eventType,
             source,
             columnMove,
-            refocusIfLost
+            refocusIfLost,
+            () => this.findRowElement(item)
         );
         this.createBean(columnComp);
 
@@ -332,7 +365,7 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
         const params = this.params;
         this.loadInitialState();
 
-        const expandedStates = this.getExpandedStates();
+        const groupStates = this.getGroupStates();
 
         const pivotModeActive = this.colModel.pivotMode;
         const deferApply = isDeferredMode(params);
@@ -346,12 +379,13 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
         } else if (this.customColumnLayout && !pivotModeActive) {
             // A custom layout set via setColumnLayout owns the panel: grid column changes leave it untouched
             // until the app calls setColumnLayout again to pick up added/removed columns.
+            this.fireSelectionChangedEvent();
             return;
         } else {
             this.buildTreeFromProvidedColumnDefs();
         }
 
-        this.setExpandedStates(expandedStates);
+        this.setGroupStates(groupStates);
 
         this.markFilteredColumns();
         this.flattenAndFilterModel();
@@ -372,8 +406,10 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
         return this.displayedColsList;
     }
 
-    private getExpandedStates(): { [key: string]: boolean } {
+    private getGroupStates(): GroupStates {
         const res: { [id: string]: boolean } = {};
+        const editTarget = this.beans.colHeaderEditSvc?.getEditedPanelGroup() ?? null;
+        let editedGroup: AgProvidedColumnGroup | null = null;
 
         if (this.allColsTree) {
             this.forEachItem((item) => {
@@ -384,6 +420,9 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
                 if (colGroup) {
                     // group should always exist, this is defensive
                     res[colGroup.groupId] = item.expanded;
+                    if (colGroup === editTarget) {
+                        editedGroup = colGroup;
+                    }
                 }
             });
         }
@@ -397,13 +436,11 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
             }
         }
 
-        return res;
+        return { expanded: res, editedGroup };
     }
 
-    private setExpandedStates(states: { [key: string]: boolean }): void {
-        if (!this.allColsTree) {
-            return;
-        }
+    private setGroupStates({ expanded: states, editedGroup }: GroupStates): void {
+        let followedGroup: AgProvidedColumnGroup | null = null;
 
         // the restored state only names expanded groups, so every group it omits is collapsed
         const hasRestoredState = !!this.restoredExpandedGroupIds;
@@ -419,8 +456,15 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
                 if (groupExistedLastTime || hasRestoredState) {
                     item.expanded = !!expanded;
                 }
+                if (colGroup.groupId === editedGroup?.groupId) {
+                    followedGroup = colGroup;
+                }
             }
         });
+        // an editor opened on a group this panel showed edits the group now in its place, or detaches
+        if (editedGroup) {
+            this.beans.colHeaderEditSvc?.followPanelGroup(followedGroup);
+        }
     }
 
     private buildTreeFromWhatGridIsDisplaying(): void {
@@ -444,11 +488,12 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
         this.customColumnLayout = colDefs;
         this.loadInitialState();
 
-        const expandedStates = this.getExpandedStates();
+        const groupStates = this.getGroupStates();
         this.applyColumnLayout(colDefs);
         // the rebuilt tree defaults every group to `expandGroupsByDefault`, so expansion - live, or
         // restored from grid state - has to be re-applied and the list re-flattened
-        this.setExpandedStates(expandedStates);
+        this.setGroupStates(groupStates);
+        this.markFilteredColumns();
         this.flattenAndFilterModel();
     }
 
@@ -460,9 +505,6 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
         this.groupsExist = colDefs.some((colDef) => {
             return colDef && (colDef as ColGroupDef).children !== undefined;
         });
-
-        this.markFilteredColumns();
-        this.flattenAndFilterModel();
     }
 
     private buildTreeFromProvidedColumnDefs(): void {
@@ -553,24 +595,32 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
     private flattenAndFilterModel(fromSearchInput = false): void {
         this.displayedColsList = [];
 
-        const recursiveFunc = (item: ColumnModelItem) => {
-            if (!item.passesFilter) {
-                return;
+        const addSiblings = (items: ColumnModelItem[]) => {
+            let setSize = 0;
+            for (let i = 0, len = items.length; i < len; ++i) {
+                if (items[i].passesFilter) {
+                    ++setSize;
+                }
             }
-            this.displayedColsList.push(item);
-            if (item.group && item.expanded) {
-                const children = item.children;
-                for (let i = 0, len = children.length; i < len; ++i) {
-                    recursiveFunc(children[i]);
+
+            let posInSet = 0;
+            for (let i = 0, len = items.length; i < len; ++i) {
+                const item = items[i];
+                if (!item.passesFilter) {
+                    continue;
+                }
+                ++posInSet;
+                item.ariaPosInSet = posInSet;
+                item.ariaSetSize = setSize;
+                this.displayedColsList.push(item);
+                if (item.group && item.expanded) {
+                    addSiblings(item.children);
                 }
             }
         };
 
         const virtualList = this.virtualList;
-        const allColsTree = this.allColsTree;
-        for (let i = 0, len = allColsTree.length; i < len; ++i) {
-            recursiveFunc(allColsTree[i]);
-        }
+        addSiblings(this.allColsTree);
         virtualList.setModel(new UIColumnModel(this.displayedColsList));
 
         const noMatches = this.filterText != null && this.displayedColsList.length === 0;
@@ -654,8 +704,8 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
             return;
         }
 
-        const targetGroupIds = new Set(groupIds);
-        const expandedGroupIds = new Set<string>();
+        const targetGroupIds = new Set(groupIds.map(_toColumnId));
+        const expandedGroupIds = new Set<string | null>();
 
         this.forEachItem((item) => {
             if (!item.group) {
@@ -669,7 +719,7 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
             }
         });
 
-        const unrecognisedGroupIds = groupIds.filter((groupId) => !expandedGroupIds.has(groupId));
+        const unrecognisedGroupIds = groupIds.filter((groupId) => !expandedGroupIds.has(_toColumnId(groupId)));
         if (unrecognisedGroupIds.length > 0) {
             this.beans.log.warn(157, { unrecognisedGroupIds });
         }
@@ -776,9 +826,9 @@ export class AgPrimaryColsList extends Component<AgPrimaryColsListEvent> {
                 return true;
             }
 
-            const displayName = item.displayName;
+            const name = item.nameWithoutAggFunc;
 
-            return displayName?.toLowerCase().indexOf(this.filterText) !== -1;
+            return name?.toLowerCase().indexOf(this.filterText) !== -1;
         };
 
         const recursivelyCheckFilter = (item: ColumnModelItem, parentPasses: boolean): boolean => {

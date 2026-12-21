@@ -4,6 +4,8 @@ import { KeyCode, RefPlaceholder, _setAriaDisabled, _setAriaLabel, _setAriaRole,
 import { AgInputNumberFieldSelector } from '../agWidgets/agInputNumberField';
 import type { BeanCollection } from '../context/context';
 import type { IRowModel } from '../interfaces/iRowModel';
+import type { ControlTooltipHost } from '../tooltip/controlTooltipSource';
+import type { BuiltInTooltipControl, TooltipLocation } from '../tooltip/tooltipComponent';
 import { _createIconNoSpan } from '../utils/icon';
 import type { AgComponentSelectorType } from '../widgets/component';
 import { Component } from '../widgets/component';
@@ -12,11 +14,12 @@ import type { PaginationService } from './paginationService';
 import {
     _formatPaginationNumber,
     _getPageAriaStatus,
+    _getPageButtonTooltip,
     _renderPaginationPhrase,
     _splitPaginationTokens,
 } from './paginationUtils';
 
-export class PageSummaryComp extends Component {
+export class PageSummaryComp extends Component implements ControlTooltipHost {
     private rowModel: IRowModel;
     private pagination: PaginationService;
 
@@ -62,45 +65,40 @@ export class PageSummaryComp extends Component {
         this.refresh();
     }
 
+    public getTooltipLocation(): TooltipLocation {
+        return 'pagination';
+    }
+
+    public getControlTooltip(control: BuiltInTooltipControl): string | undefined {
+        return _getPageButtonTooltip(this.getLocaleTextFunc(), control);
+    }
+
     private initNavButtons(): void {
         const { btFirst, btPrevious, btNext, btLast } = this;
         this.activateTabIndex([btFirst, btPrevious, btNext, btLast]);
-        for (const { el, fn, control, key, defaultValue } of [
+        for (const { el, fn, control } of [
             {
                 el: btFirst,
                 fn: this.onBtFirst.bind(this),
                 control: 'firstPage',
-                key: 'tooltipFirstPage',
-                defaultValue: 'Go to first page',
             },
             {
                 el: btPrevious,
                 fn: this.onBtPrevious.bind(this),
                 control: 'previousPage',
-                key: 'tooltipPreviousPage',
-                defaultValue: 'Go to previous page',
             },
             {
                 el: btNext,
                 fn: this.onBtNext.bind(this),
                 control: 'nextPage',
-                key: 'tooltipNextPage',
-                defaultValue: 'Go to next page',
             },
             {
                 el: btLast,
                 fn: this.onBtLast.bind(this),
                 control: 'lastPage',
-                key: 'tooltipLastPage',
-                defaultValue: 'Go to last page',
             },
-        ]) {
-            this.addTooltip({
-                control,
-                getGui: () => el,
-                getLocation: () => 'pagination',
-                getTooltip: () => ({ value: this.getLocaleTextFunc()(key, defaultValue) }),
-            });
+        ] as const) {
+            this.beans.tooltipSourceSvc?.addControlTooltip(this, el, control);
             this.addManagedListeners(el, {
                 click: fn,
                 keydown: (e: KeyboardEvent) => {
@@ -324,6 +322,15 @@ export class PageSummaryComp extends Component {
     private formatNumber(value: number): string {
         return _formatPaginationNumber(value, this.gos, this.getLocaleTextFunc.bind(this));
     }
+
+    public override destroy(): void {
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        tooltipSourceSvc?.removeTooltip(this.btFirst);
+        tooltipSourceSvc?.removeTooltip(this.btPrevious);
+        tooltipSourceSvc?.removeTooltip(this.btNext);
+        tooltipSourceSvc?.removeTooltip(this.btLast);
+        super.destroy();
+    }
 }
 
 function buildPageSummaryTemplate(
@@ -348,14 +355,14 @@ function buildPageSummaryTemplate(
                 ref: 'btFirst',
                 cls: 'ag-button ag-paging-button',
                 role: 'button',
-                attrs: { 'aria-label': localeTextFunc('firstPage', 'First Page') },
+                attrs: { 'aria-label': localeTextFunc('firstPage', 'Go to first page') },
             },
             {
                 tag: 'div',
                 ref: 'btPrevious',
                 cls: 'ag-button ag-paging-button',
                 role: 'button',
-                attrs: { 'aria-label': localeTextFunc('previousPage', 'Previous Page') },
+                attrs: { 'aria-label': localeTextFunc('previousPage', 'Go to previous page') },
             },
             {
                 tag: 'span',
@@ -376,14 +383,14 @@ function buildPageSummaryTemplate(
                 ref: 'btNext',
                 cls: 'ag-button ag-paging-button',
                 role: 'button',
-                attrs: { 'aria-label': localeTextFunc('nextPage', 'Next Page') },
+                attrs: { 'aria-label': localeTextFunc('nextPage', 'Go to next page') },
             },
             {
                 tag: 'div',
                 ref: 'btLast',
                 cls: 'ag-button ag-paging-button',
                 role: 'button',
-                attrs: { 'aria-label': localeTextFunc('lastPage', 'Last Page') },
+                attrs: { 'aria-label': localeTextFunc('lastPage', 'Go to last page') },
             },
         ],
     };

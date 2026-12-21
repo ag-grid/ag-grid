@@ -9,6 +9,12 @@ import type { SortDef, SortDirection } from '../interfaces/iSort';
 export interface IColumnStateUpdateStrategy {
     applyColumnState(deferMode: boolean, state: ColumnState[], eventType: ColumnEventType): void;
     commit(deferMode: boolean): void;
+    /** Runs `change`, a column change a deferred tool panel makes at once, keeping what is staged over the columns
+     *  it adds or removes. */
+    applyKeepingPendingChanges(change: () => void): void;
+    /** Whether the deferred `commit` or `applyKeepingPendingChanges` is changing the columns: their events are no
+     *  outside change. */
+    isApplyingChanges(): boolean;
     hasPendingChanges(deferMode: boolean): boolean;
     moveColumns(deferMode: boolean, columns: AgColumn[], targetIndex: number, eventType: ColumnEventType): void;
     reset(deferMode: boolean): void;

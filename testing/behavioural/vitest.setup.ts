@@ -140,9 +140,12 @@ afterAll(async () => {
     }
 });
 
-// Snapshot update mode reaches a TypeScript AST rewriter, so the runs that do not ask for it never load one.
-if (process.env.UPDATE_GRID_ROWS_SNAPSHOTS) {
-    await import('./vitest.setup.snapshots');
+// `./behave.sh --update-grid-rows`: loaded only when asked, as it reaches a TypeScript AST rewriter.
+const snapshotUpdateEnv = process.env.UPDATE_GRID_ROWS_SNAPSHOTS;
+if (snapshotUpdateEnv) {
+    const { startSnapshotUpdates, processSnapshotUpdates } = await import('ag-test-utils/gridRows/snapshot-updater');
+    startSnapshotUpdates(snapshotUpdateEnv === 'dry' ? 'dry' : 'update');
+    afterAll(() => processSnapshotUpdates(expect.getState().testPath ?? undefined));
 }
 
 type SharedObjectSnapshot = Map<
@@ -153,6 +156,9 @@ type SharedObjectSnapshot = Map<
 /** Set by a library's first use in a worker and kept: the xlsx library's global, the grid's style registry, and
  *  React's mark on the document it listens to. */
 const LOAD_ONCE_GLOBAL = /^(XLSX|agStyleInjectionVersions|_reactListening\w+)$/;
+
+/** Instrumentation a probe adds to the source while measuring (`globalThis.__probeMatchMs`): removed, not reported. */
+const PROBE_GLOBAL = /^__probe/;
 
 /** Own properties of the page's globals and of every constructor on `window` and its prototype: where a polyfill or a
  *  test patches. String keys only on all but the prototypes: the environment and user-event cache by symbol there. */
@@ -203,6 +209,9 @@ function restoreSharedObjects(before: SharedObjectSnapshot): string[] {
                     continue;
                 }
                 const restored = Reflect.deleteProperty(target, key);
+                if (typeof key === 'string' && PROBE_GLOBAL.test(key)) {
+                    continue;
+                }
                 changes.push(`${name}.${String(key)} added${restored ? '' : ' (not configurable: left)'}`);
             } else if (!sameDescriptor(was, now[key as keyof typeof now])) {
                 const restored = Reflect.defineProperty(target, key, was);

@@ -17,6 +17,15 @@ beforeEach(() => {
     enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [306] });
 });
 
+const EVERYTHING_CHANGED_DEPRECATED = '`columnEverythingChanged` is deprecated';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
+
 describe('deferred column tool panel with suppressSyncLayoutWithGrid', () => {
     const gridMgr = new TestGridsManager({
         modules: [AllEnterpriseModule],
@@ -264,7 +273,7 @@ describe('deferred column tool panel with suppressSyncLayoutWithGrid', () => {
             });
         });
 
-        test('commit does not trigger external reset (isCommitting guard)', async () => {
+        test('commit does not trigger external reset', async () => {
             const { gridApi, toolPanel, toolPanelGui } = await createGrid({ suppressSyncLayoutWithGrid: false });
             const athlete = gridApi.getColumn('athlete')! as AgColumn;
 
@@ -533,7 +542,9 @@ describe('deferred column tool panel with suppressSyncLayoutWithGrid', () => {
             const country = gridApi.getColumn('country')! as AgColumn;
             const sport = gridApi.getColumn('sport')! as AgColumn;
             const everything: any[] = [];
+            const warned = captureWarnings();
             gridApi.addEventListener('columnEverythingChanged', (e) => everything.push(e));
+            expect(warned(306)).toEqual([expect.stringContaining(EVERYTHING_CHANGED_DEPRECATED)]);
 
             strategy.setRowGroupColumns(true, [sport, country], 'toolPanelUi');
             strategy.commit(true);
@@ -574,7 +585,9 @@ describe('deferred column tool panel with suppressSyncLayoutWithGrid', () => {
             const sport = gridApi.getColumn('sport')! as AgColumn;
             const everything: any[] = [];
             const displayed: any[] = [];
+            const warned = captureWarnings();
             gridApi.addEventListener('columnEverythingChanged', (e) => everything.push(e));
+            expect(warned(306)).toEqual([expect.stringContaining(EVERYTHING_CHANGED_DEPRECATED)]);
             gridApi.addEventListener('displayedColumnsChanged', (e) => displayed.push(e));
 
             strategy.setRowGroupColumns(true, [country, sport], 'toolPanelUi');

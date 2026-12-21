@@ -102,7 +102,7 @@ const same = rowNode.getDataValue('gold', 'transformed');
 
 ## Configuration
 
-`showValuesAsDef` configures Show Values As for a column, and deep-merges from `defaultColDef` for grid-wide settings. It controls the default `precision` (decimal places, default `2`) and `suppressHeaderIndicator` (the icon shown in the column header while a mode is active).
+`showValuesAsDef` configures Show Values As for a column, and deep-merges from `defaultColDef` for grid-wide settings. It controls the default `precision` (decimal places, default `2`) and `suppressHeaderIndicator` (the icon shown after the column name while a mode is active, in the column header, Columns Tool Panel and column chips).
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -159,7 +159,7 @@ Show Values As reads the column's existing aggregate, so its denominators follow
 
 Show Values As is configured with the following column properties:
 
-{% apiDocumentation source="column-properties/properties.json" section="aggregation" names=["showValuesAs", "initialShowValuesAs", "showValuesAsDef", "enableShowValuesAs"] /%}
+{% apiDocumentation source="col-def/properties.json" section="aggregation" names=["showValuesAs", "initialShowValuesAs", "showValuesAsDef", "enableShowValuesAs"] /%}
 
 The transformed value can be read through the grid API:
 

@@ -27,8 +27,8 @@ ModuleRegistry.registerModules([
 
 const columnDefs: ColDef[] = [
     { field: 'athlete', width: 120, cellRenderer: AthleteCellRenderer },
-    { field: 'country', width: 150 },
     { field: 'gold', width: 100 },
+    { field: 'country', width: 150 },
 ];
 
 let gridApi: GridApi<IOlympicData>;
@@ -40,6 +40,7 @@ const gridOptions: GridOptions<IOlympicData> = {
         minWidth: 100,
         filter: true,
     },
+    tooltipShowDelay: 500,
 };
 
 // setup the grid after the page has finished loading

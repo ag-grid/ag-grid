@@ -1,4 +1,4 @@
-import type { HighlightTooltipEventType } from 'ag-stack';
+import type { ITooltipFeature } from 'ag-stack';
 import { _clearElement, _exists, _isElementOverflowingCallback, _setAriaSelected, _toString } from 'ag-stack';
 
 import type {
@@ -9,7 +9,6 @@ import type {
     ICellRendererComp,
     IRichCellEditorRendererParams,
     RichSelectParams,
-    TooltipFeature,
     UserCompDetails,
     UserComponentFactory,
 } from 'ag-grid-community';
@@ -18,14 +17,16 @@ import {
     ComponentInstanceGuard,
     _addGridCommonParams,
     _createElement,
+    _createIconNoSpan,
     _getEditorRendererDetails,
 } from 'ag-grid-community';
 
 import type { AgRichSelect } from './agRichSelect';
 import { _bindCellRendererToHtmlElement, resolveRichSelectValueFormatter } from './agRichSelect';
+import { RichSelectTooltipSource } from './richSelectTooltipSource';
 
 const RichSelectRowElement: ElementParams = { tag: 'div', cls: 'ag-rich-select-row', role: 'presentation' };
-export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> {
+export class RichSelectRow<TValue> extends Component {
     private userCompFactory: UserComponentFactory;
 
     public wireBeans(beans: BeanCollection) {
@@ -33,10 +34,9 @@ export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> 
     }
 
     private value: TValue;
-    private valueFormatted: string | undefined;
     private parsedValue: string | null;
-    private tooltipFeature?: TooltipFeature;
-    private shouldDisplayTooltip?: () => boolean;
+    private readonly tooltipSource = new RichSelectTooltipSource<TValue>(this, 'richSelectListItem');
+    private tooltipFeature?: ITooltipFeature;
     private cellRenderer?: ICellRendererComp;
     private readonly rendererGuard = new ComponentInstanceGuard();
     private readonly valueFormatter: (value: TValue | TValue[] | null | undefined) => string;
@@ -47,34 +47,40 @@ export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> 
     }
 
     public postConstruct(): void {
-        this.tooltipFeature = this.createOptionalManagedBean(
-            this.beans.tooltipSvc?.createHighlightTooltip(
-                {
-                    getGui: () => this.getGui(),
-                    getAriaElement: () => this.getGui().parentElement!,
-                    getLocation: () => 'richSelectListItem',
-                    getTooltip: () => ({ sourceValues: { value: this.value, valueFormatted: this.valueFormatted } }),
-                    shouldDisplayTooltip: () => this.shouldDisplayTooltip?.() ?? true,
-                },
-                this
-            )
-        );
+        this.tooltipFeature = this.beans.tooltipSvc?.addTooltip(this, this.tooltipSource);
     }
 
     public setState(value: TValue): void {
         const formattedValue = this.valueFormatter(value);
+        const tooltipSource = this.tooltipSource;
         this.value = value;
-        this.valueFormatted = formattedValue;
+        tooltipSource.valueFormatted = formattedValue;
         const rendererClaim = this.rendererGuard.claim();
         this.cellRenderer = this.destroyBean(this.cellRenderer);
-        this.shouldDisplayTooltip = undefined;
+        tooltipSource.shouldDisplay = undefined;
         this.tooltipFeature?.setTooltipAndRefresh(null);
-        _clearElement(this.getGui());
+        const eGui = this.getGui();
+        _clearElement(eGui);
+        const eContent = _createElement({ tag: 'div', cls: 'ag-rich-select-row-content' });
+        eGui.appendChild(eContent);
 
-        const rendererSuccessful = this.populateWithRenderer(value, formattedValue, rendererClaim);
+        const rendererSuccessful = this.populateWithRenderer(value, formattedValue, rendererClaim, eContent);
         if (!rendererSuccessful) {
-            this.populateWithoutRenderer(value, formattedValue);
+            this.populateWithoutRenderer(value, formattedValue, eContent);
         }
+        this.appendSelectedTick();
+    }
+
+    private appendSelectedTick(): void {
+        if (!this.params.selectedTick) {
+            return;
+        }
+        const eTick = _createElement({ tag: 'div', cls: 'ag-rich-select-row-tick', attrs: { 'aria-hidden': 'true' } });
+        const eIcon = _createIconNoSpan('richSelectSelected', this.beans);
+        if (eIcon) {
+            eTick.appendChild(eIcon);
+        }
+        this.getGui().appendChild(eTick);
     }
 
     public highlightString(matchString: string): void {
@@ -130,25 +136,23 @@ export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> 
 
     public toggleHighlighted(highlighted: boolean): void {
         this.toggleCss('ag-rich-select-row-highlighted', highlighted);
-        this.dispatchLocalEvent({
-            type: 'itemHighlighted',
-            highlighted,
-        });
+        this.tooltipFeature?.setTooltipFocused(highlighted);
     }
 
-    private populateWithoutRenderer(value: any, valueFormatted: any) {
-        const eGui = this.getGui();
-
+    private populateWithoutRenderer(value: any, valueFormatted: any, eContent: HTMLElement) {
         const span = _createElement({ tag: 'span' });
         span.style.overflow = 'hidden';
         span.style.textOverflow = 'ellipsis';
         const parsedValue = _toString(_exists(valueFormatted) ? valueFormatted : value);
         this.parsedValue = _exists(parsedValue) ? parsedValue : null;
 
-        eGui.appendChild(span);
+        eContent.appendChild(span);
         this.renderValueWithoutRenderer(parsedValue);
-        this.shouldDisplayTooltip = _isElementOverflowingCallback(() => span);
-        this.tooltipFeature?.setTooltipAndRefresh(this.parsedValue);
+        const tooltipFeature = this.tooltipFeature;
+        if (tooltipFeature) {
+            this.tooltipSource.shouldDisplay = _isElementOverflowingCallback(() => span);
+            tooltipFeature.setTooltipAndRefresh(this.parsedValue);
+        }
     }
 
     private renderValueWithoutRenderer(value: string | null): void {
@@ -162,7 +166,8 @@ export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> 
     private populateWithRenderer(
         value: TValue,
         valueFormatted: string,
-        rendererClaim: ComponentInstanceClaim
+        rendererClaim: ComponentInstanceClaim,
+        eContent: HTMLElement
     ): boolean {
         let cellRendererPromise: AgPromise<any> | undefined;
         let userCompDetails: UserCompDetails | undefined;
@@ -183,7 +188,7 @@ export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> 
                     setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => {
                         this.gos.assertModuleRegistered('Tooltip', 3);
                         if (rendererClaim.isCurrent()) {
-                            this.shouldDisplayTooltip = shouldDisplayTooltip;
+                            this.tooltipSource.shouldDisplay = shouldDisplayTooltip;
                             this.tooltipFeature?.setTooltipAndRefresh(value);
                         }
                     },
@@ -196,7 +201,7 @@ export class RichSelectRow<TValue> extends Component<HighlightTooltipEventType> 
         }
 
         if (cellRendererPromise) {
-            _bindCellRendererToHtmlElement(cellRendererPromise, this.getGui(), (childComponent) => {
+            _bindCellRendererToHtmlElement(cellRendererPromise, eContent, (childComponent) => {
                 if (!this.isAlive() || !rendererClaim.isCurrent()) {
                     this.destroyBean(childComponent);
                     return false;

@@ -70,63 +70,61 @@
     background-image: var(--ag-internal-range-overlap-image);
 }
 
-.ag-cell.ag-cell-range-selected:not(.ag-cell-range-single-cell) {
-    &.ag-cell-range-top {
-        border-top-color: var(--ag-range-selection-border-color);
-        border-top-style: var(--ag-range-selection-border-style);
-    }
+/* one per range, row and lane; it extends over the row border so vertical edges run unbroken between rows,
+   except on the range's bottom row so that its outline matches a focused cell's */
+.ag-range-overlay {
+    position: absolute;
+    top: 0;
+    bottom: calc(-1 * var(--ag-internal-row-border-width, 0px));
 
-    &.ag-cell-range-right {
-        /* rtl:ignore */
-        border-right-color: var(--ag-range-selection-border-color);
-        /* rtl:ignore */
-        border-right-style: var(--ag-range-selection-border-style);
-    }
+    /* "range-overlay" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    z-index: 1;
+    border: 0 var(--ag-range-selection-border-style) var(--ag-range-selection-border-color);
+    pointer-events: none;
 
-    &.ag-cell-range-bottom {
-        border-bottom-color: var(--ag-range-selection-border-color);
-        border-bottom-style: var(--ag-range-selection-border-style);
-    }
-
-    &.ag-cell-range-left {
-        /* rtl:ignore */
-        border-left-color: var(--ag-range-selection-border-color);
-        /* rtl:ignore */
-        border-left-style: var(--ag-range-selection-border-style);
+    @media (forced-colors: active) {
+        --ag-range-selection-border-color: Highlight;
     }
 }
 
-.ag-cell.ag-selection-fill-top,
-.ag-cell.ag-selection-fill-top.ag-cell-range-selected {
-    border-top: 1px dashed;
-    border-top-color: var(--ag-range-selection-border-color);
+.ag-range-overlay-top {
+    border-top-width: var(--ag-range-selection-border-width);
 }
 
-.ag-cell.ag-selection-fill-right,
-.ag-cell.ag-selection-fill-right.ag-cell-range-selected {
-    /* stylelint-disable-next-line declaration-no-important -- This !important was added before we banned them in the codebase. It is probably unnecessary. If you can, remove it (see guide in grid-styling.md). If it is genuinely required, edit this comment to explain. */
-    border-right: 1px dashed var(--ag-range-selection-border-color) !important;
+.ag-range-overlay-bottom {
+    bottom: 0;
+    border-bottom-width: var(--ag-range-selection-border-width);
 }
 
-.ag-cell.ag-selection-fill-bottom,
-.ag-cell.ag-selection-fill-bottom.ag-cell-range-selected {
-    border-bottom: 1px dashed;
-    border-bottom-color: var(--ag-range-selection-border-color);
+:where(.ag-grid-pinned-top-rows-container > .ag-row-last) .ag-range-overlay:where(:not(.ag-range-overlay-bottom)) {
+    bottom: calc(-1 * var(--ag-pinned-row-border-width));
 }
 
-.ag-cell.ag-selection-fill-left,
-.ag-cell.ag-selection-fill-left.ag-cell-range-selected {
-    /* stylelint-disable-next-line declaration-no-important -- This !important was added before we banned them in the codebase. It is probably unnecessary. If you can, remove it (see guide in grid-styling.md). If it is genuinely required, edit this comment to explain. */
-    border-left: 1px dashed var(--ag-range-selection-border-color) !important;
+:where(.ag-grid-pinned-bottom-rows-container > .ag-row-first) .ag-range-overlay:where(:not(.ag-range-overlay-top)) {
+    top: calc(-1 * var(--ag-pinned-row-border-width));
+}
+
+.ag-range-overlay-start {
+    border-inline-start-width: var(--ag-range-selection-border-width);
+}
+
+.ag-range-overlay-end {
+    border-inline-end-width: var(--ag-range-selection-border-width);
+}
+
+.ag-range-overlay-fill {
+    border-style: dashed;
 }
 
 .ag-fill-handle,
 .ag-range-handle {
     position: absolute;
-    width: 6px;
-    height: 6px;
-    bottom: -1px;
-    right: -1px;
+
+    /* the range border paints over the handle's edges, so it grows with the border to keep the handle size showing */
+    width: calc(var(--ag-range-selection-handle-size) + var(--ag-range-selection-border-width));
+    height: calc(var(--ag-range-selection-handle-size) + var(--ag-range-selection-border-width));
+    bottom: 0;
+    right: 0;
     background-color: var(--ag-range-selection-border-color);
 }
 

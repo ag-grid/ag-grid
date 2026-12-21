@@ -8,12 +8,16 @@ import type {
     GridInputTextField,
     IFloatingFilter,
     IFloatingFilterParams,
+    IProvidedFilterParams,
     SetFilterModel,
+    _FloatingFilterValueTooltipSource,
 } from 'ag-grid-community';
 import {
     AgInputTextFieldSelector,
     Component,
     _addFloatingFilterValueTooltip,
+    _addReadOnlyFilterInputListeners,
+    _clearFloatingFilterModel,
     _getFloatingFilterAriaLabel,
 } from 'ag-grid-community';
 
@@ -35,8 +39,9 @@ export class SetFloatingFilterComp<V = string> extends Component implements IFlo
     private readonly eFloatingFilterText: GridInputTextField = RefPlaceholder;
 
     private params: IFloatingFilterParams;
-    private getTooltipValue?: () => string;
-    private refreshValueTooltip?: () => void;
+    private tooltipSource?: _FloatingFilterValueTooltipSource;
+    private tooltipFilter?: Pick<FilterHandler, 'getModelAsString'>;
+    private tooltipModel: SetFilterModel | null = null;
 
     constructor() {
         super(SetFloatingFilterElement, [AgInputTextFieldSelector]);
@@ -45,21 +50,25 @@ export class SetFloatingFilterComp<V = string> extends Component implements IFlo
     public init(params: IFloatingFilterParams): void {
         this.params = params;
 
-        this.eFloatingFilterText.setDisabled(true).addGuiEventListener('click', () => this.params.showParentFilter());
+        this.eFloatingFilterText
+            .setReadOnly(true)
+            .onValueClear(() => _clearFloatingFilterModel(this.beans, this.params));
+        _addReadOnlyFilterInputListeners(this, this.getGui(), () => this.params.showParentFilter());
 
         this.setParams(params);
         this.addManagedListeners(params.column as AgColumn, { headerNameChanged: () => this.refreshAriaLabel() });
-        this.refreshValueTooltip = _addFloatingFilterValueTooltip(
-            this,
-            this.beans,
-            () => this.params.column,
+        const beans = this.beans;
+        this.tooltipSource = _addFloatingFilterValueTooltip(
+            beans,
             this.eFloatingFilterText,
-            () => this.getTooltipValue?.()
+            params.column,
+            () => beans.setFilterSvc?.getFloatingFilterTooltip(this.tooltipFilter, this.tooltipModel) ?? ''
         );
     }
 
     private setParams(params: IFloatingFilterParams): void {
         this.refreshAriaLabel();
+        this.eFloatingFilterText.setClearButtonEnabled(!(params.filterParams as IProvidedFilterParams).readOnly);
 
         if (this.gos.get('enableFilterHandlers')) {
             const reactiveParams = params as unknown as FloatingFilterDisplayParams;
@@ -95,10 +104,10 @@ export class SetFloatingFilterComp<V = string> extends Component implements IFlo
 
     private updateFloatingFilterText(parentModel: SetFilterModel | null): void {
         const updateText = (filterOrHandler?: Pick<FilterHandler, 'getModelAsString'>) => {
-            this.getTooltipValue = () =>
-                this.beans.setFilterSvc?.getFloatingFilterTooltip(filterOrHandler, parentModel) ?? '';
+            this.tooltipFilter = filterOrHandler;
+            this.tooltipModel = parentModel;
             this.eFloatingFilterText.setValue(filterOrHandler?.getModelAsString?.(parentModel) ?? '');
-            this.refreshValueTooltip?.();
+            this.tooltipSource?.refresh();
         };
         if (parentModel == null) {
             updateText();

@@ -69,8 +69,11 @@
 
 .expandIcon {
     --icon-color: var(--title-fg);
+    --icon-size: #{$spacing-size-8};
 
     flex-shrink: 0;
+    bottom: 0;
+    margin: 0;
     padding: $spacing-size-2;
     transition: transform 0.3s ease-in-out;
 

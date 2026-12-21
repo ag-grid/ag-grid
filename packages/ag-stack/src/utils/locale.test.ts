@@ -47,3 +47,12 @@ describe('_translate', () => {
         expect(_translate(bean, { range: '(${from}, ${to})' }, 'range', { from: '1', to: '9' })).toBe('9 - 1');
     });
 });
+
+describe('_getLocaleTextFromMap', () => {
+    test.each(['constructor', 'toString', '__proto__'])(
+        'uses the default for %s when localeText does not set it',
+        (key) => {
+            expect(_getLocaleTextFromMap({})(key, 'Default')).toBe('Default');
+        }
+    );
+});

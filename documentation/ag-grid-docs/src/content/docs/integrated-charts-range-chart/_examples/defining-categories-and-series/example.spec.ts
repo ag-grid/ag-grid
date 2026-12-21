@@ -16,8 +16,12 @@ test.agExample(import.meta, () => {
         await expect(page.locator('#myChart [role="figure"] text', { hasText: 'Medals by Age' })).toBeVisible();
 
         // Only the three numeric medal columns are charted as series. 'age' is a category
-        // (so it is NOT a series) and 'year' is excluded, so neither appears as a series.
-        await expect(page.locator('#myChart [role="figure"]')).toHaveAttribute('aria-label', 'chart, 3 series');
+        // (so it is NOT a series) and 'year' is excluded, so neither appears as a series. The chart's
+        // accessible name also includes its title.
+        await expect(page.locator('#myChart [role="figure"]')).toHaveAttribute(
+            'aria-label',
+            'chart, Medals by Age, 3 series'
+        );
         const legend = page.locator('#myChart .ag-charts-proxy-legend-toolbar button');
         await expect(legend).toHaveCount(3);
         await expect(legend.nth(0)).toContainText('Gold');

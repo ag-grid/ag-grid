@@ -17,7 +17,7 @@
         "heading": "AG Grid vs Kendo UI",
         "subHeading": "Compare AG Grid vs Kendo UI Grid on framework support, free and paid features, large datasets, pricing and licensing."
     },
-    "shortAnswer": "AG Grid is one data grid for React, Angular, Vue and plain JavaScript, with a free, MIT-licensed Community edition. Kendo UI Grid, from Progress Telerik, is sold as separate libraries for React (KendoReact), Angular, Vue and jQuery. Only the React library has a free tier, KendoReact Free, which includes the Grid with a reduced feature set; the Angular, Vue and jQuery grids need a trial or paid licence. In KendoReact, row virtualisation, locked (pinned) columns, grouping and Excel export are premium features, and pivoting and tree data are separate components. AG Grid Community includes row virtualisation, column pinning and CSV export, and [AG Grid Enterprise](/license-pricing/), a paid perpetual licence, adds row grouping, pivoting, tree data and Excel export.",
+    "shortAnswer": "Both are complete data grids, packaged and licensed differently.\n\n- **Frameworks:** AG Grid is one grid for React, Angular, Vue and plain JavaScript. Kendo UI is sold as separate libraries per framework.\n- **Free tier:** AG Grid Community is free under the MIT licence. Only KendoReact has a free tier, with a reduced feature set.\n- **Paid features:** row virtualisation, pinned columns, grouping and Excel export are premium in KendoReact; the first two are free in AG Grid Community.\n- **Analysis:** pivoting and tree data are separate Kendo components, but built into [AG Grid Enterprise](/license-pricing/).",
     "keyFigures": [
         {
             "value": "1",
@@ -756,7 +756,7 @@
         "competitor": [
             "You already use other Telerik or Kendo UI components.",
             "You want the grid to match the Kendo themes, such as Default, Bootstrap, Material or Fluent.",
-            "Your React app needs only the Grid features in KendoReact Free."
+            "Your React app needs only the Grid features in KendoReact Free, and you don't expect your users to ask for features such as formulas, calculated columns or find-and-highlight as your application grows."
         ]
     },
     "faq": [

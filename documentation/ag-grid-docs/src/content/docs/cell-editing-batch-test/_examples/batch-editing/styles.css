@@ -23,8 +23,8 @@
     display: none;
 }
 
-.ag-ltr .ag-cell.custom-athlete-cell.ag-cell-focus:not(.ag-cell-range-selected):focus-within {
-    border: 1px solid #ff7b7b;
+.ag-cell.custom-athlete-cell.ag-cell-focus:not(.ag-cell-range-selected):focus-within::before {
+    border-color: #ff7b7b;
 }
 .ag-cell.custom-athlete-cell {
     padding-left: 0;

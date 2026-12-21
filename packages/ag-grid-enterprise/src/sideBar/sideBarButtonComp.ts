@@ -1,6 +1,6 @@
 import { RefPlaceholder, _addManagedElementListeners, _setAriaExpanded, _setAriaLabel } from 'ag-stack';
 
-import type { ElementParams, IconName, ToolPanelDef } from 'ag-grid-community';
+import type { ControlTooltipHost, ElementParams, IconName, ToolPanelDef, TooltipLocation } from 'ag-grid-community';
 import { Component, _createIconNoSpan } from 'ag-grid-community';
 
 type SideBarButtonCompEvent = 'toggleButtonClicked';
@@ -27,7 +27,7 @@ const SideBarButtonElement: ElementParams = {
         },
     ],
 };
-export class SideBarButtonComp extends Component<SideBarButtonCompEvent> {
+export class SideBarButtonComp extends Component<SideBarButtonCompEvent> implements ControlTooltipHost {
     public readonly eToggleButton: HTMLButtonElement = RefPlaceholder;
     private readonly eIconWrapper: HTMLElement = RefPlaceholder;
     private readonly eLabel: HTMLElement = RefPlaceholder;
@@ -46,17 +46,19 @@ export class SideBarButtonComp extends Component<SideBarButtonCompEvent> {
         this.setIcon();
         const { tooltipKey, tooltipDefault } = this.toolPanelDef;
         if (tooltipKey != null || tooltipDefault != null) {
-            this.addTooltip({
-                getGui: () => this.eToggleButton,
-                getLocation: () => 'sideBar',
-                control: 'toolPanel',
-                getTooltip: () => ({
-                    value: tooltipKey ? this.getLocaleTextFunc()(tooltipKey, tooltipDefault ?? '') : tooltipDefault,
-                }),
-            });
+            this.beans.tooltipSourceSvc?.addControlTooltip(this, this.eToggleButton, 'toolPanel');
         }
         _addManagedElementListeners(this, this.eToggleButton, { click: this.onButtonPressed.bind(this) });
         this.eToggleButton.setAttribute('id', `ag-${this.getCompId()}-button`);
+    }
+
+    public getTooltipLocation(): TooltipLocation {
+        return 'sideBar';
+    }
+
+    public getControlTooltip(): string | undefined {
+        const { tooltipKey, tooltipDefault } = this.toolPanelDef;
+        return tooltipKey ? this.getLocaleTextFunc()(tooltipKey, tooltipDefault ?? '') : tooltipDefault;
     }
 
     private setLabel(): void {
@@ -81,5 +83,10 @@ export class SideBarButtonComp extends Component<SideBarButtonCompEvent> {
     public setSelected(selected: boolean): void {
         this.toggleCss('ag-selected', selected);
         _setAriaExpanded(this.eToggleButton, selected);
+    }
+
+    public override destroy(): void {
+        this.beans.tooltipSourceSvc?.removeTooltip(this.eToggleButton);
+        super.destroy();
     }
 }

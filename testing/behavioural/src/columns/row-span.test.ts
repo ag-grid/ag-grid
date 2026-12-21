@@ -25,9 +25,7 @@ import { CalculatedColumnsModule, FormulaModule, MasterDetailModule, RowGrouping
  *   - COLUMN: spanRows toggled, value-producer / equals / callback changed, calc cols, group show.
  */
 
-/** Wait for the debounced span rebuild + spanned-row renderer to settle before snapshotting:
- *  a macrotask tick for the rowSpanService's 0ms debounce chain, then the animation frames the
- *  spanned-row renderer paints on. */
+/** A task for the span pass a change outside a call owes, then the frames the spanned rows paint on. */
 const settle = async (): Promise<void> => {
     await asyncSetTimeout(0);
     await nextAnimationFrame();
@@ -446,6 +444,27 @@ describe('row spanning', () => {
                 ├── LEAF id:2 country:"A"↧2
                 └── LEAF id:3 country:"A"↥
             `);
+        });
+        test('a larger page size grows a span kept on the page to the rows it now covers', async () => {
+            const api = createGrid({
+                columnDefs: [{ field: 'country', spanRows: true }],
+                rowData: [{ country: 'A' }, { country: 'A' }, { country: 'A' }, { country: 'A' }],
+                pagination: true,
+                paginationPageSize: 2,
+                paginationPageSizeSelector: false,
+            });
+            await settle();
+            const spannedCell = () =>
+                TestGridsManager.getHTMLElement(api)!.querySelector<HTMLElement>('.ag-spanned-cell');
+            const cell = spannedCell();
+            expect(cell?.getAttribute('aria-rowspan')).toBe('2');
+
+            api.setGridOption('paginationPageSize', 4);
+            await settle();
+            // the same cell, kept through the page size change, now covers all four rows
+            expect(spannedCell()).toBe(cell);
+            expect(cell!.getAttribute('aria-rowspan')).toBe('4');
+            expect(cell!.style.height).toBe(`${api.getDisplayedRowAtIndex(0)!.rowHeight! * 4 - 1}px`);
         });
     });
 
@@ -945,7 +964,7 @@ describe('row spanning', () => {
             `);
         });
 
-        test('changing pinned row data re-spans the pinned rows (debouncePinnedEvent)', async () => {
+        test('changing pinned row data re-spans the pinned rows', async () => {
             const api = createGrid({
                 columnDefs: [{ field: 'country', spanRows: true }],
                 rowData: [{ country: 'C' }, { country: 'C' }],
@@ -995,6 +1014,64 @@ describe('row spanning', () => {
                 ├── LEAF id:0 country:"C"↧2
                 └── LEAF id:1 country:"C"↥
             `);
+        });
+
+        test('pinned rows without a value in the spanning column render, alone and spanning each other', async () => {
+            const api = createGrid({
+                columnDefs: [{ field: 'country', spanRows: true }, { field: 'year' }],
+                rowData: [{ country: 'C' }, { country: 'C' }],
+                pinnedTopRowData: [{ year: 1 }],
+            });
+            await settle();
+            await new GridRows(api, 'pinned without value, one row').check(`
+                PINNED_TOP id:t-0 year:1
+                ROOT id:ROOT_NODE_ID
+                ├── LEAF id:0 country:"C"↧2
+                └── LEAF id:1 country:"C"↥
+            `);
+
+            api.setGridOption('pinnedTopRowData', [{ year: 2 }, { year: 3 }]);
+            api.setGridOption('pinnedBottomRowData', [{ year: 4 }]);
+            await settle();
+            await new GridRows(api, 'pinned without value, two rows').check(`
+                PINNED_TOP id:t-1 year:2
+                PINNED_TOP id:t-2 year:3
+                ROOT id:ROOT_NODE_ID
+                ├── LEAF id:0 country:"C"↧2
+                └── LEAF id:1 country:"C"↥
+                PINNED_BOTTOM id:b-3 year:4
+            `);
+            const pinnedTopSpans = getGridElement(api)!.querySelectorAll(
+                '.ag-grid-pinned-top-rows-spanned-cells-container .ag-spanned-cell'
+            );
+            expect([...pinnedTopSpans].map((cell) => cell.getAttribute('aria-rowspan'))).toEqual(['2']);
+        });
+
+        test('a body span ending on the last row takes the height a new grid gives it as pinned-bottom rows come and go', async () => {
+            const bodySpanHeight = (api: GridApi) =>
+                getGridElement(api)!.querySelector<HTMLElement>(
+                    '.ag-grid-scrolling-spanned-cells-container .ag-spanned-cell'
+                )!.style.height;
+            const rowData = [{ country: 'C' }, { country: 'C' }];
+            const columnDefs = [{ field: 'country', spanRows: true }, { field: 'year' }];
+            const fresh = async (pinnedBottomRowData: { year: number }[]) => {
+                const other = createGrid({ columnDefs, rowData, pinnedBottomRowData });
+                await settle();
+                const height = bodySpanHeight(other);
+                other.destroy();
+                return height;
+            };
+            const expected = { without: await fresh([]), with: await fresh([{ year: 4 }]) };
+
+            const api = createGrid({ columnDefs, rowData });
+            await settle();
+            const seen = { without: bodySpanHeight(api), with: '' };
+            api.setGridOption('pinnedBottomRowData', [{ year: 4 }]);
+            await settle();
+            seen.with = bodySpanHeight(api);
+            api.setGridOption('pinnedBottomRowData', []);
+            await settle();
+            expect({ ...seen, cleared: bodySpanHeight(api) }).toEqual({ ...expected, cleared: expected.without });
         });
 
         test('a full-width row breaks a span across it', async () => {
@@ -1078,6 +1155,113 @@ describe('row spanning', () => {
     });
 
     // ── DOM contract (low-level rendering primitives the snapshot tooling builds on) ──────────────
+
+    describe('row heights', () => {
+        // each spanned cell as its value and its height, in the DOM's order
+        const spanHeights = (api: GridApi): string[] =>
+            [...getGridElement(api)!.querySelectorAll<HTMLElement>('.ag-spanned-cell')].map(
+                (cell) => cell.textContent + ':' + cell.style.height
+            );
+
+        test('a span is as tall as the rows the grid measures for it, in the body and the pinned rows', async () => {
+            const api = createGrid({
+                columnDefs: [{ field: 'country', spanRows: true }],
+                rowData: [
+                    { country: 'A', h: 30 },
+                    { country: 'A', h: 60 },
+                    { country: 'B', h: 40 },
+                    { country: 'B', h: 20 },
+                ],
+                pinnedTopRowData: [
+                    { country: 'P', h: 20 },
+                    { country: 'P', h: 40 },
+                ],
+                getRowHeight: (params) => params.data.h,
+            });
+            await settle();
+            // a span stops short of its last row's border, which the last pinned row has none of
+            expect(spanHeights(api)).toEqual(['P:60px', 'A:89px', 'B:59px']);
+        });
+
+        test('a span and the rows container follow the heights measured as rows scroll into view', async () => {
+            const api = createGrid({
+                columnDefs: [{ field: 'country', spanRows: true }],
+                rowData: Array.from({ length: 200 }, (_, i) => ({ country: 'C' + Math.floor(i / 50) })),
+                getRowHeight: () => 20,
+                suppressRowVirtualisation: false,
+            });
+            await settle();
+            const root = getGridElement(api)!;
+            // the rows of the first span, as the grid holds their heights now
+            const spannedRowsHeight = (): number => {
+                let height = 0;
+                for (let i = 0; i < 50; ++i) {
+                    height += api.getDisplayedRowAtIndex(i)!.rowHeight!;
+                }
+                return height;
+            };
+            const allRowsHeight = (): number => {
+                const last = api.getDisplayedRowAtIndex(199)!;
+                return last.rowTop! + last.rowHeight!;
+            };
+            const shownHeights = (): string[] => [
+                spanHeights(api)[0],
+                root.querySelector<HTMLElement>('.ag-grid-scrolling-container')!.style.height,
+            ];
+            const before = spannedRowsHeight();
+            expect(shownHeights()).toEqual(['C0:' + (before - 1) + 'px', allRowsHeight() + 'px']);
+
+            const viewport = root.querySelector<HTMLElement>('.ag-grid-viewport')!;
+            viewport.scrollTop = 300;
+            viewport.dispatchEvent(new Event('scroll'));
+            await settle();
+            const after = spannedRowsHeight();
+            // the scroll measured rows the first draw had estimated
+            expect(after).toBeLessThan(before);
+            expect(shownHeights()).toEqual(['C0:' + (after - 1) + 'px', allRowsHeight() + 'px']);
+        });
+
+        test('a rowHeight change resizes the pinned spans of a grid with no body rows', async () => {
+            const api = createGrid({
+                columnDefs: [{ field: 'country', spanRows: true }],
+                rowData: [],
+                pinnedTopRowData: [{ country: 'P' }, { country: 'P' }],
+                rowHeight: 30,
+            });
+            await settle();
+            expect(spanHeights(api)).toEqual(['P:60px']);
+
+            api.setGridOption('rowHeight', 50);
+            await settle();
+            expect(spanHeights(api)).toEqual(['P:100px']);
+        });
+
+        test('a rowHeight change resizes the spans without asking spanRows again', async () => {
+            let spanRowsCalls = 0;
+            const api = createGrid({
+                columnDefs: [
+                    {
+                        field: 'country',
+                        spanRows: (params) => {
+                            ++spanRowsCalls;
+                            return params.valueA === params.valueB;
+                        },
+                    },
+                ],
+                rowData: [{ country: 'A' }, { country: 'A' }, { country: 'B' }, { country: 'B' }],
+                pinnedTopRowData: [{ country: 'P' }, { country: 'P' }],
+                rowHeight: 30,
+            });
+            await settle();
+            expect(spanHeights(api)).toEqual(['P:60px', 'A:59px', 'B:59px']);
+            spanRowsCalls = 0;
+
+            api.setGridOption('rowHeight', 50);
+            await settle();
+            expect(spanHeights(api)).toEqual(['P:100px', 'A:99px', 'B:99px']);
+            expect(spanRowsCalls).toBe(0);
+        });
+    });
 
     describe('rendering (DOM contract)', () => {
         test('spanned cell exposes ag-spanned-cell + aria-rowspan; covered cells are absent', async () => {

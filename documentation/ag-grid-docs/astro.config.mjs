@@ -13,12 +13,14 @@ import svgr from 'vite-plugin-svgr';
 
 import agAiApiProxy from '../../external/ag-website-shared/plugins/agAiApiProxy';
 import agCacheSitemap from '../../external/ag-website-shared/plugins/agCacheSitemap';
+import agCodeHighlightChecker from '../../external/ag-website-shared/plugins/agCodeHighlightChecker';
 import agLinkChecker from '../../external/ag-website-shared/plugins/agLinkChecker';
 import agMkcertPreview from '../../external/ag-website-shared/plugins/agMkcertPreview';
 import agSitemapFilterNoindex from '../../external/ag-website-shared/plugins/agSitemapFilterNoindex';
 import agSitemapLastmod from '../../external/ag-website-shared/plugins/agSitemapLastmod';
 import agSourcemapCors from '../../external/ag-website-shared/plugins/agSourcemapCors';
 import { SITEMAP_CACHE_DIR } from '../../external/ag-website-shared/src/constants';
+import agBlogAuthorSitemap from './plugins/agBlogAuthorSitemap';
 import agBlogTagSitemap from './plugins/agBlogTagSitemap';
 import buildTime from './plugins/agBuildTime';
 import agDemoTitleChecker from './plugins/agDemoTitleChecker';
@@ -28,6 +30,7 @@ import agDevMarkdownNegotiation from './plugins/agDevMarkdownNegotiation';
 import agHotModuleReload from './plugins/agHotModuleReload';
 import agHtaccessGen from './plugins/agHtaccessGen';
 import agRedirectsChecker from './plugins/agRedirectsChecker';
+import { BLOG_AUTHOR_SITEMAP_FILE } from './src/utils/blogAuthorSitemap';
 import { BLOG_TAG_SITEMAP_FILE } from './src/utils/blogTagSitemap';
 import { isServedOutsideBuild, resolveLinkRedirect } from './src/utils/htaccess/linkRedirects';
 import { getSitemapConfig } from './src/utils/sitemap';
@@ -104,6 +107,11 @@ const {
      */
     CHECK_LINKS = 'false',
 
+    /**
+     * Check no code block highlights as invalid (shown in red), such as a snippet with the wrong language label
+     */
+    CHECK_CODE_HIGHLIGHT = 'false',
+
     /*
      * Select pages to build
      *
@@ -158,6 +166,13 @@ const {
     BLOG_TAGS_SITEMAP_URL,
 
     /**
+     * SE-265: Ghost's author sitemap. Filtered at build time to the author pages that are not
+     * noindexed and written to sitemap-blog-authors.xml, which the sitemap index lists - see
+     * agBlogAuthorSitemap.
+     */
+    BLOG_AUTHORS_SITEMAP_URL,
+
+    /**
      * Studio robots.txt disallow json url to merge
      */
     STUDIO_ROBOTS_DISALLOW_JSON_URL,
@@ -201,6 +216,7 @@ console.log(
             SHOW_DEBUG_LOGS,
             HTACCESS,
             CHECK_LINKS,
+            CHECK_CODE_HIGHLIGHT,
             CHECK_REDIRECTS,
             QUICK_BUILD_PAGES,
             DISABLE_EXAMPLE_RUNNER,
@@ -290,6 +306,16 @@ export default defineConfig({
     ],
     site: PUBLIC_SITE_URL,
     base: PUBLIC_BASE_URL,
+    build: {
+        /**
+         * Pages rendered in parallel during the static build (Astro default: 1).
+         *
+         * Lets page renders overlap their async work (content collection and file reads). 4 took
+         * the full build from 2m 19s to 2m 1s for ~1GB more peak memory, measured with
+         * `astro build --timings`.
+         */
+        concurrency: 4,
+    },
     // Astro 7's 'jsx' default drops the space in `hosted by\n<span>`, which many pages rely on.
     compressHTML: true,
     security: {
@@ -386,9 +412,13 @@ export default defineConfig({
                           blogTagSitemap: BLOG_TAGS_SITEMAP_URL
                               ? new URL(urlWithBaseUrl(BLOG_TAG_SITEMAP_FILE, PUBLIC_BASE_URL), PUBLIC_SITE_URL).href
                               : undefined,
+                          blogAuthorSitemap: BLOG_AUTHORS_SITEMAP_URL
+                              ? new URL(urlWithBaseUrl(BLOG_AUTHOR_SITEMAP_FILE, PUBLIC_BASE_URL), PUBLIC_SITE_URL).href
+                              : undefined,
                       })
                   ),
                   agBlogTagSitemap({ ghostSitemapUrl: BLOG_TAGS_SITEMAP_URL }),
+                  agBlogAuthorSitemap({ ghostSitemapUrl: BLOG_AUTHORS_SITEMAP_URL }),
                   agSitemapFilterNoindex({ enabled: PRODUCTION_SITE_URLS.includes(PUBLIC_SITE_URL) }),
                   agSitemapLastmod(),
                   agCacheSitemap({ cacheFolder: SITEMAP_CACHE_DIR }),
@@ -415,6 +445,7 @@ export default defineConfig({
             resolveRedirect: resolveLinkRedirect,
             baselineFile: fileURLToPath(new URL('./testing/link-checker-baseline.json', import.meta.url)),
         }),
+        agCodeHighlightChecker({ include: CHECK_CODE_HIGHLIGHT === 'true' }),
         agMkcertPreview({ enabled: httpsEnabled }),
     ],
 });

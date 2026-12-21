@@ -8,9 +8,11 @@ export class CustomTooltip implements ITooltipComp {
         eGui.classList.add('custom-tooltip');
 
         if (params.location === 'setFilterValue') {
-            eGui.innerHTML = '<strong>Full value:</strong> ' + params.value;
+            const eLabel = document.createElement('strong');
+            eLabel.textContent = 'Full value:';
+            eGui.append(eLabel, ` ${params.value}`);
         } else {
-            eGui.innerHTML = params.value;
+            eGui.textContent = params.value;
         }
     }
 

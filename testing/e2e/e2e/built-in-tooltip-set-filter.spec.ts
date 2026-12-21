@@ -6,6 +6,8 @@ test('Set Filter floating values show the full selected list only while truncate
     const { grid, withApi } = await mountGrid(page, {
         enterprise: true,
         options: () => ({
+            tooltipShowMode: 'auto',
+            tooltipTrigger: 'hoverOrFocus',
             columnDefs: [{ field: 'country', filter: 'agSetColumnFilter', floatingFilter: true, width: 150 }],
             rowData: ['Argentina', 'Australia', 'Austria', 'Belgium'].map((country) => ({ country })),
             tooltipShowDelay: 0,

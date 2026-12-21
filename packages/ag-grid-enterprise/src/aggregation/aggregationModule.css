@@ -4,8 +4,8 @@
  */
 .ag-row-grand-total-border-top,
 .ag-row-grand-total-border-bottom {
-    /* raise this row above its neighbours so that the border can render on top of them  */
-    z-index: 2;
+    /* "grand-total-row" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    z-index: 3;
 }
 
 .ag-row-grand-total-border-top::before,
@@ -15,8 +15,8 @@
     left: 0;
     right: 0;
 
-    /* above the row's own pinned cell lanes (z-index 2) */
-    z-index: 3;
+    /* "grand-total-border" level of the body stacking order, see the table at the top of theming/core/css/_general.css */
+    z-index: 4;
     pointer-events: none;
 }
 
@@ -26,13 +26,13 @@
 }
 
 .ag-row-grand-total-border-bottom::before {
-    bottom: 0;
+    bottom: calc(-1 * var(--ag-internal-row-border-width));
     border-bottom: var(--ag-grand-total-row-border);
 }
 
 /* Special case: when the grand total row is in the sticky bottom container, it needs to draw the border along its top edge because that's where the existing border is  */
 :where(.ag-grid-sticky-bottom-rows-container) .ag-row-grand-total-border-top::before {
-    top: 0;
+    top: calc(-1 * var(--ag-internal-row-border-width));
 }
 
 /* Special case: when the grand total row is in the pinned top container, it needs to draw the border just outside itself because that's where the existing border is drawn  */

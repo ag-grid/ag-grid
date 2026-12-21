@@ -8,11 +8,13 @@ import type {
     AgCommonThemeableChartOptions,
     AgCrosshairOptions,
 } from 'ag-charts-types';
+import type { LocaleTokenValues } from 'ag-stack';
 
 import type { ChartType, GridChartContext, SeriesChartType, SeriesGroupType } from 'ag-grid-community';
 
 import type { AgChartsExports } from '../../agChartsExports';
 import type { CrossFilteringContext } from '../../chartService';
+import type { ChartTranslationKey } from '../services/chartTranslationService';
 import { deproxy } from '../utils/integration';
 import type { ChartSeriesType } from '../utils/seriesTypeMapper';
 import { getSeriesType } from '../utils/seriesTypeMapper';
@@ -27,6 +29,7 @@ export interface ChartProxyParams {
     parentElement: HTMLElement;
     grouping: boolean;
     styleNonce?: string;
+    injectStyles: boolean;
     getChartThemeName: () => string;
     getChartThemes: () => string[];
     getGridOptionsChartThemeOverrides: () => AgChartThemeOverrides | undefined;
@@ -38,7 +41,7 @@ export interface ChartProxyParams {
     chartOptionsToRestore?: AgChartThemeOverrides;
     chartPaletteToRestore?: AgChartThemePalette;
     seriesChartTypes: SeriesChartType[];
-    translate: (toTranslate: string, defaultText?: string) => string;
+    translate: (toTranslate: ChartTranslationKey, variableValues?: LocaleTokenValues) => string;
     context: GridChartContext;
     enableRtl?: boolean;
 }
@@ -54,6 +57,8 @@ export interface UpdateParams {
     data: any[];
     groupData?: any[];
     grouping: boolean;
+    /** The id of the column the chart groups by: see `getGroupCol`. */
+    autoGroupColId?: string;
     categories: {
         id: string;
         name: string;
@@ -231,6 +236,9 @@ export abstract class ChartProxy<
             height: 18,
         };
         common.context = this.chartProxyParams.context;
+        if (!this.chartProxyParams.injectStyles) {
+            common.injectStyles = false;
+        }
         const overrides = {
             common,
         };

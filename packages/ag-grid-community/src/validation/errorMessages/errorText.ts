@@ -15,6 +15,10 @@ import { getErrorLink, getValidationDocLink, toStringWithNullUndefined } from '.
 import { resolveModuleNames } from '../resolvableModuleNames';
 import { USER_COMP_MODULES } from '../rules/userCompValidations';
 
+/** Placeholder for an error id retired in AG Grid 37. The id is kept so `suppress` lists naming it still type-check. */
+const retiredErrorMessage = () =>
+    `This error id was retired in AG Grid 37. See ${getValidationDocLink()}/upgrading-to-ag-grid-37/ for the upgrade guide.` as const;
+
 /** Formats a code snippet showing how to register modules — via AgGridProvider for React, or ModuleRegistry otherwise. */
 const moduleRegistrationSnippet = (
     imports: { name: string; source: string }[],
@@ -78,7 +82,7 @@ For more info see: ${getValidationDocLink()}/modules/`;
 const legacyFilterMigrationLink = () => `${getValidationDocLink()}/enable-filter-handlers-migration/`;
 
 const legacyFilterModeAdvice = () =>
-    `Legacy filter mode stops being the default in v38, when \`enableFilterHandlers\` defaults to \`true\`. Migrate to filter handlers: ${legacyFilterMigrationLink()} . Or, to keep legacy filter mode for now, set \`enableFilterHandlers: false\`.`;
+    `Legacy filter mode will stop being the default in a future version, when \`enableFilterHandlers\` will default to \`true\`. Migrate to filter handlers: ${legacyFilterMigrationLink()} . Or, to keep legacy filter mode for now, set \`enableFilterHandlers: false\`.`;
 
 function convertToUserModuleName(moduleName: ModuleName, inModuleRegistration = false) {
     if (inModuleRegistration && (moduleName === 'IntegratedCharts' || moduleName === 'Sparklines')) {
@@ -291,7 +295,7 @@ export const AG_GRID_ERRORS = {
     8: ({ key }: { key: string }) => `Unknown key for navigation \`${key}\`` as const,
     9: ({ variable }: { variable: { cssName: string; defaultValue: number } }) =>
         `No value for \`${variable?.cssName}\`. This usually means that the grid has been initialised before styles have been loaded. The default value of \`${variable?.defaultValue}\` will be used and updated when styles load.` as const,
-    // 10: retired (deprecated row node event warning)
+    10: retiredErrorMessage,
     11: () => 'No gridOptions provided to `createGrid`' as const,
     12: ({ colKey }: { colKey: string | Column }) => ['column ', colKey, ' not found'] as const,
     13: () =>
@@ -357,7 +361,8 @@ export const AG_GRID_ERRORS = {
     41: () =>
         "Browser did not allow `document.execCommand('copy')`. Ensure `api.copySelectedRowsToClipboard()` is invoked via a user event, i.e. button click, otherwise the browser will prevent it for security reasons." as const,
     42: () => "Browser does not support `document.execCommand('copy')` for clipboard operations" as const,
-    // 43: retired (deprecated icon name warning)
+    43: ({ iconName }: { iconName: string }) =>
+        `As of v33, icon \`${iconName}\` is deprecated. Use the icon CSS name instead.` as const,
     44: () =>
         'Data type definition hierarchies (via the `extendsDataType` property) cannot contain circular references.' as const,
     45: ({ parentCellDataType }: { parentCellDataType: string }) =>
@@ -385,7 +390,7 @@ export const AG_GRID_ERRORS = {
     58: () => 'no values found for select cellEditor' as const,
     59: () => 'cannot select pinned rows' as const,
     60: () => 'cannot select node until it has finished loading' as const,
-    // 61: retired (deprecated rowNode.isFullWidthCell warning)
+    61: retiredErrorMessage,
     62: ({ colId }: { colId: string }) => `\`setFilterModel()\` - no column found for colId: ${colId}` as const,
     63: ({ colId }: { colId: string }) =>
         `\`setFilterModel()\` - unable to fully apply model, filtering disabled for colId: ${colId}` as const,
@@ -580,7 +585,8 @@ export const AG_GRID_ERRORS = {
     157: ({ unrecognisedGroupIds }: { unrecognisedGroupIds: string[] }) =>
         ['unable to find group(s) for supplied groupIds:', unrecognisedGroupIds] as const,
     158: () => 'can not expand a column item that does not represent a column group header' as const,
-    159: () => 'Invalid params supplied to createExcelFileForExcel() - `ExcelExportParams.data` is empty.' as const,
+    159: () =>
+        'Invalid parameters for getMultipleSheetsAsExcel() or exportMultipleSheetsAsExcel(): `ExcelExportMultipleSheetParams.data` must contain at least one worksheet.' as const,
     160: () => `Export cancelled. Export is not allowed as per your configuration.` as const,
     161: () =>
         'The Excel Exporter is currently on Multi Sheet mode. End that operation by calling `api.getMultipleSheetAsExcel()` or `api.exportMultipleSheetsAsExcel()`' as const,
@@ -718,7 +724,7 @@ export const AG_GRID_ERRORS = {
     // 229: ({ index }: { index: number }) => ['invalid row index for ensureIndexVisible: ', index] as const,
     230: () =>
         '`detailCellRendererParams.template` is not supported by AG Grid React. To change the template, provide a Custom Detail Cell Renderer. See https://www.ag-grid.com/react-data-grid/master-detail-custom-detail/' as const,
-    // 231: retired (`reactiveCustomComponents` deprecation warning)
+    231: retiredErrorMessage,
     233: ({ methodName }: { methodName: string }) =>
         `Framework component is missing the method \`${methodName}()\`` as const,
     234: () =>
@@ -731,7 +737,7 @@ export const AG_GRID_ERRORS = {
         'Group Column Filter does not work with Tree Data enabled. Please disable Tree Data, or use a different filter.' as const,
     238: () => '`setRowCount` can only accept a positive row count.' as const,
     239: () =>
-        'Theming API and Legacy Themes are both used in the same page. In v33 we released the Theming API as the new default method of styling the grid. See the migration docs https://www.ag-grid.com/react-data-grid/theming-migration/. Because no value was provided to the `theme` grid option it defaulted to themeQuartz. But the file (`ag-grid.css`) is also included and will cause styling issues. Use a Theming API theme like `themeQuartz`, or `staticCssTheme` to load its CSS from static files, e.g. for a strict Content Security Policy.' as const,
+        'Theming API and Legacy Themes are both used in the same page. In v33 we released the Theming API as the new default method of styling the grid. See the migration docs https://www.ag-grid.com/react-data-grid/theming-migration/. Because no value was provided to the `theme` grid option it defaulted to themeQuartz. But the legacy themes file (`styles/ag-grid.css`) is also included and will cause styling issues.' as const,
     240: ({ theme }: { theme: any }) =>
         `theme grid option must be a Theming API theme object, a theme created with \`staticCssTheme\`, or the deprecated string \`legacy\`, received: ${theme}` as const,
     // 241: () => `cannot select multiple rows when rowSelection.mode is set to 'singleRow'` as const,
@@ -783,10 +789,15 @@ export const AG_GRID_ERRORS = {
             usesAgGridProvider,
         }),
     261: () => 'As of v33, `column.isHovered()` is deprecated. Use `api.isColumnHovered(column)` instead.' as const,
-    // 262-264: retired (deprecated icon key warnings)
+    262: () =>
+        'As of v33, icon key `smallDown` is deprecated. Use `advancedFilterBuilderSelectOpen` for Advanced Filter Builder dropdown, `selectOpen` for Select cell editor and dropdowns (e.g. Integrated Charts menu), `richSelectOpen` for Rich Select cell editor.' as const,
+    263: () =>
+        'As of v33, icon key `smallLeft` is deprecated. Use `panelDelimiterRtl` for Row Group Panel / Pivot Panel, `subMenuOpenRtl` for sub-menus.' as const,
+    264: () =>
+        'As of v33, icon key `smallRight` is deprecated. Use `panelDelimiter` for Row Group Panel / Pivot Panel, `subMenuOpen` for sub-menus.' as const,
     265: ({ colId }: { colId: string }) =>
         `Unable to infer chart data type for column \`${colId}\` if first data entry is null. Please specify \`chartDataType\`, or a \`cellDataType\` in the column definition. For more information, see ${getValidationDocLink()}/integrated-charts-range-chart#coldefchartdatatype .` as const,
-    // 266: retired (Rich Select `keyCreator` warning)
+    266: retiredErrorMessage,
     267: () =>
         'Detail grids can not use a different theme to the master grid, the `theme` detail grid option will be ignored.' as const,
     268: () => "Transactions aren't supported with tree data when using `treeDataChildrenField`" as const,
@@ -798,7 +809,7 @@ export const AG_GRID_ERRORS = {
     // 272: () => NoModulesRegisteredError(),
     273: ({ providedId, usedId }: { providedId: string; usedId: string }) =>
         `Provided column id \`${providedId}\` was already in use, ensure all column and group ids are unique. Using \`${usedId}\` instead.` as const,
-    // 274: retired (deprecated `AgGridReact` props warning)
+    274: retiredErrorMessage,
     // 275: missingRowModelTypeError,
     276: () => 'Row Numbers Row Resizer cannot be used when Grid Columns have `autoHeight` enabled.' as const,
     277: ({ colId }: { colId: string }) =>
@@ -810,7 +821,10 @@ export const AG_GRID_ERRORS = {
     281: ({ colId }: { colId: string }) =>
         `Filter for column \`${colId}\` does not have \`filterParams.buttons\`, but the new Filters Tool Panel has buttons configured. Either configure buttons for the filter, or disable buttons on the Filters Tool Panel.` as const,
     282: () => 'New filter tool panel requires `enableFilterHandlers: true`.' as const,
-    // 283-286: retired (deprecated grid-provided filter instance method warnings)
+    283: retiredErrorMessage,
+    284: retiredErrorMessage,
+    285: retiredErrorMessage,
+    286: retiredErrorMessage,
     287: () => '`api.doFilterAction()` requires `enableFilterHandlers = true' as const,
     288: () => '`api.getColumnFilterModel(key, true)` requires `enableFilterHandlers = true' as const,
     289: ({ rowModelType }: { rowModelType: string }) =>
@@ -903,7 +917,7 @@ export const AG_GRID_ERRORS = {
         `One or more \`${objectName}\` properties are not recognised. For more info see: ${url}`,
     311: ({ functionName, rowModels }: { functionName: string; rowModels?: string[] }) =>
         `\`api.${functionName}\` can only be called when \`gridOptions.rowModelType\` is ${(rowModels ?? []).join(' or ')}.`,
-    // 312: retired (deprecated chart type warning)
+    312: retiredErrorMessage,
     313: ({ paramsType, property }: { paramsType?: string; property: string }) =>
         `Unexpected property supplied. \`${paramsType}\` does not contain: \`${property}\`.`,
     314: ({
@@ -970,7 +984,8 @@ export const AG_GRID_ERRORS = {
     332: ({ replacements }: { replacements: string[] }) =>
         `Legacy theme CSS variables are set on the grid, but Theming API themes (including static CSS themes) ignore them, so they have no effect: ${(replacements ?? []).join(', ')}. Set the equivalent Theming API variable where there is one. See the migration guide: ${getValidationDocLink()}/theming-migration/` as const,
     333: ({ callback, error }: { callback: string; error: unknown }) => [`\`${callback}\` threw:`, error],
-    // 334: retired (`GridChartsModule` warning)
+    334: () =>
+        `\`GridChartsModule\` was deprecated in v33 — use \`IntegratedChartsModule\` instead.\n\n${missingChartsWithModule('IntegratedChartsModule')}` as const,
     335: ({ colId }: { colId: string }) =>
         `Column \`${colId}\` sets \`filter.handler\` or \`filter.doesFilterPass\`, which need \`enableFilterHandlers\`, so the default filter is used, as \`filter: true\` does.` as const,
     336: ({ colId, properties }: { colId: string; properties: string[] }) =>
@@ -998,7 +1013,7 @@ export const AG_GRID_ERRORS = {
     347: () =>
         `A legacy Multi Filter method (\`getModel\`, \`setModel\`, \`isFilterActive\`, \`doesFilterPass\`, \`applyModel\` or \`getModelFromUi\`) was called without \`enableFilterHandlers\` set. With filter handlers, the Multi Filter instance does not have these methods; use the grid's filter model API instead. ${legacyFilterModeAdvice()}` as const,
     348: () =>
-        `\`enableFilterHandlers: false\` is deprecated. Legacy filter mode will be removed in a major version after v38. See ${legacyFilterMigrationLink()}` as const,
+        `\`enableFilterHandlers: false\` is deprecated. Legacy filter mode will be removed in a future major version. See ${legacyFilterMigrationLink()}` as const,
     349: () =>
         `The \`theme\` grid option is a static CSS theme, but legacy theme CSS from \`ag-grid-community/styles\` is loaded. Static CSS themes use the CSS files in \`ag-grid-community/css\`, which cannot be combined with the legacy files. See ${getValidationDocLink()}/theming-static-css/` as const,
     350: ({ linked }: { linked: boolean }) =>
@@ -1025,6 +1040,25 @@ export const AG_GRID_ERRORS = {
         removedFilterInstanceMethod('isFilterActive', `\`${removedFilterModelReplacement(params)} != null\``, params),
     358: (params: RemovedFilterInstanceMethodParams) =>
         removedFilterInstanceMethod('doesFilterPass', removedDoesFilterPassReplacement(params), params),
+    359: () =>
+        'The grid was destroyed before the export ran, so no file was produced. Await the export call before destroying the grid.' as const,
+    360: ({ e }: { e: unknown }) => ['Export failed', e] as const,
+    361: ({ file, cssVersion, gridVersion }: { file: string; cssVersion: string; gridVersion: string }) =>
+        `\`ag-grid-community/css/${file}.css\` is from AG Grid ${cssVersion}, but the grid is ${gridVersion}. Load the CSS files from the same version as the grid. See ${getValidationDocLink()}/theming-static-css/` as const,
+    362: ({ mode }: { mode: string }) =>
+        `Theme mode \`${mode}\` is a reserved name, so the params set for it are ignored. Use a different mode name. See ${getValidationDocLink()}/theming-colors/#theme-modes` as const,
+    363: () =>
+        'Invalid Excel worksheet data. No file was produced. Generate each sheet separately with getSheetDataForExcel() in the current export process; do not repeat a sheet or reuse data from a completed or discarded process.' as const,
+    364: ({ dataType }: { dataType: string }) =>
+        `An Excel custom cell value is incompatible with its declared type '${dataType}'. The value was exported as text. Check the cell's data.type and data.value.` as const,
+    365: () =>
+        "Invalid Excel tabColor. Use a six-digit RGB hex colour such as '#127ABC'. The worksheet will use Excel's default tab colour." as const,
+    366: ({ key }: { key: string }) =>
+        `Grid option \`${key}\` is a reserved name, so it is ignored. Remove it from the options passed to \`updateGridOptions\`.` as const,
+    367: ({ reason, snapshot }: { reason: string; snapshot: boolean }) =>
+        `Cannot create an Excel PivotTable (${reason}). ${snapshot ? 'Exporting a static snapshot.' : 'No file produced. Check the source and options or set exportAsExcelPivotTable to false.'}` as const,
+    368: ({ option }: { option: string }) =>
+        `Excel PivotTable cannot match ${option} exactly. Using the closest native layout.` as const,
     // When adding a code above this line, raise `MAX_ERROR_ID` below to match.
 };
 
@@ -1040,7 +1074,7 @@ export type ErrorId = keyof ErrorMap;
  *
  * @knipIgnore Read by the docs site's error-page route
  */
-export const MAX_ERROR_ID = 358;
+export const MAX_ERROR_ID = 368;
 
 type ErrorValue<TId extends ErrorId | null> = TId extends ErrorId ? ErrorMap[TId] : never;
 export type GetErrorParams<TId extends ErrorId> =

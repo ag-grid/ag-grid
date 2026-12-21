@@ -10,7 +10,7 @@ import {
 } from 'ag-stack';
 
 import { AgCheckboxSelector } from '../../agWidgets/agCheckbox';
-import { GROUP_AUTO_COLUMN_ID } from '../../columns/columnUtils';
+import type { AgColumn } from '../../entities/agColumn';
 import type { ElementParams } from '../../utils/element';
 import { _stopPropagationForAgGrid } from '../../utils/gridEvent';
 import { Component } from '../../widgets/component';
@@ -105,7 +105,8 @@ export class CheckboxCellRenderer extends Component implements ICellRenderer {
                 isSelected = value;
             } else {
                 const colId = column.getColId();
-                if (colId.startsWith(GROUP_AUTO_COLUMN_ID)) {
+                // a column of the definitions may hold the group column's id, which then takes a suffix
+                if ((column as AgColumn).colKind === 'auto-group') {
                     // if we're grouping by this column then the value is a string and we need to parse it
                     isSelected = value == null || (value as any) === '' ? undefined : (value as any) === 'true';
                 } else if (node.aggData?.[colId] !== undefined) {

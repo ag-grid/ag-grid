@@ -9,7 +9,7 @@
     },
     {
         "question": "Is AG Grid compatible with AG Charts?",
-        "answer": "Yes, AG Grid is designed to be compatible with AG Charts, allowing seamless integration between your JavaScript Data Grids and [JavaScript Charts](https://www.ag-grid.com/charts/react/quick-start/)."
+        "answer": "Yes, AG Grid is designed to be compatible with AG Charts, allowing seamless integration between your JavaScript Data Grids and [JavaScript Charts](https://www.ag-grid.com/charts/)."
     },
     {
         "question": "How can I build dashboards with AG Grid?",
@@ -33,7 +33,7 @@
     },
     {
         "question": "How is AG Grid different from Tanstacks' React Table",
-        "answer": "We like to say AG Grid 'comes with batteries included'. Tanstack Table is headless, meaning you need to build the UI from scratch, where-as AG Grid can be used out-of-the-box."
+        "answer": "We like to say AG Grid 'comes with batteries included'. [Tanstack Table](/compare/ag-grid-vs-tanstack-table/) is headless, meaning you need to build the UI from scratch, where-as AG Grid can be used out-of-the-box."
     },
     {
         "question": "What is the difference between AG Grid Community and Enterprise?",

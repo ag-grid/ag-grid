@@ -195,7 +195,7 @@ export class StickyRowFeature extends BeanStub implements IStickyRowFeature {
                     } else {
                         const sibling = row.sibling;
                         const siblingIndex = sibling?.rowIndex;
-                        if (siblingIndex == null) {
+                        if (!sibling || siblingIndex == null) {
                             return false;
                         }
 
@@ -524,11 +524,12 @@ function getServerSideLastPixelOfGroup(row: RowNode): number {
             return row.detailNode.rowTop! + row.detailNode.rowHeight!;
         }
 
-        const noOrContiguousSiblings = !row.sibling || Math.abs(row.sibling.rowIndex! - row.rowIndex!) === 1;
+        const { sibling } = row;
+        const noOrContiguousSiblings = !sibling || Math.abs(sibling.rowIndex! - row.rowIndex!) === 1;
         if (noOrContiguousSiblings) {
             let storeBounds = row.childStore?.getStoreBounds();
             if (row.footer) {
-                storeBounds = row.sibling?.childStore?.getStoreBounds();
+                storeBounds = sibling?.childStore?.getStoreBounds();
             }
             return (storeBounds?.heightPx ?? 0) + (storeBounds?.topPx ?? 0);
         }
@@ -537,7 +538,7 @@ function getServerSideLastPixelOfGroup(row: RowNode): number {
             return row.rowTop! + row.rowHeight!;
         }
 
-        return row.sibling.rowTop! + row.sibling.rowHeight!;
+        return sibling.rowTop! + sibling.rowHeight!;
     }
     // if not a group, then this row shouldn't be sticky currently.
     return Number.MAX_SAFE_INTEGER;
@@ -548,9 +549,10 @@ function getClientSideLastPixelOfGroup(row: RowNode): number {
         // if no siblings, we search the children for the last displayed row, to get last px.
         // equally, if sibling but sibling is contiguous ('top') then sibling cannot be used
         // to find last px
-        const noOrContiguousSiblings = !row.sibling || Math.abs(row.sibling.rowIndex! - row.rowIndex!) === 1;
+        const { sibling } = row;
+        const noOrContiguousSiblings = !sibling || Math.abs(sibling.rowIndex! - row.rowIndex!) === 1;
         if (noOrContiguousSiblings) {
-            let lastAncestor = (row.footer && row.sibling) || row;
+            let lastAncestor = (row.footer && sibling) || row;
             while (lastAncestor.isExpandable() && lastAncestor.expanded) {
                 if (lastAncestor.master && lastAncestor.detailNode) {
                     lastAncestor = lastAncestor.detailNode;
@@ -570,7 +572,7 @@ function getClientSideLastPixelOfGroup(row: RowNode): number {
         if (row.footer) {
             return row.rowTop! + row.rowHeight!;
         }
-        return row.sibling.rowTop! + row.sibling.rowHeight!;
+        return sibling.rowTop! + sibling.rowHeight!;
     }
     // if not expandable, then this row shouldn't be sticky currently.
     return Number.MAX_SAFE_INTEGER;

@@ -577,6 +577,30 @@ describe('ag-grid calculated columns', () => {
         expect(api.getCellValue({ rowNode: api.getRowNode('r3')!, colKey: 'profit', useFormatter: false })).toBe(10);
     });
 
+    test('a created calculated column takes the aggregation defaultColDef gives it, and the one an update gives it', async () => {
+        const defaultColDef = { aggFunc: 'sum', enableValue: true };
+        const api = createGrid('calculated-created-default-aggregation', {
+            rowData: [{ id: 'r1', region: 'EMEA', revenue: 10 }],
+            defaultColDef,
+            columnDefs: [{ field: 'region', rowGroup: true, hide: true }, { field: 'revenue' }],
+            initialState: {
+                userColumns: [
+                    {
+                        colId: 'calc',
+                        created: true,
+                        parentGroupId: null,
+                        properties: [{ property: 'calculatedExpression', value: '[revenue] * 2' }],
+                    },
+                ],
+            },
+        });
+        await waitFor(() => expect(api.getColumn('calc')).not.toBeNull());
+        const aggregation = () => api.getColumn('calc')!.getAggFunc();
+        const made = aggregation();
+        api.setGridOption('defaultColDef', { ...defaultColDef, aggFunc: 'avg' });
+        expect({ made, later: aggregation() }).toEqual({ made: 'sum', later: 'avg' });
+    });
+
     test.each([
         {
             name: 'server-side',

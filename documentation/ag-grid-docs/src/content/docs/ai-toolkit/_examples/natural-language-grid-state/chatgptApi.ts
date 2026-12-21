@@ -56,7 +56,7 @@ Where possible, augment the provided state `;
     let result;
     try {
         result = await generateObject({
-            model: 'gpt-5-mini',
+            model: 'gpt-6.1-terra',
             schema,
             messages: [
                 {
@@ -77,7 +77,7 @@ Where possible, augment the provided state `;
 }
 
 async function generateObject(options: any): Promise<any> {
-    const { model = 'gpt-4o-mini', schema, messages, maxTokens = 4096, stream = false } = options;
+    const { model = 'gpt-6.1-terra', schema, messages, maxTokens = 4096, stream = false } = options;
 
     const requestBody = {
         model,

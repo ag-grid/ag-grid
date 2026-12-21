@@ -56,11 +56,39 @@ describe('ag-grid validation warnings', () => {
         );
     });
 
+    test('names every tooltip position when tooltipPosition is invalid', () => {
+        const options: GridOptions = { columnDefs: [], rowData: [] };
+        Object.assign(options, { tooltipPosition: 'above' });
+        gridsManager.createGrid('tooltip-placement', options);
+        expect(consoleWarnSpy).toHaveBeenCalledWith(
+            expect.any(String),
+            expect.stringContaining(
+                '[top, top-start, top-end, bottom, bottom-start, bottom-end, left, left-start, left-end, right, right-start, right-end]'
+            ),
+            expect.any(String)
+        );
+    });
+
     test.each([NaN, Infinity, -Infinity])('rejects a non-finite tooltipOffset: %s', (tooltipOffset) => {
         gridsManager.createGrid('tooltip-offset', { columnDefs: [], rowData: [], tooltipOffset });
         expect(consoleWarnSpy).toHaveBeenCalledWith(
             expect.any(String),
             expect.stringContaining('tooltipOffset: value should be a finite number'),
+            expect.any(String)
+        );
+    });
+
+    test.each([
+        { offset: { vertical: -1, horizontal: 2 }, property: 'tooltipOffset.vertical' },
+        { offset: { vertical: 2, horizontal: Infinity }, property: 'tooltipOffset.horizontal' },
+        { offset: { horizontal: 2 }, property: 'tooltipOffset.vertical' },
+    ])('validates axis offsets: $property', ({ offset, property }) => {
+        const options: GridOptions = { columnDefs: [], rowData: [] };
+        Object.assign(options, { tooltipOffset: offset });
+        gridsManager.createGrid('tooltip-offset', options);
+        expect(consoleWarnSpy).toHaveBeenCalledWith(
+            expect.any(String),
+            expect.stringContaining(property),
             expect.any(String)
         );
     });
@@ -79,6 +107,7 @@ describe('ag-grid validation warnings', () => {
             tooltipOffset: 0,
         });
         api.setGridOption('tooltipPosition', () => undefined);
+        api.setGridOption('tooltipOffset', { vertical: 0, horizontal: 12 });
         expect(consoleWarnSpy).not.toHaveBeenCalled();
     });
 

@@ -6,6 +6,7 @@ import {
     LEGACY_FILTER_WARNING_IDS,
     TestGridsManager,
     installFilterLayoutMock,
+    printTestReport,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
 import { expect } from 'vitest';
@@ -723,6 +724,11 @@ const typeInFloating = async (api: GridApi): Promise<unknown> => {
     return [api.getDisplayedRowCount(), api.getColumnFilterModel('name')];
 };
 
+/** The default Multi Filter children, the text one applying as typed rather than after its 500 ms debounce. */
+const multiFilterParams = {
+    filters: [{ filter: 'agTextColumnFilter', filterParams: { debounceMs: 0 } }, { filter: 'agSetColumnFilter' }],
+};
+
 export const uiEntries: Entry[] = [
     {
         name: 'typing in a text filter popup',
@@ -748,13 +754,15 @@ export const uiEntries: Entry[] = [
     },
     {
         name: 'typing in a Multi Filter popup',
-        options: { columnDefs: [col({ filter: 'agMultiColumnFilter' })] },
+        options: { columnDefs: [col({ filter: 'agMultiColumnFilter', filterParams: multiFilterParams })] },
         act: typeInPopup(false),
         warn: [],
     },
     {
         name: 'typing in a Multi Filter floating filter',
-        options: { columnDefs: [col({ filter: 'agMultiColumnFilter', floatingFilter: true })] },
+        options: {
+            columnDefs: [col({ filter: 'agMultiColumnFilter', floatingFilter: true, filterParams: multiFilterParams })],
+        },
         act: typeInFloating,
         warn: [],
     },
@@ -870,7 +878,6 @@ export function describeLegacyFilterModeMatrix(title: string, entries: Entry[]):
         });
 
         let raised: IssueRaisedEvent[];
-        const report: string[] = [];
 
         const onIssueRaised = (event: IssueRaisedEvent) => {
             if (event.attributedToThisGrid) {
@@ -892,6 +899,10 @@ export function describeLegacyFilterModeMatrix(title: string, entries: Entry[]):
 
         afterAll(() => uninstallFilterLayoutMock());
 
+        // every row's warnings and outcome in each mode
+        const report: string[] = [];
+        afterAll(() => printTestReport('MATRIX REPORT', report));
+
         beforeEach(() => {
             gridsManager.reset();
             _resetValidationLogging();
@@ -905,10 +916,6 @@ export function describeLegacyFilterModeMatrix(title: string, entries: Entry[]):
         afterEach(() => {
             gridsManager.reset();
             vi.restoreAllMocks();
-        });
-
-        afterAll(() => {
-            console.log(`\nMATRIX REPORT\n${report.join('\n')}`);
         });
 
         const run = async (entry: Entry, enableFilterHandlers: boolean | undefined) => {

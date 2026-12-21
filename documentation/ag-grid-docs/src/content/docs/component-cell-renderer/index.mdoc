@@ -3,33 +3,9 @@ title: "Cell Components"
 description: "Component cell renderers allow images, buttons, and hyperlinks to be added to $framework Table Cells. Use a provided cell renderer or create a custom cell renderer."
 ---
 
-{% if isFramework("javascript") %}
 Custom HTML / DOM inside Cells is achieved using Cell Components.
 Create Custom Cell Components to have any HTML markup
 in a cell. The grid comes with some Provided Cell Components for common grid tasks.
-{% /if %}
-
-{% if isFramework("vue") %}
-Custom HTML / DOM inside Cells is achieved using Cell Components.
-Create Custom Cell Components to have any HTML markup
-in a cell. The grid comes with some Provided Cell Components for common grid tasks.
-{% /if %}
-
-{% if isFramework("react") %}
-{% videoSection id="9IbhW4z--mg" title="React Cell Renderers" showHeader=true %}
-Custom HTML / DOM inside Cells is achieved using Cell Components.
-Create Custom Cell Components to have any HTML markup
-in a cell. The grid comes with some Provided Cell Components for common grid tasks.
-{% /videoSection %}
-{% /if %}
-
-{% if isFramework("angular") %}
-{% videoSection id="xsafnM77NVs" title="Angular Cell Renderers" showHeader=true %}
-Custom HTML / DOM inside Cells is achieved using Cell Components.
-Create Custom Cell Components to have any HTML markup
-in a cell. The grid comes with some Provided Cell Components for common grid tasks.
-{% /videoSection %}
-{% /if %}
 
 The example below shows adding images, hyperlinks, and buttons to a cell using Custom Cell Components. The custom button logs to the developer console when clicked.
 
@@ -66,7 +42,7 @@ The Cell Component for a Column is set via `colDef.cellRenderer` and can be any 
 
 1. `String`: The name of a registered Cell Component, see [Registering Custom Components](./components/#registering-custom-components)
 1. `Class`: Direct reference to a Cell Component.
-1. `Function`: A function that returns either an HTML string or DOM element for display.
+1. `Function`: A function that returns either an HTML string or DOM element for display. A returned string is inserted as HTML, so escape any values from your data, see [Security](./security/#cross-site-scripting-xss).
 
 {% /if %}
 
@@ -74,14 +50,14 @@ The Cell Component for a Column is set via `colDef.cellRenderer` and can be any 
 
 1. `String`: The name of a registered Cell Component, see [Registering Custom Components](./components/#registering-custom-components)
 1. `Class`: Direct reference to a Cell Component.
-1. `Function`: A function that returns either an HTML string or DOM element for display.
+1. `Function`: A function that returns either an HTML string or DOM element for display. A returned string is inserted as HTML, so escape any values from your data, see [Security](./security/#cross-site-scripting-xss).
 
 {% /if %}
 
 {% if isFramework("vue") %}
 
 1. `String`: The name of a registered Cell Component, see [Registering Custom Components](./components/#registering-custom-components)
-1. `Function`: A function that returns either an HTML string or DOM element for display.
+1. `Function`: A function that returns either an HTML string or DOM element for display. A returned string is inserted as HTML, so escape any values from your data, see [Security](./security/#cross-site-scripting-xss).
 
 {% /if %}
 
@@ -93,7 +69,7 @@ The Cell Component for a Column is set via `colDef.cellRenderer` and can be any 
 
 {% /if %}
 
-{% apiDocumentation source="column-properties/properties.json" section="styling" names=["cellRenderer"] /%}
+{% apiDocumentation source="col-def/properties.json" section="styling" names=["cellRenderer"] /%}
 
 The code snippet below demonstrates each of these method types.
 
@@ -117,7 +93,10 @@ const gridOptions = {
             field: 'year',
             cellRenderer: params => {
                 // put the value in bold
-                return 'Value is <b>' + params.value + '</b>';
+                const eGui = document.createElement('span');
+                eGui.innerHTML = 'Value is <b></b>';
+                eGui.querySelector('b').textContent = params.value;
+                return eGui;
             }
         }
     ]
@@ -168,7 +147,10 @@ const gridOptions = {
             field: 'year',
             cellRenderer: params => {
                 // put the value in bold
-                return 'Value is <b>' + params.value + '</b>';
+                const eGui = document.createElement('span');
+                eGui.innerHTML = 'Value is <b></b>';
+                eGui.querySelector('b').textContent = params.value;
+                return eGui;
             }
         }
     ]
@@ -213,7 +195,7 @@ The `params` passed to `cellRendererSelector` are the same as those passed to th
 
 The result is an object with `component` and `params` to use instead of `cellRenderer` and `cellRendererParams`.
 
-{% apiDocumentation source="column-properties/properties.json" section="styling" names=["cellRendererSelector"] /%}
+{% apiDocumentation source="col-def/properties.json" section="styling" names=["cellRendererSelector"] /%}
 
 This following shows the selector choosing between Mood and Gender Cell Renderers based on the row data.
 
@@ -234,7 +216,7 @@ The `props` passed to the Cell Component can be complemented with custom props. 
 
 Complement props to a cell renderer using the Column Definition attribute `cellRendererParams`. When provided, these props will be merged with the grid provided props.
 
-{% apiDocumentation source="column-properties/properties.json" section="styling" names=["cellRendererParams"] /%}
+{% apiDocumentation source="col-def/properties.json" section="styling" names=["cellRendererParams"] /%}
 
 {% partial file="./_complementing-component-javascript.mdoc" /%}
 {% partial file="./_complementing-component-angular.mdoc" /%}
@@ -257,10 +239,11 @@ Custom Cell Renderers can register a tooltip by calling the `setTooltip` method 
 {% interfaceDocumentation interfaceName="CustomCellRendererProps" names=["setTooltip"] /%}
 {% /if %}
 
-The example below registers a tooltip on the Athlete cells. The following can be noted:
+The example below registers a tooltip on every Athlete cell, with a `shouldDisplayTooltip` callback that only allows it when the row's Gold value is greater than 1. The following can be noted:
 
-- The `shouldDisplayTooltip` callback is evaluated each time the tooltip is about to show, so only athletes with more than one gold medal display it.
-- Edit a Gold value to above 1 and the Athlete tooltip appears for that row without the cell being re-rendered.
+- Hovering Michael Phelps (8 gold medals) shows the tooltip.
+- Hovering Natalie Coughlin (1 gold medal) shows no tooltip.
+- Edit Natalie Coughlin's Gold value to 2 and hover her Athlete cell again: the tooltip now shows. The callback is evaluated each time the tooltip is about to show, so the cell does not need to be re-rendered.
 
 {% gridExampleRunner title="Cell Renderer Tooltips" name="dynamic-tooltips" /%}
 

@@ -86,6 +86,14 @@ export class AdvancedFilterBuilderHarness {
         return this.openPillPicker(item, COLUMN_PILL);
     }
 
+    public openOperatorPicker(item: HTMLElement): Promise<HTMLElement> {
+        return this.openPillPicker(item, OPTION_PILL);
+    }
+
+    public openJoinPicker(item: HTMLElement): Promise<HTMLElement> {
+        return this.openPillPicker(item, JOIN_PILL);
+    }
+
     /** Opens the operator pill on `item` and selects `displayName` from the rich-select. */
     public async selectOperator(item: HTMLElement, displayName: string): Promise<this> {
         await this.selectPill(item, OPTION_PILL, displayName);

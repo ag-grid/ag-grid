@@ -1,6 +1,7 @@
 import type { BorderValue, ColorValue, FontWeightValue, LengthValue, Part } from 'ag-stack';
 import { accentColor, backgroundColor, createPart, foregroundBackgroundMix, foregroundColor } from 'ag-stack';
 
+import { opalSeparatorColorPrimary } from '../color-scheme/color-schemes';
 import buttonStyleBaseCSS from './button-style-base.css';
 
 export type ButtonStyleParams = {
@@ -127,6 +128,24 @@ const makeButtonStyleQuartzTreeShakeable = () =>
     });
 
 export const buttonStyleQuartz: Part<ButtonStyleParams> = /*#__PURE__*/ makeButtonStyleQuartzTreeShakeable();
+
+const makeButtonStyleOpalTreeShakeable = () =>
+    createPart<ButtonStyleParams>({
+        feature: 'buttonStyle',
+        params: {
+            ...baseParams,
+            buttonTextColor: foregroundColor,
+            buttonBackgroundColor: backgroundColor,
+            buttonBorder: { width: 2, color: opalSeparatorColorPrimary },
+            buttonVerticalPadding: { calc: 'spacing + 2px' },
+            buttonHoverBackgroundColor: { ref: 'rowHoverColor' },
+            buttonActiveBorder: { width: 2, color: accentColor },
+            buttonDisabledTextColor: foregroundBackgroundMix(0.5),
+        },
+        css: buttonStyleBaseCSS,
+    });
+
+export const buttonStyleOpal: Part<ButtonStyleParams> = /*#__PURE__*/ makeButtonStyleOpalTreeShakeable();
 
 const makeButtonStyleAlpineTreeShakeable = () =>
     createPart<ButtonStyleParams>({

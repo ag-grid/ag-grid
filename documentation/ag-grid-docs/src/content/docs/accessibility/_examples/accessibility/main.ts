@@ -2,13 +2,15 @@ import type { GridApi, GridOptions } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
-    NumberEditorModule,
-    NumberFilterModule,
-    TextEditorModule,
+    RenderApiModule,
+    RowAutoHeightModule,
+    RowSelectionModule,
+    TextFilterModule,
+    TooltipModule,
     createGrid,
     enableDevValidations,
+    themeOpal,
 } from 'ag-grid-community';
-import { ColumnMenuModule, ContextMenuModule, SetFilterModule } from 'ag-grid-enterprise';
 
 if (process.env.NODE_ENV !== 'production') {
     // Enable extended validations only for development
@@ -16,38 +18,49 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 ModuleRegistry.registerModules([
-    NumberEditorModule,
-    TextEditorModule,
     ClientSideRowModelModule,
-    ColumnMenuModule,
-    ContextMenuModule,
-    SetFilterModule,
-    NumberFilterModule,
+    RenderApiModule,
+    RowAutoHeightModule,
+    RowSelectionModule,
+    TextFilterModule,
+    TooltipModule,
 ]);
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let gridApi: GridApi<IOlympicData>;
 
 const gridOptions: GridOptions<IOlympicData> = {
+    theme: themeOpal,
+    loadThemeGoogleFonts: true,
     columnDefs: [
-        { field: 'athlete', minWidth: 150 },
-        { field: 'age', minWidth: 50, filter: 'agNumberColumnFilter' },
-        { field: 'country', width: 120 },
-        { field: 'year', width: 90 },
-        { field: 'date', width: 110 },
-        { field: 'sport', width: 110 },
-        { field: 'gold', width: 110 },
-        { field: 'silver', width: 110 },
-        { field: 'bronze', width: 110 },
+        { field: 'athlete', filter: true },
+        { field: 'country', filter: true },
+        { field: 'sport', filter: true },
+        { field: 'year' },
+        {
+            field: 'total',
+            headerName: 'Total Medals',
+            headerTooltip: 'Gold, silver and bronze medals combined',
+            tooltip: (params) =>
+                params.data
+                    ? `Gold ${params.data.gold}, silver ${params.data.silver}, bronze ${params.data.bronze}`
+                    : undefined,
+        },
     ],
     defaultColDef: {
-        editable: true,
         flex: 1,
-        minWidth: 100,
-        filter: true,
+        minWidth: 140,
+        wrapText: true,
+        autoHeight: true,
+        wrapHeaderText: true,
+        autoHeaderHeight: true,
     },
+    rowSelection: { mode: 'multiRow' },
     ensureDomOrder: true,
-    suppressColumnVirtualisation: true,
-    suppressRowVirtualisation: true,
+    tooltipTrigger: 'hoverOrFocus',
+    suppressColumnMoveAnimation: reduceMotion,
+    onGridReady: (params) => params.api.setGridAriaProperty('label', 'Olympic medal winners'),
 };
 
 // setup the grid after the page has finished loading
@@ -57,5 +70,5 @@ document.addEventListener('DOMContentLoaded', () => {
 
     fetch('https://www.ag-grid.com/example-assets/olympic-winners.json')
         .then((response) => response.json())
-        .then((data: IOlympicData[]) => gridApi!.setGridOption('rowData', data.slice(0, 600)));
+        .then((data: IOlympicData[]) => gridApi!.setGridOption('rowData', data));
 });

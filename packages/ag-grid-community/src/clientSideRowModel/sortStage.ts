@@ -2,13 +2,15 @@ import { _reuseArrayIfEqual } from 'ag-stack';
 
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
-import type { GridOptions } from '../entities/gridOptions';
+import type { BeanCollection } from '../context/context';
 import type { RowNode } from '../entities/rowNode';
-import type { ClientSideRowModelStage } from '../interfaces/iClientSideRowModel';
 import type { IRowNodeSortStage } from '../interfaces/iRowNodeStage';
+import type { GridOptionReactions, ReactionSlot } from '../reactions';
 import type { ChangedPath } from '../utils/changedPath';
 import type { ChangedRowNodes } from './changedRowNodes';
 import { doDeltaSort } from './deltaSort';
+
+const SORT_STAGE_OPTION_REACTIONS = { refresh: ['postSortRows'] } satisfies GridOptionReactions;
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const updateRowNodeAfterSort = (rowNode: RowNode): void => {
@@ -21,13 +23,16 @@ export const updateRowNodeAfterSort = (rowNode: RowNode): void => {
 export class SortStage extends BeanStub implements NamedBean, IRowNodeSortStage {
     beanName = 'sortStage' as const;
 
-    public readonly step: ClientSideRowModelStage = 'sort';
-    public readonly refreshProps: (keyof GridOptions<any>)[] = ['postSortRows', 'accentedSort'];
+    public optionReactions: ReactionSlot<typeof SORT_STAGE_OPTION_REACTIONS>;
+
+    public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(SORT_STAGE_OPTION_REACTIONS, ['rows', 'rowModel']);
+    }
 
     public execute(changedPath: ChangedPath | undefined, changedRowNodes: ChangedRowNodes | undefined): void {
         const { rowModel, sortSvc, rowNodeSorter } = this.beans;
         const rootNode = rowModel.rootNode!;
-        const sortOptions = sortSvc!.getSortOptions();
+        const sortOptions = sortSvc.getSortOptions();
         const hasSortOptions = sortOptions.length > 0;
         const postSortFunc = this.gos.getCallback('postSortRows');
 
@@ -45,14 +50,14 @@ export class SortStage extends BeanStub implements NamedBean, IRowNodeSortStage 
         if (hasSortOptions) {
             if (deltaSortChangedRowNodes) {
                 newChildrenAfterSort = doDeltaSort(
-                    rowNodeSorter!,
+                    rowNodeSorter,
                     rootNode,
                     deltaSortChangedRowNodes,
                     changedPath,
                     sortOptions
                 );
             } else {
-                newChildrenAfterSort = rowNodeSorter!.doFullSortInPlace(aggFilter?.slice() ?? [], sortOptions);
+                newChildrenAfterSort = rowNodeSorter.doFullSortInPlace(aggFilter?.slice() ?? [], sortOptions);
             }
         } else {
             // No sort: structural filter baseline. Reuses `prevSort` by ref when contents are

@@ -15,7 +15,7 @@ import type {
     Theme,
     Toolbar as ToolbarConfig,
 } from 'ag-grid-community';
-import { AllCommunityModule, themeAlpine, themeBalham, themeMaterial, themeQuartz } from 'ag-grid-community';
+import { AllCommunityModule, themeMaterial, themeOpal, themeQuartz } from 'ag-grid-community';
 import {
     CellSelectionModule,
     ClipboardModule,
@@ -72,10 +72,9 @@ const PDF_EXPORT_COLUMN_WIDTHS: Record<string, number> = {
 };
 
 const themeMap: Record<string, Theme> = {
-    alpine: themeAlpine,
-    balham: themeBalham,
     material: themeMaterial,
     quartz: themeQuartz,
+    opal: themeOpal,
 };
 
 const modules = [
@@ -104,6 +103,7 @@ const modules = [
 ];
 
 const staticGridOptions: GridOptions = {
+    loadThemeGoogleFonts: true,
     tooltipShowMode: 'auto',
     statusBar: {
         statusPanels: [
@@ -186,12 +186,13 @@ const ExampleInner = ({
             headerRowHeight: 40,
             rowHeight: 30,
             fontSize: 14,
-            addImageToCell: (rowIndex, column, value) => {
-                if (column.getColId() === 'country' && base64Flags) {
+            addImageToCell: (_rowIndex, column, value) => {
+                const flag = column.getColId() === 'country' && base64Flags?.[COUNTRY_CODES[value]];
+                if (flag) {
                     return {
                         image: {
                             id: value,
-                            base64: base64Flags[COUNTRY_CODES[value]],
+                            base64: flag,
                             imageType: 'png',
                             width: 20,
                             height: 12,
@@ -206,6 +207,11 @@ const ExampleInner = ({
             },
         }),
         [base64Flags]
+    );
+
+    const excelExportParams = useMemo<ExcelExportParams>(
+        () => ({ ...defaultExportParams, exportAsExcelPivotTable: { fallback: 'snapshot' } }),
+        [defaultExportParams]
     );
 
     const defaultPdfExportParams = useMemo<PdfExportParams>(
@@ -513,7 +519,7 @@ const ExampleInner = ({
                                 columnTypes={columnTypes}
                                 dataTypeDefinitions={dataTypeDefinitions}
                                 defaultCsvExportParams={defaultExportParams as CsvExportParams}
-                                defaultExcelExportParams={defaultExportParams as ExcelExportParams}
+                                defaultExcelExportParams={excelExportParams}
                                 defaultPdfExportParams={defaultPdfExportParams}
                                 onGridReady={onGridReady}
                             />

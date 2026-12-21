@@ -150,6 +150,12 @@
         }
     }
 
+    @media (forced-colors: none) {
+        .ag-tool-panel-horizontal-resize::after {
+            background-color: var(--ag-active-color);
+        }
+    }
+
     .ag-filter-toolpanel-search {
         height: initial;
         margin-top: var(--ag-widget-container-vertical-padding);
@@ -395,11 +401,23 @@
         border-radius: calc(var(--ag-grid-size) * 3);
         height: calc(var(--ag-grid-size) * 3);
         padding: 0 var(--ag-grid-size);
+        // clip the menu button's hover background spread to the pill's rounded border
+        overflow: hidden;
+        // overflow: hidden drops the flex min-size to 0, so pills would squash instead of the list scrolling
+        flex: none;
     }
 
     .ag-column-drop-cell-button {
         min-width: 0;
         margin: 0;
+    }
+
+    .ag-column-drop-cell-menu-button {
+        @include ag.theme-rtl(
+            (
+                margin-right: calc(var(--ag-grid-size) * -0.5),
+            )
+        );
     }
 
     .ag-column-drop-cell-drag-handle {
@@ -408,6 +426,11 @@
 
     .ag-column-drop-vertical {
         min-height: 75px;
+    }
+
+    .ag-column-drop-vertical.ag-column-drop-empty-message-shown {
+        min-height: auto;
+        overflow: visible;
     }
 
     .ag-column-drop-vertical-title-bar {
@@ -429,8 +452,13 @@
         justify-content: center;
         border: dashed 1px;
         border-color: var(--ag-border-color);
-        margin: calc(var(--ag-grid-size) * 1.5) calc(var(--ag-grid-size) * 2);
-        padding: calc(var(--ag-grid-size) * 2);
+        flex: 1 1 auto;
+
+        // with the list's padding, these margins inset the box 1.5 grid sizes from the top and bottom and 2 from the sides
+        margin: calc(var(--ag-grid-size) * 1.5) var(--ag-grid-size) calc(var(--ag-grid-size) * 0.5);
+
+        // the box stretches to fill the list, so a small vertical padding keeps a single line from growing the zone
+        padding: calc(var(--ag-grid-size) * 0.5) calc(var(--ag-grid-size) * 2);
     }
 
     .ag-column-drop-empty-message {

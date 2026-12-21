@@ -166,4 +166,132 @@ describe('columns tool panel display name', () => {
         await search(gridElement, 'from getter');
         await waitFor(() => expect(labels(gridElement)).toEqual(['From Getter']));
     });
+
+    describe('aggregation function, as in the column header', () => {
+        const rowData = [
+            { country: 'USA', sport: 'Swimming', gold: 3, silver: 1 },
+            { country: 'Russia', sport: 'Rowing', gold: 2, silver: 4 },
+        ];
+        const groupedColumnDefs: ColDef[] = [
+            { field: 'country', rowGroup: true },
+            { field: 'sport' },
+            { field: 'gold', aggFunc: 'sum' },
+            { field: 'silver', aggFunc: 'avg' },
+        ];
+
+        async function expectLabels(root: ParentNode, expected: string[]): Promise<void> {
+            await waitFor(() => {
+                renderVirtualList(root);
+                expect(labels(root)).toEqual(expected);
+            });
+        }
+
+        test('shows the aggregation function while grouping, and search matches the column name only', async () => {
+            const api: GridApi = gridMgr.createGrid('columns-tool-panel-agg-func', {
+                columnDefs: groupedColumnDefs,
+                rowData,
+                sideBar,
+            });
+            const gridElement = getGridElement(api)!;
+
+            await expectLabels(gridElement, ['Country', 'Sport', 'sum(Gold)', 'avg(Silver)']);
+
+            await search(gridElement, 'gold');
+            await expectLabels(gridElement, ['sum(Gold)']);
+
+            // Matching the plain name keeps the results stable as aggregation changes.
+            await search(gridElement, 'sum');
+            await expectLabels(gridElement, []);
+        });
+
+        test('follows suppressAggFuncInHeader', async () => {
+            const api: GridApi = gridMgr.createGrid('columns-tool-panel-agg-func', {
+                columnDefs: groupedColumnDefs,
+                rowData,
+                sideBar,
+                suppressAggFuncInHeader: true,
+            });
+            const gridElement = getGridElement(api)!;
+
+            await expectLabels(gridElement, ['Country', 'Sport', 'Gold', 'Silver']);
+
+            api.setGridOption('suppressAggFuncInHeader', false);
+            await expectLabels(gridElement, ['Country', 'Sport', 'sum(Gold)', 'avg(Silver)']);
+        });
+
+        test('updates when grouping or an aggregation function changes', async () => {
+            const api: GridApi = gridMgr.createGrid('columns-tool-panel-agg-func', {
+                columnDefs: [{ field: 'country' }, ...groupedColumnDefs.slice(1)],
+                rowData,
+                sideBar,
+            });
+            const gridElement = getGridElement(api)!;
+
+            await expectLabels(gridElement, ['Country', 'Sport', 'Gold', 'Silver']);
+
+            api.setRowGroupColumns(['country']);
+            await expectLabels(gridElement, ['Country', 'Sport', 'sum(Gold)', 'avg(Silver)']);
+
+            api.setColumnAggFunc('gold', 'max');
+            await expectLabels(gridElement, ['Country', 'Sport', 'max(Gold)', 'avg(Silver)']);
+
+            api.removeValueColumns(['silver']);
+            await expectLabels(gridElement, ['Country', 'Sport', 'max(Gold)', 'Silver']);
+
+            api.setRowGroupColumns([]);
+            await expectLabels(gridElement, ['Country', 'Sport', 'Gold', 'Silver']);
+        });
+
+        test('a renamed column keeps its aggregation function, and search matches the new name', async () => {
+            const api: GridApi = gridMgr.createGrid('columns-tool-panel-agg-func', {
+                columnDefs: groupedColumnDefs,
+                rowData,
+                sideBar,
+            });
+            const gridElement = getGridElement(api)!;
+
+            await expectLabels(gridElement, ['Country', 'Sport', 'sum(Gold)', 'avg(Silver)']);
+
+            api.applyColumnState({ state: [{ colId: 'gold', headerName: 'Medals' }] });
+            await expectLabels(gridElement, ['Country', 'Sport', 'sum(Medals)', 'avg(Silver)']);
+
+            await search(gridElement, 'medals');
+            await expectLabels(gridElement, ['sum(Medals)']);
+
+            await search(gridElement, 'gold');
+            await expectLabels(gridElement, []);
+
+            api.applyColumnState({ state: [{ colId: 'gold', headerName: null }] });
+            await search(gridElement, '');
+            await expectLabels(gridElement, ['Country', 'Sport', 'sum(Gold)', 'avg(Silver)']);
+        });
+
+        test('pivot mode shows the aggregation function on value columns only', async () => {
+            const api: GridApi = gridMgr.createGrid('columns-tool-panel-agg-func', {
+                columnDefs: [
+                    { field: 'country', rowGroup: true },
+                    { field: 'sport', pivot: true },
+                    { field: 'gold', aggFunc: 'sum' },
+                    { field: 'silver' },
+                ],
+                rowData,
+                sideBar,
+                pivotMode: true,
+            });
+
+            await expectLabels(getGridElement(api)!, ['Country', 'Sport', 'sum(Gold)', 'Silver']);
+        });
+
+        test('the column chooser shows the same names', async () => {
+            const api: GridApi = gridMgr.createGrid('columns-tool-panel-agg-func', {
+                columnDefs: groupedColumnDefs,
+                rowData,
+            });
+
+            api.showColumnChooser();
+
+            await waitFor(() => expect(document.querySelector('.ag-dialog')).not.toBeNull());
+            await expectLabels(document.querySelector('.ag-dialog')!, ['Country', 'Sport', 'sum(Gold)', 'avg(Silver)']);
+        });
+    });
 });

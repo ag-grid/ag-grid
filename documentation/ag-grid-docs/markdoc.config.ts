@@ -33,7 +33,8 @@ import {
 } from '@utils/markdoc/functions/libraryVersions';
 import { getFrameworkCapitalised } from '@utils/markdoc/getFrameworkCapitalised';
 
-import { agChartsVersion, agGridVersion } from './src/constants';
+import { CONFORMANCE_LEVELS } from './src/components/conformance-level/conformanceLevels';
+import { PRODUCTION_STUDIO_SITE_URL, agChartsVersion, agGridVersion } from './src/constants';
 import versionsData from './src/content/versions/ag-grid-versions.json';
 import { errorParam } from './src/utils/markdoc/tags/errorParam';
 import { link } from './src/utils/markdoc/tags/link';
@@ -42,6 +43,7 @@ export default defineMarkdocConfig({
     variables: {
         agGridVersion,
         agChartsVersion,
+        PRODUCTION_STUDIO_SITE_URL,
     },
     nodes: {
         heading,
@@ -55,7 +57,6 @@ export default defineMarkdocConfig({
                  * Snippets transform the code based on the user selected framework
                  */
                 frameworkTransform: Boolean,
-                language: String,
                 lineNumbers: Boolean,
                 suppressFrameworkContext: Boolean,
                 spaceBetweenProperties: Boolean,
@@ -220,5 +221,20 @@ export default defineMarkdocConfig({
             render: component('./src/components/module-mappings/ModuleMappings.astro'),
         },
         majorTable,
+        reportTable: {
+            render: component('./src/components/report-table/ReportTable.astro'),
+            attributes: {
+                label: { type: String, required: true },
+            },
+        },
+        dash: {
+            render: component('./src/components/report-table/Dash.astro'),
+        },
+        conformanceLevel: {
+            render: component('./src/components/conformance-level/ConformanceLevel.astro'),
+            attributes: {
+                level: { type: String, required: true, matches: [...CONFORMANCE_LEVELS] },
+            },
+        },
     },
 });

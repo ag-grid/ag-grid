@@ -4,7 +4,7 @@ description: "Legacy Floating Filter Component API for $framework Data Grid. For
 ---
 
 {% warning %}
-This page describes the old way of declaring custom floating filter components when the grid option `enableFilterHandlers` is not set. Legacy filter mode is deprecated in AG Grid 37 and will be removed in a major version after AG Grid 38, when `enableFilterHandlers` also becomes `true` by default. To migrate, see [Migrating to Filter Handlers](./enable-filter-handlers-migration/) and the [Floating Filter Component](./component-floating-filter/) page.
+This page describes the old way of declaring custom floating filter components when the grid option `enableFilterHandlers` is not set. Legacy filter mode is deprecated in AG Grid 37 and will be removed in a future major version, and `enableFilterHandlers` will default to `true` in a future version. To migrate, see [Migrating to Filter Handlers](./enable-filter-handlers-migration/) and the [Floating Filter Component](./component-floating-filter/) page.
 {% /warning %}
 
 Floating Filter Components allow you to add your own floating filter types to AG Grid. You can create a Custom Floating Filter Component to work alongside one of the grid's Provided Filters, or alongside a Custom Filter.
@@ -68,7 +68,7 @@ In this example it is important to note that:
 
 ## Example: Custom Filter And Read-Only Floating Filter
 
-If you want to provide a custom filter but don't want to provide an equivalent custom floating filter, you can implement `getModelAsString()` and you will get a read-only floating filter for free.
+If you want to provide a custom filter but don't want to provide an equivalent custom floating filter, you can implement `getModelAsString()` and you will get a read-only floating filter for free. Clicking its input opens your filter, the input can be focused with the keyboard, and when a filter is applied its clear button removes the column's filter model. See [Read-Only Floating Filters](./floating-filters/#read-only-floating-filters).
 
 This example uses the previous custom filter but implements `getModelAsString()`. Note how there are no custom floating filters and yet each column using `NumberFilter` (Gold, Silver, Bronze and Total) has a read-only floating filter that gets updated as you change the values from the main filter.
 

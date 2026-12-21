@@ -9,7 +9,6 @@ import { getColGroupAfter } from '../entities/agColumnGroup';
 import type { ColKey } from '../entities/colDef';
 import type { ColumnEventType } from '../events';
 import type { GridBodyCtrl } from '../gridBodyComp/gridBodyCtrl';
-import { SetPinnedWidthFeature } from '../gridBodyComp/rowContainer/setPinnedWidthFeature';
 import { _isDomLayout } from '../gridOptionsUtils';
 import type { ProcessUnpinnedColumnsParams } from '../interfaces/iCallbackParams';
 import type { ColumnPinnedType } from '../interfaces/iColumn';
@@ -25,49 +24,29 @@ export class PinnedColumnService extends BeanStub implements NamedBean {
 
     private gridBodyCtrl?: GridBodyCtrl;
 
-    public leftWidth: number;
-    public rightWidth: number;
-
     public postConstruct(): void {
         this.beans.ctrlsSvc.whenReady(this, (p) => {
             this.gridBodyCtrl = p.gridBodyCtrl;
         });
-        const listener = this.checkContainerWidths.bind(this);
-        this.addManagedEventListeners({
-            displayedColumnsChanged: listener,
-            displayedColumnsWidthChanged: listener,
-            columnPinned: this.keepPinnedColumnsNarrowerThanViewport.bind(this),
-        });
-        this.addManagedPropertyListener('domLayout', listener);
     }
 
-    private checkContainerWidths() {
-        const { gos, visibleCols, eventSvc } = this.beans;
-        const printLayout = _isDomLayout(gos, 'print');
-
-        const newLeftWidth = printLayout ? 0 : visibleCols.getLeftStickyColumnContainerWidth();
-        const newRightWidth = printLayout ? 0 : visibleCols.getRightStickyColumnContainerWidth();
-
-        if (newLeftWidth != this.leftWidth) {
-            this.leftWidth = newLeftWidth;
-            eventSvc.dispatchEvent({ type: 'leftPinnedWidthChanged' });
+    /** Unpins the pinned columns the viewport has no room for; whether it unpinned any. `viewportWidth`: just
+     *  measured, else measured here, as a resize may not have been observed yet. */
+    public keepPinnedColumnsNarrowerThanViewport(viewportWidth: number | undefined): boolean {
+        const visibleCols = this.beans.visibleCols;
+        // print layout lays every column out in the centre, so nothing pinned can overflow
+        if (
+            !this.gridBodyCtrl ||
+            !(visibleCols.leftWidth || visibleCols.rightWidth) ||
+            _isDomLayout(this.gos, 'print')
+        ) {
+            return false;
         }
 
-        if (newRightWidth != this.rightWidth) {
-            this.rightWidth = newRightWidth;
-            eventSvc.dispatchEvent({ type: 'rightPinnedWidthChanged' });
-        }
-    }
-
-    public keepPinnedColumnsNarrowerThanViewport(): void {
-        if (!this.gridBodyCtrl) {
-            return;
-        }
-
-        const bodyWidth = this.gridBodyCtrl.getViewportWidthWithoutScrollbar();
+        const bodyWidth = this.gridBodyCtrl.getViewportWidthWithoutScrollbar(viewportWidth);
 
         if (bodyWidth <= MIN_CENTER_VIEWPORT_WIDTH) {
-            return;
+            return false;
         }
 
         const processedColumnsToRemove = this.getPinnedColumnsOverflowingViewport(
@@ -79,7 +58,7 @@ export class PinnedColumnService extends BeanStub implements NamedBean {
         let columnsToRemove = columns;
 
         if (!columnsToRemove.length && !hasLockedPinned) {
-            return;
+            return false;
         }
 
         if (processUnpinnedColumns) {
@@ -90,20 +69,16 @@ export class PinnedColumnService extends BeanStub implements NamedBean {
             columnsToRemove = processUnpinnedColumns(params) as AgColumn[];
         }
 
+        columnsToRemove = columnsToRemove?.filter((col) => !isRowNumberCol(col));
         if (!columnsToRemove?.length) {
-            return;
+            return false;
         }
-
-        columnsToRemove = columnsToRemove.filter((col) => !isRowNumberCol(col));
         this.setColsPinned(columnsToRemove, null, 'viewportSizeFeature');
-    }
-
-    public createPinnedWidthFeature(isLeft: boolean, ...elements: (HTMLElement | undefined)[]): SetPinnedWidthFeature {
-        return new SetPinnedWidthFeature(isLeft, elements);
+        return true;
     }
 
     public setColsPinned(keys: ColKey[], pinned: ColumnPinnedType, source: ColumnEventType): void {
-        const { colModel, visibleCols, gos, colAnimation } = this.beans;
+        const { colModel, syncSvc, visibleCols, gos, colAnimation } = this.beans;
         if (!colModel.ready) {
             return;
         }
@@ -119,7 +94,7 @@ export class PinnedColumnService extends BeanStub implements NamedBean {
         const actualPinned = toPinnedSide(pinned);
 
         let updatedCols: AgColumn[] | null = null;
-        colModel.beginColUpdate();
+        syncSvc.beginUpdate();
         try {
             for (let i = 0, len = keys.length; i < len; ++i) {
                 const key = keys[i];
@@ -134,15 +109,13 @@ export class PinnedColumnService extends BeanStub implements NamedBean {
             if (updatedCols) {
                 // Slide the pinned/unpinned cols and the gap they leave, rather than jumping.
                 colAnimation?.start();
-                try {
-                    visibleCols.refresh(source, false);
-                    dispatchColumnPinnedEvent(this.eventSvc, updatedCols, source);
-                } finally {
-                    colAnimation?.finish();
-                }
+                visibleCols.refresh(source, false);
+                dispatchColumnPinnedEvent(this.eventSvc, updatedCols, source);
+                // after the viewport's own unpins too, as processUnpinnedColumns may leave columns overflowing
+                this.keepPinnedColumnsNarrowerThanViewport(undefined);
             }
         } finally {
-            colModel.endColUpdate();
+            syncSvc.endUpdate();
         }
     }
 
@@ -153,6 +126,7 @@ export class PinnedColumnService extends BeanStub implements NamedBean {
 
     public setColPinned(column: AgColumn, pinned: ColumnPinnedType, source: ColumnEventType): void {
         writeColPinned(column, pinned);
+        this.beans.syncSvc.changes.columnState = true;
         column.dispatchStateUpdatedEvent('pinned', source);
     }
 
@@ -191,11 +165,15 @@ export class PinnedColumnService extends BeanStub implements NamedBean {
         if (_isDomLayout(this.gos, 'print')) {
             return Infinity;
         }
-        const gridBodyCtrl = this.gridBodyCtrl;
+        const { gridBodyCtrl, beans } = this;
         const viewportWidth = gridBodyCtrl
             ? gridBodyCtrl.getViewportWidthWithoutScrollbar(gridBodyCtrl.getReportedViewportWidth())
             : 0;
-        return Math.max(viewportWidth - MIN_CENTER_VIEWPORT_WIDTH - this.leftWidth - this.rightWidth + freed, 0);
+        const visibleCols = beans.visibleCols;
+        return Math.max(
+            viewportWidth - MIN_CENTER_VIEWPORT_WIDTH - visibleCols.leftWidth - visibleCols.rightWidth + freed,
+            0
+        );
     }
 
     private isNextPinned(column: AgColumn | AgColumnGroup): boolean {
@@ -213,16 +191,14 @@ export class PinnedColumnService extends BeanStub implements NamedBean {
         columns: AgColumn[];
         hasLockedPinned: boolean;
     } {
-        const pinnedRightWidth = this.rightWidth ?? 0;
-        const pinnedLeftWidth = this.leftWidth ?? 0;
-        const totalPinnedWidth = pinnedRightWidth + pinnedLeftWidth;
+        const visibleCols = this.beans.visibleCols;
+        const totalPinnedWidth = visibleCols.rightWidth + visibleCols.leftWidth;
         let hasLockedPinned: boolean = false;
 
         if (totalPinnedWidth < viewportWidth) {
             return { columns: [], hasLockedPinned };
         }
 
-        const { visibleCols } = this.beans;
         const pinnedLeftColumns = [...visibleCols.leftCols];
         const pinnedRightColumns = [...visibleCols.rightCols];
 

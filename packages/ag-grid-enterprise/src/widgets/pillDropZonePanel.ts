@@ -7,6 +7,7 @@ import {
     _getActiveDomElement,
     _isKeyboardMode,
     _last,
+    _observeResize,
     _scrollHorizontallyToShow,
     _setAriaHidden,
     _setAriaLabel,
@@ -32,6 +33,7 @@ import {
     _createIconNoSpan,
 } from 'ag-grid-community';
 
+import columnIndicatorIconsCSS from './columnIndicatorIcons.css';
 import type { PillDragComp } from './pillDragComp';
 import pillDropZonePanelCSS from './pillDropZonePanel.css';
 
@@ -100,6 +102,7 @@ export abstract class PillDropZonePanel<TPill extends PillDragComp<TItem>, TItem
         this.ePillDropList = _createElement({ tag: 'div' });
         this.addElementClasses(this.ePillDropList, 'list');
         this.registerCSS(pillDropZonePanelCSS);
+        this.registerCSS(columnIndicatorIconsCSS);
     }
 
     public toggleResizable(resizable: boolean) {
@@ -695,14 +698,21 @@ export abstract class PillDropZonePanel<TPill extends PillDragComp<TItem>, TItem
 
     private addEmptyMessageToGui(): void {
         const { emptyMessage } = this.params;
-        if (!emptyMessage || !this.isExistingItemsEmpty() || this.isPotentialDndItems()) {
+        const showMessage = !!emptyMessage && this.isExistingItemsEmpty() && !this.isPotentialDndItems();
+        this.toggleCss('ag-column-drop-empty-message-shown', showMessage);
+        if (!showMessage) {
             return;
         }
 
         const eMessage = _createElement({ tag: 'span' });
-        eMessage.textContent = emptyMessage;
+        const eText = _createElement({ tag: 'span', cls: 'ag-column-drop-empty-message-text', children: emptyMessage });
+        eMessage.appendChild(eText);
         this.addElementClasses(eMessage, 'empty-message');
         this.ePillDropList.appendChild(eMessage);
+        // Observe the text's natural height: the outer box can stay fixed while text spacing makes it wrap further.
+        this.guiDestroyFunctions.push(
+            _observeResize(this.beans, eText, () => this.positionableFeature.growHeightToFitContent())
+        );
     }
 
     private addArrow(eParent: HTMLElement): void {

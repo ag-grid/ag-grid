@@ -43,6 +43,7 @@ const gridOptions: GridOptions<IOlympicData> = {
         enableRowGroup: true,
         enablePivot: true,
         enableValue: true,
+        enableDuplicate: true,
         headerNameEditable: true,
     },
     defaultColGroupDef: {

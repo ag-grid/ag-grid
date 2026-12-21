@@ -20,14 +20,20 @@ import type { AgChartTheme, AgChartThemeName, AgChartThemeOverrides, AgChartThem
 import { useAtom, useAtomValue, useStore } from 'jotai';
 import { useCallback, useMemo } from 'react';
 
+import { useGridBaseTheme } from './baseTheme';
+
 export const CHART_THEME_NAME = 'myChartTheme';
 
-const BASE_THEME: AgChartThemeName = 'ag-default';
+/** The accessible chart themes put each series colour in a pattern's backgroundFill. */
+const fillColor = (fill: unknown): unknown =>
+    typeof fill === 'object' && fill != null && 'type' in fill && fill.type === 'pattern' && 'backgroundFill' in fill
+        ? fill.backgroundFill
+        : fill;
 
-export const getChartThemePalette = (themeName: AgChartThemeName): Palette =>
-    fromThemePalette(_Theme.getChartTheme(themeName).palette) ?? EMPTY_PALETTE;
-
-const DEFAULT_PALETTE = getChartThemePalette(BASE_THEME);
+export const getChartThemePalette = (themeName: AgChartThemeName): Palette => {
+    const { palette } = _Theme.getChartTheme(themeName);
+    return fromThemePalette({ ...palette, fills: palette.fills.map(fillColor) }) ?? EMPTY_PALETTE;
+};
 
 /** No grid param holds a series palette, so it has its own atom. Unset means the base theme's palette shows through. */
 const paletteAtom = atomWithJSONStorage<Palette | undefined>('grid-chart-palette', undefined);
@@ -35,6 +41,8 @@ const paletteAtom = atomWithJSONStorage<Palette | undefined>('grid-chart-palette
 export const useChartPalette = () => {
     const store = useStore();
     const [stored, setStored] = useAtom(paletteAtom);
+    const { chartTheme } = useGridBaseTheme();
+    const basePalette = useMemo(() => getChartThemePalette(chartTheme), [chartTheme]);
     // No ParamModel for the provider's listeners to watch, so an edit reports itself.
     const setPalette = useCallback(
         (palette: Palette) => {
@@ -43,7 +51,7 @@ export const useChartPalette = () => {
         },
         [store, setStored]
     );
-    return [stored ?? DEFAULT_PALETTE, setPalette] as const;
+    return [stored ?? basePalette, setPalette] as const;
 };
 
 /** Preview only: kept out of the stored palette and the exported theme. */
@@ -102,7 +110,11 @@ const withoutSemanticColors = ({ fills, strokes, strokesDerived }: Palette): Pal
     strokesDerived,
 });
 
-const buildChartTheme = (theme: RenderedThemeInfo['theme'], palette: Palette | undefined): AgChartTheme => {
+const buildChartTheme = (
+    theme: RenderedThemeInfo['theme'],
+    baseTheme: AgChartThemeName,
+    palette: Palette | undefined
+): AgChartTheme => {
     const params: AgChartThemeParams = {
         backgroundColor: resolveColor('backgroundColor'),
         foregroundColor: resolveColor('foregroundColor'),
@@ -110,7 +122,7 @@ const buildChartTheme = (theme: RenderedThemeInfo['theme'], palette: Palette | u
         fontFamily: resolveFontFamily(theme),
     };
     return {
-        baseTheme: BASE_THEME,
+        baseTheme,
         ...(palette ? { palette: toThemePalette(withoutSemanticColors(palette), resolveStrokeDirection()) } : {}),
         params: Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined)),
     };
@@ -119,7 +131,8 @@ const buildChartTheme = (theme: RenderedThemeInfo['theme'], palette: Palette | u
 /** Stable while its content is, since most param edits leave the chart theme unchanged. */
 export const useChartTheme = (): AgChartTheme => {
     const { theme } = useRenderedThemeInfo();
-    const json = JSON.stringify(buildChartTheme(theme, useAtomValue(paletteAtom)));
+    const { chartTheme } = useGridBaseTheme();
+    const json = JSON.stringify(buildChartTheme(theme, chartTheme, useAtomValue(paletteAtom)));
     return useMemo<AgChartTheme>(() => JSON.parse(json), [json]);
 };
 

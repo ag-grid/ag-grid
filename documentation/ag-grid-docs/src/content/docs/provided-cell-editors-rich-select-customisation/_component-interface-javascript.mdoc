@@ -32,7 +32,7 @@ class MyCustomEditorRenderer {
     init(props) {
         // create the cell
         this.eGui = document.createElement('div');
-        this.eGui.innerHTML = props.value;
+        this.eGui.textContent = props.value;
     }
     // ...
 }

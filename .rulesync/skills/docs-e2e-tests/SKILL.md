@@ -68,6 +68,8 @@ From the repo root, **in the background** (`AGENTS.md` Quick Reference: never a 
 - **Filter by `docs/<page>/_examples/<example>/`.** Playwright matches the argument as an unanchored regex against the spec's path, so a bare folder name also runs same-named examples on other pages (folder names repeat across pages) and every name containing it; a leading `/` makes it a regex literal whose slashes are dropped, so `/<page>/_examples/<example>/` also runs `<example>-selectively`. Never a glob with `**/`.
 - **One run validates every framework** the example has pages for (its `exampleConfig.json` `supportedFrameworks`, when set), in chromium, except the production React build (`reactFunctionalTs`): `--all-variants` adds it, and CI always runs it.
 - `--grep "<test name>"` runs one test, `--all-browsers` adds firefox and webkit, and `--framework <name>` runs one CI shard's framework: `typescript`, `vanilla`, `reactFunctionalTs` (both React builds: every example on the production one, plus the tests naming `reactFunctionalTs_Dev`), `reactFunctionalTs_Dev` (only the tests naming it), `angular` or `vue3` (validated against `ALL_FRAMEWORKS` in `documentation/ag-grid-docs/src/utils/grid/test/exampleFrameworks.ts`). Every flag: `./docs-e2e.sh --help`.
+- **Breadth that matters is frameworks.** Validate in chromium; use `--all-browsers` only when the change is browser-specific, and don't install firefox or webkit just to make a cross-browser claim. Say "green" in a PR only after the all-framework run passes.
+- **Framework skips are rare and need manual approval.** Keep an existing `test.skip(agFramework.includes('<fw>'), '<reason>')` guard; never remove it or weaken an assertion to make the run pass. A failure in only one framework is usually a bug in that framework's generated example or wrapper: investigate and fix it. Add a skip only for a confirmed unsupported capability (e.g. a string `template`), with a reason naming it, and only after the user approves it.
 
 ## STEP 4: Iterate
 
@@ -83,6 +85,8 @@ Fix a failure, then re-run only the failures with `--last-failed`, which reads P
 - **Strict mode violation (resolved to N elements):** `.first()` on the locator (Pitfall 1).
 - **Timeout waiting for an element:** the row may need expanding or scrolling into view (Pitfall 8), or its row ID is wrong (Row ID Conventions).
 - **Expected text not found:** recalculate the value from the source data, checking the `aggFunc` logic; for a long decimal, `toContainText` with a shorter prefix (Pitfall 4).
+- **"Error generating content for ..."** or a stale example on `yarn nx dev`: the dev server has not regenerated it (new example folder, edits to a shared fake server). Restart it and check `contents.json` under `dist/generated-examples/ag-grid-docs/` before re-running.
+- **Fails in `typescript` or a framework but passes in `vanilla`:** vanilla examples load the UMD bundle, which includes every module; the others have only the modules the example registers. A missing module (e.g. error #200 for `RowApiModule`, or `ColumnApiModule` for `applyColumnState`) is an example bug: register it in the example.
 
 ## Writing Deterministic (Non-Flaky) Tests
 

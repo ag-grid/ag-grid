@@ -40,6 +40,16 @@ import {
 
 import { ROWS } from './filterModelsBeforeRowsHarness';
 
+const LEGACY_MODE_DEPRECATED = '`enableFilterHandlers: false` is deprecated';
+const LEGACY_FILTER_COMPONENT = 'A custom filter component is used without `enableFilterHandlers` set';
+
+/** Keeps the test's console warnings off the output; the returned function lists the texts of those numbered `id`. */
+function captureWarnings(): (id: number) => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return (id) => warnSpy.mock.calls.map((args) => args.join(' ')).filter((text) => text.includes(`warning #${id} `));
+}
+
 interface Person {
     athlete: string;
     age: number;
@@ -147,6 +157,7 @@ describe('filter models set before rows load, through the filter manager API', (
 
     test('with rows at creation, an initial state model reads back while its custom filter is still being built, which then filters by it', async () => {
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: LEGACY_FILTER_WARNING_IDS });
+        const warned = captureWarnings();
         let finishInit: () => void = () => {};
         class SlowFilter implements IFilterComp {
             private model: { filter: string } | null = null;
@@ -185,6 +196,7 @@ describe('filter models set before rows load, through the filter manager API', (
             built: { athlete: { filter: 'Thorpe' } },
             rows: 1,
         });
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
     });
 });
 
@@ -359,6 +371,7 @@ describe('the initial filter state with the Infinite and Server-Side Row Models'
         "with the %s row model and enableFilterHandlers %s, a filter built before the datasource is given shows the initial state and stays active through another column's change",
         async (rowModelType, enableFilterHandlers) => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warned = captureWarnings();
             const age = { filterType: 'number', type: 'lessThan', filter: 20 };
             const athlete = { filterType: 'text', type: 'contains', filter: 'Ian' };
             const api = gridsManager.createGrid('grid1', {
@@ -387,6 +400,7 @@ describe('the initial filter state with the Infinite and Server-Side Row Models'
                 active: api.getColumn('age')!.isFilterActive(),
                 present: api.isAnyFilterPresent(),
             }).toEqual({ popupInput: '20', columnModel: age, model: { age, athlete }, active: true, present: true });
+            expect(warned(348)).toEqual(enableFilterHandlers ? [] : [expect.stringContaining(LEGACY_MODE_DEPRECATED)]);
         }
     );
 
@@ -402,6 +416,7 @@ describe('the initial filter state with the Infinite and Server-Side Row Models'
         'with the %s row model, a datasource given at creation (floating filter %s, enableFilterHandlers %s) is asked for rows once, filtered by the initial state, which reads back before the rows are counted',
         async (rowModelType, floatingFilter, enableFilterHandlers) => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warned = captureWarnings();
             const requests: unknown[] = [];
             const rows = ROWS.filter((row) => row.age < 20);
             const age = { filterType: 'number', type: 'lessThan', filter: 20 };
@@ -431,6 +446,7 @@ describe('the initial filter state with the Infinite and Server-Side Row Models'
                 active: true,
                 requests: [{ age }],
             });
+            expect(warned(348)).toEqual(enableFilterHandlers ? [] : [expect.stringContaining(LEGACY_MODE_DEPRECATED)]);
         }
     );
 
@@ -497,6 +513,7 @@ describe('the initial filter model without the Grid State module', () => {
     test('a column model set before rows load over the initial model of a Multi Filter still being built applies', async () => {
         // error #200 (initialState without its module) is this case's premise
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [200, ...LEGACY_FILTER_WARNING_IDS] });
+        const warned = captureWarnings();
         const pendingInits: (() => void)[] = [];
         class SlowChild implements IFilterComp {
             private readonly eGui = document.createElement('div');
@@ -547,5 +564,6 @@ describe('the initial filter model without the Grid State module', () => {
             model: { athlete: multi('Ian') },
             rows: 1,
         });
+        expect(warned(343)).toEqual([expect.stringContaining(LEGACY_FILTER_COMPONENT)]);
     });
 });

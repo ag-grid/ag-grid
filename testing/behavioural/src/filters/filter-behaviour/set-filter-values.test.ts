@@ -806,7 +806,7 @@ describe('Set Filter — value model & UI (coverage)', () => {
             mode: 'floating-filter',
         }).checkFilterDom(`
             FLOATING FILTER country
-            input: "(1) (Blanks)" ⊘
+            input: "(1) (Blanks)" [read-only]
             active: true
             model:
               filterType: "set"

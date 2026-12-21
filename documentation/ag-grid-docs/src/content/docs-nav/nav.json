@@ -282,7 +282,7 @@
                         },
                         {
                             "type": "item",
-                            "title": "Migration from v32",
+                            "title": "Migrate to Theming API",
                             "path": "theming-migration"
                         },
                         {
@@ -708,6 +708,12 @@
                                     "isEnterprise": true
                                 }
                             ]
+                        },
+                        {
+                            "type": "item",
+                            "title": "Duplicate Columns",
+                            "path": "duplicate-columns",
+                            "isEnterprise": true
                         }
                     ]
                 },
@@ -978,18 +984,25 @@
                         },
                         {
                             "type": "item",
-                            "title": "Custom Column Filters",
-                            "path": "component-filter"
-                        },
-                        {
-                            "type": "item",
                             "title": "Floating Filters",
                             "path": "floating-filters"
                         },
                         {
                             "type": "item",
-                            "title": "Custom Floating Filters",
-                            "path": "component-floating-filter"
+                            "title": "Custom Filters",
+                            "path": "filter-custom",
+                            "children": [
+                                {
+                                    "type": "item",
+                                    "title": "Filter Component",
+                                    "path": "component-filter"
+                                },
+                                {
+                                    "type": "item",
+                                    "title": "Floating Filter Component",
+                                    "path": "component-floating-filter"
+                                }
+                            ]
                         },
                         {
                             "type": "item",
@@ -1032,6 +1045,11 @@
                             "type": "item",
                             "title": "Quick Filter",
                             "path": "filter-quick"
+                        },
+                        {
+                            "type": "item",
+                            "title": "Migrating to Filter Handlers",
+                            "path": "enable-filter-handlers-migration"
                         }
                     ]
                 },
@@ -1309,8 +1327,20 @@
                         },
                         {
                             "type": "item",
-                            "title": "Accessibility (ARIA)",
-                            "path": "accessibility"
+                            "title": "Accessibility",
+                            "path": "accessibility",
+                            "children": [
+                                {
+                                    "type": "item",
+                                    "title": "Opal Theme",
+                                    "path": "opal-theme"
+                                },
+                                {
+                                    "type": "item",
+                                    "title": "Conformance Report (VPAT)",
+                                    "path": "accessibility-conformance-report-vpat"
+                                }
+                            ]
                         },
                         {
                             "type": "item",
@@ -1951,6 +1981,12 @@
                                     "type": "item",
                                     "title": "Excel Tables",
                                     "path": "excel-export-tables",
+                                    "isEnterprise": true
+                                },
+                                {
+                                    "type": "item",
+                                    "title": "Pivot Tables",
+                                    "path": "excel-export-pivot-tables",
                                     "isEnterprise": true
                                 },
                                 {

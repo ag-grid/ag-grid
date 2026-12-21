@@ -112,6 +112,6 @@ function legacyApplyRowSpan(beans: BeanCollection, cellCtrl: CellCtrl, force?: b
     const totalRowHeight = singleRowHeight * rowSpan;
 
     eContent.style.height = `${totalRowHeight}px`;
-    // row-spanned cell content must sit above normal cells in the same row.
+    // "row-spanned-cell" level of the body stacking order, see the table at the top of theming/core/css/_general.css
     eContent.style.zIndex = '1';
 }

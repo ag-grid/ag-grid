@@ -99,11 +99,11 @@ const sortPinnedRows = (beans: BeanCollection, all: Set<RowNode>, hidden: Set<Ro
             sorted.push(node);
         }
     }
-    const sortOptions = sortSvc?.getSortOptions() ?? [];
+    const sortOptions = sortSvc.getSortOptions();
     // Falls back to the source row index, otherwise rows would keep the order they were pinned in.
     sorted.sort(
         (a, b) =>
-            rowNodeSorter?.compareRowNodes(sortOptions, a, b) ||
+            rowNodeSorter.compareRowNodes(sortOptions, a, b) ||
             (a.pinnedSibling?.rowIndex ?? 0) - (b.pinnedSibling?.rowIndex ?? 0)
     );
     if (grandTotalNode) {

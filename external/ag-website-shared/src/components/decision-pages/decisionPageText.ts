@@ -56,6 +56,28 @@ export const SOLUTION_SECTIONS = {
 /** The word between the product logo and the topic in a solution page's hero, e.g. AG Grid `for` Trading dashboards. */
 export const SOLUTION_MARK_SEPARATOR = 'for';
 
+/**
+ * Migration page section labels; the short answer, FAQ, get started and related sections share
+ * `COMPARISON_SECTIONS`.
+ */
+export const MIGRATION_SECTIONS = {
+    steps: 'Step-by-step migration',
+    mapping: (competitorName: string, productName: string): string => `${competitorName} to ${productName} API mapping`,
+    mappingConcept: 'Concept',
+    beforeAfter: 'Before and after',
+    licence: 'Licence',
+    frameworks: 'Frameworks',
+    /** Lead-in to the comparison and alternative pages for the same competitor. */
+    seeAlso: 'See also',
+} as const;
+
+/** A migration page's short name, e.g. `MUI X to AG Grid`: its breadcrumb, eyebrow and related-page link. */
+export const migrationPageName = (competitor: { name: string; shortName?: string }, productName: string): string =>
+    `${competitor.shortName ?? competitor.name} to ${productName}`;
+
+/** The word between the competitor and the product logo in a migration page's hero. */
+export const MIGRATION_MARK_SEPARATOR = 'to';
+
 export const communityEditionName = (productName: string): string => `${productName} Community`;
 export const enterpriseEditionName = (productName: string): string => `${productName} Enterprise`;
 

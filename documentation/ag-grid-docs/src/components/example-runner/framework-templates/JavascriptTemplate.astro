@@ -9,6 +9,7 @@ interface Props {
     isIntegratedCharts: boolean;
     scriptFiles?: string[];
     styleFiles?: string[];
+    packageStyleFiles?: string[];
     indexFragment: string;
     headFragment?: string;
     appLocation: string;
@@ -27,6 +28,7 @@ const {
     isLocale,
     isIntegratedCharts,
     styleFiles,
+    packageStyleFiles,
     scriptFiles,
     indexFragment,
     headFragment,
@@ -51,6 +53,7 @@ import {
     getGridScriptPath,
     getChartsEnterpriseScriptPath,
     getGridLocaleScriptPath,
+    getGridCommunityFilePath,
 } from '@utils/gridLibraryPaths';
 import {
     ExampleRunnerCall,
@@ -64,12 +67,17 @@ const gridScriptPath = getCacheBustingUrl(getGridScriptPath(siteUrl), modifiedTi
 const gridScriptEnterprisePath = getCacheBustingUrl(getGridEnterpriseScriptPath(siteUrl), modifiedTimeMs);
 const chartsScriptEnterprisePath = getCacheBustingUrl(getChartsEnterpriseScriptPath(siteUrl), modifiedTimeMs);
 const gridScriptLocalePath = getCacheBustingUrl(getGridLocaleScriptPath(siteUrl), modifiedTimeMs);
+// Static CSS that the example imports from the grid package. The UMD bundle can't import it, so it is linked.
+const packageStylePaths = (packageStyleFiles ?? []).map((file) =>
+    getCacheBustingUrl(getGridCommunityFilePath(file, siteUrl), modifiedTimeMs)
+);
 ---
 
 <html lang="en">
     <head>
         <MetaData isDev={isDev} title={`JavaScript Example - ${title}`} modifiedTimeMs={modifiedTimeMs} />
         <ExampleStyle extraStyles={extraStyles} />
+        <Styles baseUrl="" files={packageStylePaths} />
         <Styles
             baseUrl={appLocation}
             files={

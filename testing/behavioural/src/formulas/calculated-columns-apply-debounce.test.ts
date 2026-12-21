@@ -2,7 +2,7 @@ import { getByRole, waitFor } from '@testing-library/dom';
 import { ALL_SEVERITIES, asyncSetTimeout, clickMenuOption } from 'ag-test-utils';
 import { vi } from 'vitest';
 
-import type { CalculatedColumnsOptions, ColDef, GridOptions } from 'ag-grid-community';
+import type { CalculatedColumnsOptions, ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import { enableDevValidations } from 'ag-grid-community';
 
 import {
@@ -152,7 +152,7 @@ describe('calculated columns - applyDebounce', () => {
             value: cellValue(api, 'calc'),
             source: 'api',
         });
-        getByRole(document.body, 'menuitem', { name: 'Remove Calculated Column' }).click();
+        getByRole(document.body, 'menuitem', { name: 'Remove Column' }).click();
 
         expect(api.getColumn('calc')).toBeNull();
         expect(document.querySelector('.ag-calculated-column-form')).toBeNull();
@@ -160,6 +160,52 @@ describe('calculated columns - applyDebounce', () => {
         expect(changed).not.toHaveBeenCalled();
         expect(removed).toHaveBeenCalledTimes(1);
         expect(api.getColumn('calc')).toBeNull();
+    });
+
+    test.each([
+        {
+            name: 'a columnDefs update dropping the column',
+            act: (api: GridApi) => api.setGridOption('columnDefs', [{ field: 'a' }]),
+            expression: undefined,
+        },
+        {
+            name: 'a columnDefs update making it a plain column',
+            act: (api: GridApi) =>
+                api.setGridOption('columnDefs', [{ field: 'a' }, { colId: 'calc', headerName: 'Calc' }]),
+            expression: undefined,
+        },
+        {
+            name: 'a state removing it',
+            act: (api: GridApi) => api.setState({ userColumns: [{ colId: 'calc', removed: true }] }),
+            expression: undefined,
+        },
+        {
+            name: 'a columnDefs update making it read-only',
+            act: (api: GridApi) =>
+                api.setGridOption('columnDefs', [
+                    { field: 'a' },
+                    { colId: 'calc', headerName: 'Calc', calculatedExpression: '[a]', calculatedColumnReadOnly: true },
+                ]),
+            expression: '[a]',
+        },
+        {
+            name: 'a defaultColDef that makes it read-only',
+            act: (api: GridApi) => api.setGridOption('defaultColDef', { calculatedColumnReadOnly: true }),
+            expression: '[a]',
+        },
+    ])('$name cancels a pending live edit, which is never written when the delay ends', async ({ act, expression }) => {
+        const changed = vi.fn();
+        const api = await openDialog({ applyDebounce: 1000 }, { onCalculatedColumnChanged: changed });
+        setExpression('[A] * 2');
+        await vi.advanceTimersByTimeAsync(500);
+        expect(api.getColumn('calc')!.getColDef().calculatedExpression).toBe('[a]');
+
+        act(api);
+        await vi.advanceTimersByTimeAsync(1200);
+
+        expect(document.querySelector('.ag-calculated-column-form')).toBeNull();
+        expect(api.getColumn('calc')?.getColDef().calculatedExpression).toBe(expression);
+        expect(changed).not.toHaveBeenCalled();
     });
 
     test('deferred mode still requires Apply', async () => {

@@ -12,7 +12,7 @@ import type { CellFocusedEvent } from '../../events';
 import { _addGridCommonParams } from '../../gridOptionsUtils';
 import type { CellPosition } from '../../interfaces/iCellPosition';
 import type { RefreshRowsParams } from '../../interfaces/iCellsParams';
-import type { ColumnPinnedType } from '../../interfaces/iColumn';
+import type { ColumnPinnedSide } from '../../interfaces/iColumn';
 import type { WithoutGridCommon } from '../../interfaces/iCommon';
 import type { UserCompDetails } from '../../interfaces/iUserCompDetails';
 import type { INotesFeature } from '../../interfaces/notes';
@@ -43,14 +43,21 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
         this.tooltips?.pruneStaleElements();
 
         if (this.shouldCreateCellSections() && rowComp.showEmbeddedFullWidth) {
-            this.rowCtrl.isEmbeddedFullWidth = true;
-            this.rowCtrl.embeddedSectionHasContent = { left: true, center: true, right: true };
+            const { rowCtrl } = this;
+            // print layout puts every column in the scrolling lane, so the pinned lanes get no renderer
+            const pinnedLanes = !rowCtrl.printLayout;
+            rowCtrl.isEmbeddedFullWidth = true;
+            rowCtrl.embeddedSectionHasContent = { left: pinnedLanes, center: true, right: pinnedLanes };
             rowComp.showEmbeddedFullWidth({
-                left: this.createFullWidthCompDetails(rowComp.getPinnedLeftRowElement() ?? eRow, 'left', true),
+                left: pinnedLanes
+                    ? this.createFullWidthCompDetails(rowComp.getPinnedLeftRowElement() ?? eRow, 'left', true)
+                    : undefined,
                 center: this.createFullWidthCompDetails(rowComp.getScrollingRowElement() ?? eRow, null, true),
-                right: this.createFullWidthCompDetails(rowComp.getPinnedRightRowElement() ?? eRow, 'right', true),
+                right: pinnedLanes
+                    ? this.createFullWidthCompDetails(rowComp.getPinnedRightRowElement() ?? eRow, 'right', true)
+                    : undefined,
             });
-            this.rowCtrl.refreshPinnedCellGroupWidths();
+            rowCtrl.refreshPinnedCellGroupWidths();
         } else {
             this.rowCtrl.isEmbeddedFullWidth = false;
             const compDetails = this.createFullWidthCompDetails(eRow, null, true);
@@ -124,9 +131,17 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
 
     public onVirtualColumnsChanged(): void {}
 
-    public onSpannedCellsUpdated(_pinned: ColumnPinnedType): void {}
+    public onGroupColRedefined(column: AgColumn | null): void {
+        const { rowCtrl, tooltips } = this;
+        const rowNode = rowCtrl.rowNode;
+        if (tooltips && rowNode.rowGroupColumn === column && rowCtrl.getRowType() === 'FullWidthGroup') {
+            tooltips.followGroupColRedefined(rowNode);
+        }
+    }
 
-    public createFullWidthCompDetails(eRow: HTMLElement, pinned: ColumnPinnedType, adopt = false): UserCompDetails {
+    public onSpannedCellsUpdated(): void {}
+
+    public createFullWidthCompDetails(eRow: HTMLElement, pinned: ColumnPinnedSide, adopt = false): UserCompDetails {
         const { rowCtrl } = this;
         const { gos } = this;
         const { rowNode } = rowCtrl;
@@ -184,7 +199,11 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
 
     /** Lazily created so a grid without the Tooltip module never instantiates tooltip state. */
     private getTooltips(): FullWidthRowTooltips | undefined {
-        return (this.tooltips ??= this.beans.tooltipSvc?.createFullWidthRowTooltips(this.rowCtrl));
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        if (!this.tooltips && tooltipSourceSvc) {
+            this.tooltips = this.createBean(tooltipSourceSvc.createFullWidthRowTooltips(this.rowCtrl));
+        }
+        return this.tooltips;
     }
 
     private addFullWidthRowDragging(
@@ -461,7 +480,7 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
         return this.getTargets()[0];
     }
 
-    public findInfoForEvent(event?: Event): { column: AgColumn; pinned: ColumnPinnedType } | undefined {
+    public findInfoForEvent(event?: Event): { column: AgColumn; pinned: ColumnPinnedSide } | undefined {
         const target = this.getTarget(event?.target);
         if (!target) {
             return;
@@ -475,7 +494,7 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
         element: HTMLElement | undefined,
         compBean: BeanStub,
         column: AgColumn | undefined,
-        pinned: ColumnPinnedType
+        pinned: ColumnPinnedSide
     ): void {
         if (!element || !column || targets.has(element)) {
             return;
@@ -484,7 +503,7 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
         targets.set(element, { compBean, element, column, pinned });
     }
 
-    private getFirstColumnForFullWidthSection(pinned: ColumnPinnedType): AgColumn | undefined {
+    private getFirstColumnForFullWidthSection(pinned: ColumnPinnedSide): AgColumn | undefined {
         const { visibleCols } = this.beans;
         switch (pinned) {
             case 'left':
@@ -512,14 +531,14 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
     }
 
     public override destroy(): void {
-        this.tooltips = this.destroyBean(this.tooltips, this.beans.context);
+        this.tooltips = this.destroyBean(this.tooltips);
         this.notesFeature?.destroy();
         this.notesFeature = undefined;
         super.destroy();
     }
 }
 
-function getPinnedSection(rowComp: IRowComp | undefined, target: EventTarget | null): ColumnPinnedType {
+function getPinnedSection(rowComp: IRowComp | undefined, target: EventTarget | null): ColumnPinnedSide {
     if (!rowComp || !(target instanceof HTMLElement)) {
         return null;
     }

@@ -508,6 +508,7 @@ type RoleType =
     | 'group'
     | 'row'
     | 'rowgroup'
+    | 'separator'
     | 'status'
     | 'tab'
     | 'tablist'
@@ -576,6 +577,10 @@ export function _createAgElement<T extends HTMLElement = HTMLElement, TComponent
     }
     if (role) {
         element.setAttribute('role', role);
+    }
+    if (tag === 'button') {
+        // The default "submit" would submit a host form; set before `attrs` so an explicit type still wins.
+        element.setAttribute('type', 'button');
     }
 
     if (attrs) {

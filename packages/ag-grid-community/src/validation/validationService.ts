@@ -1,5 +1,5 @@
-import type { AgPropertyChangedSource, IconValue } from 'ag-stack';
-import { _fuzzySuggestions, _isStaticCssTheme } from 'ag-stack';
+import type { IconValue } from 'ag-stack';
+import { _fuzzySuggestions, _isStaticCssTheme, _staticCssGridFile } from 'ag-stack';
 
 import type { ApiFunction, ApiFunctionName } from '../api/iApiFunction';
 import type { NamedBean } from '../context/bean';
@@ -9,21 +9,24 @@ import type { ColDef, ColGroupDef } from '../entities/colDef';
 import type { GridOptions } from '../entities/gridOptions';
 import type { AgPublicEventType } from '../eventTypes';
 import { INITIAL_GRID_OPTION_KEYS } from '../gridOptionsInitial';
+import type { PropertyChangedSource } from '../gridOptionsService';
 import type { AdvancedFilterModel } from '../interfaces/advancedFilterModel';
 import { _PUBLIC_EVENT_HANDLERS_MAP } from '../publicEventHandlersMap';
 import type { IconName } from '../utils/icon';
 import { ICON_NAME_TO_VALUE } from '../utils/iconNameToValue';
+import { VERSION } from '../version';
 import { validateApiFunction } from './apiFunctionValidator';
 import { getError } from './errorMessages/errorText';
 import { provideValidationServiceLogger } from './logging';
 import { COL_DEF_VALIDATORS } from './rules/colDefValidations';
 import { DYNAMIC_BEAN_MODULES } from './rules/dynamicBeanValidations';
 import { GRID_OPTIONS_VALIDATORS } from './rules/gridOptionsValidations';
-import { ICON_VALUES } from './rules/iconValidations';
+import { DEPRECATED_ICONS_V33, ICON_VALUES } from './rules/iconValidations';
 import {
+    _findIconSetFile,
     _findInvalidStaticCssThemeValues,
     _findLegacyOnlyVariables,
-    _findMissingIconSetFile,
+    _readStaticCssVersion,
 } from './rules/themeValidations';
 import { USER_COMP_MODULES } from './rules/userCompValidations';
 import type { DependentValues, OptionsValidator, RequiredOptions, ValidationWarning } from './validationTypes';
@@ -56,7 +59,7 @@ export class ValidationService extends BeanStub implements NamedBean {
         checkTheme();
     }
 
-    public warnOnInitialPropertyUpdate(source: AgPropertyChangedSource, key: string): void {
+    public warnOnInitialPropertyUpdate(source: PropertyChangedSource, key: string): void {
         if (source === 'api' && (INITIAL_GRID_OPTION_KEYS as any)[key]) {
             this.warn(22, { key });
         }
@@ -170,16 +173,21 @@ export class ValidationService extends BeanStub implements NamedBean {
         const legacyStylesLoaded = !!style.getPropertyValue('--ag-legacy-styles-loaded');
         if (staticCssTheme) {
             const linked = !!staticCssTheme.options.useLinkedImages;
+            const gridCssVersion = _readStaticCssVersion(style, '--ag-static-css-loaded');
             if (legacyStylesLoaded) {
                 this.error(349);
-            } else if (!style.getPropertyValue('--ag-static-css-loaded')) {
+            } else if (!gridCssVersion) {
                 this.warn(350, { linked });
             } else if (!!style.getPropertyValue('--ag-static-css-linked-loaded') !== linked) {
                 this.warn(354, { linked });
+            } else if (gridCssVersion !== VERSION) {
+                this.warn(361, { file: _staticCssGridFile(linked), cssVersion: gridCssVersion, gridVersion: VERSION });
             } else {
-                const missingIconSet = _findMissingIconSetFile(staticCssTheme.options, style);
-                if (missingIconSet) {
-                    this.warn(351, missingIconSet);
+                const iconSetFile = _findIconSetFile(staticCssTheme.options, style);
+                if (iconSetFile && !iconSetFile.cssVersion) {
+                    this.warn(351, iconSetFile);
+                } else if (iconSetFile && iconSetFile.cssVersion !== VERSION) {
+                    this.warn(361, { ...iconSetFile, gridVersion: VERSION });
                 }
             }
         }
@@ -226,6 +234,9 @@ export class ValidationService extends BeanStub implements NamedBean {
     }
 
     private checkIcon(iconName: IconName): void {
+        if (DEPRECATED_ICONS_V33.has(iconName)) {
+            this.warn(43, { iconName });
+        }
         if (ICON_VALUES[iconName as IconValue]) {
             // directly referencing icon
             return;
@@ -406,7 +417,7 @@ function suggestIconNames(iconName: string): string[] {
     }).values;
     const gridSuggestions = _fuzzySuggestions({
         inputValue: iconName,
-        allSuggestions: Object.keys(ICON_NAME_TO_VALUE),
+        allSuggestions: Object.keys(ICON_NAME_TO_VALUE).filter((name) => !DEPRECATED_ICONS_V33.has(name as IconName)),
         hideIrrelevant: true,
         maxSuggestions: 3,
     }).values;

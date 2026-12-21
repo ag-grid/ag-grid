@@ -1,4 +1,4 @@
-import { _isExpressionString } from 'ag-stack';
+import { _getOwn, _hasOwn, _isExpressionString } from 'ag-stack';
 
 import type { GridApi } from '../api/gridApi';
 import type { ColumnModel } from '../columns/columnModel';
@@ -31,14 +31,23 @@ import type { IRowGroupingEditValueSvc } from '../interfaces/iRowGroupingEditVal
 import type { IRowNode } from '../interfaces/iRowNode';
 import type { IShowRowGroupColsValueService } from '../interfaces/iShowRowGroupColsValueService';
 import type { IShowValuesAsService } from '../interfaces/iShowValuesAsService';
+import type { GridOptionReactions, ReactionSlot } from '../reactions';
 import { _getValueUsingDotPath } from '../utils/value';
 import type { ChangeDetectionService } from './changeDetectionService';
 import type { ExpressionService } from './expressionService';
 import type { ValueCache } from './valueCache';
 
+/** The reactions of {@link ValueService.applyOptions}. */
+const VALUE_OPTION_REACTIONS = {
+    treeData: ['treeData'],
+    groupSuppressBlankHeader: ['groupSuppressBlankHeader'],
+} satisfies GridOptionReactions;
+
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class ValueService extends BeanStub implements NamedBean {
     beanName = 'valueSvc' as const;
+
+    public optionReactions: ReactionSlot<typeof VALUE_OPTION_REACTIONS>;
 
     // Hot-path fields first (read on every getValue call). All declared with primitive
     // defaults so V8 picks a stable hidden-class shape from the moment the instance is
@@ -64,6 +73,7 @@ export class ValueService extends BeanStub implements NamedBean {
     private gridOptions: GridOptions = undefined!;
 
     public wireBeans(beans: BeanCollection): void {
+        this.optionReactions = beans.syncSvc.reactions.add(VALUE_OPTION_REACTIONS);
         this.expressionSvc = beans.expressionSvc;
         this.colModel = beans.colModel;
         this.valueCache = beans.valueCache;
@@ -93,20 +103,32 @@ export class ValueService extends BeanStub implements NamedBean {
         }
     }
 
+    /** Follows an options change before its columns, rows and find read the values. */
+    public applyOptions(): void {
+        const fired = this.optionReactions.take();
+        const gos = this.gos;
+        if (fired.treeData) {
+            this.isTreeData = gos.get('treeData');
+        }
+        if (fired.groupSuppressBlankHeader) {
+            this.groupSuppressBlankHeader = gos.get('groupSuppressBlankHeader');
+        }
+    }
+
+    private readonly onCellValueChanged = (event: CellValueChangedEvent): void =>
+        this.callColumnCellValueChangedHandler(event);
+
+    public override destroy(): void {
+        this.eventSvc.removeListener('cellValueChanged', this.onCellValueChanged, true);
+        super.destroy();
+    }
+
     public postConstruct(): void {
         this.init();
 
         // We listen to our own event and use it to call the columnSpecific callback,
         // this way the handler calls are correctly interleaved with other global events
-        const listener = (event: CellValueChangedEvent) => this.callColumnCellValueChangedHandler(event);
-        this.eventSvc.addListener('cellValueChanged', listener, true);
-        this.addDestroyFunc(() => this.eventSvc.removeListener('cellValueChanged', listener, true));
-
-        this.addManagedPropertyListener('treeData', (propChange) => (this.isTreeData = propChange.currentValue));
-        this.addManagedPropertyListener(
-            'groupSuppressBlankHeader',
-            (propChange) => (this.groupSuppressBlankHeader = propChange.currentValue)
-        );
+        this.eventSvc.addListener('cellValueChanged', this.onCellValueChanged, true);
     }
 
     /**
@@ -291,7 +313,7 @@ export class ValueService extends BeanStub implements NamedBean {
     ): any {
         // An actively-aggregating calc col aggregates its per-leaf results, so group rows read aggData
         // instead of re-evaluating the formula (gated on the active state, not just a defined aggFunc).
-        const evaluateFormula = column.isCalculatedCol && !(column.aggregationActive && rowNode.group);
+        const evaluateFormula = column.calculated && !(column.aggregationActive && rowNode.group);
         let result = evaluateFormula
             ? this.formula?.resolveValue(column, rowNode as RowNode)
             : this.resolveCoreValue(column, rowNode, ignoreAggData);
@@ -413,7 +435,7 @@ export class ValueService extends BeanStub implements NamedBean {
             }
 
             const groupData = rowNode.groupData;
-            if (groupData && colId in groupData) {
+            if (groupData && _hasOwn(groupData, colId)) {
                 return groupData[colId];
             }
             if (aggDataValue !== undefined) {
@@ -433,19 +455,19 @@ export class ValueService extends BeanStub implements NamedBean {
             if (valueGetter && !ignoreSsrmAggData) {
                 // string showRowGroup → group display col: blank instead of running the value getter
                 if (typeof rowGroupColId === 'string') {
-                    return groupDisplayColEmptyValue(this.colModel, rowGroupColId, rowNode.level);
+                    return column.isAboveShowRowGroupSource(rowNode.level) ? null : undefined;
                 }
                 return this.executeValueGetter(valueGetter, data, column, rowNode);
             }
             // SSRM footer read must precede the string-showRowGroup blank below.
             if (this.isSsrm && data) {
-                const ssrmFooterValue = readSsrmFooterGroupValue(rowNode, data, rowGroupColId);
+                const ssrmFooterValue = readSsrmFooterGroupValue(rowNode, data, column);
                 if (ssrmFooterValue !== undefined) {
                     return ssrmFooterValue;
                 }
             }
             if (typeof rowGroupColId === 'string') {
-                return groupDisplayColEmptyValue(this.colModel, rowGroupColId, rowNode.level);
+                return column.isAboveShowRowGroupSource(rowNode.level) ? null : undefined;
             }
         }
 
@@ -533,7 +555,7 @@ export class ValueService extends BeanStub implements NamedBean {
         } else {
             const refData = column.refData;
             if (refData) {
-                return refData[value] || '';
+                return _getOwn(refData, value) || '';
             }
         }
         // if we don't do this, then arrays get displayed as 1,2,3, but we want 1, 2, 3 (i.e. with spaces)
@@ -713,7 +735,7 @@ export class ValueService extends BeanStub implements NamedBean {
     private isSetValueSupported(column: AgColumn, rowNode: IRowNode, newValue: any, colDef: ColDef): boolean {
         const { field, valueSetter } = colDef;
 
-        if (column.isCalculatedCol) {
+        if (column.calculated) {
             return false;
         }
 
@@ -1007,22 +1029,13 @@ const canCreateRowNodeData = (rowNode: IRowNode, colDef: ColDef): boolean => {
     return true;
 };
 
-/**
- * Empty value for a showRowGroup display col on a group row: `null` (retro-compat) when the row's group level
- * is shallower than the col's associated row group, `undefined` otherwise.
- */
-const groupDisplayColEmptyValue = (colModel: ColumnModel, rowGroupColId: string, level: number): null | undefined => {
-    const col = colModel.colsById[rowGroupColId];
-    return col?.rowGroupActive && col.rowGroupActiveIndex > level ? null : undefined;
-};
-
 /** SSRM group footers mirror their group's field value. Caller guarantees SSRM and non-null `data`. */
-const readSsrmFooterGroupValue = (rowNode: IRowNode, data: any, rowGroupColId: string | boolean | undefined): any => {
+const readSsrmFooterGroupValue = (rowNode: IRowNode, data: any, column: AgColumn): any => {
     if (!rowNode.footer) {
         return undefined;
     }
     const rowField = rowNode.field;
-    if (!rowField || (rowGroupColId !== true && rowGroupColId !== rowField)) {
+    if (!rowField || (column.showRowGroup !== true && column.showRowGroupSource?.colDef.field !== rowField)) {
         return undefined;
     }
     // Read the group's own field (`rowField`); the column's cached `fieldPath` is for the column's `field`.

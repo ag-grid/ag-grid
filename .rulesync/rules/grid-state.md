@@ -12,7 +12,7 @@ globs:
 
 ## JSDoc on `GridState` is the docs page
 
-The "State Contents" section of `documentation/ag-grid-docs/src/content/docs/grid-state/index.mdoc`
+The "API Reference" section of `documentation/ag-grid-docs/src/content/docs/grid-state/index.mdoc`
 is generated from `gridState.ts` — there is no hand-maintained list any more. Whatever you write as
 JSDoc on a state member is what a user reads on the docs page, so write it for them, not for the diff.
 

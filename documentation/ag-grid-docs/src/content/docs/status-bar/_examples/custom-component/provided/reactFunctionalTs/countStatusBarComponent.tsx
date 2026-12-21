@@ -14,7 +14,9 @@ export default (props: CustomStatusPanelProps) => {
         // Get the initial count
         onRowCountChanged();
         return () => {
-            props.api.removeEventListener('rowDataUpdated', onRowCountChanged);
+            if (!props.api.isDestroyed()) {
+                props.api.removeEventListener('rowDataUpdated', onRowCountChanged);
+            }
         };
     }, []);
 

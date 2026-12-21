@@ -2,15 +2,23 @@ import { BeanStub } from '../context/beanStub';
 import type { BeanCollection } from '../context/context';
 import { ROW_ID_PREFIX_BOTTOM_PINNED, ROW_ID_PREFIX_TOP_PINNED, RowNode } from '../entities/rowNode';
 import { _addRowHeightChangedListener, _getRowHeightForNode, _getRowIdCallback } from '../gridOptionsUtils';
-import type { RowPinningState } from '../interfaces/gridState';
 import type { IPinnedRowModel } from '../interfaces/iPinnedRowModel';
 import type { RowPinnedType } from '../interfaces/iRowNode';
+import type { FiredReactions, GridOptionReactions } from '../reactions';
 
 /** One section's pinned rows, in display order and by id. */
 interface OrderedCache {
     readonly cache: Map<string, RowNode>;
     order: RowNode[];
 }
+
+/** The reactions of {@link StaticPinnedRowModel.applyFired}, registered by the pinned row model for either model. */
+export const PINNED_ROW_OPTION_REACTIONS = {
+    top: ['pinnedTopRowData'],
+    bottom: ['pinnedBottomRowData'],
+    rowHeight: ['rowHeight'],
+} satisfies GridOptionReactions;
+export type PinnedRowOptionReactions = typeof PINNED_ROW_OPTION_REACTIONS;
 
 export class StaticPinnedRowModel extends BeanStub implements IPinnedRowModel {
     private nextId = 0;
@@ -20,20 +28,27 @@ export class StaticPinnedRowModel extends BeanStub implements IPinnedRowModel {
     private bottomHeight = 0;
 
     public postConstruct(): void {
-        const gos = this.gos;
-        this.setPinnedRowData(gos.get('pinnedTopRowData'), 'top');
-        this.setPinnedRowData(gos.get('pinnedBottomRowData'), 'bottom');
-        this.addManagedPropertyListener('pinnedTopRowData', (e) => this.setPinnedRowData(e.currentValue, 'top'));
-        this.addManagedPropertyListener('pinnedBottomRowData', (e) => this.setPinnedRowData(e.currentValue, 'bottom'));
+        // the grid's first draw or, for a model swapped in later, its owner's draw shows them: only the event is owed
+        if (this.applyFired({ top: true, bottom: true, rowHeight: false })) {
+            this.eventSvc.dispatchEvent({ type: 'pinnedRowDataChanged' });
+        }
         _addRowHeightChangedListener(this, () => {
-            estimateSectionRowHeights(this.pinnedBottomRows.order);
-            estimateSectionRowHeights(this.pinnedTopRows.order);
-            this.ensureRowHeightsValid();
+            this.estimateRowHeights();
+            this.beans.pinnedRowModel!.ensureRowHeightsValid(); // reported by its owner
         });
     }
 
-    public reset(): void {
-        // Not implemented for static pinned row model
+    public estimateRowHeights(): void {
+        estimateSectionRowHeights(this.pinnedBottomRows.order);
+        estimateSectionRowHeights(this.pinnedTopRows.order);
+    }
+
+    /** Whether a section's rows, data, order or height changed, for its owner to report. */
+    public applyFired(fired: FiredReactions<PinnedRowOptionReactions>): boolean {
+        const gos = this.gos;
+        const top = !!fired.top && this.updateNodesFromRowData(gos.get('pinnedTopRowData'), 'top');
+        const bottom = !!fired.bottom && this.updateNodesFromRowData(gos.get('pinnedBottomRowData'), 'bottom');
+        return top || bottom;
     }
 
     public isEmpty(floating: RowPinnedType): boolean {
@@ -46,10 +61,6 @@ export class StaticPinnedRowModel extends BeanStub implements IPinnedRowModel {
 
     public isManual(): boolean {
         return false;
-    }
-
-    public pinRow(_node: RowNode<any>, _container: RowPinnedType): void {
-        // Not implemented for static pinned row model
     }
 
     public ensureRowHeightsValid(): boolean {
@@ -67,35 +78,24 @@ export class StaticPinnedRowModel extends BeanStub implements IPinnedRowModel {
 
         this.topHeight = topHeight;
         this.bottomHeight = bottomHeight;
-        this.eventSvc.dispatchEvent({ type: 'pinnedHeightChanged' });
+        this.beans.spannedRowRenderer?.resizePinnedSpans();
         return true;
     }
 
-    private setPinnedRowData(rowData: any[] | undefined, floating: NonNullable<RowPinnedType>): void {
-        this.updateNodesFromRowData(rowData, floating);
-        this.eventSvc.dispatchEvent({
-            type: 'pinnedRowDataChanged',
-        });
-    }
-
-    /**
-     * Updates existing RowNode instances and creates new ones if necessary
-     *
-     * Setting data as `undefined` will clear row nodes
-     */
-    private updateNodesFromRowData(allData: any[] | undefined, floating: NonNullable<RowPinnedType>): void {
+    /** Reuses the nodes of matching ids, `undefined` clearing them; whether rows, data, order or a height changed. */
+    private updateNodesFromRowData(allData: any[] | undefined, floating: NonNullable<RowPinnedType>): boolean {
         const nodes = this.getCache(floating);
         const cache = nodes.cache;
+        const oldOrder = nodes.order;
 
         if (allData === undefined) {
-            const order = nodes.order;
-            for (let i = 0, len = order.length; i < len; ++i) {
-                order[i].clearRowTopAndRowIndex();
+            for (let i = 0, len = oldOrder.length; i < len; ++i) {
+                oldOrder[i].clearRowTopAndRowIndex();
             }
             // replaced, not emptied, as a walk of the rows in progress reads up to the length it started with
             nodes.order = [];
             cache.clear();
-            return;
+            return oldOrder.length > 0;
         }
 
         const getRowId = _getRowIdCallback(this.beans);
@@ -109,6 +109,7 @@ export class StaticPinnedRowModel extends BeanStub implements IPinnedRowModel {
 
         let nextRowTop = 0;
         let i = -1;
+        let changed = false;
         for (const data of allData) {
             const id = getRowId?.({ data, level: 0, rowPinned: floating }) ?? idPrefix + this.nextId++;
 
@@ -124,8 +125,12 @@ export class StaticPinnedRowModel extends BeanStub implements IPinnedRowModel {
             if (existingNode !== undefined) {
                 if (existingNode.data !== data) {
                     existingNode.updateData(data);
+                    changed = true;
                 }
+                const rowHeight = existingNode.rowHeight;
+                changed ||= existingNode !== oldOrder[i] || existingNode.rowTop !== nextRowTop;
                 nextRowTop += this.setRowTopAndRowIndex(existingNode, nextRowTop, i);
+                changed ||= existingNode.rowHeight !== rowHeight;
                 newOrder.push(existingNode);
             } else {
                 const rowNode = new RowNode(this.beans);
@@ -135,10 +140,10 @@ export class StaticPinnedRowModel extends BeanStub implements IPinnedRowModel {
                 nextRowTop += this.setRowTopAndRowIndex(rowNode, nextRowTop, i);
                 cache.set(id, rowNode);
                 newOrder.push(rowNode);
+                changed = true;
             }
         }
 
-        const oldOrder = nodes.order;
         for (let j = 0, len = oldOrder.length; j < len; ++j) {
             const oldNode = oldOrder[j];
             const oldId = oldNode.id!;
@@ -149,6 +154,7 @@ export class StaticPinnedRowModel extends BeanStub implements IPinnedRowModel {
         }
 
         nodes.order = newOrder;
+        return changed || newOrder.length !== oldOrder.length;
     }
 
     private setRowTopAndRowIndex(rowNode: RowNode, rowTop: number, rowIndex: number): number {
@@ -202,28 +208,6 @@ export class StaticPinnedRowModel extends BeanStub implements IPinnedRowModel {
 
     private getCache(floating: RowPinnedType): OrderedCache {
         return floating === 'top' ? this.pinnedTopRows : this.pinnedBottomRows;
-    }
-
-    public getPinnedState(): RowPinningState {
-        // Not implemented for static pinned row model
-        return { top: [], bottom: [] };
-    }
-
-    public setPinnedState(): void {
-        // Not implemented for static pinned row model
-    }
-
-    public getUserGrandTotalPinned(): RowPinnedType {
-        // Not implemented for static pinned row model
-        return;
-    }
-
-    public setGrandTotalNode(): void {
-        // Not implemented for static pinned row model
-    }
-
-    public resetGrandTotalPin(): void {
-        // Not implemented for static pinned row model
     }
 }
 

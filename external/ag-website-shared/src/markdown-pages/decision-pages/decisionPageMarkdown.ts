@@ -1,8 +1,8 @@
+import { heroCtas } from '@ag-website-shared/components/decision-pages/decisionPageCta';
 import { listClaims } from '@ag-website-shared/components/decision-pages/decisionPageSchema';
 import {
     COMPARISON_SECTIONS,
     FEATURE_STATUS,
-    HERO_CTAS,
     PRICING_COST,
     featureCellLabel,
     formatLastUpdated,
@@ -27,45 +27,49 @@ import type {
 export type Block = string[];
 
 /** Table cells cannot contain a raw pipe or a line break. */
-const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\n+/g, ' ');
+export const tableCell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\n+/g, ' ');
 
 const featureCell = (value: FeatureCell): string =>
-    cell(
+    tableCell(
         [`${FEATURE_STATUS[value.status].symbol} ${featureCellLabel(value)}`, value.detail].filter(Boolean).join(': ')
     );
 
 const pricingCost = (cost: PricingCost): string =>
     [PRICING_COST[cost].symbol, PRICING_COST[cost].label].filter(Boolean).join(' ');
 
-const table = (header: string[], rows: string[][]): string =>
+export const markdownTable = (header: string[], rows: string[][]): string =>
     [
-        `| ${header.map(cell).join(' | ')} |`,
+        `| ${header.map(tableCell).join(' | ')} |`,
         `| ${header.map(() => '---').join(' | ')} |`,
         ...rows.map((row) => `| ${row.join(' | ')} |`),
     ].join('\n');
 
-/** The page heading, its intro, the last-updated date and the hero's calls to action. */
+/**
+ * The page heading, its intro, the last-updated date and the hero's calls to action. `demoUrl` points
+ * the demo call to action at a page's own demo, as the HTML hero does; the site's demo when omitted.
+ */
 export const heroMarkdown = ({
     hero,
     lastUpdated,
     site,
     absolute,
+    demoUrl,
 }: {
     hero: { heading: string; subHeading: string };
     lastUpdated: Date;
-    site: Pick<DecisionPageSite, 'urls'>;
+    site: Pick<DecisionPageSite, 'urls' | 'ctas'>;
     absolute: (url: string) => string;
+    demoUrl?: string;
 }): Block => [
     `# ${hero.heading}`,
     hero.subHeading,
     `Last updated ${formatLastUpdated(lastUpdated)}`,
-    [
-        `- [${HERO_CTAS.getStarted}](${absolute(site.urls.getStarted)})`,
-        `- [${HERO_CTAS.demo}](${absolute(site.urls.demo)})`,
-    ].join('\n'),
+    heroCtas(site, demoUrl)
+        .map(({ url, label }) => `- [${label}](${absolute(url)})`)
+        .join('\n'),
 ];
 
-/** One table per feature group, under a `###` heading each; `columns` names the two cell columns. */
+/** One table per feature group, under a `###` heading for each named group; `columns` names the two cell columns. */
 export const featureMatrixMarkdown = ({
     groups,
     columns,
@@ -76,11 +80,11 @@ export const featureMatrixMarkdown = ({
     absolute: (url: string) => string;
 }): Block =>
     groups.flatMap((group) => [
-        `### ${group.name}`,
-        table(
+        ...(group.name ? [`### ${group.name}`] : []),
+        markdownTable(
             ['Feature', ...columns],
             group.rows.map((row) => [
-                row.docsUrl ? `[${cell(row.feature)}](${absolute(row.docsUrl)})` : cell(row.feature),
+                row.docsUrl ? `[${tableCell(row.feature)}](${absolute(row.docsUrl)})` : tableCell(row.feature),
                 ...row.cells.map(featureCell),
             ])
         ),
@@ -98,9 +102,9 @@ export const pricingMarkdown = ({
 }): Block => [
     ...tables.flatMap(({ name, rows }) => [
         `### ${name}`,
-        table(
+        markdownTable(
             ['Plan', 'Cost', 'Licence'],
-            rows.map((row) => [cell(row.plan), pricingCost(row.cost), cell(row.licence)])
+            rows.map((row) => [tableCell(row.plan), pricingCost(row.cost), tableCell(row.licence)])
         ),
     ]),
     `See [${site.productName} pricing](${absolute(site.urls.pricing)}) for prices, volume and deployment terms.`,

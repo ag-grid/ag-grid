@@ -18,6 +18,8 @@ interface BaseAddPopupParams<TContainerType extends string> {
     // mousedown/touchstart dismissal from this element is handled by the element itself
     eventSourceToIgnore?: HTMLElement | (() => HTMLElement | undefined);
     alwaysOnTop?: boolean;
+    /** The popup holds no tooltip sources, so the tooltip service need not hear its events. */
+    withoutTooltipSources?: boolean;
     afterGuiAttached?: (params: AfterGuiAttachedParams<TContainerType>) => void;
     // this gets called after the popup is created. the called could just call positionCallback themselves,
     // however it needs to be called first before anchorToElement is called, so must provide this callback

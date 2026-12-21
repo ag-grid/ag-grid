@@ -1,12 +1,9 @@
 import { GridColumns, GridRows, assertSelectedRowsByIndex } from 'ag-test-utils';
 
 import type { RowSelectedEvent } from 'ag-grid-community';
-import { _createInternalFeatureFlagsModule } from 'ag-grid-community';
 
 import { columnDefs, createGrid, createGridAndWait, rowData, setupRowSelectionSuite } from './rowSelectionHarness';
 import { pressSpaceKey } from './utils';
-
-const clickToggleSelection = { modules: [_createInternalFeatureFlagsModule({ clickToggleSelection: true })] };
 
 describe('Row Selection Grid Options', () => {
     describe('Basic Interactions', () => {
@@ -240,47 +237,16 @@ describe('Row Selection Grid Options', () => {
                 `);
             });
 
-            test('Clicking an already-selected row is a no-op', async () => {
+            test('clicking the only selected row deselects it', async () => {
                 const [api, actions] = createGrid({
                     columnDefs,
                     rowData,
-                    rowSelection: { mode: 'singleRow', enableClickSelection: true, checkboxes: false },
-                });
-                await new GridColumns(api, `Clicking an already-selected row is a no-op setup`).checkColumns(`
-                    CENTER
-                    └── sport "Sport" width:200
-                `);
-
-                actions.clickRowByIndex(2);
-                assertSelectedRowsByIndex([2], api);
-
-                actions.clickRowByIndex(2);
-                assertSelectedRowsByIndex([2], api);
-                await new GridRows(api, `Clicking an already-selected row is a no-op final state`).check(`
-                    ROOT id:ROOT_NODE_ID
-                    ├── LEAF id:0 sport:"football"
-                    ├── LEAF id:1 sport:"rugby"
-                    ├── LEAF selected id:2 sport:"tennis"
-                    ├── LEAF id:3 sport:"cricket"
-                    ├── LEAF id:4 sport:"golf"
-                    ├── LEAF id:5 sport:"swimming"
-                    └── LEAF id:6 sport:"rowing"
-                `);
-            });
-
-            test('with click toggle, clicking the only selected row deselects it', async () => {
-                const [api, actions] = createGrid(
-                    {
-                        columnDefs,
-                        rowData,
-                        rowSelection: {
-                            mode: 'singleRow',
-                            enableClickSelection: true,
-                            checkboxes: false,
-                        },
+                    rowSelection: {
+                        mode: 'singleRow',
+                        enableClickSelection: true,
+                        checkboxes: false,
                     },
-                    clickToggleSelection
-                );
+                });
 
                 actions.clickRowByIndex(2);
                 assertSelectedRowsByIndex([2], api);
@@ -289,29 +255,23 @@ describe('Row Selection Grid Options', () => {
                 assertSelectedRowsByIndex([], api);
             });
 
-            test('with click toggle, clicking a different row still moves the selection', async () => {
-                const [api, actions] = createGrid(
-                    {
-                        columnDefs,
-                        rowData,
-                        rowSelection: {
-                            mode: 'singleRow',
-                            enableClickSelection: true,
-                            checkboxes: false,
-                        },
+            test('clicking a different row still moves the selection', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: {
+                        mode: 'singleRow',
+                        enableClickSelection: true,
+                        checkboxes: false,
                     },
-                    clickToggleSelection
-                );
+                });
 
                 actions.clickRowByIndex(2);
                 assertSelectedRowsByIndex([2], api);
 
                 actions.clickRowByIndex(4);
                 assertSelectedRowsByIndex([4], api);
-                await new GridRows(
-                    api,
-                    `with click toggle, clicking a different row still moves the selection final state`
-                ).check(`
+                await new GridRows(api, `clicking a different row still moves the selection final state`).check(`
                         ROOT id:ROOT_NODE_ID
                         ├── LEAF id:0 sport:"football"
                         ├── LEAF id:1 sport:"rugby"
@@ -323,26 +283,23 @@ describe('Row Selection Grid Options', () => {
                     `);
             });
 
-            test('with click toggle, clicking the only selected row does not deselect it when deselection is disabled', async () => {
-                const [api, actions] = createGrid(
-                    {
-                        columnDefs,
-                        rowData,
-                        rowSelection: {
-                            mode: 'singleRow',
-                            enableClickSelection: 'enableSelection',
-                            checkboxes: false,
-                        },
+            test('clicking the only selected row does not deselect it when deselection is disabled', async () => {
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: {
+                        mode: 'singleRow',
+                        enableClickSelection: 'enableSelection',
+                        checkboxes: false,
                     },
-                    clickToggleSelection
-                );
+                });
 
                 actions.clickRowByIndex(2);
                 assertSelectedRowsByIndex([2], api);
 
                 actions.clickRowByIndex(2);
                 assertSelectedRowsByIndex([2], api);
-                await new GridRows(api, `with click toggle, deselection stays disabled final state`).check(`
+                await new GridRows(api, `deselection stays disabled final state`).check(`
                     ROOT id:ROOT_NODE_ID
                     ├── LEAF id:0 sport:"football"
                     ├── LEAF id:1 sport:"rugby"
@@ -354,21 +311,18 @@ describe('Row Selection Grid Options', () => {
                 `);
             });
 
-            test('with click toggle, deselecting by click forwards the browser click event', async () => {
+            test('deselecting by click forwards the browser click event', async () => {
                 const events: RowSelectedEvent[] = [];
-                const [api, actions] = createGrid(
-                    {
-                        columnDefs,
-                        rowData,
-                        rowSelection: {
-                            mode: 'singleRow',
-                            enableClickSelection: true,
-                            checkboxes: false,
-                        },
-                        onRowSelected: (event) => events.push(event),
+                const [api, actions] = createGrid({
+                    columnDefs,
+                    rowData,
+                    rowSelection: {
+                        mode: 'singleRow',
+                        enableClickSelection: true,
+                        checkboxes: false,
                     },
-                    clickToggleSelection
-                );
+                    onRowSelected: (event) => events.push(event),
+                });
 
                 const selectClick = actions.clickRowByIndex(2);
                 const deselectClick = actions.clickRowByIndex(2);
@@ -380,21 +334,18 @@ describe('Row Selection Grid Options', () => {
                 expect(events.map(({ event }) => event)).toEqual([selectClick, deselectClick]);
             });
 
-            test('with click toggle, clicking the only selected row deselects it when the row is pinned', async () => {
-                const [api, actions] = await createGridAndWait(
-                    {
-                        columnDefs,
-                        rowData,
-                        enableRowPinning: true,
-                        isRowPinned: (node) => (node.data?.sport === 'rugby' ? 'top' : null),
-                        rowSelection: {
-                            mode: 'singleRow',
-                            enableClickSelection: true,
-                            checkboxes: false,
-                        },
+            test('clicking the only selected row deselects it when the row is pinned', async () => {
+                const [api, actions] = await createGridAndWait({
+                    columnDefs,
+                    rowData,
+                    enableRowPinning: true,
+                    isRowPinned: (node) => (node.data?.sport === 'rugby' ? 'top' : null),
+                    rowSelection: {
+                        mode: 'singleRow',
+                        enableClickSelection: true,
+                        checkboxes: false,
                     },
-                    clickToggleSelection
-                );
+                });
 
                 // the pinned row is a clone of row 1, carrying its own id
                 const pinned: string[] = [];

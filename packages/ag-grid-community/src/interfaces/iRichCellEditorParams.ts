@@ -26,6 +26,8 @@ export interface RichSelectParams<TValue = any> extends AgPickerFieldParams<AgCo
     multiSelect?: boolean;
     suppressDeselectAll?: boolean;
     suppressMultiSelectPillRenderer?: boolean;
+    /** Show a tick on the selected list item, reserving space for it on every item. For pickers that hold a value. */
+    selectedTick: boolean;
 
     placeholder?: string;
     initialInputValue?: string;
@@ -143,6 +145,11 @@ export interface IRichCellEditorParams<TData = any, TValue = any, GValue = any> 
      * @default false
      */
     highlightMatch?: boolean;
+    /**
+     * Set to `true` to hide the checkmark on selected items and free up space for their labels.
+     * @default false
+     */
+    suppressSelectionCheckmark?: boolean;
     /**
      * If `true` this component will allow multiple items from the list of values to be selected.
      */

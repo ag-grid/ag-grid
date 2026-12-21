@@ -1,9 +1,31 @@
 ---
-title: "Grid Options Reference"
+title: "GridOptions"
 description: "Grid Options reference for $framework Data Grid. Browse all Grid Options used to configure selection, pivoting, aggregation, filtering, editing, keyboard navigation."
 ---
 
-Implements the `GridOptions<TData>` interface.
+Configuration for the grid `GridOptions<TData>`.
+
+{% if isFramework("javascript") %}
+Set each option as a property of the `gridOptions` object passed to `createGrid`:
+{% /if %}
+
+{% if isFramework("react") %}
+Set each option as a prop on the `AgGridReact` component:
+{% /if %}
+
+{% if isFramework("angular") %}
+Bind each option as an input on the `ag-grid-angular` component:
+{% /if %}
+
+{% if isFramework("vue") %}
+Bind each option as a prop on the `ag-grid-vue` component:
+{% /if %}
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    rowHeight: 50,
+};
+```
 
 The grid will respond to property updates unless they are marked as `Initial`. See [Updating Grid Options](./grid-interface/#updating-grid-options).
 

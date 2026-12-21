@@ -3,6 +3,8 @@ title: "SSRM View Subscription"
 enterprise: true
 ---
 
+<!-- Not related to the Viewport Row Model (`rowModelType: 'viewport'`, ./viewport/). View Subscription (`viewSubscription`, `ViewRow`, `ViewRowRef`) is a separate SSRM feature, new in v37; neither was renamed from the other. A `Viewport` prefix on a View Subscription type is misleading. -->
+
 View Subscription tells the application which loaded rows enter and leave the view, so the server streams updates only for the rows the user can see. The view subscription only tracks the rows: apply the updates the server streams with [Transactions](./server-side-model-updating-transactions/) or [Single Row Updates](./server-side-model-updating-single-row/).
 
 The example below loads 1,000 stocks in blocks over a simulated websocket, which also streams price updates for the subscribed stocks only. The updates are applied with [Asynchronous Transactions](./server-side-model-updating-transactions/#asynchronous-updates). Note the following:
@@ -98,6 +100,7 @@ Only loaded rows in view are passed to the handlers, with these differences:
 - Full width rows are passed like other rows.
 - The [grand total row](#grand-total-row) is passed while it is on screen.
 - A group total row keeps its group row subscribed, so the totals stay up to date after the group row scrolls out of view. The group total row itself is never passed.
+- A row pinned by the user with [row pinning](./row-pinning/) keeps its source row subscribed, wherever the grid scrolls.
 - Rows in `pinnedTopRowData` and `pinnedBottomRowData` and [detail rows](./server-side-model-master-detail/) are never passed.
 
 No rows are subscribed with `domLayout: 'print'`. With `'autoHeight'` every loaded row counts as in view, so keep the normal layout for grids with many rows.
@@ -125,7 +128,7 @@ const gridOptions = {
 If the server loses the subscriptions, for example after a reconnect, set `viewSubscriptionActive` to `false` and back to `true`. The grid then calls `unsubscribeRows` with every subscribed row, and `subscribeRows` with the rows in view.
 
 {% note %}
-The grid leaves error handling to you: it does not catch errors thrown by the handlers or retry failed calls. If `subscribeRows` throws, its rows still count as subscribed and are passed to `unsubscribeRows` later, so have `unsubscribeRows` skip any rows the server was never subscribed to. If `unsubscribeRows` throws, its rows count as unsubscribed and are not passed again, so retry the call to stop the server sending their updates.
+The grid leaves error handling to you and does not retry failed calls. When rows move in or out of view, the grid catches errors thrown by either handler and re-throws them once the remaining rows are handled. If `subscribeRows` throws, its rows still count as subscribed and are passed to `unsubscribeRows` later, so have `unsubscribeRows` skip any rows the server was never subscribed to. If `unsubscribeRows` throws, its rows count as unsubscribed and are not passed again, so retry the call to stop the server sending their updates.
 {% /note %}
 
 ## Grand Total Row
@@ -179,7 +182,7 @@ The example below shows a portfolio of regions, sectors and stocks as Tree Data,
 - **Purge** reloads all rows. The old rows are unsubscribed, and the new rows subscribed as they load.
 - With **Subscription active** cleared, rows still load over the socket, but no updates stream.
 
-{% gridExampleRunner title="View Subscription with Server-Side Tree Data" name="server-side-view-subscription" exampleHeight=615 /%}
+{% gridExampleRunner title="View Subscription with Server-Side Tree Data" name="ssrm-tree-data-view-subscription" exampleHeight=615 /%}
 
 ## Pivoting
 

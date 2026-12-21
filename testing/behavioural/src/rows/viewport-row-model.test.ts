@@ -2,7 +2,13 @@ import { ALL_SEVERITIES, TestGridsManager, asyncSetTimeout } from 'ag-test-utils
 import { mockGridLayout } from 'ag-test-utils/polyfills/mockGridLayout';
 
 import type { GridApi, GridOptions, IViewportDatasource, IViewportDatasourceParams } from 'ag-grid-community';
-import { RowSelectionModule, ScrollApiModule, TextEditorModule, enableDevValidations } from 'ag-grid-community';
+import {
+    ROOT_NODE_ID,
+    RowSelectionModule,
+    ScrollApiModule,
+    TextEditorModule,
+    enableDevValidations,
+} from 'ag-grid-community';
 import { ViewportRowModelModule } from 'ag-grid-enterprise';
 
 import { GridActions } from '../selection/utils';
@@ -190,6 +196,19 @@ describe('viewport row model', () => {
         });
     });
 
+    describe('root row', () => {
+        test('is found by ROOT_NODE_ID, before and after rows load', async () => {
+            const { api, getDs } = createViewportGrid('myGrid', {}, {}, false);
+            const root = api.getRowNode(ROOT_NODE_ID);
+            expect({ id: root?.id, level: root?.level }).toEqual({ id: ROOT_NODE_ID, level: -1 });
+
+            getDs().setRowCount(ROW_COUNT);
+            await asyncSetTimeout(0);
+            expect(api.getRowNode('0')?.data).toEqual({ id: '0', name: 'name-0' });
+            expect(api.getRowNode(ROOT_NODE_ID)).toBe(root);
+        });
+    });
+
     // ---- data updates ------------------------------------------------------
     describe('data updates', () => {
         test('a datasource push for visible rows refreshes the rendered cells and fires modelUpdated', async () => {
@@ -294,6 +313,22 @@ describe('viewport row model', () => {
             api.destroy();
 
             expect(destroyed).toBe(true);
+        });
+
+        test('ignores datasource answers that arrive after the grid is destroyed', async () => {
+            const { api, ranges, getDs } = createViewportGrid('myGrid');
+            await asyncSetTimeout(0);
+            const [firstRow, lastRow] = ranges[ranges.length - 1];
+            const ds = getDs();
+
+            api.destroy();
+
+            const lateData: Record<number, { id: string; name: string }> = {};
+            for (let i = firstRow; i <= lastRow; i++) {
+                lateData[i] = { id: `${i}`, name: `late-${i}` };
+            }
+            expect(() => ds.setRowData(lateData)).not.toThrow();
+            expect(() => ds.setRowCount(ROW_COUNT * 2, true)).not.toThrow();
         });
 
         test('warns when the datasource has no init method', () => {

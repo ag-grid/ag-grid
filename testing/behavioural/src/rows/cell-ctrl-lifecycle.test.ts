@@ -117,6 +117,90 @@ describe('cell ctrl lifecycle', () => {
 
     // A cell whose wrapper contents change - here a row drag handle appearing - cannot be refreshed
     // in place, so the ctrl is destroyed and rebuilt.
+    test('a cell renderer redrawing one row as its column is shown leaves that row redrawn and the rows laid out after it with the column', async () => {
+        let redrawn = false;
+        const calls: string[] = [];
+        const rowData: Row[] = [...ROW_DATA, { id: 'r3', a: 'a3', b: 'b3' }];
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { colId: 'a', field: 'a' },
+                {
+                    colId: 'b',
+                    field: 'b',
+                    hide: true,
+                    valueGetter: (params) => {
+                        calls.push(`${params.node?.id} ${redrawn ? 'after' : 'before'} the redraw`);
+                        return params.data?.b;
+                    },
+                    cellRenderer: (params: ICellRendererParams<Row>) => {
+                        // the first row's cell redraws its own row while the later rows are still laid out
+                        if (!redrawn) {
+                            redrawn = true;
+                            params.api.redrawRows({ rowNodes: [params.node] });
+                        }
+                        return params.value;
+                    },
+                },
+            ],
+            rowData,
+            getRowId: (params) => params.data.id,
+            suppressAnimationFrame: true,
+        });
+        await asyncSetTimeout(0);
+
+        calls.length = 0;
+        api.setColumnsVisible(['b'], true);
+        await asyncSetTimeout(0);
+
+        expect({ calls, cells: [0, 1, 2].map((rowIndex) => cellFor(api, rowIndex, 'b')?.textContent) }).toEqual({
+            calls: ['r1 before the redraw', 'r1 after the redraw', 'r2 after the redraw', 'r3 after the redraw'],
+            cells: ['b1', 'b2', 'b3'],
+        });
+    });
+
+    test('a cell renderer hiding another column of its row as its column is shown leaves the row with the cells of the shown columns', async () => {
+        let hidden = false;
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [
+                { colId: 'a', field: 'a' },
+                {
+                    colId: 'b',
+                    field: 'b',
+                    hide: true,
+                    cellRenderer: (params: ICellRendererParams<Row>) => {
+                        if (!hidden) {
+                            hidden = true;
+                            params.api.setColumnsVisible(['a'], false);
+                        }
+                        return params.value;
+                    },
+                },
+            ],
+            rowData: [...ROW_DATA, { id: 'r3', a: 'a3', b: 'b3' }],
+            getRowId: (params) => params.data.id,
+            suppressAnimationFrame: true,
+        });
+        await asyncSetTimeout(0);
+
+        api.setColumnsVisible(['b'], true);
+        await asyncSetTimeout(0);
+
+        expect({
+            columns: api.getAllDisplayedColumns().map((column) => column.getColId()),
+            cells: [0, 1, 2].map((rowIndex) => ({
+                a: cellFor(api, rowIndex, 'a')?.textContent ?? null,
+                b: cellFor(api, rowIndex, 'b')?.textContent,
+            })),
+        }).toEqual({
+            columns: ['b'],
+            cells: [
+                { a: null, b: 'b1' },
+                { a: null, b: 'b2' },
+                { a: null, b: 'b3' },
+            ],
+        });
+    });
+
     test('a column gaining a row drag handle rebuilds the cell rather than refreshing it', async () => {
         const columnDefs: ColDef<Row>[] = [
             { colId: 'a', field: 'a' },

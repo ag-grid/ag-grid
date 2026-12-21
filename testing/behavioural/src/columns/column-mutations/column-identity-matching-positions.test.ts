@@ -16,15 +16,6 @@ describe('Column ids by position and definitions matched by their place', () => 
     /** Each column of `api` as the index it had in `before`, -1 for a new one. */
     const keptFrom = (api: GridApi, before: readonly unknown[]): number[] =>
         api.getColumns()!.map((col) => before.indexOf(col));
-    /** Each column after setting `after` on a grid of `before`, as the index it had there, -1 for a new one. */
-    const rematch = (before: ColDef[], after: ColDef[]): number[] => {
-        const api = gridsManager.createGrid('myGrid', { columnDefs: before });
-        const cols = api.getColumns()!.slice();
-        api.setGridOption('columnDefs', after);
-        const kept = keptFrom(api, cols);
-        api.destroy();
-        return kept;
-    };
 
     test('padding groups take ids after the ones definitions take by position, each its own', () => {
         const api = gridsManager.createGrid('myGrid', {
@@ -82,89 +73,79 @@ describe('Column ids by position and definitions matched by their place', () => 
 
     describe('definitions sharing a field, as the examples of Updating Column Definitions: Matching Columns', () => {
         const price = (headerName: string, context?: string): ColDef => ({ field: 'price', headerName, context });
-
-        test('definitions with other values in two groups each keep the column of their own group', () => {
-            const groups = (...values: string[]): ColGroupDef[] => [
-                { headerName: 'G', children: [price('X', values[0])] },
-                { headerName: 'H', children: [price('X', values[1])] },
-            ];
-            const api = gridsManager.createGrid('myGrid', { columnDefs: groups('p', 'q') });
-            const before = api.getColumns()!.slice();
-
-            api.setGridOption('columnDefs', groups('q', 'r'));
-
-            expect(keptFrom(api, before)).toEqual([0, 1]);
-        });
-
-        test('definitions equal to each other keep the columns left in order, whatever columns sit between them', () => {
-            const a: ColDef = { field: 'a' };
-            const b: ColDef = { field: 'b' };
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [a, price('X'), b, price('X')],
-            });
-            const before = api.getColumns()!.slice();
-
-            api.setGridOption('columnDefs', [price('X'), price('X'), a, b]);
-
-            expect(keptFrom(api, before)).toEqual([1, 3, 0, 2]);
-        });
-
         const a: ColDef = { field: 'a' };
         const b: ColDef = { field: 'b' };
-
-        test('renamed definitions left after one takes the column beside it take as many columns left in the previous order', () => {
-            expect([
-                rematch([a, price('A'), b, price('B')], [a, price('X'), price('Y'), b]),
-                rematch([a, price('A'), b, price('B'), price('C')], [a, price('X'), price('Y'), price('Z'), b]),
-            ]).toEqual([
-                [0, 1, 3, 2],
-                [0, 1, 3, 4, 2],
-            ]);
+        const group = (headerName: string, ...children: (ColDef | ColGroupDef)[]): ColGroupDef => ({
+            headerName,
+            children,
         });
+        // Each row: definitions before and after, then each column after as the index it had before (-1: new).
+        test.each<[string, (ColDef | ColGroupDef)[], (ColDef | ColGroupDef)[], number[]]>([
+            ['reordered: each keeps its column', [price('Bid'), price('Ask')], [price('Ask'), price('Bid')], [1, 0]],
+            ['one removed: the other keeps its column', [price('Bid'), price('Ask')], [price('Ask')], [1]],
+            ['one added before: the other keeps its column', [price('Ask')], [price('Bid'), price('Ask')], [-1, 0]],
+            [
+                'a moved one keeps its column while others are replaced',
+                [price('Bid'), price('Ask'), price('Mid')],
+                [price('Mid'), price('Quote')],
+                [2, -1],
+            ],
+            [
+                'equal headerNames swapped: each by its other values',
+                [price('X', 'p'), price('X', 'q')],
+                [price('X', 'q'), price('X', 'p')],
+                [1, 0],
+            ],
+            ['equal ones: in order', [price('X'), price('X'), price('X')], [price('X'), price('X')], [0, 1]],
+            [
+                'equal ones pair in order before a changed one, which takes the column left',
+                [price('X'), price('X'), price('X')],
+                [price('X'), price('Y'), price('X')],
+                [0, 2, 1],
+            ],
+            [
+                'equal ones moved before other columns: in order',
+                [a, price('X'), b, price('X')],
+                [price('X'), price('X'), a, b],
+                [1, 3, 0, 2],
+            ],
+            [
+                'one of three equal ones: the first',
+                [a, price('X'), b, price('X'), price('X')],
+                [price('X'), a, b],
+                [1, 0, 2],
+            ],
+            [
+                'by values, then by headerName',
+                [group('G', price('X', 'p')), group('H', price('X', 'q'))],
+                [group('G', price('X', 'q')), group('H', price('X', 'r'))],
+                [1, 0],
+            ],
+            [
+                'out of its group: by values',
+                [group('G', price('X', 'p')), group('H', price('X', 'q'))],
+                [group('G', price('X', 'p')), price('X', 'q')],
+                [0, 1],
+            ],
+            [
+                'wrapped in a new group: by values',
+                [group('G', price('X', 'p')), price('X', 'q')],
+                [group('G', group('H', price('X', 'p'))), price('X', 'q')],
+                [0, 1],
+            ],
+            [
+                'equal ones keep their group when the groups swap',
+                [group('Y', price('X')), group('Z', price('X'))],
+                [group('Z', price('X')), group('Y', price('X'))],
+                [1, 0],
+            ],
+        ])('%s', (_title, before, after, expected) => {
+            const api = gridsManager.createGrid('myGrid', { columnDefs: before });
+            const cols = api.getColumns()!.slice();
 
-        test('a definition after a new column takes the column right after the column of the definition before it', () => {
-            expect(rematch([a, price('X'), price('X'), price('X')], [{ field: 'z' }, a, price('X')])).toEqual([
-                -1, 0, 1,
-            ]);
-        });
+            api.setGridOption('columnDefs', after);
 
-        test('a definition keeps the equal column right after the column of the definition before it, also when that definition changed', () => {
-            const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [{ field: 'a' }, price('X'), price('X')],
-            });
-            const before = api.getColumns()!.slice();
-
-            api.setGridOption('columnDefs', [{ field: 'a', headerName: 'A' }, price('X')]);
-
-            expect(keptFrom(api, before)).toEqual([0, 1]);
-        });
-
-        test('a function a definition of another field holds counts only as set for the columns of this field', () => {
-            const total = (): number => 1;
-            const qty = (extra: ColDef = {}): ColDef => ({ field: 'qty', headerName: 'Q', ...extra });
-            const cost = (extra: ColDef = {}): ColDef => ({ field: 'cost', headerName: 'P', ...extra });
-
-            expect(
-                rematch(
-                    [qty({ valueGetter: total }), qty(), cost({ valueGetter: total }), cost()],
-                    [cost({ valueGetter: total }), qty({ valueGetter: (): number => 2 })]
-                )
-            ).toEqual([2, 0]);
-        });
-    });
-
-    describe('keyless definitions', () => {
-        const a: ColDef = { field: 'a' };
-        const b: ColDef = { field: 'b' };
-        const price = (headerName: string): ColDef => ({ field: 'price', headerName });
-
-        test('renamed keyless definitions each take the keyless column beside the column of the definition before them, before a new column and definitions sharing a field', () => {
-            expect(
-                rematch(
-                    [a, { headerName: 'X1' }, b, { headerName: 'X2' }, price('P'), price('Q')],
-                    [a, { headerName: 'Y1' }, b, { headerName: 'Y2' }, { field: 'z' }, price('P'), price('Q')]
-                )
-            ).toEqual([0, 1, 2, 3, -1, 4, 5]);
+            expect(keptFrom(api, cols)).toEqual(expected);
         });
     });
 });

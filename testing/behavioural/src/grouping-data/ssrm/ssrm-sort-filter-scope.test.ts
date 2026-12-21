@@ -4,8 +4,10 @@ import { waitForNoLoadingRows } from 'ag-test-utils/ssrm-test-utils';
 import type {
     AdvancedFilterModel,
     ColDef,
+    FilterState,
     GridApi,
     GridOptions,
+    GridState,
     IServerSideGetRowsParams,
     IServerSideGetRowsRequest,
 } from 'ag-grid-community';
@@ -166,7 +168,7 @@ describe('SSRM sort/filter refresh-scope characterisation', () => {
         expect(routes(requests)).toEqual(['UK/Cycling']);
 
         await new GridRows(api, 'sortAllLevels-false after sort').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP id:g-UK ag-Grid-AutoColumn:"UK" country:"UK"
             │ ├─┬ GROUP-leafGroup id:g-UK-Cycling ag-Grid-AutoColumn:"Cycling" country:"UK" sport:"Cycling"
             │ │ ├── LEAF id:leaf-UK-Cycling-Alice ag-Grid-AutoColumn:"Alice" country:"UK" sport:"Cycling" athlete:"Alice" score:30 gold:3
@@ -174,6 +176,31 @@ describe('SSRM sort/filter refresh-scope characterisation', () => {
             │ └── GROUP-leafGroup collapsed id:g-UK-Rowing ag-Grid-AutoColumn:"Rowing" country:"UK" sport:"Rowing"
             └── GROUP collapsed id:g-US ag-Grid-AutoColumn:"US" country:"US"
         `);
+    });
+
+    test('reversing the sort of a group column, or changing only its sort type, re-requests the level it groups', async () => {
+        const requests: Request[] = [];
+        const api = gridsManager.createGrid(null, createGroupedGridOptions(requests));
+        await waitForEvent('firstDataRendered', api);
+        api.applyColumnState({ state: [{ colId: 'country', sort: 'asc' }] });
+        await waitForNoLoadingRows(api);
+        requests.length = 0;
+
+        // the same column at the same place in the sort: only its direction changes
+        api.applyColumnState({ state: [{ colId: 'country', sort: 'desc' }] });
+        await waitForNoLoadingRows(api);
+
+        expect(requests).toEqual([
+            { groupKeys: [], sort: [{ colId: 'country', sort: 'desc', type: 'default' }], filter: expect.anything() },
+        ]);
+        requests.length = 0;
+
+        api.applyColumnState({ state: [{ colId: 'country', sort: 'desc', sortType: 'absolute' }] });
+        await waitForNoLoadingRows(api);
+
+        expect(requests).toEqual([
+            { groupKeys: [], sort: [{ colId: 'country', sort: 'desc', type: 'absolute' }], filter: expect.anything() },
+        ]);
     });
 
     test('reversing the sort of a group column re-requests the level it groups', async () => {
@@ -416,6 +443,49 @@ describe('SSRM sort/filter refresh-scope characterisation', () => {
         ]);
     });
 
+    test.each([
+        { toggle: 'on', from: 'a column filter' },
+        { toggle: 'off', from: 'an advanced filter' },
+    ])(
+        'serverSideOnlyRefreshFilteredGroups true: turning the Advanced Filter $toggle, dropping $from on a group column, re-requests the stores of that group level',
+        async (row) => {
+            const requests: Request[] = [];
+            const turningOn = row.toggle === 'on';
+            const base = createGroupedGridOptions(requests, {
+                serverSideOnlyRefreshFilteredGroups: true,
+                enableAdvancedFilter: !turningOn,
+            });
+            const api = gridsManager.createGrid(
+                null,
+                {
+                    ...base,
+                    columnDefs: base.columnDefs!.map((def) =>
+                        'field' in def && def.field === 'sport'
+                            ? { ...def, cellDataType: 'text', filter: 'agTextColumnFilter' }
+                            : def
+                    ),
+                },
+                { modules: [AdvancedFilterModule, TextFilterModule] }
+            );
+            await waitForEvent('firstDataRendered', api);
+            if (turningOn) {
+                api.setFilterModel({ sport: { filterType: 'text', type: 'equals', filter: 'Cycling' } });
+            } else {
+                api.setAdvancedFilterModel({ filterType: 'text', colId: 'sport', type: 'equals', filter: 'Cycling' });
+            }
+            await waitForNoLoadingRows(api);
+            await expandGroupByKey(api, 'UK');
+            await expandGroupByKey(api, 'Cycling');
+            requests.length = 0;
+
+            api.setGridOption('enableAdvancedFilter', turningOn);
+            await waitForNoLoadingRows(api);
+
+            // as dropping a group condition from an advanced filter does: its level and the stores under it
+            expect(routes(requests)).toEqual(['UK', 'UK/Cycling']);
+        }
+    );
+
     test('turning the Advanced Filter on drops the column filters from the next request, and off drops the advanced one', async () => {
         const requests: Request[] = [];
         const columnDefs: ColDef[] = [
@@ -472,6 +542,38 @@ describe('SSRM sort/filter refresh-scope characterisation', () => {
             offWithoutModel: {},
             withAdvancedModel: model,
             afterOff: {},
+        });
+    });
+
+    test('turning the Advanced Filter on raises filterChanged for the dropped column filter before the reloaded rows raise modelUpdated', async () => {
+        const api = gridsManager.createGrid(
+            null,
+            {
+                columnDefs: [
+                    { field: 'athlete', cellDataType: 'text' },
+                    { field: 'score', cellDataType: 'number', filter: 'agNumberColumnFilter' },
+                ],
+                rowModelType: 'serverSide',
+                serverSideDatasource: {
+                    getRows: (params: IServerSideGetRowsParams) =>
+                        params.success({ rowData: LEAF_ROWS.map((row) => ({ ...row })), rowCount: LEAF_ROWS.length }),
+                },
+            },
+            { modules: [AdvancedFilterModule] }
+        );
+        await waitForEvent('firstDataRendered', api);
+        api.setFilterModel({ score: { filterType: 'number', type: 'greaterThan', filter: 25 } });
+        await waitForNoLoadingRows(api);
+        const events: string[] = [];
+        api.addEventListener('filterChanged', () => events.push('filterChanged'));
+        api.addEventListener('modelUpdated', () => events.push('modelUpdated'));
+
+        api.setGridOption('enableAdvancedFilter', true);
+        await waitForNoLoadingRows(api);
+
+        expect({ first: events[0], reloaded: events.includes('modelUpdated') }).toEqual({
+            first: 'filterChanged',
+            reloaded: true,
         });
     });
 
@@ -547,6 +649,46 @@ describe('SSRM sort/filter refresh-scope characterisation', () => {
 
         expect(requests.map((request) => request.rowGroupCols.map((col) => col.field))).toEqual([['sport']]);
     });
+
+    const modelUpdatedBy = async (state: GridState): Promise<number> => {
+        const api = createRequestRecordingGrid([], {
+            columnDefs: [{ field: 'country' }, { field: 'athlete' }, { field: 'gold', filter: 'agNumberColumnFilter' }],
+        });
+        await waitForEvent('firstDataRendered', api);
+        let count = 0;
+        api.addEventListener('modelUpdated', () => ++count);
+        await runToIdle(() => api.setState({ ...api.getState(), ...state }));
+        gridsManager.reset();
+        return count;
+    };
+    const goldFilter: FilterState | undefined = {
+        filterModel: { gold: { filterType: 'number', type: 'greaterThan', filter: 0 } },
+    };
+
+    test('a state adding a sort to a filter raises as many modelUpdated as the filter alone', async () => {
+        const filterOnly = await modelUpdatedBy({ filter: goldFilter });
+        const both = await modelUpdatedBy({
+            filter: goldFilter,
+            sort: { sortModel: [{ colId: 'gold', sort: 'desc' }] },
+        });
+
+        expect(filterOnly).toBeGreaterThan(0);
+        expect(both).toBe(filterOnly);
+    });
+
+    test.each([
+        { title: 'the row groups', state: { rowGroup: { groupColIds: ['country'] } } },
+        { title: 'the pivot columns', state: { pivot: { pivotMode: false, pivotColIds: ['athlete'] } } },
+    ] satisfies { title: string; state: GridState }[])(
+        'a state adding a filter to $title raises as many modelUpdated as $title alone',
+        async (row) => {
+            const stateOnly = await modelUpdatedBy(row.state);
+            const both = await modelUpdatedBy({ ...row.state, filter: goldFilter });
+
+            expect(stateOnly).toBeGreaterThan(0);
+            expect(both).toBe(stateOnly);
+        }
+    );
 
     // --- Scenario 3: purgeClosedRowNodes -----------------------------------------------------
 

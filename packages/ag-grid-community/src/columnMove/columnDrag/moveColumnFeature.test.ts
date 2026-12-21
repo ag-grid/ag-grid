@@ -56,8 +56,8 @@ function createFeature(pinned: 'left' | 'right' | null, rtl = false) {
             }),
         },
         visibleCols: {
-            getLeftStickyColumnContainerWidth: () => 50,
-            getRightStickyColumnContainerWidth: () => 50,
+            leftWidth: 50,
+            rightWidth: 50,
         },
     };
 

@@ -10,6 +10,7 @@ import {
     installFilterLayoutMock,
     uninstallFilterLayoutMock,
 } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import type { GridApi } from 'ag-grid-community';
 import {
@@ -19,6 +20,16 @@ import {
     enableDevValidations,
     setupAgTestIds,
 } from 'ag-grid-community';
+
+/** Silences `console.warn` for the running test, restored after it; reads each warning printed, as one line. */
+function captureWarnings(): () => string[] {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warnSpy.mockRestore());
+    return () => warnSpy.mock.calls.map((args) => args.join(' '));
+}
+
+/** Deprecation #348: legacy filter mode, chosen with `enableFilterHandlers: false`. */
+const LEGACY_FILTER_MODE_DEPRECATED = expect.stringMatching(/warning #348 `enableFilterHandlers: false` is deprecated/);
 
 /** Clicks an apply-panel button by label (harness only exposes Apply/Clear; Reset needs this). */
 async function clickPanelButton(label: string): Promise<void> {
@@ -220,6 +231,7 @@ describe('Text Filter — buttons & model round-trip', () => {
         'the join radio revealed by typing can be found by its test ID (enableFilterHandlers: %s)',
         async (enableFilterHandlers) => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [348] });
+            const warnings = captureWarnings();
             const api: GridApi = await gridsManager.createGridAndWait('grid1', {
                 enableFilterHandlers,
                 columnDefs: [{ field: 'name', filter: 'agTextColumnFilter', filterParams: { buttons: ['apply'] } }],
@@ -257,6 +269,7 @@ describe('Text Filter — buttons & model round-trip', () => {
                 ├── LEAF id:0 name:"Alice"
                 └── LEAF id:1 name:"Bob"
             `);
+            expect(warnings()).toEqual(enableFilterHandlers ? [] : [LEGACY_FILTER_MODE_DEPRECATED]);
         }
     );
 

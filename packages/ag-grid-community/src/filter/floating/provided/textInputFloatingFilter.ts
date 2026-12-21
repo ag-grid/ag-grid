@@ -13,7 +13,9 @@ import type {
 } from '../../provided/text/iTextFilter';
 import { trimInputForFilter } from '../../provided/text/textFilterUtils';
 import type { FloatingFilterDisplayParams } from '../floatingFilter';
-import { _addFloatingFilterValueTooltip } from './floatingFilterValueTooltip';
+import { _addReadOnlyFilterInputListeners, _clearFloatingFilterModel } from '../floatingFilterUtils';
+import { _addFloatingFilterValueTooltip } from '../floatingFilterValueTooltipSource';
+import type { FloatingFilterValueTooltipSource } from '../floatingFilterValueTooltipSource';
 import type { FloatingFilterInputService } from './iFloatingFilterInputService';
 import { SimpleFloatingFilter } from './simpleFloatingFilter';
 
@@ -35,12 +37,16 @@ export abstract class TextInputFloatingFilter<
 
     private applyActive: boolean;
     private pendingEdit = false;
-    private refreshValueTooltip?: () => void;
+    private editable = false;
+    private tooltipSource?: FloatingFilterValueTooltipSource;
 
     protected abstract createFloatingFilterInputService(params: TParams): FloatingFilterInputService;
 
     public postConstruct(): void {
         this.setTemplate(TextInputFloatingFilterElement);
+        _addReadOnlyFilterInputListeners(this, this.eFloatingFilterInputContainer, () =>
+            this.params.showParentFilter()
+        );
     }
     protected override defaultDebounceMs: number = 500;
 
@@ -55,20 +61,23 @@ export abstract class TextInputFloatingFilter<
             return;
         }
         inputSvc.setValue(this.filterModelFormatter.getModelAsString(model));
-        this.refreshValueTooltip?.();
+        this.tooltipSource?.refresh();
         this.pendingEdit = false;
+    }
+
+    public getInputElement(): HTMLInputElement | null | undefined {
+        return this.inputSvc.getInputElement();
     }
 
     protected override setParams(params: TParams): void {
         this.setupFloatingFilterInputService(params);
         super.setParams(params);
         this.setTextInputParams(params);
-        this.refreshValueTooltip = _addFloatingFilterValueTooltip(
-            this,
-            this.beans,
-            () => this.params.column,
-            () => this.inputSvc.getInputElement()
-        );
+        const tooltipSource = _addFloatingFilterValueTooltip(this.beans, this, params.column);
+        this.tooltipSource = tooltipSource;
+        if (tooltipSource) {
+            this.addManagedListeners(this.getGui(), { input: () => tooltipSource.refresh() });
+        }
     }
 
     private setupFloatingFilterInputService(params: TParams): void {
@@ -91,6 +100,7 @@ export abstract class TextInputFloatingFilter<
             ariaLabel: this.getAriaLabel(column as AgColumn),
             autoComplete: browserAutoComplete ?? (filterParams as ITextFilterParams).browserAutoComplete,
             placeholder,
+            clearButton: !readOnly,
         });
 
         this.applyActive = _isUseApplyButton(filterParams as ITextFilterParams);
@@ -104,9 +114,13 @@ export abstract class TextInputFloatingFilter<
                 debounceTimeout = debouncedSync(e);
             });
             inputSvc.setValueClearedListener(() => {
-                this.refreshValueTooltip?.();
+                this.tooltipSource?.refresh();
                 clearTimeout(debounceTimeout);
-                this.syncUpWithParentFilter();
+                if (this.editable) {
+                    this.syncUpWithParentFilter();
+                } else {
+                    _clearFloatingFilterModel(this.beans, this.params);
+                }
             });
         }
     }
@@ -124,7 +138,7 @@ export abstract class TextInputFloatingFilter<
         this.destroyBean(previous);
         this.setupFloatingFilterInputService(params);
         this.inputSvc.setValue(value, true);
-        this.refreshValueTooltip?.();
+        this.tooltipSource?.refresh();
     }
 
     private syncUpWithParentFilter(e?: KeyboardEvent): void {
@@ -147,7 +161,7 @@ export abstract class TextInputFloatingFilter<
         if ((params.filterParams as ITextFilterParams).trimInput) {
             value = trimInputForFilter(value);
             inputSvc.setValue(value, true); // ensure visible value is trimmed
-            this.refreshValueTooltip?.();
+            this.tooltipSource?.refresh();
         }
 
         if (reactive) {
@@ -182,7 +196,8 @@ export abstract class TextInputFloatingFilter<
     }
 
     protected setEditable(editable: boolean): void {
+        this.editable = editable;
         this.inputSvc.setEditable(editable);
-        this.refreshValueTooltip?.();
+        this.tooltipSource?.refresh();
     }
 }

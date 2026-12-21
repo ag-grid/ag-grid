@@ -8,6 +8,8 @@ export interface IServerSideStore extends Bean {
      * Returns the first child of the group (index 0), if the node is not loaded, returns null.
      */
     getFirstNode(): IRowNode | null;
+    /** Whether any row of this level is loaded, whatever its index. */
+    hasLoadedNodes(): boolean;
 }
 
 export interface StoreRefreshAfterParams {

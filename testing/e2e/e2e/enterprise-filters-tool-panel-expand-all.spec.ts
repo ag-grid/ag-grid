@@ -18,7 +18,7 @@ test.describe('Filters tool panel expand-all button', () => {
         });
         const sideButton = grid.getByRole('tab', { name: 'Filters' });
         const expandAll = grid.getByRole('button', { name: /^(Expand|Collapse) All Filter Groups$/ });
-        const search = grid.getByRole('textbox', { name: 'Filter Columns Input' });
+        const search = grid.getByRole('textbox', { name: 'Search columns' });
         const expectNameAndState = async (name: string, expanded: string) => {
             await expect(expandAll).toHaveAccessibleName(name);
             await expect(expandAll).toHaveAttribute('aria-expanded', expanded);

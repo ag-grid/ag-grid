@@ -6,14 +6,20 @@ import type { IFilter } from '../../../interfaces/iFilter';
 import type { ElementParams } from '../../../utils/element';
 import { Component } from '../../../widgets/component';
 import type { GridInputTextField } from '../../../widgets/gridWidgetTypes';
+import type { IProvidedFilterParams } from '../../provided/iProvidedFilter';
 import type {
     FloatingFilterDisplayParams,
     IFloatingFilterComp,
     IFloatingFilterParams,
     IFloatingFilterParent,
 } from '../floatingFilter';
-import { _getFloatingFilterAriaLabel } from '../floatingFilterUtils';
-import { _addFloatingFilterValueTooltip } from './floatingFilterValueTooltip';
+import {
+    _addReadOnlyFilterInputListeners,
+    _clearFloatingFilterModel,
+    _getFloatingFilterAriaLabel,
+} from '../floatingFilterUtils';
+import { _addFloatingFilterValueTooltip } from '../floatingFilterValueTooltipSource';
+import type { FloatingFilterValueTooltipSource } from '../floatingFilterValueTooltipSource';
 
 const ReadOnlyFloatingFilterElement: ElementParams = {
     tag: 'div',
@@ -34,6 +40,7 @@ export class ReadOnlyFloatingFilter extends Component implements IFloatingFilter
     private readonly eFloatingFilterText: GridInputTextField = RefPlaceholder;
 
     private params: IFloatingFilterParams;
+    private tooltipSource?: FloatingFilterValueTooltipSource;
 
     constructor() {
         super(ReadOnlyFloatingFilterElement, [AgInputTextFieldSelector]);
@@ -44,17 +51,22 @@ export class ReadOnlyFloatingFilter extends Component implements IFloatingFilter
         if (!this.params) {
             this.addManagedListeners(params.column as AgColumn, { headerNameChanged: () => this.refreshAriaLabel() });
             this.params = params;
-            _addFloatingFilterValueTooltip(this, this.beans, () => this.params.column, this.eFloatingFilterText);
+            this.tooltipSource = _addFloatingFilterValueTooltip(this.beans, this.eFloatingFilterText, params.column);
+            this.eFloatingFilterText.setReadOnly(true).onValueClear(() => {
+                this.tooltipSource?.refresh();
+                _clearFloatingFilterModel(this.beans, this.params);
+            });
+            _addReadOnlyFilterInputListeners(this, this.getGui(), () => this.params.showParentFilter());
         }
         this.params = params;
-        this.eFloatingFilterText.setDisabled(true);
+        this.eFloatingFilterText.setClearButtonEnabled(!(params.filterParams as IProvidedFilterParams).readOnly);
         this.refreshAriaLabel();
         if (this.gos.get('enableFilterHandlers')) {
             const reactiveParams = params as unknown as FloatingFilterDisplayParams;
             const handler = reactiveParams.getHandler();
             if (handler.getModelAsString) {
                 const modelAsString = handler.getModelAsString(reactiveParams.model);
-                this.eFloatingFilterText.setValue(modelAsString);
+                this.setText(modelAsString);
             }
         }
     }
@@ -67,7 +79,7 @@ export class ReadOnlyFloatingFilter extends Component implements IFloatingFilter
 
     public onParentModelChanged(parentModel: any): void {
         if (parentModel == null) {
-            this.eFloatingFilterText.setValue('');
+            this.setText('');
             return;
         }
 
@@ -77,10 +89,14 @@ export class ReadOnlyFloatingFilter extends Component implements IFloatingFilter
             // AFTER the filter is created, not allowing inspection before this (we create floating filters as columns
             // are drawn, but the parent filters are only created when needed).
             if (filterInstance.getModelAsString) {
-                const modelAsString = filterInstance.getModelAsString(parentModel);
-                this.eFloatingFilterText.setValue(modelAsString);
+                this.setText(filterInstance.getModelAsString(parentModel));
             }
         });
+    }
+
+    private setText(text: string): void {
+        this.eFloatingFilterText.setValue(text);
+        this.tooltipSource?.refresh();
     }
 
     public refresh(params: IFloatingFilterParams): void {

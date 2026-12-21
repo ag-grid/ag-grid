@@ -4085,6 +4085,833 @@ ignore:
             Used in build & dev - not included in final production build
         expires: '2027-03-02T00:00:00.000Z'
         created: 2026-11-24T10:24:09.759Z
+  SNYK-JS-AXIOS-23188833:
+    - '@axe-core/cli@4.13.0 > chromedriver@154.0.0 > axios@1.20.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.537Z
+    - rulesync@8.8.1 > fastmcp@3.34.0 > mcp-proxy@6.7.21 > pipenet@1.4.0 > axios@1.20.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.538Z
+  SNYK-JS-CROSSSPAWN-23184491:
+    - '@swc/cli@0.8.1 > @xhmikosr/bin-wrapper@14.2.3 > @xhmikosr/bin-check@8.2.1 > execa@9.6.1 > cross-spawn@7.0.6':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.539Z
+    - rulesync@8.8.1 > fastmcp@3.34.0 > execa@9.6.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.540Z
+    - eslint@10.13.0 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.541Z
+    - glob@11.1.0 > foreground-child@3.3.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.542Z
+    - patch-package@8.0.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.543Z
+    - rulesync@8.8.1 > @modelcontextprotocol/sdk@1.27.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.544Z
+    - '@swc/cli@0.8.1 > @xhmikosr/bin-wrapper@14.2.3 > binary-version-check@6.1.0 > binary-version@7.1.0 > execa@8.0.1 > cross-spawn@7.0.6':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.545Z
+    - rulesync@8.8.1 > fastmcp@3.34.0 > @modelcontextprotocol/sdk@1.26.0 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.546Z
+    - rulesync@8.8.1 > fastmcp@3.34.0 > mcp-proxy@6.7.21 > @modelcontextprotocol/client@2.4.0 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.547Z
+  SNYK-JS-CROSSSPAWN-23184493:
+    - '@swc/cli@0.8.1 > @xhmikosr/bin-wrapper@14.2.3 > @xhmikosr/bin-check@8.2.1 > execa@9.6.1 > cross-spawn@7.0.6':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.548Z
+    - rulesync@8.8.1 > fastmcp@3.34.0 > execa@9.6.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.549Z
+    - eslint@10.13.0 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.550Z
+    - glob@11.1.0 > foreground-child@3.3.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.551Z
+    - patch-package@8.0.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.552Z
+    - rulesync@8.8.1 > @modelcontextprotocol/sdk@1.27.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.553Z
+    - '@swc/cli@0.8.1 > @xhmikosr/bin-wrapper@14.2.3 > binary-version-check@6.1.0 > binary-version@7.1.0 > execa@8.0.1 > cross-spawn@7.0.6':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.554Z
+    - rulesync@8.8.1 > fastmcp@3.34.0 > @modelcontextprotocol/sdk@1.26.0 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.555Z
+    - rulesync@8.8.1 > fastmcp@3.34.0 > mcp-proxy@6.7.21 > @modelcontextprotocol/client@2.4.0 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.556Z
+  SNYK-JS-CROSSSPAWN-23184495:
+    - '@swc/cli@0.8.1 > @xhmikosr/bin-wrapper@14.2.3 > @xhmikosr/bin-check@8.2.1 > execa@9.6.1 > cross-spawn@7.0.6':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.557Z
+    - rulesync@8.8.1 > fastmcp@3.34.0 > execa@9.6.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.558Z
+    - eslint@10.13.0 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.559Z
+    - glob@11.1.0 > foreground-child@3.3.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.560Z
+    - patch-package@8.0.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.561Z
+    - rulesync@8.8.1 > @modelcontextprotocol/sdk@1.27.1 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.562Z
+    - '@swc/cli@0.8.1 > @xhmikosr/bin-wrapper@14.2.3 > binary-version-check@6.1.0 > binary-version@7.1.0 > execa@8.0.1 > cross-spawn@7.0.6':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.563Z
+    - rulesync@8.8.1 > fastmcp@3.34.0 > @modelcontextprotocol/sdk@1.26.0 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.564Z
+    - rulesync@8.8.1 > fastmcp@3.34.0 > mcp-proxy@6.7.21 > @modelcontextprotocol/client@2.4.0 > cross-spawn@7.0.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.565Z
+  SNYK-JS-DOMUTILS-23745867:
+    - cssnano@7.1.9 > cssnano-preset-default@7.0.17 > postcss-svgo@7.1.3 > svgo@4.1.0 > css-select@6.0.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.566Z
+  SNYK-JS-DOMUTILS-23745872:
+    - cssnano@7.1.9 > cssnano-preset-default@7.0.17 > postcss-svgo@7.1.3 > svgo@4.1.0 > css-select@6.0.0 > domutils@3.2.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.567Z
+  SNYK-JS-FFLATE-23401432:
+    - '@vitest/ui@5.1.0 > fflate@0.8.3':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.568Z
+    - '@vitest/browser-playwright@5.1.0 > @vitest/browser@5.1.0 > @vitest/ui@5.1.0 > fflate@0.8.3':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.569Z
+  SNYK-JS-FORMDATA-23775757:
+    - '@types/node-fetch@2.6.13 > form-data@4.0.5':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.570Z
+  SNYK-JS-POSTCSSSELECTORPARSER-23775765:
+    - '@nx/rollup@24.0.6 > postcss-modules@6.0.1 > postcss-modules-local-by-default@4.2.0 > postcss-selector-parser@7.1.5':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.571Z
+    - cssnano@7.1.9 > cssnano-preset-default@7.0.17 > postcss-calc@10.1.1 > postcss-selector-parser@7.1.5:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.572Z
+    - '@nx/rollup@24.0.6 > postcss-modules@6.0.1 > postcss-modules-scope@3.2.1 > postcss-selector-parser@7.1.5':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.573Z
+    - cssnano@7.1.9 > cssnano-preset-default@7.0.17 > postcss-discard-comments@7.0.8 > postcss-selector-parser@7.1.5:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.574Z
+    - cssnano@7.1.9 > cssnano-preset-default@7.0.17 > postcss-merge-longhand@7.0.7 > stylehacks@7.0.11 > postcss-selector-parser@7.1.5:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.575Z
+    - cssnano@7.1.9 > cssnano-preset-default@7.0.17 > postcss-merge-rules@7.0.11 > postcss-selector-parser@7.1.5:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.576Z
+    - cssnano@7.1.9 > cssnano-preset-default@7.0.17 > postcss-minify-selectors@7.1.2 > postcss-selector-parser@7.1.5:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.577Z
+    - cssnano@7.1.9 > cssnano-preset-default@7.0.17 > postcss-unique-selectors@7.0.7 > postcss-selector-parser@7.1.5:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.578Z
+    - stylelint@17.16.0 > postcss-selector-parser@7.1.6:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.579Z
+    - postcss-selector-parser@7.1.7:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.580Z
+  SNYK-JS-TAR-23314539:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.581Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.582Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.583Z
+  SNYK-JS-TAR-23314540:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.584Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.585Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.586Z
+  SNYK-JS-TAR-23314541:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.587Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.588Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.589Z
+  SNYK-JS-TAR-23314544:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.590Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.591Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.592Z
+  SNYK-JS-TAR-23314548:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.593Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.594Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.595Z
+  SNYK-JS-TAR-23314552:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.596Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.597Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.598Z
+  SNYK-JS-TAR-23314556:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.599Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.600Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.601Z
+  SNYK-JS-TAR-23314559:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.602Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.603Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.604Z
+  SNYK-JS-TAR-23314562:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.605Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.606Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.607Z
+  SNYK-JS-TAR-23314568:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.608Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.609Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.610Z
+  SNYK-JS-TAR-23314571:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.611Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.612Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.613Z
+  SNYK-JS-TAR-23314575:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.614Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.615Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.616Z
+  SNYK-JS-TAR-23314577:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.617Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.618Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.619Z
+  SNYK-JS-TAR-23314581:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.620Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.621Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.622Z
+  SNYK-JS-TAR-23314582:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.623Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.624Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.625Z
+  SNYK-JS-TAR-23314585:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.626Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.627Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.628Z
+  SNYK-JS-TAR-23314589:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.629Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.630Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.631Z
+  SNYK-JS-TAR-23314592:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.632Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.633Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.634Z
+  SNYK-JS-TAR-23314595:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.635Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.636Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.637Z
+  SNYK-JS-TAR-23314599:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.638Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.639Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.640Z
+  SNYK-JS-TAR-23314602:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.641Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.642Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.643Z
+  SNYK-JS-TAR-23314605:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.644Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.645Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.646Z
+  SNYK-JS-TAR-23314608:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.647Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.648Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.649Z
+  SNYK-JS-TAR-23314611:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.650Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.651Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.652Z
+  SNYK-JS-TAR-23314614:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.653Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.654Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.655Z
+  SNYK-JS-TAR-23314617:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > tar@7.5.22':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.656Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.657Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.658Z
+  SNYK-JS-UNDICI-23775807:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > undici@6.28.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.659Z
+    - rulesync@8.8.1 > fastmcp@3.34.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.660Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.661Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.662Z
+  SNYK-JS-UNDICI-23775814:
+    - rulesync@8.8.1 > fastmcp@3.34.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.663Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.664Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.665Z
+  SNYK-JS-UNDICI-23775819:
+    - rulesync@8.8.1 > fastmcp@3.34.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.666Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.667Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.668Z
+  SNYK-JS-UNDICI-23775821:
+    - rulesync@8.8.1 > fastmcp@3.34.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.669Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.670Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.671Z
+  SNYK-JS-UNDICI-23775828:
+    - rulesync@8.8.1 > fastmcp@3.34.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.672Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.673Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.674Z
+  SNYK-JS-UNDICI-23775829:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > undici@6.28.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.675Z
+    - rulesync@8.8.1 > fastmcp@3.34.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.676Z
+  SNYK-JS-UNDICI-23775833:
+    - rulesync@8.8.1 > fastmcp@3.34.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.677Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.678Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.679Z
+  SNYK-JS-UNDICI-23775839:
+    - '@lavamoat/allow-scripts@5.1.0 > @npmcli/run-script@10.0.4 > node-gyp@12.3.0 > undici@6.28.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.680Z
+    - rulesync@8.8.1 > fastmcp@3.34.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.681Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.682Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.683Z
+  SNYK-JS-UNDICI-23775844:
+    - rulesync@8.8.1 > fastmcp@3.34.0 > undici@7.29.0:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.684Z
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.685Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.686Z
+  SNYK-JS-UNDICI-23775847:
+    - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.687Z
+    - vite@7.3.7 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.688Z
+  SNYK-JS-VITE-23188818:
+    - vite@7.3.7:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.689Z
+  SNYK-JS-WS-23188836:
+    - '@axe-core/cli@4.13.0 > selenium-webdriver@4.44.0 > ws@8.21.3':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.690Z
+    - happy-dom@21.0.4 > ws@8.21.3:
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.691Z
+    - '@vitest/browser-playwright@5.1.0 > @vitest/browser@5.1.0 > ws@8.22.2':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-06T01:38:48.692Z
 patch: {}
 
 # Snyk Code (SAST) exclusion.

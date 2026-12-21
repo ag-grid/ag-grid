@@ -73,7 +73,7 @@ describe('SSRM grouping sticky collapse', () => {
             `);
         await new GridRows(api, `collapsing a sticky SSRM group via setExpanded leaves the group row visible setup`)
             .check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── LEAF_GROUP collapsed id:rowIndex:0
             `);
 
@@ -106,7 +106,7 @@ describe('SSRM grouping sticky collapse', () => {
             api,
             `collapsing a sticky SSRM group via setExpanded leaves the group row visible final state`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:g-A ag-Grid-AutoColumn:"A" group:"A" value:null
             ├── GROUP-leafGroup collapsed id:g-B ag-Grid-AutoColumn:"B" group:"B" value:null
             └── GROUP-leafGroup collapsed id:g-C ag-Grid-AutoColumn:"C" group:"C" value:null
@@ -192,7 +192,7 @@ describe('SSRM grouping sticky collapse', () => {
             api,
             `api.collapseAll() with nested sticky groups moves the viewport to the outermost  setup`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler collapsed id:rowIndex:0
         `);
 
@@ -233,7 +233,7 @@ describe('SSRM grouping sticky collapse', () => {
             api,
             `api.collapseAll() with nested sticky groups moves the viewport to the outermost  after collapseAll`
         ).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP collapsed id:g-A ag-Grid-AutoColumn:"A" group:"A" subgroup:null value:null
             ├── GROUP collapsed id:g-B ag-Grid-AutoColumn:"B" group:"B" subgroup:null value:null
             └── GROUP collapsed id:g-C ag-Grid-AutoColumn:"C" group:"C" subgroup:null value:null

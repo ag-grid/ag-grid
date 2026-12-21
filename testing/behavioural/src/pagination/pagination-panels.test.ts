@@ -84,11 +84,11 @@ describe('paginationPanels', () => {
             expect(api.paginationGetCurrentPage()).toBe(0);
 
             const panel = getPagingPanel(api)!;
-            const nextBtn = panel.querySelector<HTMLElement>('[aria-label="Next Page"]')!;
+            const nextBtn = panel.querySelector<HTMLElement>('[aria-label="Go to next page"]')!;
             nextBtn.click();
             expect(api.paginationGetCurrentPage()).toBe(1);
 
-            const prevBtn = panel.querySelector<HTMLElement>('[aria-label="Previous Page"]')!;
+            const prevBtn = panel.querySelector<HTMLElement>('[aria-label="Go to previous page"]')!;
             prevBtn.click();
             expect(api.paginationGetCurrentPage()).toBe(0);
         });
@@ -132,19 +132,19 @@ describe('paginationPanels', () => {
         test('LTR: navigation buttons use correct icon direction', () => {
             const api = createPaginationGrid(gridsManager);
             const panel = getPagingPanel(api)!;
-            expect(getButtonIconName(panel, 'First Page')).toBe('first');
-            expect(getButtonIconName(panel, 'Previous Page')).toBe('previous');
-            expect(getButtonIconName(panel, 'Next Page')).toBe('next');
-            expect(getButtonIconName(panel, 'Last Page')).toBe('last');
+            expect(getButtonIconName(panel, 'Go to first page')).toBe('first');
+            expect(getButtonIconName(panel, 'Go to previous page')).toBe('previous');
+            expect(getButtonIconName(panel, 'Go to next page')).toBe('next');
+            expect(getButtonIconName(panel, 'Go to last page')).toBe('last');
         });
 
         test('RTL: navigation buttons swap icon direction', () => {
             const api = createPaginationGrid(gridsManager, { enableRtl: true });
             const panel = getPagingPanel(api)!;
-            expect(getButtonIconName(panel, 'First Page')).toBe('last');
-            expect(getButtonIconName(panel, 'Previous Page')).toBe('next');
-            expect(getButtonIconName(panel, 'Next Page')).toBe('previous');
-            expect(getButtonIconName(panel, 'Last Page')).toBe('first');
+            expect(getButtonIconName(panel, 'Go to first page')).toBe('last');
+            expect(getButtonIconName(panel, 'Go to previous page')).toBe('next');
+            expect(getButtonIconName(panel, 'Go to next page')).toBe('previous');
+            expect(getButtonIconName(panel, 'Go to last page')).toBe('first');
         });
 
         test('page summary displays correct values', () => {
@@ -323,7 +323,7 @@ describe('paginationPanels', () => {
                 paginationPanels: ['pageSummary', 'rowSummary', 'pageSize'],
             });
             const panel = getPagingPanel(api)!;
-            const nextBtn = panel.querySelector<HTMLElement>('[aria-label="Next Page"]')!;
+            const nextBtn = panel.querySelector<HTMLElement>('[aria-label="Go to next page"]')!;
             nextBtn.click();
             expect(api.paginationGetCurrentPage()).toBe(1);
         });
@@ -498,7 +498,7 @@ describe('paginationPanels', () => {
                 api.setGridOption('pagination', false);
                 api.setGridOption('pagination', true);
 
-                const nextBtn = panel.querySelector<HTMLElement>('[aria-label="Next Page"]')!;
+                const nextBtn = panel.querySelector<HTMLElement>('[aria-label="Go to next page"]')!;
                 nextBtn.click();
                 expect(api.paginationGetCurrentPage()).toBe(1);
             });
@@ -639,7 +639,7 @@ describe('paginationPanels', () => {
 
                 api.setGridOption('paginationPanels', ['pageSummary', 'rowSummary']);
 
-                const nextBtn = panel.querySelector<HTMLElement>('[aria-label="Next Page"]')!;
+                const nextBtn = panel.querySelector<HTMLElement>('[aria-label="Go to next page"]')!;
                 nextBtn.click();
                 expect(api.paginationGetCurrentPage()).toBe(1);
 
@@ -691,7 +691,7 @@ describe('paginationPanels', () => {
                 paginationPanels: [{ type: 'pageSummary', suppressPageInput: true }],
             });
             const panel = getPagingPanel(api)!;
-            const nextBtn = panel.querySelector<HTMLElement>('[aria-label="Next Page"]')!;
+            const nextBtn = panel.querySelector<HTMLElement>('[aria-label="Go to next page"]')!;
             nextBtn.click();
             expect(api.paginationGetCurrentPage()).toBe(1);
 
@@ -907,11 +907,11 @@ describe('paginationPanels', () => {
             expect(api.paginationGetCurrentPage()).toBe(0);
 
             const panel = getPagingPanel(api)!;
-            const nextBtn = panel.querySelector<HTMLElement>('[aria-label="Next Page"]')!;
+            const nextBtn = panel.querySelector<HTMLElement>('[aria-label="Go to next page"]')!;
             nextBtn.click();
             expect(api.paginationGetCurrentPage()).toBe(1);
 
-            const firstBtn = panel.querySelector<HTMLElement>('[aria-label="First Page"]')!;
+            const firstBtn = panel.querySelector<HTMLElement>('[aria-label="Go to first page"]')!;
             firstBtn.click();
             expect(api.paginationGetCurrentPage()).toBe(0);
         });

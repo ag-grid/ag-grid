@@ -74,16 +74,6 @@ export class AdvancedFilterBuilderItemAddComp extends Component<AdvancedFilterBu
         });
         this.eItem.appendChild(eAddButton.getGui());
 
-        this.createOptionalManagedBean(
-            this.beans.tooltipSvc?.createTooltip({
-                getGui: () => eAddButton.getGui(),
-                getLocation: () => 'advancedFilter',
-                getTooltip: () => ({
-                    value: this.advFilterExpSvc.translate('advancedFilterBuilderAddButtonTooltip'),
-                }),
-            })
-        );
-
         this.createManagedBean(
             new AdvancedFilterBuilderItemNavigationFeature(this.getGui(), this.focusWrapper, eAddButton)
         );

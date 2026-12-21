@@ -23,6 +23,7 @@ import {
     _getGroupTotalRowCallback,
     _getRowHeightAsNumber,
     _getRowIdCallback,
+    _isProtoPollutionKey,
 } from 'ag-grid-community';
 
 import { _createRowNodeFooter, _destroyRowNodeFooter } from '../../../aggregation/footerUtils';
@@ -123,7 +124,7 @@ export class LazyStore extends BeanStub implements IServerSideStore {
     private destroyGrandTotalRow(): void {
         const grandTotalNode = this.getGrandTotalNode();
         if (grandTotalNode) {
-            this.parentRowNode.sibling = undefined as any;
+            this.parentRowNode.sibling = undefined;
             this.blockUtils.destroyRowNode(grandTotalNode);
         }
     }
@@ -852,18 +853,21 @@ export class LazyStore extends BeanStub implements IServerSideStore {
     }
 
     public setStoreInfo(info: any) {
-        if (info) {
-            Object.assign(this.info, info);
+        if (!info) {
+            return;
+        }
+        const target = this.info;
+        for (const key of Object.keys(info)) {
+            if (_isProtoPollutionKey(key)) {
+                continue;
+            }
+            target[key] = info[key];
         }
     }
 
     // gets called 1) row count changed 2) cache purged
     public fireStoreUpdatedEvent(): void {
-        // this results in row model firing ModelUpdated.
-        // server side row model also updates the row indexes first
-        this.eventSvc.dispatchEvent({
-            type: 'storeUpdated',
-        });
+        (this.beans.rowModel as ServerSideRowModel).onStoreUpdated();
     }
 
     // gets called when row data updated, and no more refreshing needed
@@ -892,5 +896,9 @@ export class LazyStore extends BeanStub implements IServerSideStore {
     public getFirstNode() {
         const firstNode = this.cache.getNodes().getBy('index', 0);
         return firstNode?.node ?? null;
+    }
+
+    public hasLoadedNodes(): boolean {
+        return this.cache.getNodes().some(({ node }) => !node.stub);
     }
 }

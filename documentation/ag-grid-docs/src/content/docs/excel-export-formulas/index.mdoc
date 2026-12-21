@@ -11,10 +11,12 @@ If you are using [Formulas](./formulas/) feature, formula expressions are export
 
 ## Exporting formulas
 
-There are two ways to include formulas as part of the exported Excel file.
+For grid columns, there are two ways to include formulas in the exported Excel file.
 
 1. Set `dataType='Formula'` in the [Excel Styles](./excel-export-styles/) for a column.
 1. Set `autoConvertFormulas=true` in the Excel export parameters to be used across all columns.
+
+For [custom rows](./excel-export-extra-content/#prepending-and-appending-custom-content), set the cell's `data` to `{ type: 'Formula', value: '=SUM(D:D)' }`. You can omit the leading `=` for an explicitly declared formula. Only supply formulas from trusted sources.
 
 ## Formula Data Type
 

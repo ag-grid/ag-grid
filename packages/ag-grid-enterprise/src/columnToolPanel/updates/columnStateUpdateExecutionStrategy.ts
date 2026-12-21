@@ -16,7 +16,6 @@ import type {
 import {
     BeanStub,
     _applyColumnState,
-    _dispatchColumnChangedEvent,
     _resolvePivotSort,
     _setColsVisible,
     isColumnGroupAutoCol,
@@ -78,6 +77,27 @@ function applyRoleColumns(svc: IColsService | undefined, operation: RoleColIdsDr
     svc?.removeColumns(operation.removedColIds, operation.eventType);
 }
 
+/** Clears every pivot column for `by`'s switch-off of pivot mode; the pivot columns service keeps `colIds` for `by`. */
+function clearPivotCols(
+    beans: StrategyBeans,
+    eventType: ColumnEventType,
+    by: object,
+    colIds: string[] = getColIds(beans.pivotColsSvc?.columns)
+): void {
+    const pivotColsSvc = beans.pivotColsSvc;
+    const state = beans.colModel.colDefList.map((col) => ({ colId: col.colId, pivot: false, pivotIndex: null }));
+    _applyColumnState(beans, { state }, eventType);
+    if (pivotColsSvc) {
+        pivotColsSvc.cleared = { colIds, by };
+    }
+}
+
+/** The pivot columns `by` cleared, while pivot mode is off and nothing has set the pivot columns since. */
+function getPivotColIdsToRestore(beans: StrategyBeans, by: object): string[] | undefined {
+    const cleared = beans.pivotColsSvc?.cleared;
+    return !beans.colModel.pivotMode && cleared?.by === by ? cleared.colIds : undefined;
+}
+
 /** Cycle: ascending -> descending -> `null` (no sort, natural order) -> ascending. `current` must already have
  *  the unset default resolved, so the first click moves away from what the pill actually shows. */
 function getNextPivotSort(current: SortDirection): SortDirection {
@@ -100,6 +120,12 @@ export class ColumnStateUpdateExecutionStrategy extends BeanStub implements ICol
     }
     public commit(deferMode: boolean): void {
         this.getUpdateStrategy(deferMode).commit();
+    }
+    public applyKeepingPendingChanges(change: () => void): void {
+        this.getDeferredUpdateStrategy().applyKeepingPendingChanges(change);
+    }
+    public isApplyingChanges(): boolean {
+        return this.getDeferredUpdateStrategy().isApplyingChanges();
     }
     public hasPendingChanges(deferMode: boolean): boolean {
         return this.getUpdateStrategy(deferMode).hasPendingChanges();
@@ -209,8 +235,6 @@ export class ColumnStateUpdateExecutionStrategy extends BeanStub implements ICol
 }
 
 class SynchronousColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStrategy {
-    private lastPivotColIds: string[] = [];
-
     constructor(private readonly beans: StrategyBeans) {}
 
     public reset = noop;
@@ -270,14 +294,11 @@ class SynchronousColumnStateUpdateStrategy implements ColumnStateConcreteUpdateS
     }
 
     public setPivotColumns(columns: AgColumn[], eventType: ColumnEventType): void {
-        this.lastPivotColIds = columns.map((column) => column.colId);
         this.beans.pivotColsSvc?.setColumns(columns, eventType); // computes which columns actually changed + dispatchEvent
     }
 
     public removePivotColumns(columns: AgColumn[], eventType: ColumnEventType): void {
-        const pivotColsSvc = this.beans.pivotColsSvc;
-        pivotColsSvc?.removeColumns(columns, eventType);
-        this.lastPivotColIds = pivotColsSvc?.columns.map((column) => column.colId) ?? [];
+        this.beans.pivotColsSvc?.removeColumns(columns, eventType);
     }
 
     public getPivotColumns(): AgColumn[] {
@@ -285,35 +306,24 @@ class SynchronousColumnStateUpdateStrategy implements ColumnStateConcreteUpdateS
     }
 
     public setPivotMode(pivotMode: boolean, eventType: ColumnEventType): void {
-        const { gos, colModel, ctrlsSvc } = this.beans;
+        const { gos, colModel, syncSvc } = this.beans;
         if (pivotMode === colModel.pivotMode) {
             return;
         }
 
-        const currentPivotColIds = this.beans.pivotColsSvc?.columns.map((col) => col.colId) ?? [];
-        if (currentPivotColIds.length > 0) {
-            this.lastPivotColIds = currentPivotColIds;
+        const restoreColIds = pivotMode ? getPivotColIdsToRestore(this.beans, this) : undefined;
+        syncSvc.beginUpdate();
+        try {
+            if (!pivotMode) {
+                clearPivotCols(this.beans, eventType, this);
+            }
+            gos.updateGridOptions({ options: { pivotMode }, source: eventType }); // update grid option + refresh
+            if (restoreColIds?.length) {
+                this.beans.pivotColsSvc?.setColumns(restoreColIds, eventType);
+            }
+        } finally {
+            syncSvc.endUpdate();
         }
-
-        if (!pivotMode) {
-            const cols = this.beans.colModel.colDefList;
-            _applyColumnState(
-                this.beans,
-                {
-                    state: cols.map((col) => ({
-                        colId: col.colId,
-                        pivot: false,
-                        pivotIndex: null,
-                    })),
-                },
-                eventType
-            );
-        }
-        gos.updateGridOptions({ options: { pivotMode }, source: eventType as any }); // update grid option + refresh
-        if (pivotMode && this.lastPivotColIds.length > 0) {
-            this.beans.pivotColsSvc?.setColumns(this.lastPivotColIds, eventType);
-        }
-        ctrlsSvc.getHeaderRowContainerCtrl()?.refresh();
     }
 
     public progressSortFromEvent(column: AgColumn, event: MouseEvent | KeyboardEvent): void {
@@ -337,14 +347,19 @@ class SynchronousColumnStateUpdateStrategy implements ColumnStateConcreteUpdateS
     }
 
     public setColumnSort(column: AgColumn, direction: SortDirection, eventType: ColumnEventType): void {
-        this.beans.sortSvc?.setSortForColumn(column, { type: 'default', direction }, false, eventType);
+        this.beans.sortSvc.setSortForColumn(column, { type: 'default', direction }, false, eventType);
     }
 
     public progressPivotSortFromEvent(column: AgColumn): void {
         column.pivotSort = getNextPivotSort(_resolvePivotSort(this.beans, column.pivotSort));
-        // Pivot membership is unchanged, so applyColumnState wouldn't fire this - dispatch it to trigger
-        // the pivot refresh (columnPivotChanged → refreshModel step 'pivot') that re-derives column order.
-        _dispatchColumnChangedEvent(this.beans.eventSvc, 'columnPivotChanged', [column], 'uiColumnSorted');
+        // raised here as no column state apply runs: the update's end refreshes the rows from the pivot step
+        const { colModel, syncSvc } = this.beans;
+        syncSvc.beginUpdate();
+        try {
+            colModel.dispatchColumnChangedEvent('columnPivotChanged', [column], 'uiColumnSorted');
+        } finally {
+            syncSvc.endUpdate();
+        }
     }
 
     public getPivotSort(column: AgColumn): SortDirection | undefined {
@@ -355,7 +370,7 @@ class SynchronousColumnStateUpdateStrategy implements ColumnStateConcreteUpdateS
 class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStrategy {
     private state: DeferredState = {};
     private sequence = 0;
-    private lastPivotColIds: string[] = [];
+    private applying = false;
 
     constructor(private readonly beans: StrategyBeans) {}
 
@@ -367,7 +382,6 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
     public hasPendingChanges(): boolean {
         const { state, beans } = this;
         const { columnState, columnOrder, rowGroup, aggregation, pivot, pivotMode, sort, aggFuncs } = state;
-        const getColIds = (cols: AgColumn[] | undefined) => (cols ?? []).map((c) => c.colId);
 
         if (columnState) {
             for (const [colId, patch] of columnState.patches) {
@@ -459,48 +473,69 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
         }
 
         const sortedEntries = operations.sort((a, b) => a.seq - b.seq);
+        // read before any operation runs, as an earlier one setting the pivot columns ends the restore
+        const pivotModeDraft = state.pivotMode;
+        const pivotModeColIds =
+            pivotModeDraft &&
+            (pivotModeDraft.pivotMode ? this.getSwitchOnPivotColIds() : this.getSwitchOffPivotColIds());
 
-        // Consecutive role-column operations share one update, so one refresh. The others read live model state a
-        // deferred role op leaves stale (`colModel.colsList`, `pivotColsSvc.columns`), so the update closes before each.
-        const colModel = beans.colModel;
-        let threw = false;
-        let error: unknown;
-        // a listener's throw is rethrown once every operation is applied
-        const closeUpdate = () => {
-            try {
-                colModel.endColUpdate();
-            } catch (e) {
-                error = threw ? error : e;
-                threw = true;
-            }
-        };
+        const { colModel, syncSvc } = beans;
+        this.applying = true;
         try {
-            colModel.beginColUpdate();
+            // one update: each role change, row refresh and layout event once for the whole apply
+            syncSvc.beginUpdate();
             try {
                 for (const operation of sortedEntries) {
-                    if (!isRoleColumnOperation(operation)) {
-                        // Close + reopen the update to run the staged role changes, so this op reads fresh state.
-                        closeUpdate();
-                        colModel.beginColUpdate();
+                    const type = operation.type;
+                    if (type === 'pivotMode' || type === 'columnOrder' || type === 'columnState' || type === 'sort') {
+                        // these raise their events at once: the role changes staged before them are raised first
+                        colModel.settleColChanges();
                     }
-                    this.applyOperation(operation);
+                    this.applyOperation(operation, pivotModeColIds);
                 }
             } finally {
-                closeUpdate();
+                syncSvc.endUpdate();
             }
         } finally {
+            this.applying = false;
             this.reset();
-        }
-        if (threw) {
-            throw error;
         }
     }
 
-    private applyOperation(operation: CommitOperation): void {
+    public isApplyingChanges(): boolean {
+        return this.applying;
+    }
+
+    public applyKeepingPendingChanges(change: () => void): void {
+        const { beans, state } = this;
+        const staged = COL_ID_LIST_DRAFTS.filter((key) => state[key]);
+        const before = staged.map((key) => LIVE_COL_IDS[key](beans));
+        const wasApplying = this.applying;
+        this.applying = true;
+        try {
+            change();
+        } finally {
+            this.applying = wasApplying;
+        }
+        // the draft's lists name the columns from before the change
+        for (let i = 0, len = staged.length; i < len; ++i) {
+            const key = staged[i];
+            const draft = state[key]!;
+            draft.colIds = rebaseColIds(beans, draft.colIds, before[i], LIVE_COL_IDS[key](beans));
+        }
+    }
+
+    private applyOperation(operation: CommitOperation, pivotModeColIds: string[] | undefined): void {
         const { beans } = this;
         switch (operation.type) {
             case 'columnState': {
-                _applyColumnState(beans, { state: [...operation.patches.values()] }, operation.eventType);
+                const patches = [...operation.patches.values()];
+                // a staged switch-off keeps the pivot columns staged for pivot mode for its switch-on, unset
+                const state =
+                    this.state.pivotMode?.pivotMode === false
+                        ? patches.map((patch) => ({ ...patch, pivot: undefined }))
+                        : patches;
+                _applyColumnState(beans, { state }, operation.eventType);
                 break;
             }
             case 'columnOrder': {
@@ -527,36 +562,22 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
                 break;
             }
             case 'pivot': {
-                this.lastPivotColIds = operation.colIds;
-                applyRoleColumns(beans.pivotColsSvc, operation);
+                if (this.state.pivotMode?.pivotMode !== false) {
+                    applyRoleColumns(beans.pivotColsSvc, operation);
+                }
                 break;
             }
             case 'pivotMode': {
-                const { colModel, ctrlsSvc, gos } = beans;
-                if (operation.pivotMode !== colModel.pivotMode) {
-                    // Remember the cols being pivoted on so re-enabling pivot mode restores them.
-                    const currentPivotColIds = beans.pivotColsSvc?.columns.map((col) => col.colId) ?? [];
-                    if (currentPivotColIds.length > 0) {
-                        this.lastPivotColIds = currentPivotColIds;
+                const { colModel, gos } = beans;
+                const { pivotMode, eventType } = operation;
+                if (!pivotMode && pivotModeColIds) {
+                    clearPivotCols(beans, eventType, this, pivotModeColIds);
+                }
+                if (pivotMode !== colModel.pivotMode) {
+                    gos.updateGridOptions({ options: { pivotMode }, source: eventType });
+                    if (pivotMode && pivotModeColIds?.length) {
+                        beans.pivotColsSvc?.setColumns(pivotModeColIds, eventType);
                     }
-
-                    if (!operation.pivotMode) {
-                        const cols = beans.colModel.colDefList;
-                        const state = cols.map((col) => ({ colId: col.colId, pivot: false, pivotIndex: null }));
-                        _applyColumnState(beans, { state }, operation.eventType);
-                    }
-
-                    gos.updateGridOptions({
-                        options: { pivotMode: operation.pivotMode },
-                        source: operation.eventType as any,
-                    });
-                    if (operation.pivotMode) {
-                        const pivotColIds = this.state.pivot?.colIds ?? this.lastPivotColIds;
-                        if (pivotColIds.length > 0) {
-                            beans.pivotColsSvc?.setColumns(pivotColIds, operation.eventType);
-                        }
-                    }
-                    ctrlsSvc.getHeaderRowContainerCtrl()?.refresh();
                 }
                 break;
             }
@@ -750,10 +771,11 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
         }
 
         let pivotActive: boolean;
+        const draftPivotColIds = this.state.pivot?.colIds ?? getPivotColIdsToRestore(this.beans, this);
         if (columnState?.pivot !== undefined) {
             pivotActive = !!columnState.pivot;
-        } else if (this.state.pivot) {
-            pivotActive = this.state.pivot.colIds.includes(colId);
+        } else if (draftPivotColIds) {
+            pivotActive = draftPivotColIds.includes(colId);
         } else {
             pivotActive = column.pivotActive;
         }
@@ -830,20 +852,34 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
             return [];
         }
 
-        const livePivotColumns = this.beans.pivotColsSvc?.columns;
-        const fallbackColumns = livePivotColumns?.length
-            ? livePivotColumns
-            : getDraftColumns(this.beans, this.lastPivotColIds);
+        return getDraftColumns(this.beans, this.getStagedPivotColIds());
+    }
 
-        return getDraftColumns(
-            this.beans,
-            getDraftFunctionColumnIds(
-                this.state.pivot?.colIds,
-                fallbackColumns,
-                this.state.columnState?.patches,
-                (patch) => (patch.pivot == null ? undefined : !!patch.pivot)
-            )
+    /** The pivot columns staged for pivot mode: the staged list, else the restored one, else the grid's, patched. */
+    private getStagedPivotColIds(): string[] {
+        const { beans, state } = this;
+        return getDraftFunctionColumnIds(
+            state.pivot?.colIds ?? getPivotColIdsToRestore(beans, this),
+            beans.pivotColsSvc?.columns,
+            state.columnState?.patches,
+            getPivotPatchState
         );
+    }
+
+    /** What a staged switch-on sets the pivot columns to, as {@link getPivotColumns} shows; `undefined` keeps them. */
+    private getSwitchOnPivotColIds(): string[] | undefined {
+        const { beans, state } = this;
+        const colIds = state.pivot?.colIds ?? getPivotColIdsToRestore(beans, this);
+        return colIds && getDraftFunctionColumnIds(colIds, undefined, state.columnState?.patches, getPivotPatchState);
+    }
+
+    /** What a staged switch-off clears, kept for its switch-on; `undefined` with pivot mode off and none staged. */
+    private getSwitchOffPivotColIds(): string[] | undefined {
+        const beans = this.beans;
+        const colIds = this.getStagedPivotColIds();
+        return beans.colModel.pivotMode || !_areEqual(colIds, getColIds(beans.pivotColsSvc?.columns))
+            ? colIds
+            : undefined;
     }
 
     public getPivotMode(): boolean {
@@ -941,11 +977,33 @@ class DeferredColumnStateUpdateStrategy implements ColumnStateConcreteUpdateStra
     }
 }
 
-/** Operations that mutate a role set via `setColumns` (deferred refresh) — safe to batch together. Excludes
- *  pivotMode/columnOrder/columnState/sort, which run their own refreshes and are order-sensitive. */
-function isRoleColumnOperation(operation: CommitOperation): boolean {
-    const type = operation.type;
-    return type === 'rowGroup' || type === 'aggregation' || type === 'pivot';
+/** The draft lists naming columns by id, each staging what a live list of the grid's will hold. */
+const COL_ID_LIST_DRAFTS = ['columnOrder', 'rowGroup', 'aggregation', 'pivot'] as const;
+
+/** Each draft list's live list. */
+const LIVE_COL_IDS: Record<(typeof COL_ID_LIST_DRAFTS)[number], (beans: StrategyBeans) => string[]> = {
+    columnOrder: getPrimaryColumnIds,
+    rowGroup: (beans) => getColIds(beans.rowGroupColsSvc?.columns),
+    aggregation: (beans) => getColIds(beans.valueColsSvc?.columns),
+    pivot: (beans) => getColIds(beans.pivotColsSvc?.columns),
+};
+
+/** `colIds` less the columns gone, plus each new live one after the nearest live column before it still in `colIds`. */
+function rebaseColIds(beans: StrategyBeans, colIds: string[], before: string[], after: string[]): string[] {
+    const colModel = beans.colModel;
+    const result = colIds.filter((colId) => colModel.getNonPivotColById(colId));
+    const wasLive = new Set(before);
+    for (let i = 0, len = after.length; i < len; ++i) {
+        const colId = after[i];
+        if (!wasLive.has(colId)) {
+            let index = -1;
+            for (let j = i - 1; j >= 0 && index === -1; --j) {
+                index = result.indexOf(after[j]);
+            }
+            result.splice(index + 1, 0, colId);
+        }
+    }
+    return result;
 }
 
 function getDraftColumns(beans: BeanStub['beans'], colIds: string[] | undefined): AgColumn[] {
@@ -955,6 +1013,14 @@ function getDraftColumns(beans: BeanStub['beans'], colIds: string[] | undefined)
     return colIds
         .map((colId) => beans.colModel.getNonPivotColById(colId))
         .filter((column): column is AgColumn => !!column);
+}
+
+function getColIds(columns: AgColumn[] | undefined): string[] {
+    return columns ? columns.map((column) => column.colId) : [];
+}
+
+function getPivotPatchState(patch: ColumnState): boolean | undefined {
+    return patch.pivot == null ? undefined : !!patch.pivot;
 }
 
 function getDraftFunctionColumnIds(

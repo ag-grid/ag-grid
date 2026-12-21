@@ -1,8 +1,9 @@
+/* Keep the header and list minimum heights when the surrounding panel needs to scroll. */
 .ag-column-select {
     position: relative;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow: clip;
     flex: 3 1 0px;
 }
 
@@ -58,6 +59,9 @@
 .ag-column-select-list {
     flex: 1 1 0px;
     overflow: hidden;
+
+    /* Keep one complete item accessible, including the virtual list's vertical padding. */
+    min-height: calc(var(--ag-list-item-height) + var(--ag-widget-container-vertical-padding));
 }
 
 .ag-column-select-add-group-indent {
@@ -89,6 +93,11 @@
     &.ag-icon-grip {
         opacity: 0.35;
     }
+
+    /* The row's opacity already fades the column indicator icons along with the name. */
+    :where(.ag-column-indicator-label) .ag-icon {
+        opacity: 1;
+    }
 }
 
 .ag-column-select-virtual-list-viewport {
@@ -97,6 +106,15 @@
 
 .ag-column-select-virtual-list-item {
     padding: 0 var(--ag-widget-container-horizontal-padding);
+
+    &:focus-visible {
+        box-shadow: inset var(--ag-list-item-focus-shadow);
+
+        @media (forced-colors: active) {
+            outline: 2px solid CanvasText;
+            outline-offset: -2px;
+        }
+    }
 }
 
 .ag-column-select-column-label {
@@ -104,6 +122,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* Sized to its text so the trailing icon follows it, and truncates so the icons always show. */
+:where(.ag-column-select-column) .ag-column-indicator-name {
+    flex-grow: 0;
 }
 
 .ag-column-select-checkbox {

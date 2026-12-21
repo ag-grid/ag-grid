@@ -1,9 +1,10 @@
 ---
 title: "Row Grouping - Expanding Groups"
+description: "Row Grouping: set which groups the $framework Data Grid expands by default, prevent sticky group rows, and expand, collapse or reset groups via the Grid API."
 enterprise: true
 ---
 
-Configure the initial expanded group row state when using Tree Data.
+Configure the initial expanded group row state when using Row Grouping.
 
 ## Expanding by Group Level
 
@@ -41,7 +42,7 @@ const gridOptions = {
 ```
 
 {% note %}
-Row keys are only unique within their groups, so it is recommended to instead use the entire [Row Route](./row-object/#reference-serverSide-getRoute)
+Row keys are only unique within their groups, so it is recommended to instead use the entire [Row Route](./row-node/#reference-serverSide-getRoute)
 to identify the row.
 {% /note %}
 

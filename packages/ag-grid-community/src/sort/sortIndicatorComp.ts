@@ -1,11 +1,11 @@
-import type { ITooltipFeature } from 'ag-stack';
 import { RefPlaceholder, _clearElement, _setDisplayed } from 'ag-stack';
 
 import type { AgColumn } from '../entities/agColumn';
 import { _getDisplaySortForColumn } from '../entities/agColumn';
-import { _isColumnsSortingCoupledToGroup } from '../gridOptionsUtils';
 import type { SortDef } from '../interfaces/iSort';
-import type { TooltipLocation } from '../tooltip/tooltipComponent';
+import type { ControlTooltipHost } from '../tooltip/controlTooltipSource';
+import type { BuiltInTooltipControl, TooltipLocation } from '../tooltip/tooltipComponent';
+import type { TooltipSourceParams } from '../tooltip/tooltipFeature';
 import type { ElementParams } from '../utils/element';
 import type { IconName } from '../utils/icon';
 import { _createIconNoSpan } from '../utils/icon';
@@ -33,7 +33,7 @@ const SortIndicatorElement: ElementParams = {
     ],
 };
 
-export class SortIndicatorComp extends Component {
+export class SortIndicatorComp extends Component implements ControlTooltipHost {
     // Elements might by undefined when the user provides a custom template
     private eSortOrder?: HTMLElement = RefPlaceholder;
     private eSortAsc?: HTMLElement = RefPlaceholder;
@@ -45,8 +45,9 @@ export class SortIndicatorComp extends Component {
     private column: AgColumn;
     private suppressOrder: boolean;
     private getSortDefOverride?: () => SortDef | null | undefined;
-    private sortTooltips?: ITooltipFeature[];
-    private tooltipIcon?: HTMLElement;
+    private tooltipLocation: TooltipLocation;
+    /** The drawn sort's icon, which its tooltip names. */
+    private sortIcon: HTMLElement | undefined;
 
     constructor(skipTemplate?: boolean) {
         super();
@@ -96,48 +97,48 @@ export class SortIndicatorComp extends Component {
         this.addInIcon('sortAbsoluteAscending', this.eSortAbsoluteAsc, column);
         this.addInIcon('sortAbsoluteDescending', this.eSortAbsoluteDesc, column);
 
-        const updateIcons = this.updateIcons.bind(this);
-        const sortUpdated = this.onSortChanged.bind(this);
-        this.addManagedEventListeners({
-            newColumnsLoaded: updateIcons,
-            // Watch global events, as row group columns can effect their display column.
-            sortChanged: sortUpdated,
-            // when grouping changes so can sort indexes and icons
-            columnRowGroupChanged: sortUpdated,
-        });
-
-        this.onSortChanged();
-        this.setupSortTooltips(tooltipLocation);
+        this.tooltipLocation = tooltipLocation;
+        this.setupTooltips();
+        this.updateSort();
     }
 
-    private setupSortTooltips(location: TooltipLocation): void {
+    private setupTooltips(): void {
         const eGui = this.getGui();
-        const elements = eGui ? [eGui] : [this.eSortAsc, this.eSortDesc, this.eSortAbsoluteAsc, this.eSortAbsoluteDesc];
-        for (const element of elements) {
-            if (!element) {
-                continue;
-            }
-            const tooltip = this.addTooltip({
-                control: 'sort',
-                getGui: () => element,
-                getLocation: () => location,
-                getTooltip: () => {
-                    const icon = this.tooltipIcon;
-                    let value: string | undefined;
-                    if (icon && (element === eGui || element === icon)) {
-                        const ascending = icon === this.eSortAsc || icon === this.eSortAbsoluteAsc;
-                        value = ascending
-                            ? this.getLocaleTextFunc()('tooltipSortedAscending', 'Sorted ascending')
-                            : this.getLocaleTextFunc()('tooltipSortedDescending', 'Sorted descending');
-                    }
-                    return { value, params: { column: this.column } };
-                },
-            });
-            if (tooltip) {
-                this.sortTooltips ??= [];
-                this.sortTooltips.push(tooltip);
-            }
+        if (eGui) {
+            this.addSortTooltip(eGui);
+            return;
         }
+        // A custom template has no element of its own, so each of its direction icons gets a tooltip.
+        this.addSortTooltip(this.eSortAsc);
+        this.addSortTooltip(this.eSortDesc);
+        this.addSortTooltip(this.eSortAbsoluteAsc);
+        this.addSortTooltip(this.eSortAbsoluteDesc);
+    }
+
+    private addSortTooltip(element: HTMLElement | undefined): void {
+        if (!element) {
+            return;
+        }
+        this.beans.tooltipSourceSvc?.addControlTooltip(this, element, 'sort');
+    }
+
+    public getTooltipLocation(): TooltipLocation {
+        return this.tooltipLocation;
+    }
+
+    public getTooltipParams(): TooltipSourceParams {
+        return { column: this.column };
+    }
+
+    public getControlTooltip(_control: BuiltInTooltipControl, element: HTMLElement): string | undefined {
+        const icon = this.sortIcon;
+        if (!icon || (element !== icon && element !== this.getGui())) {
+            return undefined;
+        }
+        const translate = this.getLocaleTextFunc();
+        return icon === this.eSortAsc || icon === this.eSortAbsoluteAsc
+            ? translate('tooltipSortedAscending', 'Sorted ascending')
+            : translate('tooltipSortedDescending', 'Sorted descending');
     }
 
     private addInIcon(iconName: IconName, eParent: HTMLElement | undefined, column: AgColumn): void {
@@ -151,7 +152,7 @@ export class SortIndicatorComp extends Component {
         }
     }
 
-    private onSortChanged(): void {
+    private updateSort(): void {
         this.updateIcons();
         if (!this.suppressOrder) {
             this.updateSortOrder();
@@ -159,7 +160,7 @@ export class SortIndicatorComp extends Component {
     }
 
     private updateIcons(): void {
-        const { eSortAsc, eSortDesc, eSortAbsoluteAsc, eSortAbsoluteDesc, eSortNone, column, beans } = this;
+        const { eSortAsc, eSortDesc, eSortAbsoluteAsc, eSortAbsoluteDesc, eSortNone, column, gos, beans } = this;
 
         const { isAbsoluteSort, isDefaultSort, isAscending, isDescending, direction } = _getDisplaySortForColumn(
             column,
@@ -176,7 +177,7 @@ export class SortIndicatorComp extends Component {
         }
 
         if (eSortNone) {
-            const alwaysHideNoSort = !column.colDef.unSortIcon;
+            const alwaysHideNoSort = !column.colDef.unSortIcon && !gos.get('unSortIcon');
             _setDisplayed(eSortNone, !alwaysHideNoSort && !direction, { skipAriaHidden: true });
         }
 
@@ -188,34 +189,31 @@ export class SortIndicatorComp extends Component {
             _setDisplayed(eSortAbsoluteDesc, isDescending && isAbsoluteSort, { skipAriaHidden: true });
         }
 
-        let tooltipIcon: HTMLElement | undefined;
+        let icon: HTMLElement | undefined;
         if (isAscending) {
-            tooltipIcon = isAbsoluteSort ? eSortAbsoluteAsc : eSortAsc;
+            icon = isAbsoluteSort ? eSortAbsoluteAsc : eSortAsc;
         } else if (isDescending) {
-            tooltipIcon = isAbsoluteSort ? eSortAbsoluteDesc : eSortDesc;
+            icon = isAbsoluteSort ? eSortAbsoluteDesc : eSortDesc;
         }
-        if (this.tooltipIcon !== tooltipIcon) {
-            this.tooltipIcon = tooltipIcon;
-            for (const tooltip of this.sortTooltips ?? []) {
-                tooltip.attemptToHideTooltip();
-                tooltip.refreshTooltip();
-            }
+        const previousIcon = this.sortIcon;
+        if (previousIcon === icon) {
+            return;
+        }
+        this.sortIcon = icon;
+        const tooltipSourceSvc = beans.tooltipSourceSvc;
+        const eGui = this.getGui();
+        if (eGui) {
+            tooltipSourceSvc?.refreshControlTooltip(eGui);
+        } else {
+            tooltipSourceSvc?.refreshControlTooltip(previousIcon);
+            tooltipSourceSvc?.refreshControlTooltip(icon);
         }
     }
 
     private setupMultiSortIndicator() {
-        const { eSortMixed, column, gos } = this;
+        const { eSortMixed, column } = this;
         this.addInIcon('sortUnSort', eSortMixed, column);
-
-        const isColumnShowingRowGroup = column.showRowGroup;
-        const areGroupsCoupled = _isColumnsSortingCoupledToGroup(gos);
-        if (areGroupsCoupled && isColumnShowingRowGroup) {
-            this.addManagedEventListeners({
-                // Watch global events, as row group columns can effect their display column.
-                sortChanged: this.updateMultiSortIndicator.bind(this),
-                // when grouping changes so can sort indexes and icons
-                columnRowGroupChanged: this.updateMultiSortIndicator.bind(this),
-            });
+        if (column.showRowGroup) {
             this.updateMultiSortIndicator();
         }
     }
@@ -228,9 +226,6 @@ export class SortIndicatorComp extends Component {
         }
     }
 
-    // we listen here for global sort events, NOT column sort events, as we want to do this
-    // when sorting has been set on all column (if we listened just for our col (where we
-    // set the asc / desc icons) then it's possible other cols are yet to get their sorting state.
     private updateSortOrder(): void {
         const {
             eSortOrder,
@@ -252,8 +247,37 @@ export class SortIndicatorComp extends Component {
         }
     }
 
+    /** Called by its host as the column or the options its icons read change; the sort shown stays. */
+    public refreshIcons(): void {
+        const column = this.column;
+        if (!column.showRowGroup && !column.isSortable()) {
+            return; // no sort shown, as `setupSort` set up none
+        }
+        this.updateIcons();
+    }
+
+    /** Shows the sort the column displays: its host calls it as the sorts, the row grouping or the coupling change. */
     public refresh(): void {
-        this.onSortChanged();
+        const column = this.column;
+        const showRowGroup = column.showRowGroup;
+        if (!showRowGroup && !column.isSortable()) {
+            return; // no sort shown, as `setupSort` set up none
+        }
+        this.updateSort();
+        if (showRowGroup) {
+            this.updateMultiSortIndicator();
+        }
+    }
+
+    public override destroy(): void {
+        // every element setupTooltips may have given a tooltip
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        tooltipSourceSvc?.removeTooltip(this.getGui());
+        tooltipSourceSvc?.removeTooltip(this.eSortAsc);
+        tooltipSourceSvc?.removeTooltip(this.eSortDesc);
+        tooltipSourceSvc?.removeTooltip(this.eSortAbsoluteAsc);
+        tooltipSourceSvc?.removeTooltip(this.eSortAbsoluteDesc);
+        super.destroy();
     }
 }
 

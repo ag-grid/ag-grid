@@ -1,19 +1,15 @@
 import type {
     AgBeanCollection,
     AgComponentSelector,
-    AgCoreBean,
     AgEvent,
     BaseEvents,
     BaseProperties,
     IPropertiesService,
     ITooltipFeature,
-    TooltipCtrl,
-    TooltipDetails,
 } from 'ag-stack';
 import {
     KeyCode,
     _addManagedElementListeners,
-    _isElementOverflowingCallback,
     _isEventFromPrintableCharacter,
     _setAriaActiveDescendant,
     _setAriaLabelledBy,
@@ -38,6 +34,7 @@ export interface AgSelectParams<TComponentSelectorType extends string, TValue = 
     pickerAriaLabelValue?: string;
     placeholder?: string;
     readOnly?: boolean;
+    listVariant?: string;
 }
 type AgSelectEvent = 'selectedItem' | 'activeItemChanged';
 export interface AgSelectSelectedItemEvent extends AgEvent<'selectedItem'> {
@@ -74,7 +71,7 @@ export class AgSelect<
         TValue
     >
 > {
-    protected listComponent:
+    public listComponent:
         | AgList<
               TBeanCollection,
               TProperties,
@@ -104,22 +101,10 @@ export class AgSelect<
     }
 
     public override postConstruct(): void {
-        this.tooltipFeature = this.createOptionalManagedBean(
-            this.beans.registry.createDynamicBean<ITooltipFeature & AgCoreBean<TBeanCollection>>(
-                'tooltipFeature',
-                false,
-                {
-                    shouldDisplayTooltip: _isElementOverflowingCallback(() => this.eDisplayField),
-                    getGui: () => this.getGui(),
-                    getLocation: () => 'select',
-                    getTooltip: () => ({
-                        params: {
-                            value: this.listComponent?.getValue(),
-                            valueFormatted: this.listComponent?.getDisplayValue(),
-                        },
-                    }),
-                } satisfies TooltipCtrl<'select', TooltipDetails<'select'>>
-            )
+        const tooltipSvc = this.beans.tooltipSvc;
+        this.tooltipFeature = tooltipSvc?.addTooltip(
+            this,
+            new tooltipSvc.AgSelectTooltipSource(this, this.eDisplayField)
         );
         super.postConstruct();
         this.createListComponent();
@@ -159,7 +144,7 @@ export class AgSelect<
                 TComponentSelectorType,
                 AgSelectEvent,
                 TValue
-            >('select')
+            >('select', this.config.listVariant)
         );
         this.listComponent = listComponent;
         listComponent.setParentComponent(this);
@@ -305,6 +290,13 @@ export class AgSelect<
         super.showPicker();
 
         listComponent.refreshHighlighted();
+    }
+
+    protected override getPickerWidthAdjustment(): number {
+        if (this.config.fitDropdownToContent || this.maxPickerWidth != null) {
+            return 0;
+        }
+        return this.listComponent?.getTickWidthAdjustment() ?? 0;
     }
 
     public addOptions(options: ListOption<TValue>[]): this {

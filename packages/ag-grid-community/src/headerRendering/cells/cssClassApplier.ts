@@ -11,8 +11,8 @@ import type { ICellComp } from '../../rendering/cell/cellCtrl';
 import { _getCalculatedColumnCssClasses } from '../../styling/calculatedColumnCss';
 import type { IAbstractHeaderCellComp } from './abstractCell/abstractHeaderCellCtrl';
 
-const CSS_FIRST_COLUMN = 'ag-column-first';
-const CSS_LAST_COLUMN = 'ag-column-last';
+export const CSS_FIRST_COLUMN = 'ag-column-first';
+export const CSS_LAST_COLUMN = 'ag-column-last';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _getHeaderClassesFromColDef(

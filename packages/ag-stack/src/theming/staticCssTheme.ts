@@ -91,10 +91,20 @@ export const _STATIC_CSS_THEME_DEFAULT_PARTS: {
         inputStyle: 'underlined',
         columnDropStyle: 'plain',
     },
+    opal: {
+        buttonStyle: 'opal',
+        checkboxStyle: 'default',
+        colorScheme: 'opalVariable',
+        iconSet: 'opal',
+        tabStyle: 'opal',
+        inputStyle: 'bordered',
+        columnDropStyle: 'bordered',
+    },
 };
 
 class StaticCssThemeImpl implements _StaticCssThemeHooks {
     public readonly [staticCssThemeBrand] = true as const;
+    public readonly _type = 'static';
     private cssClasses?: [inheritClass: string, applyClass: string];
 
     constructor(public readonly options: Readonly<StaticCssThemeOptions>) {}
@@ -116,6 +126,10 @@ class StaticCssThemeImpl implements _StaticCssThemeHooks {
                 if (chosen != null && chosen !== defaultParts[feature]) {
                     applyClass += ' ' + _themePartOverrideClass(partName);
                 }
+            }
+            const { rootClass } = options;
+            if (rootClass) {
+                applyClass += ' ' + rootClass;
             }
             this.cssClasses = [_STATIC_CSS_INHERIT_CLASS, applyClass];
         }

@@ -20,13 +20,13 @@ export interface IMultiFilter extends IProvidedFilter, IFilter {
 
     /**
      * Returns `true` if any child filter is active, otherwise `false`.
-     * @deprecated v37 Use `enableFilterHandlers` and `api.getColumnFilterModel` instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/).
+     * @deprecated v37 Use `enableFilterHandlers` and check `api.getColumnFilterModel(column) != null` instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/).
      */
     isFilterActive(): boolean;
 
     /**
      * Returns `true` if the row passes every child filter.
-     * @deprecated v37 Use `enableFilterHandlers`, with which the grid applies the filter model. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/).
+     * @deprecated v37 Use `enableFilterHandlers` and call `doesFilterPass()` on the handler from `api.getColumnFilterHandler()` instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/).
      */
     doesFilterPass(params: IDoesFilterPassParams): boolean;
 
@@ -119,7 +119,7 @@ export interface IMultiFilterModel {
 export interface IMultiFilterComp {
     /**
      * Returns `true` if the filter is currently active, otherwise `false`.
-     * @deprecated v37 Use `enableFilterHandlers` and the grid filter model API (`api.getColumnFilterModel`) instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/).
+     * @deprecated v37 Use `enableFilterHandlers` and check `api.getColumnFilterModel(column) != null` instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/).
      */
     isFilterActive(): boolean;
 

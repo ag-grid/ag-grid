@@ -35,7 +35,6 @@ import { AnimationFrameModule } from './misc/animationFrameModule';
 import { IconService } from './misc/iconService';
 import { TouchModule } from './misc/touchModule';
 import { KeyboardNavigationModule } from './navigation/navigationModule';
-import { PageBoundsListener } from './pagination/pageBoundsListener';
 import { PageBoundsService } from './pagination/pageBoundsService';
 import { PinnedColumnModule } from './pinnedColumns/pinnedColumnModule';
 import { AriaModule } from './rendering/ariaModule';
@@ -69,7 +68,6 @@ export const CommunityCoreModule: _ModuleWithApi<_CoreGridApi> = {
         GridOptionsService,
         ColumnModel,
         PageBoundsService,
-        PageBoundsListener,
         RowRenderer,
         ValueService,
         FocusService,

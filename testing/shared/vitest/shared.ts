@@ -84,8 +84,7 @@ const loadSourceCodeAliases = async (aliases: Alias[], dir: string, depth = 0): 
     await Promise.all(tasks);
 };
 
-// A string `find` also matches `<name>/<subpath>`, so a package aliased here must be imported by bare name
-// only; the packages that are imported by subpath (`ag-test-utils`, styles) live outside SOURCE_PACKAGE_DIRS.
+// A string alias also matches subpaths. Keep the two ag-stack entry points independent.
 const registerPackageAlias = async (aliases: Alias[], dirPath: string, pkgJsonPath: string): Promise<void> => {
     const { name } = JSON.parse(await readFile(pkgJsonPath, 'utf-8'));
     if (!name || aliases.some((a) => a.find === name)) {
@@ -94,7 +93,12 @@ const registerPackageAlias = async (aliases: Alias[], dirPath: string, pkgJsonPa
     for (const entry of SOURCE_ENTRY_FILES) {
         const entryPath = path.resolve(dirPath, entry);
         if (existsSync(entryPath)) {
-            aliases.push({ find: name, replacement: entryPath });
+            if (name === 'ag-stack') {
+                aliases.push({ find: /^ag-stack$/, replacement: entryPath });
+                aliases.push({ find: 'ag-stack/core', replacement: path.resolve(dirPath, 'src/main-core.ts') });
+            } else {
+                aliases.push({ find: name, replacement: entryPath });
+            }
             return;
         }
     }

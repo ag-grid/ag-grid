@@ -17,6 +17,7 @@ import type { ColDef, ColGroupDef } from './entities/colDef';
 import type { GridOptions } from './entities/gridOptions';
 import type { AgEventType, AgPublicEventType } from './eventTypes';
 import { ALWAYS_SYNC_GLOBAL_EVENTS, _PUBLIC_EVENTS } from './eventTypes';
+import type { ColumnEventType } from './events';
 import { GlobalGridOptions } from './globalGridOptions';
 import type { GridOptionOrDefault, GridOptionsWithDefaults } from './gridOptionsDefault';
 import { GRID_OPTION_DEFAULTS } from './gridOptionsDefault';
@@ -27,6 +28,7 @@ import { _areModulesGridScoped, _isModuleRegistered, _isUmd } from './modules/mo
 import type { AnyGridOptions } from './propertyKeys';
 import { _PUBLIC_EVENT_HANDLERS_MAP } from './publicEventHandlersMap';
 import { _logIfDebug } from './utils/log';
+import { _isProtoPollutionKey } from './utils/mergeDeep';
 import type { MissingModuleErrors } from './validation/errorMessages/errorText';
 import { _reportMissingModule } from './validation/logging';
 import { COLUMN_DEFINITION_MOD_VALIDATIONS } from './validation/rules/colDefValidations';
@@ -67,6 +69,9 @@ type PropertyValueChangedListener<K extends keyof GridOptions> = AgPropertyValue
     GridOptionsWithDefaults,
     K
 >;
+
+/** Who changed an option: the stack's own sources, or the column event type of a grid feature setting one. */
+export type PropertyChangedSource = AgPropertyChangedSource | ColumnEventType;
 
 let changeSetId = 0;
 
@@ -180,7 +185,7 @@ export class GridOptionsService
     }: {
         options: Partial<GridOptions>;
         force?: boolean;
-        source?: AgPropertyChangedSource;
+        source?: PropertyChangedSource;
     }): void {
         const changeSet: AgPropertyChangeSet<GridOptions> = { id: changeSetId++, properties: [] };
         // all events are fired after grid options has finished updating.
@@ -188,6 +193,10 @@ export class GridOptionsService
         const { gridOptions, validation } = this;
 
         for (const key of Object.keys(options) as (keyof GridOptions)[]) {
+            if (_isProtoPollutionKey(key)) {
+                this.warn(366, { key });
+                continue;
+            }
             // apply global grid options if they exist for this key
             // Will only apply if the merge strategy is 'deep' and both global and provided values are objects
             const value = GlobalGridOptions.applyGlobalGridOption(key, options[key]);
@@ -204,7 +213,8 @@ export class GridOptionsService
                     currentValue: value,
                     previousValue,
                     changeSet,
-                    source,
+                    // ag-stack's event names only 'api' | 'optionsUpdated'; the grid's own sources pass as they are
+                    source: source as AgPropertyChangedSource,
                 };
                 events.push(event);
             }
@@ -217,6 +227,14 @@ export class GridOptionsService
 
         // Every changed option is notified even when a listener throws, as every value is already set.
         const errors: unknown[] = [];
+        if (events.length !== 0) {
+            // before the property events, whose listeners read the columns and rows these options rebuild
+            try {
+                this.beans.syncSvc.applyOptions(changeSet.properties, source);
+            } catch (e) {
+                errors.push(e);
+            }
+        }
         for (const event of events) {
             _logIfDebug(this, `Updated property ${event.type} from`, event.previousValue, ` to `, event.currentValue);
             errors.push(...this.propEventSvc.dispatchEventCollectingErrors(event));

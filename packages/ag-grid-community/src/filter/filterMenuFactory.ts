@@ -16,6 +16,7 @@ import { _setColMenuVisible } from '../misc/menu/menuService';
 import { Component } from '../widgets/component';
 import { STOP_PROPAGATION_CALLBACKS } from '../widgets/managedFocusFeature';
 import type { PopupService } from '../widgets/popupService';
+import type { ColumnNameReader } from './columnFilterService';
 import { translateColumnFilterLabel } from './filterAriaLabels';
 import { FilterComp } from './filterComp';
 
@@ -210,9 +211,19 @@ export class FilterMenuFactory extends BeanStub implements NamedBean, IMenuFacto
             return false;
         }
 
+        // the filter module registers the column filter service with this factory
+        const columnNameReaders = this.beans.colFilter!.columnNameReaders;
         if (!isColumnMenu) {
-            const refreshAriaLabel = () => _setAriaLabel(eMenu, getColumnFilterLabel());
-            comp.addManagedListeners(column, { headerNameChanged: refreshAriaLabel, colDefChanged: refreshAriaLabel });
+            const nameReader: ColumnNameReader = {
+                refreshColumnName: (namesMayDiffer) => {
+                    if (!namesMayDiffer && !column.isHeaderChanged()) {
+                        return;
+                    }
+                    _setAriaLabel(eMenu, getColumnFilterLabel());
+                },
+            };
+            columnNameReaders.add(nameReader);
+            comp.addDestroyFunc(() => columnNameReaders.delete(nameReader));
         }
 
         this.activeMenu = comp;

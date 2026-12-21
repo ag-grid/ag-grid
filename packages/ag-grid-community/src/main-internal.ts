@@ -37,27 +37,25 @@ export type { IColumnHeaderEditService } from './interfaces/columnHeaderEdit';
 export { _getClientSideRowModel, _getServerSideRowModel, _getViewportRowModel } from './api/rowModelApiUtils';
 export { ChangedRowNodes as _ChangedRowNodes } from './clientSideRowModel/changedRowNodes';
 export { _csrmFirstLeaf, _csrmReorderAllLeafs } from './clientSideRowModel/clientSideRowModelUtils';
-export {
-    _dispatchColumnChangedEvent,
-    _dispatchGroupHeaderNameChangedEvent,
-    dispatchColumnVisibleEvent,
-} from './columns/columnEventUtils';
-export { _buildColumnTree } from './columns/buildColumnTree';
+export { _dispatchGroupHeaderNameChangedEvent, dispatchColumnVisibleEvent } from './columns/columnEventUtils';
+export { _buildColumnTree } from './columns/columnTree/columnTreeBuilder';
+export type { ColumnIdAllocator } from './columns/columnTree/matching/columnIdAllocator';
 export { _addColumnDefaultAndTypes, _createUserColumn } from './columns/colDefUtils';
-export { UserColumnService as _UserColumnService } from './columns/userColumns/userColumnService';
 export { _isCalculatedColumnsEnabled, _normaliseCalculatedExpression } from './columns/calculatedColumnUtils';
 export { BaseSingleColService as _BaseSingleColService } from './columns/baseSingleColService';
 export { _setColGroupHeaderNameOverride } from './columns/columnGroups/columnGroupState';
 export type { ColumnModel } from './columns/columnModel';
 export type { ColumnNameService } from './columns/columnNameService';
 export { _applyColumnState, _resetColumnState, _setColsVisible } from './columns/columnStateUtils';
+export { captureColumnStateChanges as _captureColumnStateChanges } from './columns/columnStateUtils';
+export { _isSameCol } from './columns/colsApplyPrevOrder';
 export { _getDrawnColSpan } from './columns/columnSpanUtils';
 export {
     _convertColumnEventSourceType,
     _destroyColumnTreeAll,
-    _destroyColumnTreeUnused,
     _getColumnStateFromColDef,
     _isHeaderNameChangeForGroup,
+    _toColumnId,
     isColumnGroupAutoCol,
     isColumnSelectionCol,
     isRowNumberCol,
@@ -169,8 +167,15 @@ export type { FilterValueService, FilterValueSource } from './filter/filterValue
 export { _getFilterValueSource } from './filter/filterValueService';
 export { FilterWrapperComp } from './filter/filterWrapperComp';
 export { _getDefaultFloatingFilterType } from './filter/floating/floatingFilterMapper';
-export { _getFloatingFilterAriaLabel } from './filter/floating/floatingFilterUtils';
-export { _addFloatingFilterValueTooltip } from './filter/floating/provided/floatingFilterValueTooltip';
+export {
+    _addReadOnlyFilterInputListeners,
+    _clearFloatingFilterModel,
+    _getFloatingFilterAriaLabel,
+} from './filter/floating/floatingFilterUtils';
+export {
+    _addFloatingFilterValueTooltip,
+    type FloatingFilterValueTooltipSource as _FloatingFilterValueTooltipSource,
+} from './filter/floating/floatingFilterValueTooltipSource';
 export { _isUseApplyButton } from './filter/provided/providedFilterUtils';
 export {
     _ADVANCED_FILTER_ONLY_OPTIONS,
@@ -243,7 +248,6 @@ export {
     _isCellSelectionEnabled,
     _isClientSideRowModel,
     _isColumnMenuAnchoringEnabled,
-    _isColumnsSortingCoupledToGroup,
     _isDomLayout,
     _isFullWidthGroupRow,
     _isGetRowHeightFunction,
@@ -277,6 +281,7 @@ export type {
     HeaderGroupCellCtrl,
     IHeaderGroupCellComp,
 } from './headerRendering/cells/columnGroup/headerGroupCellCtrl';
+export { _setupColumnIndicatorIcon } from './headerRendering/cells/column/columnIndicatorIcon';
 export { _getHeaderClassesFromColDef, _getToolPanelClassesFromColDef } from './headerRendering/cells/cssClassApplier';
 export type { HeaderFilterCellCtrl } from './headerRendering/cells/floatingFilter/headerFilterCellCtrl';
 export type { IHeaderFilterCellComp } from './headerRendering/cells/floatingFilter/iHeaderFilterCellComp';
@@ -294,7 +299,9 @@ export type {
     PinnedSectionWidths,
     PinnedSectionWidthsCache,
 } from './headerRendering/headerUtils';
-export type { HeaderRowCtrl, IHeaderRowComp } from './headerRendering/row/headerRowCtrl';
+export { HeaderAriaCellCtrl } from './headerRendering/row/headerAriaCellCtrl';
+export type { IHeaderAriaCellComp } from './headerRendering/row/headerAriaCellCtrl';
+export type { HeaderRowCell, HeaderRowCtrl, IHeaderRowComp } from './headerRendering/row/headerRowCtrl';
 export { HeaderRowContainerCtrl } from './headerRendering/rowContainer/headerRowContainerCtrl';
 export type { IHeaderRowsComp } from './headerRendering/rowContainer/headerRowContainerCtrl';
 export type { IAdvancedFilterCtrl } from './interfaces/iAdvancedFilterCtrl';
@@ -304,16 +311,24 @@ export type { IAggFuncService } from './interfaces/iAggFuncService';
 export type { IAggregatedChildrenSvc as _IAggregatedChildrenSvc } from './interfaces/iAggregatedChildrenSvc';
 export type { ICellRangeFeature } from './interfaces/iCellRangeFeature';
 export type { IAutoColService } from './interfaces/iAutoColService';
+export type { RowChanges as _RowChanges } from './gridChanges';
+export type {
+    GridOptionReactions as _GridOptionReactions,
+    FiredReactions as _FiredReactions,
+    ReactionSlot as _ReactionSlot,
+} from './reactions';
 export type { IClientSideRowModel } from './interfaces/iClientSideRowModel';
 export type { IClipboardService } from './interfaces/iClipboardService';
 export type {
     ColumnChangedEventType as _ColumnChangedEventType,
+    ColsStatePass,
     IColsService,
     IOrderedColsService,
     IPivotColsService,
     IRowGroupColsService,
     IValueColsService,
 } from './interfaces/iColsService';
+export type { ColumnIndicatorIcon } from './interfaces/iColumnIndicatorIcon';
 export type { IColumnStateUpdateStrategy } from './interfaces/iColumnStateUpdateStrategy';
 export type { IEventService } from './interfaces/iEventService';
 export type { IExpansionService } from './interfaces/iExpansionService';
@@ -331,8 +346,14 @@ export type { IGroupEditService as _IGroupEditService } from './interfaces/iGrou
 export type { IGroupFilterService } from './interfaces/iGroupFilterService';
 export type { IRowGroupingEditValueSvc as _IRowGroupingEditValueSvc } from './interfaces/iRowGroupingEditValueSvc';
 export type { IRowGroupPanelBuilder as _IRowGroupPanelBuilder } from './interfaces/iRowGroupPanelBuilder';
-export type { IGroupHierarchyColService } from './interfaces/iGroupHierarchyColService';
-export type { ColumnTreeBuild, ColumnTreeEdit } from './columns/buildColumnTree';
+export type {
+    IGroupHierarchyColService,
+    KeptHierarchyLevel,
+    KeptHierarchyLevels,
+} from './interfaces/iGroupHierarchyColService';
+export type { ColumnTreeBuild, ColumnTreeEdit, ColumnTreePadder } from './columns/columnTree/columnTreeBuilder';
+export type { IDuplicateColumnsService } from './interfaces/iDuplicateColumns';
+export type { IUserColumnsService } from './interfaces/iUserColumns';
 
 export type { IMenuFactory, ShowMenuAfterButtonClickOptions } from './interfaces/iMenuFactory';
 export type { IMultiFilterService } from './interfaces/iMultiFilterService';
@@ -347,11 +368,12 @@ export type { IPinnedSectionCompHost } from './interfaces/iPinnedSectionCompHost
 export type { IPinnedRowModel } from './interfaces/iPinnedRowModel';
 export type { IPivotColDefService } from './interfaces/iPivotColDefService';
 export type { IPivotResultColsService } from './interfaces/iPivotResultColsService';
-export type { IRangeService } from './interfaces/IRangeService';
+export type { IRangeHighlightFeature, IRangeSelectionExtension, IRangeService } from './interfaces/IRangeService';
 export type { IRowChildrenService } from './interfaces/iRowChildrenService';
 export type { IRowModel } from './interfaces/iRowModel';
 
 export type {
+    GroupingResult as _GroupingResult,
     IRowNodeAggregationStage as _IRowNodeAggregationStage,
     IRowNodeFilterAggregateStage as _IRowNodeFilterAggregateStage,
     IRowNodeFilterStage as _IRowNodeFilterStage,
@@ -361,7 +383,9 @@ export type {
     IRowNodeSortStage as _IRowNodeSortStage,
     NestedDataGetter,
 } from './interfaces/iRowNodeStage';
-export type { ISelectionService, ISetNodesSelectedParams } from './interfaces/iSelectionService';
+export { STAGE_GROUP as _STAGE_GROUP } from './interfaces/iRowNodeStage';
+export type { RefreshModelParams as _RefreshModelParams } from './interfaces/iClientSideRowModel';
+export type { ISelectionService, ISetNodesSelectedParams, SelectAllState } from './interfaces/iSelectionService';
 export type { IServerSideRowModel } from './interfaces/iServerSideRowModel';
 export type { IShowRowGroupColsService } from './interfaces/iShowRowGroupColsService';
 export type { GroupValueResult, IShowRowGroupColsValueService } from './interfaces/iShowRowGroupColsValueService';
@@ -369,7 +393,7 @@ export type { IShowValuesAsService, ShowValuesAsMenuOverrides } from './interfac
 export type { ISideBar, ISideBarService } from './interfaces/iSideBar';
 export type { SortOption } from './interfaces/iSortOption';
 export { _getColumnStringComparator } from './sort/accentedSort';
-export { _resolveSortComparator, _resolveSortOptions } from './sort/sortOptionUtils';
+export { _isSortOrderChanged, _resolveSortComparator, _resolveSortOptions } from './sort/sortOptionUtils';
 export type { IAutoCompleteComponentParams } from './interfaces/iAutoComplete';
 export type { IToolbarComp, IToolbarService } from './interfaces/iToolbar';
 export type { IStickyRowFeature, IStickyRowService } from './interfaces/iStickyRows';
@@ -398,6 +422,7 @@ export { _PUBLIC_EVENT_HANDLERS_MAP } from './publicEventHandlersMap';
 export type { CellCtrl, ICellComp } from './rendering/cell/cellCtrl';
 export type { CheckboxCellRenderer } from './rendering/cellRenderers/checkboxCellRenderer';
 export { PositionableFeature } from './rendering/features/positionableFeature';
+export { getPrintLayoutOffset as _getPrintLayoutOffset } from './rendering/features/horizontalPositionUtils';
 export {
     _getCellCtrlForEventTarget,
     _getRowCtrlForEventTarget,
@@ -405,7 +430,14 @@ export {
 } from './rendering/renderUtils';
 export type { RowAutoHeightService } from './rendering/row/rowAutoHeightService';
 export type { FullWidthTarget } from './rendering/row/iRowModeFeature';
-export type { IRowComp, PinnedCellGroupWidths, RowCtrl, RowGui } from './rendering/row/rowCtrl';
+export type {
+    IRowComp,
+    PinnedCellGroupWidths,
+    RowCtrl,
+    RowGui,
+    RowOverlay,
+    RowOverlays,
+} from './rendering/row/rowCtrl';
 export type { RowRenderer } from './rendering/rowRenderer';
 export { BaseSelectionService } from './selection/baseSelectionService';
 export type { RowRangeSelectionContext } from './selection/rowRangeSelectionContext';
@@ -421,25 +453,17 @@ export {
     themeMaterialParams as _themeMaterialParams,
     themeQuartzParams as _themeQuartzParams,
 } from './theming/parts/theme/themes';
+export type { ControlTooltipHost } from './tooltip/controlTooltipSource';
+export type { HeaderTooltipSourceParams } from './tooltip/columnHeaderTooltipSource';
 export {
-    _getCellTooltipComponentDefinition,
-    _getHeaderTooltipComponentDefinition,
-    _isAutomaticTooltipEnabled,
-    _resolveTextTooltip,
     type TooltipFeature,
     type TooltipSource,
     type TooltipSourceParams,
     type ResolvedTooltip,
+    type TooltipCallbackValues,
 } from './tooltip/tooltipFeature';
-export {
-    _getLegacyTooltipFieldValue,
-    _isCellTooltipConfigured,
-    _resolveCellTooltipValue,
-    _resolveGroupTooltipValue,
-    _resolveHeaderTooltipValue,
-    _resolveHeaderTooltip,
-    type LegacyTooltipFieldResolution,
-} from './tooltip/tooltipValueUtils';
+export { MessageTooltipSource as _MessageTooltipSource } from './tooltip/messageTooltipSource';
+export { TextTooltipSource as _TextTooltipSource } from './tooltip/textTooltipSource';
 export type { ChangedCellsPath, ChangedPath, ChangedRowsPath, IChangedPathFactory } from './utils/changedPath';
 export { _forEachChangedGroupDepthFirst } from './utils/changedPath';
 
@@ -548,6 +572,7 @@ export {
     SharedDragAndDropModule as _SharedDragAndDropModule,
 } from './dragAndDrop/dragModule';
 export { EditCoreModule as _EditCoreModule } from './edit/editModule';
+export { TooltipCoreModule as _TooltipCoreModule } from './tooltip/tooltipModule';
 export { SharedExportModule as _SharedExportModule } from './export/exportModule';
 export {
     ColumnFilterModule as _ColumnFilterModule,

@@ -149,7 +149,7 @@ describe('ag-grid SSRM treeData initial-load & selection (characterization)', ()
             expect(requests[0].groupKeys).toEqual([]);
 
             await new GridRows(api, 'tree initial-count shrunk to 1 real root').check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └── 101 GROUP collapsed id:101 ag-Grid-AutoColumn:"Erica Rogers" employeeId:"101" employeeName:"Erica Rogers" jobTitle:"CEO" employmentType:"Permanent"
             `);
         });
@@ -210,7 +210,7 @@ describe('ag-grid SSRM treeData initial-load & selection (characterization)', ()
             expect(countLoadingRows(api)).toBe(0);
 
             await new GridRows(api, 'tree expanded child level (no initial-count pre-size)').check(`
-                ROOT id:<no-id>
+                ROOT id:ROOT_NODE_ID
                 └─┬ 101 GROUP id:101 ag-Grid-AutoColumn:"Erica Rogers" employeeId:"101" employeeName:"Erica Rogers" jobTitle:"CEO" employmentType:"Permanent"
                 · ├── 102 GROUP collapsed id:102 ag-Grid-AutoColumn:"Malcolm Barrett" employeeId:"102" employeeName:"Malcolm Barrett" jobTitle:"Exec. Vice President" employmentType:"Permanent"
                 · └── 113 GROUP collapsed id:113 ag-Grid-AutoColumn:"Luke McBride" employeeId:"113" employeeName:"Luke McBride" jobTitle:"Exec. Vice President" employmentType:"Permanent"

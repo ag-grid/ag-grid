@@ -93,7 +93,7 @@ test.agExample(import.meta, () => {
             // the previous page's rows are still on screen right after the click, so wait on the page
             // number rather than on row content, which would match before the new page had rendered
             const previousFirstRow = await firstRowOnPage(page).textContent();
-            await page.getByRole('button', { name: 'Next Page' }).click();
+            await page.getByRole('button', { name: 'Go to next page' }).click();
             await expect(firstRowOnPage(page)).not.toHaveText(previousFirstRow ?? '');
             await waitForGridContent(page);
 

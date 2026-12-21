@@ -25,7 +25,7 @@ Name each icon in kebab-case and use that name everywhere below. Before starting
 
 All under `packages/ag-grid-community/src/theming/parts/icon-set/`:
 
-1. **Alpine, Balham, Material:** add `<name>.svg` to `<theme>/<theme>-svg-icons/`. Add a `.ag-icon-<name>::before` rule to `<theme>/icon-set-<theme>.css`.
+1. **Alpine, Balham, Material, Opal:** add `<name>.svg` to `<theme>/<theme>-svg-icons/`. Add a `.ag-icon-<name>::before` rule to `<theme>/icon-set-<theme>.css`.
 2. **Quartz:** add the icon to `quartz/quartz-icon-data.ts`:
     - In `iconNameToSvgFragment`, as the inner elements only: a 24×24 grid, plain stroke, no fill. Prefer this form: it supports the icon stroke-weight setting and leads to a smaller bundle size. Ask the designer to adjust the icon to fit it if needed.
     - Otherwise, in `iconNameToFullSvg`, as a complete SVG. This breaks the stroke-weight setting, but some icon designs may require it. Use only after the designer has confirmed that adjustable font weight is not desired for this icon.
@@ -45,5 +45,5 @@ All under `packages/ag-grid-community/src/theming/parts/icon-set/`:
 ## 5. Verify
 
 1. Run `./checks.sh`.
-2. Check the icon renders correctly with each Theming API icon set (themeQuartz with `iconSetQuartz(Regular|Light|Bold)` where you should be able to observe the difference in weight; themeBalham; themeAlpine and themeMaterial) and with each legacy theme (`theme: 'legacy'` plus its `ag-theme-*` CSS). Use playwright to screenshot the icons and check their rendering, if necessary increasing resolution. Compare the rendering against the provided SVG. For legacy themes, incorrect path winding direction will lead to rendering errors so check that the shape is correct and especially that holes in the shape correctly punch out from the containing path. If a grid feature uses the icon, test through that feature. Otherwise find an existing `<span class="ag-icon ag-icon-<name>"></span>` inside the grid and change it to the new name to test.
+2. Check the icon renders correctly with each Theming API icon set (themeQuartz with `iconSetQuartz(Regular|Light|Bold)` where you should be able to observe the difference in weight; themeBalham; themeAlpine, themeMaterial and themeOpal) and with each legacy theme (`theme: 'legacy'` plus its `ag-theme-*` CSS). Use playwright to screenshot the icons and check their rendering, if necessary increasing resolution. Compare the rendering against the provided SVG. For legacy themes, incorrect path winding direction will lead to rendering errors so check that the shape is correct and especially that holes in the shape correctly punch out from the containing path. If a grid feature uses the icon, test through that feature. Otherwise find an existing `<span class="ag-icon ag-icon-<name>"></span>` inside the grid and change it to the new name to test.
 3. Check the icon appears on the docs `custom-icons` page under Provided Icons for every theme.

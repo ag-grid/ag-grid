@@ -80,6 +80,8 @@ export abstract class ProvidedFilter<
         );
     }
 
+    // The grid calls this in both filter modes, so it becomes protected, not deleted, when legacy mode goes.
+    /** @deprecated v37 Use `enableFilterHandlers` and `api.getColumnFilterModel(column, true)`, which returns the unapplied model, instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/). */
     public abstract getModelFromUi(): M | null;
 
     public init(params: P): void {
@@ -162,6 +164,7 @@ export abstract class ProvidedFilter<
 
     /**
      * Applies changes made in the UI to the filter, and returns true if the model has changed.
+     * @deprecated v37 Use `enableFilterHandlers` and `api.doFilterAction({ colId, action: 'apply' })` instead. See [Migrating to Filter Handlers](https://www.ag-grid.com/javascript-data-grid/enable-filter-handlers-migration/).
      */
     public applyModel(_source: 'api' | 'ui' | 'rowDataUpdated' = 'api'): boolean {
         return this.doApplyModel();
@@ -266,6 +269,11 @@ export abstract class ProvidedFilter<
         } else if (apply === 'debounce') {
             this.applyDebounced();
         }
+    }
+
+    /** Removes the applied model, as the clear button on a read-only floating filter does. */
+    public onFloatingFilterCleared(): void {
+        this.params.onModelChange(null);
     }
 
     protected onUiCleared(): void {

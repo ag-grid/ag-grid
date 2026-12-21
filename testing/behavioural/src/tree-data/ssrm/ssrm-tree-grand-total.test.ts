@@ -121,7 +121,7 @@ describe('ag-grid SSRM treeData grand total / footer (characterization)', () => 
         expect(grandTotal?.data?.value).toBe(60);
 
         await new GridRows(api, 'tree grand total bottom').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── A GROUP collapsed id:A ag-Grid-AutoColumn:"Group A" id:"A"
             ├── B GROUP collapsed id:B ag-Grid-AutoColumn:"Group B" id:"B"
             └─ footer id:rowGroupFooter_ROOT_NODE_ID ag-Grid-AutoColumn:"Total " id:"rowGroupFooter_ROOT_NODE_ID" value:60
@@ -136,7 +136,7 @@ describe('ag-grid SSRM treeData grand total / footer (characterization)', () => 
         expect(api.getRowNode(GRAND_TOTAL_ROW_ID)?.data?.value).toBe(60);
 
         await new GridRows(api, 'tree grand total top').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─ footer id:rowGroupFooter_ROOT_NODE_ID ag-Grid-AutoColumn:"Total " id:"rowGroupFooter_ROOT_NODE_ID" value:60
             ├── A GROUP collapsed id:A ag-Grid-AutoColumn:"Group A" id:"A"
             └── B GROUP collapsed id:B ag-Grid-AutoColumn:"Group B" id:"B"
@@ -163,7 +163,7 @@ describe('ag-grid SSRM treeData grand total / footer (characterization)', () => 
         expect(api.getRowNode(GRAND_TOTAL_ROW_ID)?.data?.value).toBe(valueBefore);
 
         await new GridRows(api, 'tree grand total after expand A').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ A GROUP id:A ag-Grid-AutoColumn:"Group A" id:"A"
             │ ├── LEAF id:A1 ag-Grid-AutoColumn:"Alice" id:"A1" value:10
             │ └── LEAF id:A2 ag-Grid-AutoColumn:"Bob" id:"A2" value:20
@@ -190,7 +190,7 @@ describe('ag-grid SSRM treeData grand total / footer (characterization)', () => 
         // footer shows a value (60). A future change enabling group aggregation
         // would surface here as A=30 / group footer=30.
         await new GridRows(api, 'tree group total bottom expanded A').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ A GROUP id:A ag-Grid-AutoColumn:"Group A" id:"A"
             │ ├── LEAF id:A1 ag-Grid-AutoColumn:"Alice" id:"A1" value:10
             │ ├── LEAF id:A2 ag-Grid-AutoColumn:"Bob" id:"A2" value:20
@@ -213,7 +213,7 @@ describe('ag-grid SSRM treeData grand total / footer (characterization)', () => 
         expect(api.getDisplayedRowCount()).toBe(3);
 
         await new GridRows(api, 'tree grand total divergence').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── A GROUP collapsed id:A ag-Grid-AutoColumn:"Group A" id:"A"
             ├── B GROUP collapsed id:B ag-Grid-AutoColumn:"Group B" id:"B"
             └─ footer id:rowGroupFooter_ROOT_NODE_ID ag-Grid-AutoColumn:"Total " id:"rowGroupFooter_ROOT_NODE_ID" value:60

@@ -4,8 +4,8 @@ import {
     ModuleRegistry,
     createGrid,
     enableDevValidations,
-    themeAlpine,
-    themeBalham,
+    themeMaterial,
+    themeOpal,
     themeQuartz,
 } from 'ag-grid-community';
 
@@ -33,6 +33,7 @@ const rowData: any[] = (() => {
 const createThemedGrid = (theme: Theme, selector: string) => {
     const gridOptions: GridOptions<IOlympicData> = {
         theme,
+        loadThemeGoogleFonts: true,
         columnDefs,
         rowData,
         defaultColDef: {
@@ -46,6 +47,6 @@ const createThemedGrid = (theme: Theme, selector: string) => {
 };
 
 createThemedGrid(themeQuartz, '#grid1');
-createThemedGrid(themeAlpine, '#grid2');
-createThemedGrid(themeBalham, '#grid3');
-createThemedGrid(themeBalham, '#grid4');
+createThemedGrid(themeMaterial, '#grid2');
+createThemedGrid(themeOpal, '#grid3');
+createThemedGrid(themeOpal, '#grid4');

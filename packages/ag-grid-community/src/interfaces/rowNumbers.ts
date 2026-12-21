@@ -4,6 +4,7 @@ import type { AgColumn } from '../entities/agColumn';
 import type { ColDef } from '../entities/colDef';
 import type { ColumnEventType } from '../events';
 import type { AgColumnHeader } from '../headerRendering/cells/column/agColumnHeader';
+import type { ReactionSlot } from '../reactions';
 import type { CellCtrl } from '../rendering/cell/cellCtrl';
 import type { CellPosition } from './iCellPosition';
 
@@ -67,9 +68,16 @@ export interface RowNumbersOptions extends Pick<
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface IRowNumbersService {
+    readonly optionReactions: ReactionSlot;
+
     column: AgColumn | null;
     refreshCols(): AgColumn<any> | null;
-    /** Restore the colDef width and let the next autosize measure from scratch, for a column state reset. */
+    /** Follows an options change, reading `rowNumbers` and `cellSelection`; whether the columns need a refresh. */
+    applyColumnOptions(source: ColumnEventType): boolean;
+    /** After an options change's update, fits the column unless a fit has run since it was created or what the fit
+     *  reads changed. */
+    applyOptions(): void;
+    /** Fits the column to the rows, as a new column is, for a column state reset once its rows are refreshed. */
     resetColumnState(source: ColumnEventType): void;
     setupForHeader(comp: AgColumnHeader): void;
     handleMouseDownOnCell(cell: CellPosition, mouseEvent: MouseEvent): boolean;

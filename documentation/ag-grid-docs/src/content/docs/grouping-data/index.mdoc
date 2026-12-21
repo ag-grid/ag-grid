@@ -1,6 +1,6 @@
 ---
 title: "Row Grouping - Grouping Data"
-description: "Enable row grouping in the $framework Data Grid to allow rows to be grouped by columns. Define row groups, use the Grid API, or use the UI to group rows."
+description: "Group $framework Data Grid rows by one or more columns, object data or date parts, define custom hierarchies, handle blank values and hide single-child groups."
 enterprise: true
 ---
 
@@ -48,7 +48,7 @@ const gridOptions = {
 When grouping on object data, the grid needs a way to compare items to determine if they are equivalent.
 Setting a `keyCreator` on the grouped column definition provides the grid with string keys it can compare.
 
-{% apiDocumentation source="column-properties/properties.json" section="columns" names=["keyCreator"] /%}
+{% apiDocumentation source="col-def/properties.json" section="columns" names=["keyCreator"] /%}
 
 The following example uses a custom set of rows, each containing an `athlete` field that maps to objects with `id`
 and `name` properties.
@@ -81,9 +81,9 @@ compile time.
 
 When grouping by date/time values, the grid can optionally group by components of the date/time.
 
-To enable grouping by parts of the date for a particular column, use the `groupHierarchy` property of the [Column Definition](./column-properties/#reference-grouping-groupHierarchy).
+To enable grouping by parts of the date for a particular column, use the `groupHierarchy` property of the [ColDef](./col-def/#reference-grouping-groupHierarchy).
 
-{% apiDocumentation source="column-properties/properties.json" section="grouping" names=["groupHierarchy"] /%}
+{% apiDocumentation source="col-def/properties.json" section="grouping" names=["groupHierarchy"] /%}
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -112,7 +112,7 @@ To use other date formats, provide a custom [Cell Data Type Definition](./cell-d
 
 When using `groupHierarchy` as demonstrated in [Grouping by Dates and Times](./grouping-data/#grouping-by-dates-and-times), the grid provides built-in support for several components of a date/time value.
 
-Users may instead provide definitions of their own components via the `groupHierarchyConfig` grid option. These definitions may then be used in the `groupHierarchy` property of a column definition.
+Users may instead provide definitions of their own components via the `groupHierarchyConfig` grid option. These definitions may then be used in the `groupHierarchy` property of a column definition. Each column a definition generates gets an id made from its source column's id and the definition's name, the id [Column State](./column-state/) uses; a `colId` in the definition is not used, as one definition can generate columns for several source columns.
 
 {% apiDocumentation source="grid-options/properties.json" section="rowGrouping" names=["groupHierarchyConfig"] /%}
 

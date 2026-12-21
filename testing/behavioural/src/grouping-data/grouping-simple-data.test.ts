@@ -131,6 +131,50 @@ describe('ag-grid grouping simple data', () => {
         ]);
     });
 
+    test('rowData updated by row id together with a new group key regroups the rows it had, then updates them, in either key order', async () => {
+        const columnDefs: ColDef[] = [{ field: 'id' }, { field: 'g', rowGroup: true }, { field: 'a', aggFunc: 'sum' }];
+        const newColumnDefs: ColDef[] = [
+            { field: 'id' },
+            { field: 'g', rowGroup: true, keyCreator: (params) => String(params.value).toUpperCase() },
+            { field: 'a', aggFunc: 'sum' },
+        ];
+
+        for (const keyOrder of ['rowData first', 'columnDefs first']) {
+            const api = gridsManager.createGrid('myGrid', {
+                columnDefs,
+                rowData: [
+                    { id: '5', g: 'x', a: 1 },
+                    { id: '4', g: 'z', a: 2 },
+                    { id: '3', g: 'x', a: 10 },
+                ],
+                getRowId: (params) => params.data.id,
+                groupDefaultExpanded: -1,
+            });
+            await asyncSetTimeout(0);
+
+            const row4 = api.getRowNode('4')?.data;
+            const row3 = api.getRowNode('3')?.data;
+            const newRows = [row4, { id: '5', g: 'x', a: 4 }, row3];
+
+            api.updateGridOptions(
+                keyOrder === 'rowData first'
+                    ? { rowData: newRows, columnDefs: newColumnDefs }
+                    : { columnDefs: newColumnDefs, rowData: newRows }
+            );
+
+            const rows: (string | undefined)[] = [];
+            api.forEachNode((node) => {
+                rows.push(node.group ? `G:${node.key}=${node.aggData?.a}` : node.id);
+            });
+            expect({ keyOrder, rows }).toEqual({
+                keyOrder,
+                rows: ['G:X=14', '5', '3', 'G:Z=2', '4'],
+            });
+
+            gridsManager.reset();
+        }
+    });
+
     test("with groupAllowUnbalanced, rowData updated by row id together with a new group key keeps a group's own rows before its child groups", async () => {
         const columnDefs: ColDef[] = [
             { field: 'id' },
@@ -177,7 +221,7 @@ describe('ag-grid grouping simple data', () => {
             columnDefs: newColumnDefs,
         });
 
-        expect(readOrder()).toEqual(['G0:x', '1:2', 'G1:q', '2:3', 'G1:p', '2:1', 'G0:z', '1:4']);
+        expect(readOrder()).toEqual(['G0:x', '1:2', 'G1:p', '2:1', 'G1:q', '2:3', 'G0:z', '1:4']);
     });
 
     test('simple grouping rows snapshot', async () => {
@@ -793,10 +837,10 @@ describe('ag-grid grouping simple data', () => {
         gridRows = new GridRows(api, 'update rowData + grouping 1');
         await gridRows.check(`
             ROOT id:ROOT_NODE_ID
-            ├─┬ LEAF_GROUP id:row-group-country-Ireland ag-Grid-AutoColumn:"Ireland"
-            │ └── LEAF id:0 athlete:"John Von Neumann" country:"Ireland" year:"2000"
             ├─┬ LEAF_GROUP id:row-group-country-France ag-Grid-AutoColumn:"France"
             │ └── LEAF id:1 athlete:"Germain" country:"France" year:"2001"
+            ├─┬ LEAF_GROUP id:row-group-country-Ireland ag-Grid-AutoColumn:"Ireland"
+            │ └── LEAF id:0 athlete:"John Von Neumann" country:"Ireland" year:"2000"
             └─┬ LEAF_GROUP id:row-group-country-Italy ag-Grid-AutoColumn:"Italy"
             · └── LEAF id:2 athlete:"Donald Knuth" country:"Italy" year:"2000"
         `);

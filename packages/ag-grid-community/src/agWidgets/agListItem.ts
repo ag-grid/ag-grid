@@ -1,23 +1,12 @@
 import type {
     AgBeanCollection,
-    AgCoreBean,
     AgElementParams,
     BaseEvents,
     BaseProperties,
-    HighlightTooltipEvent,
-    HighlightTooltipEventType,
     IPropertiesService,
     ITooltipFeature,
-    TooltipCtrl,
 } from 'ag-stack';
-import {
-    AgAbstractComponent,
-    RefPlaceholder,
-    _isHorizontalScrollShowing,
-    _setAriaPosInSet,
-    _setAriaSelected,
-    _setAriaSetSize,
-} from 'ag-stack';
+import { AgAbstractComponent, RefPlaceholder, _setAriaPosInSet, _setAriaSelected, _setAriaSetSize } from 'ag-stack';
 
 import type { AgList, AgListEvent } from './agList';
 
@@ -37,6 +26,12 @@ const getAgListElement = <TComponentSelectorType extends string>(
             ref: 'eText',
             children: label,
         },
+        {
+            tag: 'span',
+            cls: 'ag-list-item-tick',
+            ref: 'eTick',
+            attrs: { 'aria-hidden': 'true' },
+        },
     ],
 });
 
@@ -54,11 +49,11 @@ export class AgListItem<
     TGlobalEvents,
     TCommon,
     TPropertiesService,
-    TComponentSelectorType,
-    HighlightTooltipEventType
+    TComponentSelectorType
 > {
     private readonly eText: HTMLElement = RefPlaceholder;
-    public tooltipFeature: ITooltipFeature;
+    private readonly eTick: HTMLElement = RefPlaceholder;
+    public tooltipFeature: ITooltipFeature | undefined;
 
     constructor(
         private readonly cssIdentifier: string,
@@ -70,18 +65,28 @@ export class AgListItem<
 
     public postConstruct() {
         this.getGui().id = `ag-${this.cssIdentifier}-list-item-${this.getCompId()}`;
-        this.createTooltip();
+        const eIcon = this.beans.iconSvc.createIconNoSpan('selectSelected');
+        if (eIcon) {
+            this.eTick.appendChild(eIcon);
+        }
+        const tooltipSvc = this.beans.tooltipSvc;
+        this.tooltipFeature = tooltipSvc?.addTooltip(
+            this,
+            new tooltipSvc.AgListItemTooltipSource(this.getGui(), this.eText, this.label, this.value)
+        );
         this.addEventListeners();
     }
 
     public setHighlighted(highlighted: boolean) {
         const eGui = this.getGui();
         eGui.classList.toggle(ACTIVE_CLASS, highlighted);
-        _setAriaSelected(eGui, highlighted);
-        this.dispatchLocalEvent<HighlightTooltipEvent>({
-            type: 'itemHighlighted',
-            highlighted,
-        });
+        this.tooltipFeature?.setTooltipFocused(highlighted);
+    }
+
+    public setSelected(selected: boolean): void {
+        const eGui = this.getGui();
+        eGui.classList.toggle('ag-selected-item', selected);
+        _setAriaSelected(eGui, selected);
     }
 
     public getId(): string {
@@ -92,36 +97,17 @@ export class AgListItem<
         return this.getGui().clientHeight;
     }
 
+    public getTickWidthAdjustment(): number {
+        const { eText, eTick } = this;
+        const overflow = eText.scrollWidth - eText.clientWidth;
+        // Only recover text that would fit without the selection tick's reserved space.
+        return overflow > 0 && overflow <= eTick.clientWidth ? overflow : 0;
+    }
+
     public setIndex(idx: number, setSize: number): void {
         const eGui = this.getGui();
         _setAriaPosInSet(eGui, idx);
         _setAriaSetSize(eGui, setSize);
-    }
-
-    private createTooltip(): void {
-        const tooltipCtrl: TooltipCtrl<'listItem', { value: string }> = {
-            getTooltip: () => ({
-                value: this.label,
-                params: { value: this.value, valueFormatted: this.label },
-            }),
-            getGui: () => this.getGui(),
-            getLocation: () => 'listItem',
-            // only show tooltips for items where the text cannot be fully displayed
-            shouldDisplayTooltip: () => _isHorizontalScrollShowing(this.eText),
-        };
-
-        const tooltipFeature = this.createOptionalManagedBean(
-            this.beans.registry.createDynamicBean<ITooltipFeature & AgCoreBean<TBeanCollection>>(
-                'highlightTooltipFeature',
-                false,
-                tooltipCtrl,
-                this
-            )
-        );
-
-        if (tooltipFeature) {
-            this.tooltipFeature = tooltipFeature;
-        }
     }
 
     private addEventListeners(): void {
@@ -142,11 +128,6 @@ export class AgListItem<
         if (!parentComponent) {
             return;
         }
-
-        // Not `mouseover`: that also fires when the list opens or scrolls under a still pointer.
-        this.addGuiEventListener('mousemove', (e: MouseEvent) => {
-            parentComponent.onItemMouseMove(this, e);
-        });
 
         this.addGuiEventListener('mousedown', (e: MouseEvent) => {
             e.preventDefault();

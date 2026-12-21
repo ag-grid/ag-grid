@@ -1,3 +1,4 @@
+import { CssClassManager } from 'ag-stack';
 import React, { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type {
@@ -18,13 +19,10 @@ import { showJsComp } from '../jsComp';
 import { CssClasses } from '../utils';
 
 const HeaderFilterCellComp = ({ ctrl }: { ctrl: HeaderFilterCellCtrl }) => {
-    const { context, gos, tooltipSvc } = useContext(BeansContext);
+    const { context, gos } = useContext(BeansContext);
 
     const [userStyles, setUserStyles] = useState<HeaderStyle>();
 
-    const [cssClasses, setCssClasses] = useState<CssClasses>(
-        () => new CssClasses('ag-header-cell', 'ag-floating-filter')
-    );
     const [cssBodyClasses, setBodyCssClasses] = useState<CssClasses>(() => new CssClasses());
     const [cssButtonWrapperClasses, setButtonWrapperCssClasses] = useState<CssClasses>(
         () => new CssClasses('ag-floating-filter-button', 'ag-hidden')
@@ -38,6 +36,11 @@ const HeaderFilterCellComp = ({ ctrl }: { ctrl: HeaderFilterCellCtrl }) => {
     const eFloatingFilterBody = useRef<HTMLDivElement>(null);
     const eButtonWrapper = useRef<HTMLDivElement>(null);
     const eButtonShowMainFilter = useRef<HTMLButtonElement>(null);
+
+    const cssManager = useRef<CssClassManager>();
+    if (ctrl.isAlive() && !cssManager.current) {
+        cssManager.current = new CssClassManager(() => eGui.current);
+    }
 
     const userCompResolve = useRef<(value: IFloatingFilter) => void>();
     const userCompPromise = useRef<AgPromise<IFloatingFilter>>();
@@ -55,13 +58,15 @@ const HeaderFilterCellComp = ({ ctrl }: { ctrl: HeaderFilterCellCtrl }) => {
         eGui.current = eRef;
 
         if (!eRef || !ctrl.isAlive() || context.isDestroyed()) {
-            compBean.current = context.destroyBean(compBean.current);
+            const mountedBean = compBean.current;
+            compBean.current = context.destroyBean(mountedBean);
+            ctrl.unsetComp(mountedBean); // after the bean, as the features on it read the comp as they are destroyed
             return;
         }
         compBean.current = context.createBean(new _EmptyBean());
 
         const compProxy: IHeaderFilterCellComp = {
-            toggleCss: (name, on) => setCssClasses((prev) => prev.setClass(name, on)),
+            toggleCss: (name, on) => cssManager.current!.toggleCss(name, on),
             setUserStyles: (styles: HeaderStyle) => setUserStyles(styles),
             addOrRemoveBodyCssClass: (name, on) => setBodyCssClasses((prev) => prev.setClass(name, on)),
             setButtonWrapperDisplayed: (displayed) => {
@@ -87,7 +92,6 @@ const HeaderFilterCellComp = ({ ctrl }: { ctrl: HeaderFilterCellCtrl }) => {
         };
 
         ctrl.setComp(compProxy, eRef, eButtonShowMainFilter.current!, eFloatingFilterBody.current!, compBean.current);
-        compBean.current.createOptionalManagedBean(tooltipSvc?.createTooltip(ctrl.getFilterButtonTooltip()));
     }, []);
 
     // js comps
@@ -96,7 +100,6 @@ const HeaderFilterCellComp = ({ ctrl }: { ctrl: HeaderFilterCellCtrl }) => {
         [userCompDetails]
     );
 
-    const className = useMemo(() => cssClasses.toString(), [cssClasses]);
     const bodyClassName = useMemo(() => cssBodyClasses.toString(), [cssBodyClasses]);
     const buttonWrapperClassName = useMemo(() => cssButtonWrapperClasses.toString(), [cssButtonWrapperClasses]);
 
@@ -120,7 +123,7 @@ const HeaderFilterCellComp = ({ ctrl }: { ctrl: HeaderFilterCellCtrl }) => {
     const UserCompClass = userCompDetails?.componentClass;
 
     return (
-        <div ref={setRef} style={userStyles} className={className} role="gridcell">
+        <div ref={setRef} style={userStyles} className="ag-header-cell ag-floating-filter" role="gridcell">
             <div ref={eFloatingFilterBody} className={bodyClassName} role="presentation">
                 {reactUserComp && floatingFilterProps ? (
                     <CustomContext.Provider

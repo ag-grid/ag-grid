@@ -21,7 +21,7 @@ import { TransactionManager } from './transactionManager';
  */
 describe('TransactionManager internal flush branches', () => {
     let manager: TransactionManager;
-    let dispatchEvent: ReturnType<typeof vi.fn>;
+    let dispatchEvent: ReturnType<typeof vi.fn<(event: { type: string }) => void>>;
     let executeOnStore: ReturnType<typeof vi.fn>;
 
     // executeOnStore(route, cb) invokes cb(cache) when the store has started; cache.applyTransaction
@@ -40,14 +40,18 @@ describe('TransactionManager internal flush branches', () => {
 
     beforeEach(() => {
         vi.useFakeTimers();
-        dispatchEvent = vi.fn();
+        dispatchEvent = vi.fn<(event: { type: string }) => void>();
         executeOnStore = vi.fn();
 
         manager = new TransactionManager();
         manager['gos'] = { get: () => 50 } as any;
         manager['eventSvc'] = { dispatchEvent } as any;
         manager['valueCache'] = { onDataChanged: vi.fn() } as any;
-        manager['serverSideRowModel'] = { executeOnStore } as any;
+        // the row model's refresh is recorded in the same sequence as the events, to assert their order
+        manager['serverSideRowModel'] = {
+            executeOnStore,
+            onStoreUpdated: () => dispatchEvent({ type: 'rowsRefreshed' }),
+        } as any;
     });
 
     afterEach(() => {
@@ -73,7 +77,7 @@ describe('TransactionManager internal flush branches', () => {
         programStore([{ hasStarted: true, result: { status: ServerSideTransactionResultStatus.Applied } }]);
         manager.flushAsyncTransactions();
 
-        expect(dispatchedTypes()).toEqual(['storeUpdated', 'asyncTransactionsFlushed']);
+        expect(dispatchedTypes()).toEqual(['rowsRefreshed', 'asyncTransactionsFlushed']);
         vi.advanceTimersByTime(0);
         expect(callback).toHaveBeenCalledWith({ status: ServerSideTransactionResultStatus.Applied });
     });

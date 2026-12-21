@@ -27,8 +27,6 @@ import { DropZoneColumnComp } from './dropZoneColumnComp';
 
 export type TDropZone = 'rowGroup' | 'pivot' | 'aggregation';
 
-const OPEN_MENU_CLASS = 'ag-has-menu-open';
-
 export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumnComp, AgColumn> {
     protected readonly embedded: boolean;
     private hideMoveMenu?: () => void;
@@ -51,7 +49,13 @@ export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumn
         this.addDestroyFunc(() => this.hideMoveMenu?.());
 
         const refreshGui = this.refreshGui.bind(this);
-        this.addManagedEventListeners({ newColumnsLoaded: refreshGui, columnPivotModeChanged: refreshGui });
+        const refreshSorts = this.refreshSorts.bind(this);
+        this.addManagedEventListeners({
+            newColumnsLoaded: refreshGui,
+            columnPivotModeChanged: refreshGui,
+            sortChanged: refreshSorts,
+        });
+        this.addManagedPropertyListener('unSortIcon', refreshSorts);
 
         this.addManagedPropertyListeners(
             [
@@ -96,6 +100,13 @@ export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumn
             return numberOfGroupCols;
         }
         return Math.min(numberOfLockedCols, numberOfGroupCols);
+    }
+
+    /** Refreshes the sort each chip shows. */
+    protected refreshSorts(): void {
+        for (const comp of this.chipComps.values()) {
+            comp.refreshSort();
+        }
     }
 
     public override refreshGui(): void {
@@ -156,8 +167,9 @@ export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumn
         const event = anchor instanceof HTMLElement ? undefined : anchor;
         event?.preventDefault();
         event?.stopPropagation();
-        const positionBy = anchor instanceof MouseEvent || anchor instanceof HTMLElement ? anchor : comp.getGui();
         const menuButton = comp.getMenuButton();
+        // Right-click and the context menu keys place the menu as the menu button does, kept within the grid.
+        const positionBy = anchor instanceof HTMLElement ? anchor : (menuButton ?? comp.getGui());
         const translate = this.getLocaleTextFunc();
         this.hideMoveMenu = _showMenuListPopup(this, this.beans, {
             menuItems: createChipMenuItemDefs(menuItems, params, this.createChipMenuActions(params), translate),
@@ -168,11 +180,11 @@ export abstract class BaseDropZonePanel extends PillDropZonePanel<DropZoneColumn
             onClosed: () => {
                 this.hideMoveMenu = undefined;
                 this.chipMenuColumn = undefined;
-                menuButton?.classList.remove(OPEN_MENU_CLASS);
+                comp.setMenuOpen(false);
             },
         });
         this.chipMenuColumn = this.hideMoveMenu ? column : undefined;
-        menuButton?.classList.toggle(OPEN_MENU_CLASS, !!this.hideMoveMenu);
+        comp.setMenuOpen(!!this.hideMoveMenu);
         return !!this.hideMoveMenu;
     }
 

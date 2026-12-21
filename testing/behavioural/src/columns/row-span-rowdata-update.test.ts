@@ -1,7 +1,16 @@
-import { GridRows, TestGridsManager, asyncSetTimeout, nextAnimationFrame } from 'ag-test-utils';
+import { waitFor } from '@testing-library/dom';
+import {
+    GridRows,
+    TestGridsManager,
+    asyncSetTimeout,
+    mockGridLayout,
+    nextAnimationFrame,
+    triggerResizeObservers,
+} from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import type { GridApi, GridOptions } from 'ag-grid-community';
-import { CellSpanModule, ClientSideRowModelModule, RowApiModule } from 'ag-grid-community';
+import { CellSpanModule, ClientSideRowModelModule, PinnedRowModule, RowApiModule } from 'ag-grid-community';
 
 /**
  * AG-17868 regression repro: after a full `rowData` replacement via
@@ -30,7 +39,7 @@ function spannedGroupHeightPx(api: GridApi, value: string): number | null {
 
 describe('row spanning - rowData replacement', () => {
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, CellSpanModule, RowApiModule],
+        modules: [ClientSideRowModelModule, CellSpanModule, PinnedRowModule, RowApiModule],
     });
 
     beforeEach(() => gridsManager.reset());
@@ -39,6 +48,61 @@ describe('row spanning - rowData replacement', () => {
     function createGrid(options: GridOptions): GridApi {
         return gridsManager.createGrid('myGrid', { enableCellSpan: true, ...options });
     }
+
+    test.each(['top', 'bottom'] as const)('span height follows the final %s-pinned row', async (rowPinned) => {
+        const option = rowPinned === 'top' ? 'pinnedTopRowData' : 'pinnedBottomRowData';
+        const rows = [
+            { id: 'a0', group: 'A' },
+            { id: 'a1', group: 'A' },
+        ];
+        const trailingRow = { id: 'b0', group: 'B' };
+        const api = createGrid({
+            columnDefs: [{ field: 'group', spanRows: true }],
+            getRowId: (p) => p.data.id,
+            rowData: [{ id: 'body', group: 'Body' }],
+            [option]: [...rows, trailingRow],
+        });
+        const getPinnedRow = (index: number) =>
+            rowPinned === 'top' ? api.getPinnedTopRow(index) : api.getPinnedBottomRow(index);
+        await waitFor(() => expect(spannedGroupHeightPx(api, 'A')).not.toBeNull());
+        const borderedHeight = spannedGroupHeightPx(api, 'A')!;
+        const rowsHeight = getPinnedRow(0)!.rowHeight! + getPinnedRow(1)!.rowHeight!;
+        expect(borderedHeight).toBeLessThan(rowsHeight);
+
+        // Removing the trailing row also removes the border at the end of the span.
+        api.setGridOption(option, rows);
+        await waitFor(() => expect(spannedGroupHeightPx(api, 'A')).toBe(rowsHeight));
+
+        api.setGridOption(option, [...rows, trailingRow]);
+        await waitFor(() => expect(spannedGroupHeightPx(api, 'A')).toBe(borderedHeight));
+    });
+
+    test('span height follows the body border when the gap above pinned rows changes', async () => {
+        const originalHeight = mockGridLayout.gridHeight;
+        const originalUseRealOffsetDimensions = mockGridLayout.useRealOffsetDimensions;
+        onTestFinished(() => {
+            mockGridLayout.gridHeight = originalHeight;
+            mockGridLayout.useRealOffsetDimensions = originalUseRealOffsetDimensions;
+        });
+        mockGridLayout.useRealOffsetDimensions = true;
+        const api = createGrid({
+            columnDefs: [{ field: 'group', spanRows: true }],
+            rowData: [{ group: 'A' }, { group: 'A' }],
+            pinnedBottomRowData: [{ group: 'Bottom' }],
+        });
+        await waitFor(() => expect(spannedGroupHeightPx(api, 'A')).not.toBeNull());
+        const borderedHeight = spannedGroupHeightPx(api, 'A')!;
+        const rowsHeight = api.getDisplayedRowAtIndex(0)!.rowHeight! + api.getDisplayedRowAtIndex(1)!.rowHeight!;
+        expect(borderedHeight).toBeLessThan(rowsHeight);
+
+        mockGridLayout.gridHeight = mockGridLayout.headerHeight * 2 + rowsHeight;
+        triggerResizeObservers();
+        await waitFor(() => expect(spannedGroupHeightPx(api, 'A')).toBe(rowsHeight));
+
+        mockGridLayout.gridHeight = originalHeight;
+        triggerResizeObservers();
+        await waitFor(() => expect(spannedGroupHeightPx(api, 'A')).toBe(borderedHeight));
+    });
 
     test('setGridOption("rowData") re-spans spanned cells to match the new data', async () => {
         const api = createGrid({

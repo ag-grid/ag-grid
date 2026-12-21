@@ -10,6 +10,7 @@ import {
 } from 'ag-stack';
 
 import { BeanStub } from '../context/beanStub';
+import type { GridContainerNavigation } from '../focusService';
 import { isHeaderPosition } from '../headerRendering/headerUtils';
 import type { GridContainerName, TabToNextGridContainerTarget } from '../interfaces/iCallbackParams';
 import type { FocusableContainer } from '../interfaces/iFocusableContainer';
@@ -44,6 +45,10 @@ const focusContainer = (comp: FocusableContainer, up?: boolean): boolean => {
 
 const getGridContainerName = (container?: FocusableContainer): GridContainerName => {
     return container?.getFocusableContainerName() ?? 'external';
+};
+
+const findContainerIndex = (containers: FocusableContainer[], name: GridContainerName): number => {
+    return containers.findIndex((container) => container.getFocusableContainerName() === name);
 };
 
 const getDefaultTabToNextGridContainerTargetName = (target: TabToNextGridContainerTarget | null): GridContainerName => {
@@ -165,7 +170,12 @@ export class GridCtrl extends BeanStub {
         const focusableContainers = this.getFocusableContainers();
         const { indexWithFocus, nextIndex } = this.getNextFocusableIndex(focusableContainers, backwards);
         const startIndex = backwards ? focusableContainers.length - 1 : 0;
-        const resolvedNextIndex = indexWithFocus === -1 ? startIndex : nextIndex;
+        const params: GridContainerNavigation & { indexWithFocus: number } = {
+            backwards,
+            focusableContainers,
+            indexWithFocus,
+            nextIndex: indexWithFocus === -1 ? startIndex : nextIndex,
+        };
         const {
             gos,
             beans: { focusSvc, navigation },
@@ -173,24 +183,31 @@ export class GridCtrl extends BeanStub {
         const userCallbackFunction = gos.getCallback('tabToNextGridContainer');
 
         if (userCallbackFunction) {
-            const defaultTarget = focusSvc.getDefaultTabToNextGridContainerTarget({
-                backwards,
-                focusableContainers,
-                nextIndex: resolvedNextIndex,
-            });
+            const defaultTarget = focusSvc.getDefaultTabToNextGridContainerTarget(params);
 
-            const nextContainerName = getGridContainerName(focusableContainers[resolvedNextIndex]);
+            const nextContainerName = getGridContainerName(focusableContainers[params.nextIndex]);
             const nextContainer =
                 defaultTarget == null && nextContainerName === 'gridBody'
                     ? 'gridBody'
                     : getDefaultTabToNextGridContainerTargetName(defaultTarget);
 
-            const userResult = userCallbackFunction({
-                backwards,
-                previousContainer: getGridContainerName(focusableContainers[indexWithFocus]),
-                nextContainer,
-                defaultTarget,
-            });
+            // a synchronous grid change inside the callback can invalidate the preview.
+            const events = params.nextTabCell === undefined ? undefined : this.eventSvc;
+            const invalidate = () => {
+                params.nextTabCell = undefined;
+            };
+            let userResult;
+            events?.addGlobalListener(invalidate);
+            try {
+                userResult = userCallbackFunction({
+                    backwards,
+                    previousContainer: getGridContainerName(focusableContainers[indexWithFocus]),
+                    nextContainer,
+                    defaultTarget,
+                });
+            } finally {
+                events?.removeGlobalListener(invalidate);
+            }
 
             if (userResult !== undefined) {
                 if (typeof userResult === 'boolean') {
@@ -199,18 +216,16 @@ export class GridCtrl extends BeanStub {
 
                 if (typeof userResult === 'string') {
                     if (userResult === 'gridBody') {
-                        return this.focusGridBodyDefault(backwards) || undefined;
+                        return this.focusGridBodyDefault(params) || undefined;
                     }
 
-                    const targetContainer = focusableContainers.find(
-                        (container) => container.getFocusableContainerName() === userResult
-                    );
+                    const targetContainer = focusableContainers[findContainerIndex(focusableContainers, userResult)];
                     if (!targetContainer) {
                         _consoleWarn(`tabToNextGridContainer - ${userResult} container not found`);
                         return undefined;
                     }
 
-                    return focusContainer(targetContainer, backwards) ? true : undefined;
+                    return focusContainer(targetContainer, backwards) || undefined;
                 }
 
                 if (isHeaderPosition(userResult)) {
@@ -223,14 +238,7 @@ export class GridCtrl extends BeanStub {
             }
         }
 
-        return (
-            this.focusNextInnerContainerDefault({
-                backwards,
-                focusableContainers,
-                indexWithFocus,
-                nextIndex: resolvedNextIndex,
-            }) || undefined
-        );
+        return this.focusNextInnerContainerDefault(params) || undefined;
     }
 
     public focusInnerElement(fromBottom?: boolean): boolean {
@@ -263,6 +271,12 @@ export class GridCtrl extends BeanStub {
         }
 
         const allColumns = visibleCols.allCols;
+
+        const sideBarIndex = findContainerIndex(focusableContainers, 'sideBar');
+        const gridBodyIndex = findContainerIndex(focusableContainers, 'gridBody');
+        if (sideBarIndex >= 0 && sideBarIndex < gridBodyIndex && focusContainer(focusableContainers[sideBarIndex])) {
+            return true;
+        }
 
         if (gos.get('headerHeight') === 0 || _isHeaderFocusSuppressed(beans)) {
             if (focusSvc.focusGridView({ column: allColumns[0], backwards: fromBottom })) {
@@ -304,7 +318,7 @@ export class GridCtrl extends BeanStub {
     }
 
     public allowFocusForNextCoreContainer(up?: boolean): void {
-        const coreContainers = this.view.getFocusableContainers();
+        const coreContainers = this.inTabOrder(this.view.getFocusableContainers());
         const { indexWithFocus, nextIndex } = this.getNextFocusableIndex(coreContainers, up);
 
         // browser default tabbing can focus unmanaged scrollable elements and lose focus context.
@@ -341,7 +355,7 @@ export class GridCtrl extends BeanStub {
         return { indexWithFocus, nextIndex: indexWithFocus + (backwards ? -1 : 1) };
     }
 
-    private focusGridBodyDefault(backwards: boolean): boolean {
+    private focusGridBodyDefault({ backwards, nextTabCell }: GridContainerNavigation): boolean {
         const {
             gos,
             beans,
@@ -350,23 +364,14 @@ export class GridCtrl extends BeanStub {
                 visibleCols: { allCols },
             },
         } = this;
-        if (backwards) {
-            return focusSvc.focusGridView({ column: _last(allCols), backwards: true });
-        }
-
-        if (gos.get('headerHeight') === 0 || _isHeaderFocusSuppressed(beans)) {
-            return focusSvc.focusGridView({ column: allCols[0] });
+        if (backwards || gos.get('headerHeight') === 0 || _isHeaderFocusSuppressed(beans)) {
+            return focusSvc.focusGridView({ column: backwards ? _last(allCols) : allCols[0], backwards, nextTabCell });
         }
 
         return focusSvc.focusFirstHeader();
     }
 
-    private focusNextInnerContainerDefault(params: {
-        backwards: boolean;
-        focusableContainers: FocusableContainer[];
-        indexWithFocus: number;
-        nextIndex: number;
-    }): boolean {
+    private focusNextInnerContainerDefault(params: GridContainerNavigation & { indexWithFocus: number }): boolean {
         const { backwards, focusableContainers, indexWithFocus } = params;
         const step = backwards ? -1 : 1;
 
@@ -380,7 +385,7 @@ export class GridCtrl extends BeanStub {
                 const enteringGridBody =
                     indexWithFocus === -1 || (backwards ? indexWithFocus > index : indexWithFocus < index);
                 if (enteringGridBody) {
-                    if (this.focusGridBodyDefault(backwards)) {
+                    if (this.focusGridBodyDefault(params)) {
                         return true;
                     }
                     continue;
@@ -396,7 +401,19 @@ export class GridCtrl extends BeanStub {
     }
 
     private getFocusableContainers(): FocusableContainer[] {
-        return [...this.view.getFocusableContainers(), ...this.additionalFocusableContainers];
+        return this.inTabOrder([...this.view.getFocusableContainers(), ...this.additionalFocusableContainers]);
+    }
+
+    private inTabOrder(containers: FocusableContainer[]): FocusableContainer[] {
+        const sideBarIndex = findContainerIndex(containers, 'sideBar');
+        const gridBodyIndex = findContainerIndex(containers, 'gridBody');
+        if (gridBodyIndex < 0 || sideBarIndex < gridBodyIndex || !this.beans.sideBar?.comp?.isDrawnOnLeft()) {
+            return containers;
+        }
+
+        const ordered = [...containers];
+        ordered.splice(gridBodyIndex, 0, ...ordered.splice(sideBarIndex, 1));
+        return ordered;
     }
 
     public override destroy(): void {

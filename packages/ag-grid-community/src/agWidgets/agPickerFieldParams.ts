@@ -11,6 +11,11 @@ export interface AgPickerFieldParams<TComponentSelectorType extends string> exte
      * If false, will set min-width, max-width and width to maxPickerWidth or wrapper element width.
      */
     variableWidth?: boolean;
+    /**
+     * If true, the dropdown is at least as wide as the field and grows to fit its widest item, capped by
+     * `maxPickerWidth` when set. The field itself is sized as usual.
+     */
+    fitDropdownToContent?: boolean;
     minPickerWidth?: number | string;
     maxPickerWidth?: number | string;
     maxPickerHeight?: number | string;

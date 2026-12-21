@@ -1,4 +1,4 @@
-import type { IAriaAnnouncementService, VerticalDirection, _SpaceKeyAction } from 'ag-stack';
+import type { IAriaAnnouncementService, ITooltipFeature, VerticalDirection, _SpaceKeyAction } from 'ag-stack';
 import {
     AgTypeAhead,
     RefPlaceholder,
@@ -32,7 +32,6 @@ import type {
     IRichCellEditorRendererParams,
     RichSelectListRowSelectedEvent,
     RichSelectParams,
-    TooltipFeature,
     UserCompDetails,
     UserComponentFactory,
     WithoutGridCommon,
@@ -58,6 +57,7 @@ import { AgPillContainer } from './AgPillContainer';
 import agRichSelectCSS from './agRichSelect.css';
 import type { AgRichSelectListEvent } from './agRichSelectList';
 import { AgRichSelectList } from './agRichSelectList';
+import { RichSelectTooltipSource } from './richSelectTooltipSource';
 
 const ON_SEARCH_CALLBACK_DEBOUNCE_DELAY = 300;
 type AgRichSelectEvent = AgRichSelectListEvent;
@@ -110,7 +110,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     private searchStrings?: string[];
     private searchString = '';
     private readonly typeAhead: AgTypeAhead;
-    private pendingTypeAheadChars: string[] = [];
+    private pendingTypeAheadChars: { char: string; typedAt: number }[] = [];
     private listComponent: AgRichSelectList<TValue> | undefined;
     private spaceKeyAction: _SpaceKeyAction;
     private pillContainer: AgPillContainer<TValue> | null;
@@ -128,14 +128,13 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     private ariaDeselectAllItems: string;
     private ariaDeleteSelection: string;
     private skipWrapperAnnouncement?: boolean = false;
-    private tooltipFeature?: TooltipFeature;
-    private shouldDisplayTooltip?: () => boolean;
+    private readonly tooltipSource = new RichSelectTooltipSource<TValue>(this, 'richSelectValue');
+    private tooltipFeature?: ITooltipFeature;
     private selectedValueRenderer?: ICellRendererComp;
     private readonly selectedValueRendererGuard = new ComponentInstanceGuard();
     private readonly valueFormatter: (value: TValue | TValue[] | null | undefined) => string;
-    private valueFormatted: string | undefined;
 
-    constructor(config?: RichSelectParams<TValue>) {
+    constructor(config: RichSelectParams<TValue>) {
         const valueFormatter = resolveRichSelectValueFormatter<TValue>(config?.valueFormatter);
         const resolvedAgComponents = config?.agComponents?.includes(AgInputTextFieldSelector)
             ? config.agComponents
@@ -183,14 +182,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     }
 
     public override postConstruct(): void {
-        this.tooltipFeature = this.createOptionalManagedBean(
-            this.beans.tooltipSvc?.createTooltip({
-                getGui: () => this.getGui(),
-                getLocation: () => 'richSelectValue',
-                getTooltip: () => ({ sourceValues: { value: this.value, valueFormatted: this.valueFormatted } }),
-                shouldDisplayTooltip: () => this.shouldDisplayTooltip?.() ?? true,
-            })
-        );
+        this.tooltipFeature = this.beans.tooltipSvc?.addTooltip(this, this.tooltipSource);
         super.postConstruct();
         this.spaceKeyAction = _addSpaceKeyAction(this, this.getAriaElement());
         this.createListComponent();
@@ -300,11 +292,11 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         } = config;
 
         const valueFormatted = this.valueFormatter(value);
-        this.valueFormatted = valueFormatted;
+        this.tooltipSource.valueFormatted = valueFormatted;
         const isTypingMultiSelect = !!(allowTyping && multiSelect);
         const rendererClaim = this.selectedValueRendererGuard.claim();
         this.destroySelectedValueRenderer();
-        this.shouldDisplayTooltip = undefined;
+        this.tooltipSource.shouldDisplay = undefined;
         this.tooltipFeature?.setTooltipAndRefresh(null);
 
         if (allowTyping) {
@@ -350,7 +342,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
                     setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => {
                         gos.assertModuleRegistered('Tooltip', 3);
                         if (rendererClaim.isCurrent()) {
-                            this.shouldDisplayTooltip = shouldDisplayTooltip;
+                            this.tooltipSource.shouldDisplay = shouldDisplayTooltip;
                             this.tooltipFeature?.setTooltipAndRefresh(value);
                         }
                     },
@@ -389,8 +381,11 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
                 }
             }
 
-            this.shouldDisplayTooltip = _isElementOverflowingCallback(() => this.eDisplayField);
-            this.tooltipFeature?.setTooltipAndRefresh(valueFormatted ?? null);
+            const tooltipFeature = this.tooltipFeature;
+            if (tooltipFeature) {
+                this.tooltipSource.shouldDisplay = _isElementOverflowingCallback(() => this.eDisplayField);
+                tooltipFeature.setTooltipAndRefresh(valueFormatted ?? null);
+            }
         }
     }
 
@@ -409,6 +404,10 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
 
         // do not create the picker every time to save state
         return this.listComponent!;
+    }
+
+    public setListAriaLabel(label: string): void {
+        this.listComponent?.setListName(label);
     }
 
     public setSearchStringCreator(searchStringFn: (values: TValue[]) => string[]): void {
@@ -485,7 +484,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         const previousScrollTop = prependedRowCount > 0 ? listComponent.getScrollTop() : undefined;
 
         if (prependedRowCount > 0) {
-            listComponent.offsetHoveredIndexOnPrependedRows(prependedRowCount);
+            listComponent.offsetHighlightedIndexOnPrependedRows(prependedRowCount);
         }
 
         // we need to update the list component even if the 'values' is undefined
@@ -504,11 +503,16 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
             const hasCurrentValueInLoadedList = value != null && listComponent.getIndicesForValues(value).length > 0;
             if (isPickerDisplayed && hasCurrentValueInLoadedList && scrollToCurrentValue) {
                 listComponent.selectValue(value);
+            } else if (isPickerDisplayed && listComponent.getHighlightedIndex() < 0) {
+                listComponent.highlightIndex(0);
             }
         } else if (isPickerDisplayed) {
             const hasRefreshed = listComponent.selectValue(value);
             if (!hasRefreshed) {
                 listComponent.refresh();
+                if (listComponent.getHighlightedIndex() < 0) {
+                    listComponent.highlightIndex(0);
+                }
             }
         }
         this.alignPickerToComponent();
@@ -574,6 +578,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
             listComponent.highlightIndex(idx);
         } else {
             listComponent.refresh();
+            listComponent.highlightIndex(0);
         }
     }
 
@@ -739,20 +744,21 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         );
     }
 
-    public typeAheadCharacter(char: string): void {
+    public typeAheadCharacter(char: string, typedAt: number = Date.now()): void {
         const { listComponent, searchStrings } = this;
         if (!listComponent) {
             return;
         }
         if (!searchStrings) {
-            this.pendingTypeAheadChars.push(char);
+            this.pendingTypeAheadChars.push({ char, typedAt });
             return;
         }
         const matchIdx = this.typeAhead.type(
             char,
             searchStrings.length,
             (idx) => searchStrings[idx],
-            listComponent.getHighlightedIndex()
+            listComponent.getHighlightedIndex(),
+            typedAt
         );
         if (matchIdx == null || matchIdx === -1) {
             return;
@@ -765,10 +771,11 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     }
 
     private applyPendingTypeAhead(): void {
-        const chars = this.pendingTypeAheadChars;
+        const pending = this.pendingTypeAheadChars;
         this.pendingTypeAheadChars = [];
-        for (let i = 0, len = chars.length; i < len; ++i) {
-            this.typeAheadCharacter(chars[i]);
+        for (let i = 0, len = pending.length; i < len; ++i) {
+            const { char, typedAt } = pending[i];
+            this.typeAheadCharacter(char, typedAt);
         }
     }
 
@@ -993,11 +1000,11 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         e.preventDefault();
 
         if (this.listComponent?.getCurrentList()) {
-            const lastRowHovered = this.listComponent.getLastItemHovered();
+            const highlightedValue = this.listComponent.getHighlightedValue();
 
             if (isTypingMultiSelect) {
-                if (lastRowHovered !== undefined) {
-                    const values = this.getCurrentSelectionWithAppendedItem(lastRowHovered);
+                if (highlightedValue !== undefined) {
+                    const values = this.getCurrentSelectionWithAppendedItem(highlightedValue);
                     this.listComponent.selectValue(values);
                     this.setValue(values, false, true);
                     this.resetTypingMultiSelectSearchState();
@@ -1006,10 +1013,10 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
                 return;
             }
 
-            if (this.config.multiSelect || lastRowHovered === undefined) {
+            if (this.config.multiSelect || highlightedValue === undefined) {
                 this.dispatchPickerEventAndHidePicker(this.value, true, e);
             } else {
-                this.onListValueSelected(new Set<TValue>([lastRowHovered]), true, e);
+                this.onListValueSelected(new Set<TValue>([highlightedValue]), true, e);
             }
         }
     }
@@ -1159,9 +1166,9 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
                 this.setValue(values, false, true, true);
             }
         } else {
-            const lastItemHovered = listComponent.getLastItemHovered();
-            if (lastItemHovered !== undefined) {
-                this.setValue(lastItemHovered, false, true);
+            const highlightedValue = listComponent.getHighlightedValue();
+            if (highlightedValue !== undefined) {
+                this.setValue(highlightedValue, false, true);
             }
         }
         this.hidePicker();
@@ -1333,9 +1340,9 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         }
 
         if (shouldToggleSelectionWithSpace && listComponent) {
-            const lastItemHovered = listComponent.getLastItemHovered();
-            if (lastItemHovered !== undefined) {
-                this.spaceKeyAction.arm(e, () => listComponent.toggleListItemSelection(lastItemHovered));
+            const highlightedValue = listComponent.getHighlightedValue();
+            if (highlightedValue !== undefined) {
+                this.spaceKeyAction.arm(e, () => listComponent.toggleListItemSelection(highlightedValue));
             }
         } else if (!multiSelect && this.isTypingAhead() && this.isTypeAheadSearch()) {
             this.typeAheadFromKeyboardEvent(e);

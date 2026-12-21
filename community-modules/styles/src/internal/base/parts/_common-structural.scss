@@ -582,7 +582,7 @@
     .ag-column-panel {
         display: flex;
         flex-direction: column;
-        overflow: hidden;
+        overflow: hidden auto;
         flex: 1 1 auto;
     }
 
@@ -590,7 +590,8 @@
         position: relative;
         display: flex;
         flex-direction: column;
-        overflow: hidden;
+        // Keep the header and list minimum heights when the surrounding panel needs to scroll.
+        overflow: clip;
         flex: 3 1 0px;
     }
 
@@ -615,6 +616,9 @@
     .ag-column-select-list {
         flex: 1 1 0px;
         overflow: hidden;
+
+        // Keep one complete item accessible, including the virtual list's vertical padding.
+        min-height: calc(var(--ag-list-item-height) + var(--ag-widget-container-vertical-padding));
     }
 
     .ag-column-drop {
@@ -674,6 +678,10 @@
     }
 
     .ag-column-drop-vertical-empty-message {
+        display: block;
+    }
+
+    .ag-column-drop-empty-message-text {
         display: block;
     }
 
@@ -763,26 +771,6 @@
         width: 100%;
     }
 
-    // fill the gap between the last content section and pinned-right without allowing
-    // the row's own background to bleed into the empty viewport area.
-    .ag-row:not(.ag-full-width-row)::after,
-    .ag-header-row::after,
-    .ag-row.ag-embedded-full-width-row::after,
-    .ag-spanned-row::after {
-        content: '';
-        flex: 1 0 0px;
-        align-self: stretch;
-    }
-
-    .ag-row:not(.ag-header-row, .ag-full-width-row)::after,
-    .ag-row.ag-embedded-full-width-row::after {
-        background-color: var(--ag-data-background-color);
-    }
-
-    .ag-header-row::after {
-        background-color: var(--ag-header-background-color);
-    }
-
     .ag-header {
         position: absolute;
         top: 0;
@@ -803,14 +791,13 @@
     }
 
     .ag-grid-scrolling-cells {
-        flex: 0 0 auto;
+        // grow past the columns' width so row styles fill the viewport, pushing pinned-right to the edge
+        flex: 1 0 auto;
         // create a base stacking context for center cells so pinned lanes can always layer above.
         z-index: 0;
     }
 
     .ag-row.ag-embedded-full-width-row > .ag-grid-scrolling-cells {
-        flex: 1 0 auto;
-
         margin-right: var(--ag-internal-pinned-right-sticky-offset, 0px);
     }
 
@@ -819,7 +806,6 @@
         position: sticky;
         // pinned lanes must paint above the scrolling lane across all row types.
         z-index: 2;
-        overflow: hidden;
         flex: 0 0 auto;
     }
 
@@ -829,28 +815,6 @@
 
     .ag-grid-pinned-right-cells {
         right: var(--ag-internal-pinned-right-sticky-offset, 0px);
-    }
-
-    // place pinned-right after the ::after spacer so the spacer fills the gap between
-    // the scrolling section and pinned-right.
-    .ag-row:not(.ag-full-width-row),
-    .ag-header-row,
-    .ag-row.ag-embedded-full-width-row,
-    .ag-spanned-row {
-        > .ag-grid-pinned-right-cells {
-            order: 1;
-        }
-    }
-
-    // in RTL (row-reverse), the gap is between pinned-left and scrolling-cells.
-    // move scrolling-cells after the spacer so it sits next to pinned-right on the left.
-    .ag-rtl .ag-row:not(.ag-full-width-row),
-    .ag-rtl .ag-header-row,
-    .ag-rtl .ag-row.ag-embedded-full-width-row,
-    .ag-rtl .ag-spanned-row {
-        > .ag-grid-scrolling-cells {
-            order: 1;
-        }
     }
 
     .ag-rtl .ag-row .ag-grid-scrolling-cells,
@@ -868,7 +832,6 @@
     .ag-spanning-container .ag-grid-pinned-right-cells {
         // pinned spanned cells must paint above both centre spans and regular pinned cells.
         z-index: 3;
-        overflow: visible;
     }
 
     .ag-spanning-container .ag-cell {
@@ -975,8 +938,8 @@
     }
 
     .ag-cell-inline-editing {
-        // inline cell editors should layer above non-editing cell content.
-        z-index: 1;
+        // above non-editing cells and the range overlays in its lane
+        z-index: 2;
 
         .ag-cell-wrapper,
         .ag-cell-edit-wrapper,
@@ -1081,10 +1044,6 @@
 
     .ag-date-floating-filter-wrapper {
         display: flex;
-    }
-
-    .ag-set-floating-filter-input input[disabled] {
-        pointer-events: none;
     }
 
     // /**
@@ -1831,6 +1790,15 @@
         height: 100%;
     }
 
+    .ag-rich-select-row-content {
+        display: flex;
+        align-items: center;
+        align-self: stretch;
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+    }
+
     .ag-rich-select-field-input {
         flex: 1 1 auto;
         .ag-input-field-input {
@@ -1992,6 +1960,22 @@
         white-space: nowrap;
     }
 
+    // Clipped sideways only: overflowing icons stay off the chip's menu button and tall custom labels keep their height.
+    .ag-column-indicator-label {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        min-width: 0;
+        overflow-x: clip;
+        gap: 4px;
+    }
+
+    // The name truncates so the indicator icons always show.
+    .ag-column-indicator-name {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
     .ag-column-select-checkbox {
         display: flex;
     }
@@ -2050,6 +2034,17 @@
         display: none;
     }
 
+    // hidden visually but not from assistive technology, which needs it to pair columns with their groups
+    .ag-header-aria-cell {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
     .ag-cell-label-container {
         display: flex;
         justify-content: space-between;
@@ -2081,12 +2076,15 @@
     // */
     .ag-side-bar {
         display: flex;
-        flex-direction: row-reverse;
+        flex-direction: row;
     }
 
     .ag-side-bar-left {
         order: -1;
-        flex-direction: row;
+    }
+
+    .ag-rtl .ag-side-bar {
+        flex-direction: row-reverse;
     }
 
     .ag-side-button-button {

@@ -1,6 +1,8 @@
 import type { CalculatedColumnChanges, ColDef, UserColumnPropertyKey } from 'ag-grid-community';
 import { _DATA_TYPE_DERIVED_COL_DEF_PROPERTIES, _normaliseCalculatedExpression } from 'ag-grid-community';
 
+import { withoutProperties } from '../userColumns/userColumnsService';
+
 const PROTECTED_COL_DEF_VALUES = {
     editable: false,
     suppressPaste: true,
@@ -11,6 +13,11 @@ const PROTECTED_COL_DEF_VALUES = {
     cellEditorSelector: undefined,
 } as const satisfies ColDef;
 const PROTECTED_COL_DEF_KEYS = Object.keys(PROTECTED_COL_DEF_VALUES) as (keyof typeof PROTECTED_COL_DEF_VALUES)[];
+/** The protected properties a merge cannot clear, as it skips `undefined` values. */
+const CLEARED_COL_DEF_KEYS = PROTECTED_COL_DEF_KEYS.filter((key) => PROTECTED_COL_DEF_VALUES[key] === undefined);
+
+/** Drops the value source and editor a created column's merged definition takes from `defaultColDef` and types. */
+export const clearInheritedValueSource = (colDef: ColDef): ColDef => withoutProperties(colDef, CLEARED_COL_DEF_KEYS);
 
 /** Normalises the expression and enforces calculated-column value-source and editing invariants. */
 export function toCalculatedColDef(colDef: ColDef, colId: string): ColDef {
@@ -34,7 +41,7 @@ export function getIgnoredCalculatedColDefProperties(colDef: ColDef, colId: stri
 }
 
 /** The definition properties persisted by the Calculated Column dialog. Only these
- *  are recorded in the user-column layer: the rest is derived on build (`editable`,
+ *  are saved in `userColumns`: the rest is derived on build (`editable`,
  *  `suppressPaste`, the data-type properties), or owned by another grid state section (width, sort, …). */
 export const USER_OWNED_PROPERTIES = [
     'headerName',

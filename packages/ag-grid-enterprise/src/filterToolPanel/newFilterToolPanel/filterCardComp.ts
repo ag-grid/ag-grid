@@ -11,8 +11,13 @@ import {
     _translateTokens,
 } from 'ag-stack';
 
-import type { ElementParams, FilterOpenedEvent, FilterPanelFilterState, TooltipFeature } from 'ag-grid-community';
-import { Component, _createIcon, _resolveHeaderTooltip } from 'ag-grid-community';
+import type {
+    ElementParams,
+    FilterOpenedEvent,
+    FilterPanelFilterState,
+    HeaderTooltipSourceParams,
+} from 'ag-grid-community';
+import { Component, _createIcon } from 'ag-grid-community';
 
 import { FilterDetailComp } from './filterDetailComp';
 import { translateForFilterPanel } from './filterPanelUtils';
@@ -69,8 +74,7 @@ export class FilterCardComp extends Component {
     private state?: FilterPanelFilterState;
     private summaryComp?: FilterSummaryComp;
     private detailComp?: FilterDetailComp;
-    private tooltipFeature?: TooltipFeature;
-    private expandTooltip?: ITooltipFeature;
+    private tooltipFeature?: ITooltipFeature;
 
     constructor(private readonly id: string) {
         super(FilterCardElement);
@@ -83,51 +87,38 @@ export class FilterCardComp extends Component {
         eDeleteIcon.appendChild(_createIcon('close', beans, null));
         this.activateTabIndex([eExpand, eDelete]);
         _addManagedElementListeners(this, eExpand, {
-            click: () => filterPanelService.expand(id, !this.state?.expanded),
+            click: () => {
+                filterPanelService.expand(id, !this.state?.expanded);
+                const state = this.state;
+                if (state?.expanded && state.detail.querySelector('.ag-simple-filter-body-wrapper')) {
+                    state.afterGuiAttached({ container: 'newFiltersToolPanel' });
+                }
+            },
         });
         _addManagedElementListeners(this, eDelete, {
             click: () => filterPanelService.remove(id),
         });
         this.addManagedEventListeners({ filterOpened: this.onFilterOpened.bind(this) });
         eEditing.appendChild(_createIcon('filterCardEditing', beans, null));
-        this.tooltipFeature = this.createOptionalManagedBean(
-            beans.tooltipSvc?.createTooltip({
-                getGui: () => eExpand,
-                getTextElement: () => this.eTitle,
-                getLocation: () => 'filterToolPanelColumnGroup',
-                getTooltip: () =>
-                    _resolveHeaderTooltip(
-                        this.gos,
-                        this.gos.addCommon({
-                            location: 'filterToolPanelColumnGroup',
-                            column: this.state?.column,
-                            colDef: this.state?.column?.colDef,
-                            value: this.state?.name,
-                            valueFormatted: this.state?.name,
-                        })
-                    ),
-            })
+        beans.tooltipSourceSvc?.addDeferredTooltip(this, eExpand);
+    }
+
+    public createTooltip(): void {
+        this.tooltipFeature = this.beans.tooltipSourceSvc!.addColumnItemTooltip(
+            this,
+            'filterToolPanelColumnGroup',
+            this.eExpand
         );
-        this.expandTooltip = this.addTooltip({
-            control: 'filterExpand',
-            getGui: () => this.eExpandIcon,
-            getLocation: () => 'filterToolPanelColumnGroup',
-            getTooltip: () => ({
-                value: this.state?.expanded
-                    ? this.getLocaleTextFunc()('tooltipCollapseFilter', 'Collapse filter')
-                    : this.getLocaleTextFunc()('tooltipExpandFilter', 'Expand filter'),
-                params: { column: this.state?.column },
-            }),
-        });
-        this.addTooltip({
-            control: 'filterRemove',
-            getGui: () => eDelete,
-            getLocation: () => 'filterToolPanelColumnGroup',
-            getTooltip: () => ({
-                value: this.getLocaleTextFunc()('tooltipRemoveFilter', 'Remove filter'),
-                params: { column: this.state?.column },
-            }),
-        });
+    }
+
+    public getHeaderTooltipParams(): HeaderTooltipSourceParams {
+        const column = this.state?.column;
+        const displayName = this.state?.name;
+        return { column, colDef: column?.colDef, value: displayName, valueFormatted: displayName };
+    }
+
+    public getTooltipTextElement(): HTMLElement {
+        return this.eTitle;
     }
 
     public refresh(newState: FilterPanelFilterState): void {
@@ -137,7 +128,6 @@ export class FilterCardComp extends Component {
 
         this.eTitle.textContent = name;
         this.tooltipFeature?.refreshTooltip();
-        this.expandTooltip?.refreshTooltip();
 
         _setDisplayed(eEditing, isEditing);
 
@@ -214,6 +204,7 @@ export class FilterCardComp extends Component {
         this.detailComp = this.destroyBean(this.detailComp);
         this.summaryComp = this.destroyBean(this.summaryComp);
         this.state = undefined;
+        this.beans.tooltipSourceSvc?.removeTooltip(this.eExpand);
         super.destroy();
     }
 }

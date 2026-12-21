@@ -15,13 +15,13 @@ export interface BaseCoreProperties {
     styleNonce?: string;
     enableBrowserTooltips?: boolean;
     tooltipTrigger?: 'hover' | 'focus' | 'hoverOrFocus';
-    suppressBuiltInTooltips?: boolean;
+    enableControlTooltips?: boolean;
     tooltipShowDelay?: number;
     tooltipSwitchShowDelay?: number;
     tooltipHideDelay?: number;
     tooltipMouseTrack?: boolean;
     tooltipAnchor?: 'target' | 'pointer';
-    tooltipOffset?: number;
+    tooltipOffset?: number | { vertical: number; horizontal: number };
     tooltipInteraction?: boolean | ((params: any) => boolean);
     suppressTouch?: boolean;
     suppressInputClearButton?: boolean;

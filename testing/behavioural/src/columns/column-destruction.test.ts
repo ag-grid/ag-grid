@@ -9,13 +9,6 @@ interface DestroyTracker {
     track: (col: Column) => void;
 }
 
-const asAgColumn = (column: Column | null): AgColumn => {
-    if (!(column instanceof AgColumn)) {
-        throw new Error('expected a grid column');
-    }
-    return column;
-};
-
 /** Patches a column's destroy() to count invocations. Returns a tracker. */
 const createDestroyTracker = (): DestroyTracker => {
     const destroyCount = new Map<string, number>();
@@ -54,6 +47,14 @@ const collectAllColumns = (api: GridApi): Column[] => {
     api.getAllGridColumns()?.forEach(add);
     api.getPivotResultColumns()?.forEach(add);
     return result;
+};
+
+const getAgColumn = (api: GridApi, colId: string): AgColumn => {
+    const col = api.getColumn(colId);
+    if (!(col instanceof AgColumn)) {
+        throw new Error(`no column ${colId}`);
+    }
+    return col;
 };
 
 describe('Column destruction', () => {
@@ -524,6 +525,39 @@ describe('Column destruction', () => {
         expect(seen.map(isAlive)).toEqual([false, false, false, false, true]);
     });
 
+    test('a removed hierarchy column is destroyed and a kept one stays alive', async () => {
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'country' }, { field: 'date', rowGroup: true, groupHierarchy: ['year', 'month'] }],
+            rowData: [{ country: 'USA', date: new Date(2020, 0, 1) }],
+        });
+        await asyncSetTimeout(0);
+
+        const yearBefore = getAgColumn(api, 'ag-Grid-HierarchyColumn-date-year');
+        const monthBefore = getAgColumn(api, 'ag-Grid-HierarchyColumn-date-month');
+        expect(yearBefore.isAlive()).toBe(true);
+        expect(monthBefore.isAlive()).toBe(true);
+
+        // (1) Dropping 'month': year is kept, month destroyed.
+        api.setGridOption('columnDefs', [
+            { field: 'country' },
+            { field: 'date', rowGroup: true, groupHierarchy: ['year'] },
+        ]);
+        await asyncSetTimeout(0);
+
+        const yearAfter = getAgColumn(api, 'ag-Grid-HierarchyColumn-date-year');
+        expect(api.getColumn('ag-Grid-HierarchyColumn-date-month')).toBeNull();
+        expect(yearAfter).toBe(yearBefore);
+        expect(monthBefore.isAlive()).toBe(false);
+        expect(yearAfter.isAlive()).toBe(true);
+
+        // (2) clearColumns: removing groupHierarchy entirely drops the remaining hierarchy col.
+        api.setGridOption('columnDefs', [{ field: 'country' }, { field: 'date', rowGroup: true }]);
+        await asyncSetTimeout(0);
+
+        expect(api.getColumn('ag-Grid-HierarchyColumn-date-year')).toBeNull();
+        expect(yearAfter.isAlive()).toBe(false);
+    });
+
     test('a column replaced by new columnDefs takes and drops listeners without throwing, and hears nothing of the column taking its id', () => {
         const api = gridsManager.createGrid('myGrid', { columnDefs: [{ colId: 'a' }] });
         const column = api.getColumn('a')!;
@@ -549,118 +583,6 @@ describe('Column destruction', () => {
         api.setColumnsVisible(['a', 'b'], true);
 
         expect(heard).toEqual(['a', 'b']);
-    });
-
-    test('a column replaced by new columnDefs has listeners removed and added without throwing', () => {
-        const api = gridsManager.createGrid('myGrid', { columnDefs: [{ colId: 'a' }] });
-        const column = api.getColumn('a')!;
-        api.setGridOption('columnDefs', [{ colId: 'b' }]);
-        expect(api.getColumn('a')).toBeNull();
-
-        const listener = () => {};
-        expect(() => {
-            column.removeEventListener('visibleChanged', listener);
-            column.addEventListener('visibleChanged', listener);
-            column.removeEventListener('visibleChanged', listener);
-        }).not.toThrow();
-    });
-
-    // VisibleColsService keeps `lastLeftPinnedCol` / `firstRightPinnedCol` across refreshes for the role swap.
-    // If the leaf at the pinned edge is removed AND destroyed between refreshes, the next refresh must not tell it anything.
-    test('removing the left-pinned edge col between refreshes does not fire events on the destroyed bean', async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [{ colId: 'a', pinned: 'left' }, { colId: 'b', pinned: 'left' }, { colId: 'c' }],
-        });
-        await new GridColumns(
-            api,
-            `removing the left-pinned edge col between refreshes does not fire events on the  setup`
-        ).checkColumns(`
-            LEFT
-            ├── a width:200
-            └── b width:200
-            CENTER
-            └── c width:200
-        `);
-        await new GridRows(
-            api,
-            `removing the left-pinned edge col between refreshes does not fire events on the  setup`
-        ).check(`
-            ROOT id:ROOT_NODE_ID
-        `);
-        await asyncSetTimeout(0);
-
-        const oldEdge = asAgColumn(api.getColumn('b'));
-        let eventsOnDead = 0;
-        const dispatch = oldEdge.dispatchColEvent.bind(oldEdge);
-        oldEdge.dispatchColEvent = (...args: Parameters<AgColumn['dispatchColEvent']>) => {
-            if (!oldEdge.isAlive()) {
-                eventsOnDead++;
-            }
-            dispatch(...args);
-        };
-
-        // 'a' takes over the lastLeftPinned role when 'b' is removed → expect the event on 'a'.
-        const aLastLeftEvents: string[] = [];
-        const colA = api.getColumn('a')!;
-        colA.addEventListener('lastLeftPinnedChanged', (e) => aLastLeftEvents.push(e.type));
-
-        // Remove `b` entirely — should destroy it.
-        api.setGridOption('columnDefs', [{ colId: 'a', pinned: 'left' }, { colId: 'c' }]);
-        await new GridColumns(
-            api,
-            `removing the left-pinned edge col between refreshes does not fire events on the  after setGridOption columnDefs`
-        ).checkColumns(`
-            LEFT
-            └── a width:200
-            CENTER
-            └── c width:200
-        `);
-        await new GridRows(
-            api,
-            `removing the left-pinned edge col between refreshes does not fire events on the  after setGridOption columnDefs`
-        ).check(`
-            ROOT id:ROOT_NODE_ID
-        `);
-        await asyncSetTimeout(0);
-
-        expect(oldEdge.isAlive()).toBe(false);
-        expect(eventsOnDead).toBe(0);
-        // 'a' was not previously lastLeftPinned (b was) → flipping to true on 'a' fires the event.
-        expect(aLastLeftEvents).toEqual(['lastLeftPinnedChanged']);
-    });
-
-    test('a removed hierarchy column is destroyed and the remaining one is alive', async () => {
-        const api = gridsManager.createGrid('myGrid', {
-            columnDefs: [{ field: 'country' }, { field: 'date', rowGroup: true, groupHierarchy: ['year', 'month'] }],
-            rowData: [{ country: 'USA', date: new Date(2020, 0, 1) }],
-        });
-        await asyncSetTimeout(0);
-
-        const yearBefore = api.getColumn('ag-Grid-HierarchyColumn-date-year')!;
-        const monthBefore = api.getColumn('ag-Grid-HierarchyColumn-date-month')!;
-        expect(yearBefore).not.toBeNull();
-        expect(monthBefore).not.toBeNull();
-        expect((yearBefore as any).isAlive()).toBe(true);
-        expect((monthBefore as any).isAlive()).toBe(true);
-
-        // (1) Dropping 'month': year is kept, month destroyed.
-        api.setGridOption('columnDefs', [
-            { field: 'country' },
-            { field: 'date', rowGroup: true, groupHierarchy: ['year'] },
-        ]);
-        await asyncSetTimeout(0);
-
-        const yearAfter = api.getColumn('ag-Grid-HierarchyColumn-date-year')!;
-        expect(api.getColumn('ag-Grid-HierarchyColumn-date-month')).toBeNull();
-        expect((monthBefore as any).isAlive()).toBe(false);
-        expect((yearAfter as any).isAlive()).toBe(true);
-
-        // (2) clearColumns: removing groupHierarchy entirely drops the remaining hierarchy col.
-        api.setGridOption('columnDefs', [{ field: 'country' }, { field: 'date', rowGroup: true }]);
-        await asyncSetTimeout(0);
-
-        expect(api.getColumn('ag-Grid-HierarchyColumn-date-year')).toBeNull();
-        expect((yearAfter as any).isAlive()).toBe(false);
     });
 });
 

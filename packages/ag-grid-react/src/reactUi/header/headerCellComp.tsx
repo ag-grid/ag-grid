@@ -29,7 +29,9 @@ const HeaderCellComp = ({ ctrl }: { ctrl: HeaderCellCtrl }) => {
     const setRef = useCallback((eRef: HTMLDivElement | null) => {
         eGui.current = eRef;
         if (!eRef || !ctrl.isAlive() || context.isDestroyed()) {
-            compBean.current = context.destroyBean(compBean.current);
+            const mountedBean = compBean.current;
+            compBean.current = context.destroyBean(mountedBean);
+            ctrl.unsetComp(mountedBean); // after the bean, as the features on it read the comp as they are destroyed
             return;
         }
 

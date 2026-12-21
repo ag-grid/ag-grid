@@ -4,8 +4,7 @@ import { isRowNumberCol } from '../columns/columnUtils';
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
 import type { AgColumn } from '../entities/agColumn';
-import { _getRowAbove, _getRowBelow } from '../entities/positionUtils';
-import type { RowNode } from '../entities/rowNode';
+import { _getRowAbove, _getRowBelow, _getRowNode } from '../entities/positionUtils';
 import { _isClientSideLoadingRow } from '../gridOptionsUtils';
 import type { CellPosition } from '../interfaces/iCellPosition';
 import type { IRowNode } from '../interfaces/iRowNode';
@@ -61,7 +60,7 @@ export class CellNavigationService extends BeanStub implements NamedBean {
                     !isRowNumberCol(col) &&
                     this.isCellGoodToFocusOn({
                         rowIndex,
-                        rowPinned: null,
+                        rowPinned,
                         column: col,
                     })
             );
@@ -117,28 +116,8 @@ export class CellNavigationService extends BeanStub implements NamedBean {
     }
 
     private isCellGoodToFocusOn(gridCell: CellPosition): boolean {
-        const column = gridCell.column as AgColumn;
-        let rowNode: RowNode | undefined;
-        const { pinnedRowModel, rowModel } = this.beans;
-
-        switch (gridCell.rowPinned) {
-            case 'top':
-                rowNode = pinnedRowModel?.getPinnedTopRow(gridCell.rowIndex);
-                break;
-            case 'bottom':
-                rowNode = pinnedRowModel?.getPinnedBottomRow(gridCell.rowIndex);
-                break;
-            default:
-                rowNode = rowModel.getRow(gridCell.rowIndex);
-                break;
-        }
-
-        if (!rowNode) {
-            return false;
-        }
-
-        const suppressNavigable = this.isSuppressNavigable(column, rowNode);
-        return !suppressNavigable;
+        const rowNode = _getRowNode(this.beans, gridCell);
+        return !!rowNode && !this.isSuppressNavigable(gridCell.column as AgColumn, rowNode);
     }
 
     private getCellToLeft(lastCell: CellPosition | null): CellPosition | null {
@@ -223,6 +202,39 @@ export class CellNavigationService extends BeanStub implements NamedBean {
             } as CellPosition;
         }
 
+        return null;
+    }
+
+    // find the next tab stop without scrolling or running navigation callbacks.
+    public getNextNavigableTabCell(gridCell: CellPosition, backwards: boolean): CellPosition | null {
+        const { rowRenderer, visibleCols } = this.beans;
+        const allCols = visibleCols.allCols;
+        if (allCols.every((col) => col.colDef.suppressNavigable === true)) {
+            return null;
+        }
+        const edge = backwards ? allCols[0] : _last(allCols);
+        const step = backwards ? -1 : 1;
+        let row: CellPosition | null = gridCell;
+        while (row) {
+            const rowNode = _getRowNode(this.beans, row);
+            if (!rowNode || rowNode.stub) {
+                return null;
+            }
+            const columns = rowRenderer.getCellColumnsForRow(rowNode);
+            let start = backwards ? columns.length - 1 : 0;
+            if (row === gridCell) {
+                const column = gridCell.column as AgColumn;
+                start = (columns === allCols ? column.allColsIndex : columns.indexOf(column)) + step;
+            }
+            for (let i = start; i >= 0 && i < columns.length; i += step) {
+                const column = columns[i];
+                if (!column.isSuppressNavigable(rowNode)) {
+                    return { ...row, column };
+                }
+            }
+            // let normal tab navigation handle page, sticky and pinned row boundaries.
+            row = this.getNextTabbedCell({ ...row, column: edge }, backwards);
+        }
         return null;
     }
 

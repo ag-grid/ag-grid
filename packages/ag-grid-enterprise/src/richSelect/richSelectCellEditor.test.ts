@@ -63,6 +63,7 @@ function createRichSelectMock() {
     const richSelect = {
         addCss: vi.fn(),
         setAriaLabel: vi.fn(),
+        setListAriaLabel: vi.fn(),
         showPicker: vi.fn(),
         getFocusableElement: vi.fn(() => document.createElement('input')),
         setValueList,
@@ -297,6 +298,7 @@ describe('RichSelectCellEditor', () => {
         const richSelect = {
             addCss: vi.fn(),
             setAriaLabel: vi.fn(),
+            setListAriaLabel: vi.fn(),
             showPicker: vi.fn(),
             setValueList: vi.fn(),
             setAsyncValuesSource: vi.fn(),

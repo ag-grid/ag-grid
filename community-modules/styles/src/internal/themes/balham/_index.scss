@@ -64,7 +64,8 @@
         margin-right: calc(var(--ag-grid-size) * 2);
     }
 
-    .ag-column-drop-vertical-cell-text {
+    .ag-column-drop-vertical-cell-text:not(.ag-column-indicator-name),
+    .ag-column-drop-vertical-cell .ag-column-indicator-label {
         margin-left: calc(var(--ag-grid-size) * 2);
     }
 
@@ -97,7 +98,8 @@
         color: var(--ag-disabled-foreground-color);
     }
 
-    .ag-column-drop-horizontal-cell-text {
+    .ag-column-drop-horizontal-cell-text:not(.ag-column-indicator-name),
+    .ag-column-drop-horizontal-cell .ag-column-indicator-label {
         margin-left: calc(var(--ag-grid-size) * 2);
     }
 
@@ -184,5 +186,11 @@
 
     .ag-filter-card-title {
         font-weight: 600;
+    }
+
+    @media (forced-colors: none) {
+        .ag-tool-panel-horizontal-resize::after {
+            background-color: var(--ag-balham-active-color);
+        }
     }
 }

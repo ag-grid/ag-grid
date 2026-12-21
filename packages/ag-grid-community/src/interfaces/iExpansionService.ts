@@ -36,6 +36,8 @@ export interface IExpansionService<T extends RowGroupExpansionState | RowGroupBu
     };
 
     setExpansionState(state: T, source: 'gridInitializing' | 'api'): void;
+    /** Client-side: applies a state set while a column change awaits its rows refresh, at its grouping or its end. */
+    applyDeferredState?(): void;
     getExpansionState(): T;
 
     expandAll(value: boolean): void;
@@ -45,6 +47,8 @@ export interface IExpansionService<T extends RowGroupExpansionState | RowGroupBu
 
     /** Dispatches the expansion events still batched for later, so the state they change is read now. */
     dispatchExpandedEvents?(): void;
+    /** Client-side: whether `rowGroupOpened` events are queued for a later frame. */
+    isExpandedEventQueued?(): boolean;
 
     setExpanded(rowNode: RowNode, expanded: boolean, e?: MouseEvent | KeyboardEvent, forceSync?: boolean): void;
 

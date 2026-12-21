@@ -64,7 +64,7 @@ describe('SSRM Selection (behavioural)', () => {
         expect(api.getSelectedRows()).toEqual([{ id: 3, value: 'Row 3' }]);
 
         await new GridRows(api, `idempotent remove final`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:0 id:0 value:"Row 0"
             ├── LEAF id:2 id:2 value:"Row 2"
             ├── LEAF selected id:3 id:3 value:"Row 3"
@@ -121,7 +121,7 @@ describe('SSRM Selection (behavioural)', () => {
         ]);
 
         await new GridRows(api, `numeric ids final`).check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF selected id:0 id:0 value:"Row 0"
             ├── LEAF id:1 id:1 value:"Row 1"
             ├── LEAF selected id:2 id:2 value:"Row 2"

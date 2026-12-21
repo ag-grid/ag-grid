@@ -187,6 +187,7 @@ runs:
               SHARD_FILTER: ${{ inputs.shard }}
               SHARDS_FILE: ${{ inputs.shards-file }}
               PLAN_SCRIPT: ${{ github.action_path }}/plan-reviews.mjs
+              PROMPT_FILE: ${{ inputs.prompt-file || format('{0}/prompt.md', github.action_path) }}
               GH_TOKEN: ${{ inputs.github-token }}
           run: '"$GITHUB_ACTION_PATH/resolve-base.sh"'
 

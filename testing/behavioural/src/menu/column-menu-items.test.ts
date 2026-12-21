@@ -171,6 +171,46 @@ describe('getColumnMenuItems / columnMenuItems on the column menu', () => {
         await clickMenuOption('None');
         expect(valueCols()).toEqual([]);
     });
+
+    test('Value Aggregation is offered on a pivot leaf and a row total, never on a pivotColumnGroupTotals total, which sums every value column', async () => {
+        const api = await gridMgr.createGridAndWait('menu-agg-pivot-totals', {
+            pivotMode: true,
+            pivotColumnGroupTotals: 'after',
+            pivotRowTotals: 'after',
+            columnDefs: [
+                { field: 'country', pivot: true },
+                { field: 'athlete', pivot: true },
+                { field: 'age', aggFunc: 'sum' },
+            ],
+            rowData,
+            getColumnMenuItems: () => ['valueAggSubMenu', { name: 'Marker' }],
+        });
+        api.setColumnGroupState((api.getColumnGroupState() ?? []).map((group) => ({ ...group, open: true })));
+        const resultColId = (keyCount: number, total: boolean) =>
+            api
+                .getPivotResultColumns()!
+                .find(
+                    (col) =>
+                        col.getColDef().pivotKeys?.length === keyCount &&
+                        (col.getColDef().pivotTotalColumnIds != null) === total
+                )!
+                .getColId();
+        const offersValueAggregation = async (colId: string) => {
+            api.showColumnMenu(colId);
+            await waitFor(() => expect(menuOption('Marker')).not.toBeNull());
+            const offered = menuOption('Value Aggregation') !== null;
+            api.hidePopupMenu();
+            await waitFor(() => expect(menuOption('Marker')).toBeNull());
+            return offered;
+        };
+        await waitFor(() => expect(api.getPivotResultColumns()?.length).toBe(4));
+
+        expect({
+            leaf: await offersValueAggregation(resultColId(2, false)),
+            rowTotal: await offersValueAggregation(resultColId(0, true)),
+            groupTotal: await offersValueAggregation(resultColId(1, true)),
+        }).toEqual({ leaf: true, rowTotal: true, groupTotal: false });
+    });
 });
 
 function headerCell(colId: string): HTMLElement {

@@ -102,7 +102,7 @@ describe('SSRM datasource failure on GROUP routes (characterization)', () => {
         // Pin: the failed UK route still shows a loading row (no failed indicator), while
         // the untouched US sibling stays a collapsed group and the root is intact.
         await new GridRows(api, 'grouped child-route failure: UK loading, US untouched').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP-leafGroup id:group-UK ag-Grid-AutoColumn:"UK" country:"UK"
             │ └── filler id:rowIndex:1
             └── GROUP-leafGroup collapsed id:group-US ag-Grid-AutoColumn:"US" country:"US"
@@ -127,7 +127,7 @@ describe('SSRM datasource failure on GROUP routes (characterization)', () => {
         expect(!!api.getRowNode('UK-Bob')).toBe(true);
 
         await new GridRows(api, 'grouped child-route failure: recovered after retry').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ GROUP-leafGroup id:group-UK ag-Grid-AutoColumn:"UK" country:"UK"
             │ ├── LEAF id:UK-Alice ag-Grid-AutoColumn:"Alice" country:"UK" athlete:"Alice" gold:3
             │ └── LEAF id:UK-Bob ag-Grid-AutoColumn:"Bob" country:"UK" athlete:"Bob" gold:7
@@ -190,7 +190,7 @@ describe('SSRM datasource failure on GROUP routes (characterization)', () => {
         // group nodes exist at all (distinct from a child-route failure, where sibling
         // groups remain fully intact).
         await new GridRows(api, 'grouped root-route failure: whole grid loading').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── LEAF_GROUP collapsed id:rowIndex:0
         `);
 
@@ -210,7 +210,7 @@ describe('SSRM datasource failure on GROUP routes (characterization)', () => {
         expect(!!api.getRowNode('group-US')).toBe(true);
 
         await new GridRows(api, 'grouped root-route failure: recovered after retry').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── GROUP-leafGroup collapsed id:group-UK ag-Grid-AutoColumn:"UK" country:"UK"
             └── GROUP-leafGroup collapsed id:group-US ag-Grid-AutoColumn:"US" country:"US"
         `);
@@ -306,7 +306,7 @@ describe('SSRM datasource failure on TREE routes (characterization)', () => {
 
         // Pin: Alice stays loading (no children populated); sibling leaf Eve is untouched.
         await new GridRows(api, 'tree child-route failure: Alice loading, Eve intact').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ Alice GROUP id:1 ag-Grid-AutoColumn:"Alice" employeeId:"1" name:"Alice"
             │ └── filler id:rowIndex:1
             └── LEAF id:2 ag-Grid-AutoColumn:"Eve" employeeId:"2" name:"Eve"
@@ -330,7 +330,7 @@ describe('SSRM datasource failure on TREE routes (characterization)', () => {
         expect(!!api.getRowNode('4')).toBe(true);
 
         await new GridRows(api, 'tree child-route failure: recovered after retry').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├─┬ Alice GROUP id:1 ag-Grid-AutoColumn:"Alice" employeeId:"1" name:"Alice"
             │ ├── LEAF id:3 ag-Grid-AutoColumn:"Charlie" employeeId:"3" name:"Charlie"
             │ └── LEAF id:4 ag-Grid-AutoColumn:"Dave" employeeId:"4" name:"Dave"

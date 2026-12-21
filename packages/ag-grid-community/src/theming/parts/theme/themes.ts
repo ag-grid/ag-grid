@@ -5,6 +5,7 @@ import {
     backgroundColor,
     createPart,
     defaultFontFamily,
+    defaultMonospaceFontFamily,
     foregroundBackgroundMix,
     foregroundColor,
     foregroundMix,
@@ -17,18 +18,30 @@ import {
     buttonStyleAlpine,
     buttonStyleBalham,
     buttonStyleBase,
+    buttonStyleOpal,
     buttonStyleQuartz,
 } from '../button-style/button-styles';
 import type { CheckboxStyleParams } from '../checkbox-style/checkbox-styles';
 import { checkboxStyleDefault } from '../checkbox-style/checkbox-styles';
-import { colorSchemeVariable } from '../color-scheme/color-schemes';
+import {
+    colorSchemeOpalVariable,
+    colorSchemeVariable,
+    opalSeparatorColorPrimary,
+    opalSeparatorColorTertiary,
+} from '../color-scheme/color-schemes';
 import { columnDropStyleBordered, columnDropStylePlain } from '../column-drop-style/column-drop-styles';
 import { iconSetBalham } from '../icon-set/balham/icon-set-balham';
-import { iconSetAlpine, iconSetMaterial, iconSetQuartzRegular } from '../icon-set/icon-sets';
+import { iconSetAlpine, iconSetMaterial, iconSetOpal, iconSetQuartzRegular } from '../icon-set/icon-sets';
 import type { InputStyleParams } from '../input-style/input-styles';
 import { inputStyleBordered, inputStyleUnderlined } from '../input-style/input-styles';
 import type { TabStyleParams } from '../tab-style/tab-styles';
-import { tabStyleAlpine, tabStyleMaterial, tabStyleQuartz, tabStyleRolodex } from '../tab-style/tab-styles';
+import {
+    tabStyleAlpine,
+    tabStyleMaterial,
+    tabStyleOpal,
+    tabStyleQuartz,
+    tabStyleRolodex,
+} from '../tab-style/tab-styles';
 import materialAdjustmentsCSS from './material-adjustments.css';
 
 export type ThemeDefaultParams = CoreParams &
@@ -48,22 +61,142 @@ export type AllThemeParamsForAPIDocumentation = ThemeDefaultParams;
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const themeQuartzParams = () => ({
     fontFamily: [{ googleFont: 'IBM Plex Sans' }, ...defaultFontFamily()],
+    listItemFocusShadow: { spread: 2, color: accentMix(0.5) },
 });
 
 const makeThemeQuartzTreeShakeable = () =>
     createTheme()
         .withPart(buttonStyleQuartz)
         .withPart(checkboxStyleDefault)
-        .withPart(colorSchemeVariable)
         .withPart(iconSetQuartzRegular)
         .withPart(tabStyleQuartz)
         .withPart(inputStyleBordered)
         .withPart(columnDropStyleBordered)
+        .withPart(colorSchemeVariable)
         .withParams(themeQuartzParams());
 
 export const themeQuartz: Theme<ThemeDefaultParams> =
     /*#__PURE__*/
     makeThemeQuartzTreeShakeable();
+
+const themeOpalParams = () => ({
+    fontFamily: [{ googleFont: 'Atkinson Hyperlegible Next' }, ...defaultFontFamily()],
+    numericFontFamily: [{ googleFont: 'Atkinson Hyperlegible Mono' }, ...defaultMonospaceFontFamily()],
+    rowNumbersFontFamily: { ref: 'numericFontFamily' },
+    findMatchTextDecoration: { thickness: 2 },
+    findActiveMatchTextDecoration: { style: 'double', thickness: 2 },
+    advancedFilterBuilderEmptyValueFontStyle: 'italic' as const,
+    fontSize: 16,
+    iconSize: 18,
+    headerFontWeight: 400,
+    headerFontSize: { ref: 'fontSize' },
+    statusBarLabelFontWeight: 400,
+    statusBarValueFontWeight: 600,
+    rowVerticalPaddingScale: 30 / 26,
+    headerVerticalPaddingScale: 36 / 32,
+    listItemHeight: { calc: 'max(iconSize, dataFontSize) + widgetVerticalSpacing + 4px' },
+    inputHeight: { calc: 'max(iconSize, fontSize) + spacing * 2 + 4px' },
+    pickerFieldHeight: { calc: 'max(iconSize, fontSize) + spacing * 2 + 4px' },
+    toggleButtonHeight: 22,
+    toggleButtonWidth: 32,
+    columnDragIndicatorWidth: 3,
+    listDragIndicatorWidth: { ref: 'columnDragIndicatorWidth' },
+    noteIndicatorSize: 12,
+    menuItemVerticalPadding: { calc: 'spacing * 1.5' },
+    columnDropCellVerticalPadding: { calc: 'spacing * 0.5' },
+    rangeSelectionHandleSize: 8,
+    checkboxSize: { calc: 'iconSize + checkboxBorderWidth' },
+    checkboxBorderWidth: 2,
+    checkboxCheckedFocusShadow: [
+        // a gap in the background colour keeps the ring distinct from the accent fill
+        { spread: 1, color: { ref: 'backgroundColor' } },
+        { spread: 4, color: { ref: 'accentColor', mix: 0.75 } },
+    ],
+    sideButtonSelectedUnderlineWidth: 3,
+    sideButtonSelectedFocusShadowInset: { ref: 'sideButtonSelectedUnderlineWidth' },
+    listItemFocusShadow: { spread: 2, color: accentColor },
+    focusShadow: { spread: 3, color: { ref: 'accentColor', mix: 0.75 } },
+    focusErrorShadow: { spread: 3, color: { ref: 'invalidColor', mix: 0.75 } },
+    selectCellBorder: { width: 2, color: opalSeparatorColorPrimary },
+    columnDropCellBorder: { width: 2, color: opalSeparatorColorPrimary },
+    inputBorder: { width: 2, color: opalSeparatorColorPrimary },
+    inputFocusBorder: { width: 2, color: opalSeparatorColorPrimary },
+    inputInvalidBorder: { width: 2, color: { ref: 'invalidColor' } },
+    inputDisabledBorder: { width: 2, color: foregroundMix(0.2) },
+    pickerButtonBorder: { ref: 'inputBorder' },
+    dragAndDropImageBorder: { width: 2, color: opalSeparatorColorPrimary },
+    dragAndDropImageNotAllowedBorder: { width: 2, color: { ref: 'invalidColor' } },
+    rangeSelectionBorderWidth: 2,
+    rowBorder: { color: opalSeparatorColorTertiary },
+    selectedRowBorder: { color: accentColor },
+    cellBatchEditBorder: { style: 'dashed', width: 2, color: opalSeparatorColorPrimary },
+    // 3:1 against the background in both modes
+    rowLoadingSkeletonEffectBorder: { width: 2, color: foregroundBackgroundMix(0.42) },
+    menuBorder: { color: { ref: 'borderColor' } },
+    dialogBorder: { color: { ref: 'borderColor' } },
+    headerRowBorder: { color: { ref: 'borderColor' } },
+    footerRowBorder: { color: { ref: 'borderColor' } },
+    pinnedColumnBorder: { color: { ref: 'borderColor' } },
+    sidePanelBorder: { color: { ref: 'borderColor' } },
+    sideButtonSelectedBorder: { color: { ref: 'borderColor' } },
+    chartMenuPaletteDotBorder: { width: 2, color: opalSeparatorColorPrimary },
+    chartMenuThumbnailBorderRadius: 2,
+    sliderTrackBorderRadius: 0,
+    sliderThumbBorder: { width: 2, color: opalSeparatorColorPrimary },
+    sliderThumbFocusBorder: { width: 2, color: accentColor },
+    borderRadius: 0,
+    wrapperBorderRadius: 0,
+    iconButtonBorderRadius: 0,
+    colorPickerTrackBorderRadius: 0,
+    colorPickerColorBorderRadius: 0,
+    colorPickerDialogBorderRadius: 2,
+    headerTextColor: { ref: 'subtleTextColor' },
+    headerColumnResizeHandleColor: { ref: 'textColor' },
+    iconColor: { ref: 'textColor' },
+    menuTextColor: { ref: 'textColor' },
+    panelTitleBarIconColor: { ref: 'textColor' },
+    toolbarTextColor: { ref: 'textColor' },
+    dragHandleColor: { ref: 'textColor' },
+    selectedRowDragHandleColor: accentColor,
+    rowNumbersSelectedColor: { ref: 'accentColor', mix: 0.15 },
+    statusBarLabelColor: { ref: 'subtleTextColor' },
+    notePopupTextColor: { ref: 'subtleTextColor' },
+    filterPanelCardSubtleColor: { ref: 'subtleTextColor' },
+    calculatedColumnParentSuggestionColor: { ref: 'subtleTextColor' },
+    advancedFilterBuilderEmptyValueTextColor: { ref: 'textColor' },
+    inputPlaceholderTextColor: { ref: 'subtleTextColor' },
+    inputIconColor: { ref: 'subtleTextColor' },
+    inputDisabledTextColor: { ref: 'textColor' },
+    inputDisabledBackgroundColor: backgroundColor,
+    // opaque so the border, drawn over the background, isn't darker than it
+    checkboxIndeterminateBackgroundColor: foregroundBackgroundMix(0.69),
+    checkboxIndeterminateBorderColor: { ref: 'checkboxIndeterminateBackgroundColor' },
+    sideButtonSelectedUnderlineColor: accentColor,
+    sideButtonSelectedBackgroundColor: { ref: 'backgroundColor' },
+    columnDropCellBackgroundColor: backgroundColor,
+    columnDropHorizontalEmptyMessageTextColor: { ref: 'subtleTextColor' },
+    columnDropVerticalEmptyMessageTextColor: { ref: 'subtleTextColor' },
+    chartMenuPaletteDotBackgroundColor: 'transparent',
+    chartMenuPaletteDotHoverBackgroundColor: foregroundMix(0.2),
+    chartMenuThumbnailBackgroundColor: backgroundColor,
+    chartMenuThumbnailBorderColor: opalSeparatorColorPrimary,
+    sliderTrackColor: opalSeparatorColorPrimary,
+});
+
+const makeThemeOpalTreeShakeable = () =>
+    createTheme()
+        .withPart(buttonStyleOpal)
+        .withPart(checkboxStyleDefault)
+        .withPart(iconSetOpal)
+        .withPart(tabStyleOpal)
+        .withPart(inputStyleBordered)
+        .withPart(columnDropStyleBordered)
+        .withPart(colorSchemeOpalVariable)
+        .withParams(themeOpalParams());
+
+export const themeOpal: Theme<ThemeDefaultParams> =
+    /*#__PURE__*/
+    makeThemeOpalTreeShakeable();
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const themeAlpineParams = () => ({
@@ -90,6 +223,7 @@ export const themeAlpineParams = () => ({
     tabSelectedUnderlineTransitionDuration: 0.3,
     sideButtonSelectedUnderlineColor: accentColor,
     sideButtonSelectedUnderlineWidth: 2,
+    sideButtonSelectedFocusShadowInset: { ref: 'sideButtonSelectedUnderlineWidth' },
     sideButtonSelectedUnderlineTransitionDuration: 0.3,
     sideButtonBorder: false,
     sideButtonSelectedBorder: false,
@@ -112,11 +246,11 @@ const makeThemeAlpineTreeShakeable = () =>
     createTheme()
         .withPart(buttonStyleAlpine)
         .withPart(checkboxStyleDefault)
-        .withPart(colorSchemeVariable)
         .withPart(iconSetAlpine)
         .withPart(tabStyleAlpine)
         .withPart(inputStyleBordered)
         .withPart(columnDropStyleBordered)
+        .withPart(colorSchemeVariable)
         .withParams(themeAlpineParams());
 
 export const themeAlpine: Theme<ThemeDefaultParams> =
@@ -179,11 +313,11 @@ const makeThemeBalhamTreeShakeable = () =>
     createTheme()
         .withPart(buttonStyleBalham)
         .withPart(checkboxStyleDefault)
-        .withPart(colorSchemeVariable)
         .withPart(iconSetBalham)
         .withPart(tabStyleRolodex)
         .withPart(inputStyleBordered)
         .withPart(columnDropStylePlain)
+        .withPart(colorSchemeVariable)
         .withParams(themeBalhamParams());
 
 export const themeBalham: Theme<ThemeDefaultParams> =
@@ -233,6 +367,7 @@ const makeStyleMaterialTreeShakeable = () => {
             color: { ref: 'primaryColor' },
         },
         cellEditingBorder: {
+            width: { ref: 'rangeSelectionBorderWidth' },
             color: { ref: 'primaryColor' },
         },
         menuBackgroundColor: { ref: 'backgroundColor' },
@@ -251,6 +386,7 @@ const makeStyleMaterialTreeShakeable = () => {
         statusBarLabelColor: foregroundMix(0.63),
         statusBarLabelFontWeight: 600,
         statusBarValueFontWeight: 600,
+        statusBarFontSize: { calc: 'fontSize - 1px' },
         valueChangeValueHighlightBackgroundColor: '#00acc1',
         panelTitleBarIconColor: foregroundColor,
         toolbarTextColor: foregroundColor,
@@ -332,6 +468,7 @@ export const themeMaterialParams = () => ({
     sidePanelBorder: false,
     sideButtonSelectedBorder: false,
     sideButtonSelectedUnderlineWidth: 2,
+    sideButtonSelectedFocusShadowInset: { ref: 'sideButtonSelectedUnderlineWidth' },
     sideButtonSelectedUnderlineTransitionDuration: 0.3,
     sideButtonBorder: false,
     buttonBorder: false,
@@ -340,6 +477,7 @@ export const themeMaterialParams = () => ({
         spread: 4,
         color: foregroundMix(0.16),
     },
+    listItemFocusShadow: { spread: 2, color: foregroundMix(0.16) },
     fontFamily: [{ googleFont: 'Roboto' }, ...defaultFontFamily()],
     inputHeight: {
         calc: 'max(iconSize, fontSize) + spacing * 3',
@@ -363,11 +501,11 @@ const makeThemeMaterialTreeShakeable = () =>
     createTheme()
         .withPart(buttonStyleBase)
         .withPart(checkboxStyleDefault)
-        .withPart(colorSchemeVariable)
         .withPart(iconSetMaterial)
         .withPart(tabStyleMaterial)
         .withPart(inputStyleUnderlined)
         .withPart(columnDropStylePlain)
+        .withPart(colorSchemeVariable)
         .withPart(styleMaterial)
         .withParams(themeMaterialParams());
 

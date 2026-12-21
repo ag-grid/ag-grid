@@ -24,6 +24,14 @@ export class ColumnStateUpdateStrategy extends BeanStub implements IColumnStateU
         this.delegate('commit', deferMode);
     }
 
+    public applyKeepingPendingChanges(change: () => void): void {
+        this.delegate('applyKeepingPendingChanges', change);
+    }
+
+    public isApplyingChanges(): boolean {
+        return this.delegate('isApplyingChanges');
+    }
+
     public hasPendingChanges(deferMode: boolean): boolean {
         return this.delegate('hasPendingChanges', deferMode);
     }

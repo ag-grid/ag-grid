@@ -174,4 +174,9 @@ const options = {
     plugins,
 };
 
+// Enterprise import maps already provide ag-stack. Reuse its copies of the headless helpers.
+if (!isUmd && process.env.NX_TASK_TARGET_PROJECT === 'ag-grid-enterprise') {
+    options.alias = { 'ag-stack/core': 'ag-stack' };
+}
+
 module.exports = options;

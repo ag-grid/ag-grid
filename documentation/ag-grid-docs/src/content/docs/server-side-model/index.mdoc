@@ -14,6 +14,8 @@ Using the SSRM to view a large dataset is demonstrated below:
 
 {% gif imagePath="resources/server-side-showcase.gif" alt="Server-Side Showcase" /%}
 
+If your users need {% link href="{% $PRODUCTION_STUDIO_SITE_URL %}/{% $framework %}/server-side-data/" %}dashboards on server-side data{% /link %}, AG Studio can run its queries against your own backend, such as a SQL database or REST API.
+
 Before diving into the details of how to use the SSRM, the next section provides an overview and explains when it should be used instead of the default [Client-Side Row Model](./row-models/#client-side).
 
 ## Overview
@@ -54,8 +56,7 @@ You may benefit from the combination of all these features or just be interested
 
 - **Server-Side Grouping, Pivot and Aggregation:** Because the data is coming back from the server one group level at
   a time, this allows you to do aggregation on the server, returning the aggregated results for the top level parent
-  rows. For example, you could include 'employee count' as an attribute on the returned manager record, to say how many
-  employees a manager manages. See [SSRM Aggregation](./server-side-model-aggregation/).
+  rows. See [SSRM Aggregation](./server-side-model-aggregation/).
 
 - **Slice and Dice:** Assuming your server-side can build the data query, you can allow the user to use the Grid UI
   to drag columns around to select what columns you want to group by and aggregate on. What the user selects will then

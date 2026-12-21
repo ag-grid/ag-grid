@@ -72,7 +72,7 @@ describe('SSRM failure and retry', () => {
         // Pin what the row model looks like after a failed load: the single filler
         // (loading) row remains in place — the failure does not clear it.
         await new GridRows(api, 'ssrm failure after fail').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             └── filler id:rowIndex:0
         `);
 
@@ -131,7 +131,7 @@ describe('SSRM failure and retry', () => {
         expect(!!api.getRowNode('0')).toBe(true);
 
         await new GridRows(api, 'ssrm retry after success').check(`
-            ROOT id:<no-id>
+            ROOT id:ROOT_NODE_ID
             ├── LEAF id:0 id:0 value:"Row 0"
             ├── LEAF id:1 id:1 value:"Row 1"
             └── LEAF id:2 id:2 value:"Row 2"

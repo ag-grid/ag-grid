@@ -192,6 +192,54 @@ describe('Row Selection Grid Options', () => {
         expect(col.getSort()).toBeNull();
     });
 
+    test('a selectionColumnDef width applies on every update setting it, within its bounds; one left out keeps the width', () => {
+        const [api] = createGrid({
+            columnDefs,
+            rowData,
+            rowSelection: { mode: 'multiRow' },
+            selectionColumnDef: { resizable: true, width: 70 },
+        });
+        const col = api.getColumn('ag-Grid-SelectionColumn')!;
+
+        api.setColumnWidths([{ key: col, newWidth: 90 }], true, 'uiColumnResized');
+        api.setGridOption('selectionColumnDef', { resizable: true });
+        expect(col.getActualWidth()).toBe(90);
+
+        api.setGridOption('selectionColumnDef', { resizable: true, width: 70 });
+        expect(col.getActualWidth()).toBe(70);
+        api.setColumnWidths([{ key: col, newWidth: 90 }], true, 'uiColumnResized');
+        api.setGridOption('selectionColumnDef', { resizable: true, width: 70, headerTooltip: 'Select' });
+        expect(col.getActualWidth()).toBe(70);
+
+        api.setGridOption('selectionColumnDef', { resizable: true, width: 40, minWidth: 60 });
+        expect(col.getActualWidth()).toBe(60);
+        api.setGridOption('selectionColumnDef', { resizable: true, width: 40, minWidth: 30 });
+        expect(col.getActualWidth()).toBe(40);
+        api.setGridOption('selectionColumnDef', { resizable: true, width: 70, maxWidth: 50 });
+        expect(col.getActualWidth()).toBe(50);
+        api.setGridOption('selectionColumnDef', { resizable: true, width: 70 });
+        expect(col.getActualWidth()).toBe(70);
+
+        api.setGridOption('selectionColumnDef', { resizable: true, flex: 1 });
+        api.setColumnWidths([{ key: col, newWidth: 120 }], true, 'uiColumnResized');
+        api.setGridOption('selectionColumnDef', { resizable: true, width: 70 });
+        expect(col.getActualWidth()).toBe(70);
+
+        // a pinned column never flexes: its width applies, its flex stays, pinned by the update or from before
+        api.setGridOption('selectionColumnDef', { resizable: true, flex: 1 });
+        api.setGridOption('selectionColumnDef', { resizable: true, pinned: 'left', flex: 1, width: 150 });
+        expect({ pinned: col.getPinned(), width: col.getActualWidth(), flex: col.getFlex() }).toEqual({
+            pinned: 'left',
+            width: 150,
+            flex: 1,
+        });
+        api.setGridOption('selectionColumnDef', { resizable: true, flex: 1, width: 110 });
+        expect({ pinned: col.getPinned(), width: col.getActualWidth() }).toEqual({ pinned: 'left', width: 110 });
+        // a negative flex ends the flex, as `flex: 0` does
+        api.setGridOption('selectionColumnDef', { resizable: true, pinned: null, flex: -1, width: 90 });
+        expect({ pinned: col.getPinned(), width: col.getActualWidth() }).toEqual({ pinned: null, width: 90 });
+    });
+
     test('selectionColumnDef initial values apply only when the column is created', () => {
         const [api] = createGrid({
             columnDefs,
@@ -238,39 +286,5 @@ describe('Row Selection Grid Options', () => {
         expect(events).toEqual([]);
         expect(col.getPinned()).toBe('right');
         expect(col.getActualWidth()).toBe(80);
-    });
-
-    test('a selectionColumnDef width applies on every update setting it, within its bounds; one left out keeps the width', () => {
-        const [api] = createGrid({
-            columnDefs,
-            rowData,
-            rowSelection: { mode: 'multiRow' },
-            selectionColumnDef: { resizable: true, width: 70 },
-        });
-        const col = api.getColumn('ag-Grid-SelectionColumn')!;
-
-        api.setColumnWidths([{ key: col, newWidth: 90 }], true, 'uiColumnResized');
-        api.setGridOption('selectionColumnDef', { resizable: true });
-        expect(col.getActualWidth()).toBe(90);
-
-        api.setGridOption('selectionColumnDef', { resizable: true, width: 70 });
-        expect(col.getActualWidth()).toBe(70);
-        api.setColumnWidths([{ key: col, newWidth: 90 }], true, 'uiColumnResized');
-        api.setGridOption('selectionColumnDef', { resizable: true, width: 70, headerTooltip: 'Select' });
-        expect(col.getActualWidth()).toBe(70);
-
-        api.setGridOption('selectionColumnDef', { resizable: true, width: 40, minWidth: 60 });
-        expect(col.getActualWidth()).toBe(60);
-        api.setGridOption('selectionColumnDef', { resizable: true, width: 40, minWidth: 30 });
-        expect(col.getActualWidth()).toBe(40);
-        api.setGridOption('selectionColumnDef', { resizable: true, width: 70, maxWidth: 50 });
-        expect(col.getActualWidth()).toBe(50);
-        api.setGridOption('selectionColumnDef', { resizable: true, width: 70 });
-        expect(col.getActualWidth()).toBe(70);
-
-        api.setGridOption('selectionColumnDef', { resizable: true, flex: 1 });
-        api.setColumnWidths([{ key: col, newWidth: 120 }], true, 'uiColumnResized');
-        api.setGridOption('selectionColumnDef', { resizable: true, width: 70 });
-        expect(col.getActualWidth()).toBe(70);
     });
 });

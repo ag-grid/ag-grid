@@ -1,8 +1,8 @@
+import type { ExportEventSource } from '../events';
 import type { Column } from '../interfaces/iColumn';
 import type { ExportFileNameGetter, ExportParams, ProcessCellForExportParams } from './exportParams';
 import type { AgGridCommon } from './iCommon';
 import type { IRowNode } from './iRowNode';
-import type { XmlElement } from './iXmlFactory';
 import type { Note } from './notes';
 
 // Excel Styles
@@ -92,10 +92,7 @@ export interface ExcelBorder {
      * @default 'black'
      */
     color?: string;
-    /**
-     * The style of the border.
-     * @default 'None'
-     */
+    /** The style of the border. When omitted, a thin continuous border is used. */
     lineStyle?: 'None' | 'Continuous' | 'Dash' | 'Dot' | 'DashDot' | 'DashDotDot' | 'SlantDashDot' | 'Double';
     /**
      * The thickness of the border from 0 (thin) to 3 (thick).
@@ -271,29 +268,6 @@ export interface ExcelSheetProtection {
     password?: string;
 }
 
-// Excel Structure
-export interface ExcelWorksheet {
-    name: string;
-    table: ExcelTable;
-}
-
-export interface ExcelTable {
-    columns: ExcelColumn[];
-    rows: ExcelRow[];
-}
-
-export interface ExcelColumn {
-    min?: number;
-    max?: number;
-    outlineLevel?: number;
-    width?: number;
-    s?: number;
-    hidden?: boolean;
-    bestFit?: boolean;
-    displayName?: string;
-    filterAllowed?: boolean;
-}
-
 export interface ExcelRow {
     /** Collapsed state. */
     collapsed?: boolean;
@@ -338,18 +312,18 @@ export interface ExcelCell {
 }
 
 export interface ExcelImagePosition {
-    /** The row containing this image. This property is set automatically, don't change it unless you know what you are doing. */
+    /** One-based worksheet row. Omit or set to zero to use the exported cell's row, independently of `column`. */
     row?: number;
     /**
-     * The amount of rows this image will cover.
-     * @default 1
-     *  */
+     * @deprecated v37.1 Legacy row span for explicitly sized images without `positioning`.
+     * Omit this to calculate anchor rows from the image's height and exported row heights.
+     */
     rowSpan?: number;
-    /** The column containing this image. This property is set automatically, don't change it unless you know what you are doing. */
+    /** One-based worksheet column. Omit or set to zero to use the exported cell's column, independently of `row`. */
     column?: number;
     /**
-     * The amount of columns this image will cover.
-     * @default 1
+     * @deprecated v37.1 Legacy column span for explicitly sized images without `positioning`.
+     * Omit this to calculate anchor columns from the image's width and exported column widths.
      */
     colSpan?: number;
     /**
@@ -366,7 +340,7 @@ export interface ExcelImagePosition {
 
 interface BaseImage {
     /**
-     * The image `id`. This field is required so the same image doesn't get imported multiple times.
+     * Reuse the same `id` for identical image data and format to embed the image file only once.
      */
     id: string;
     /**
@@ -394,7 +368,15 @@ export interface ExcelHeaderFooterImage extends BaseImage {
 
 export interface ExcelImage extends BaseImage {
     /**
-     * If set to `true`, the image will cover the whole cell that is being imported to.
+     * Controls how the image responds to changes to rows and columns in Excel.
+     * `fixed` does not move or resize, `move` moves without resizing, and
+     * `moveAndResize` moves and resizes with its anchor cells.
+     * This does not apply to images in the Header/Footer.
+     * @default 'fixed'
+     */
+    positioning?: 'fixed' | 'move' | 'moveAndResize';
+    /**
+     * If set to `true`, the image fills the target cell's remaining area after its offsets.
      * This property does not apply to images in the Header/Footer
      * @default false
      */
@@ -435,28 +417,13 @@ export type ExcelDataType = 'String' | 'Formula' | 'Number' | 'Boolean' | 'DateT
 export type ExcelOOXMLDataType = 'str' | 's' | 'f' | 'inlineStr' | 'n' | 'b' | 'd' | 'e' | 'empty';
 
 export interface ExcelData {
-    /** The type of data being in the cell. */
+    /**
+     * The data type of this custom cell. An Excel style's dataType or automatic formula conversion takes precedence.
+     * Incompatible number, boolean, date, error and empty declarations produce a warning and fall back to text.
+     */
     type: ExcelDataType | ExcelOOXMLDataType;
     /** The value of the cell. */
     value: string | null;
-}
-
-export interface ExcelRelationship {
-    Id: string;
-    Type: string;
-    Target: string;
-}
-
-export interface ExcelContentType {
-    name: 'Default' | 'Override';
-    ContentType: string;
-    Extension?: string;
-    PartName?: string;
-}
-
-export interface ExcelOOXMLTemplate {
-    getTemplate(config?: any, idx?: number, currentSheet?: number): XmlElement;
-    convertType?(type: string): string;
 }
 
 // Excel Export
@@ -506,12 +473,17 @@ export interface ExcelWorksheetConfigParams {
      */
     rowHeight?: number | ((params: RowHeightCallbackParams) => number);
     /**
-     * The name of the sheet in Excel where the grid will be exported. Either a string or a function that returns a
-     * string can be used. If a function is used, it will be called once before the export starts.
-     * There is a max limit of 31 characters per sheet name.
+     * The name of the worksheet in the Excel workbook where the grid will be exported. Provide a string or a
+     * function that returns a string. The function is called once per worksheet.
+     * Worksheet names are limited to 31 characters, including any suffix added to distinguish duplicate names.
      * @default 'ag-grid'
      */
     sheetName?: string | ExcelSheetNameGetter;
+    /**
+     * Colour of the worksheet tab as a six-digit RGB hex value with an optional '#' prefix, e.g. '#127ABC'.
+     * Invalid colours produce a warning and leave the default tab colour unchanged.
+     */
+    tabColor?: string;
     /**
      * If `true`, protects the worksheet to enforce `ExcelStyle.protection` settings.
      * Provide an `ExcelSheetProtection` config object to allow specific actions on the protected sheet.
@@ -577,7 +549,9 @@ export interface ExcelWorksheetConfigParams {
      */
     rightToLeft?: boolean;
     /**
-     * Use to export an image for the gridCell in question.
+     * Return an image for the cell and optionally replace its value.
+     * Native PivotTable exports call this for both the report and its source records.
+     * Only the image is used in that case, so the values remain consistent with the pivot cache.
      */
     addImageToCell?: (
         rowIndex: number,
@@ -652,11 +626,89 @@ interface ExcelFileParams {
     customMetadata?: ExcelCustomMetadata;
 }
 
-export interface ExcelExportParams extends ExcelFileParams, ExcelWorksheetConfigParams, ExportParams<ExcelRow[]> {}
+export interface ExcelExportParams extends ExcelFileParams, ExcelWorksheetConfigParams, ExportParams<ExcelRow[]> {
+    /**
+     * In pivot mode, create an editable PivotTable and a second sheet containing its contributing records.
+     * This exposes individual values, including hidden grouping fields. Requires client-side data and a
+     * whole-workbook export. Set to true for automatic configuration.
+     * @default false
+     */
+    exportAsExcelPivotTable?: boolean | ExcelPivotTableConfig;
+}
+
+export interface ExcelPivotTableConfig {
+    /**
+     * Name of the PivotTable, not its worksheet.
+     * @default 'PivotTable1'
+     */
+    name?: string;
+    /**
+     * Worksheet containing the underlying Excel Table.
+     * @default 'Data'
+     */
+    sourceSheetName?: string;
+    /**
+     * Report layout. 'auto' derives the layout from the grid's group columns and subtotal position.
+     * @default 'auto'
+     */
+    layout?: 'auto' | 'compact' | 'outline' | 'tabular';
+    /**
+     * Totals across each row. 'match' follows pivotRowTotals.
+     * @default 'match'
+     */
+    showRowGrandTotals?: 'match' | boolean;
+    /**
+     * Totals down each column. 'match' follows grandTotalRow.
+     * @default 'match'
+     */
+    showColumnGrandTotals?: 'match' | boolean;
+    /**
+     * Show subtotals on row fields.
+     * @default 'match'
+     */
+    showRowSubtotals?: 'match' | boolean;
+    /**
+     * Show per-measure subtotals on column fields.
+     * @default 'match'
+     */
+    showColumnSubtotals?: 'match' | boolean;
+    /**
+     * Include the aggregation function in value captions.
+     * @default 'match'
+     */
+    showAggregationFunctionInHeader?: 'match' | boolean;
+    /**
+     * Initial expansion of column fields.
+     * @default 'match'
+     */
+    columnGroupExpandState?: 'match' | 'expanded' | 'collapsed';
+    /**
+     * Show PivotTable field headers.
+     * @default true
+     */
+    showFieldHeaders?: boolean;
+    /**
+     * Show native drill indicators.
+     * @default 'match'
+     */
+    showExpandCollapseButtons?: 'match' | boolean;
+    /**
+     * Built-in Excel PivotTable style name.
+     * @default 'PivotStyleLight16'
+     */
+    style?: string;
+    /**
+     * Allow a static export for unsupported calculations, layouts or data types.
+     * Incomplete data, ambiguous selections and explicit column projections do not fall back.
+     * @default 'none'
+     */
+    fallback?: 'none' | 'snapshot';
+}
+
 export interface ExcelExportMultipleSheetParams extends ExcelFileParams {
     /**
-     * Array of strings containing the raw data for Excel workbook sheets.
-     * This property is only used when exporting to multiple sheets using `api.exportMultipleSheetsAsExcel()` and the data for each sheet is obtained by calling `api.getSheetDataForExcel()`.
+     * Worksheet strings from separate calls to `getSheetDataForExcel()` in the current export process, in output order.
+     * Generate identical or customised sheets in their intended order, as their strings may not uniquely identify them.
      */
     data: string[];
     /**
@@ -708,11 +760,12 @@ export interface IExcelCreator {
     getSheetDataForExcel(params?: ExcelExportParams): string;
     getMultipleSheetsAsExcel(params: ExcelExportMultipleSheetParams): Blob | undefined;
 
-    exportDataAsExcel(params?: ExcelExportParams): void;
-    exportMultipleSheetsAsExcel(params: ExcelExportMultipleSheetParams): void;
+    exportDataAsExcel(params?: ExcelExportParams, source?: ExportEventSource): Promise<void>;
+    exportMultipleSheetsAsExcel(params: ExcelExportMultipleSheetParams): Promise<void>;
 
-    /** private methods */
+    /** Changes the shared export mode without discarding prepared worksheets. This is not a cancellation API. */
     setFactoryMode(factoryMode: ExcelFactoryMode): void;
+    /** Returns the shared export mode, independently of whether prepared worksheets are retained. */
     getFactoryMode(): ExcelFactoryMode;
 }
 

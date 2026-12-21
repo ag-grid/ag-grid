@@ -32,7 +32,7 @@ This sets the nonce attribute on the style tag, so the grid will now work with t
 
 CSP nonces are global to a page, so when a page has multiple grids, all grids must have the same styleNonce set. Consider using [global grid options](./grid-interface/#global-grid-options) to set the styleNonce property to all grids.
 
-If your CSP cannot allow injected styles even with a nonce, load the grid's styles from [Static CSS Files](./theming-static-css/) instead.
+If your CSP cannot allow injected styles even with a nonce, load the grid's styles from [Static CSS Files](./theming-static-css/) instead. If you use Integrated Charts or Sparklines, also load the [AG Charts stylesheet](./theming-static-css/#integrated-charts-and-sparklines).
 
 ### img-src
 
@@ -44,7 +44,7 @@ If your CSP cannot allow `img-src data:` then load the grid's styles using [Stat
 
 If you are using [legacy themes](./theming-v32/) then the `font-src data:` directive is required. This is because legacy themes use data urls to embed the icon font CSS files. Theming API themes use SVG icons and so do not require this.
 
-If you use the `loadThemeGoogleFonts` grid option, fonts will be loaded from the Google font CDN, which requires the `font-src fonts.gstatic.com` directive.
+If you use the `loadThemeGoogleFonts` grid option, fonts will be loaded from the Google font CDN, which requires the `style-src fonts.googleapis.com` and `font-src fonts.gstatic.com` directives.
 
 ### Example locked-down CSP
 
@@ -61,6 +61,40 @@ It assumes:
 2. You do not use string expressions in grid options
 3. You are using [Theming API](./theming/) instead of [legacy themes](./theming-v32/), and are not using loadThemeGoogleFonts
 4. The random string passed to `gridOptions.styleNonce` on this page load is "123xyz"
+
+## Cross-Site Scripting (XSS)
+
+By default the grid displays cell values, formatted values and header names as plain text. If a value contains HTML, the browser does not interpret it: a value of `<b>Total</b>` appears in the cell as the characters `<b>Total</b>`, not as bold text. This no longer holds once you supply your own components, which decide for themselves how values reach the page.
+
+The following options take a string of HTML from your application, and the browser interprets it as HTML: its tags are rendered, and its event handler attributes, such as `onerror`, run as script. If you build one of these strings from row data, or from any other value a user can control, escape those values first, or return DOM elements instead of a string:
+
+{% if isFramework("javascript", "angular", "vue") %}
+
+- A [Cell Component](./component-cell-renderer/) supplied as a function that returns a string, including `innerRenderer`, `fullWidthCellRenderer`, `groupRowRenderer` and `loadingCellRenderer`.
+- A Columns Tool Panel [Label Renderer](./tool-panel-columns-customising/#custom-label-renderers) `columnLabelRenderer` supplied as a function that returns a string.
+- The [Overlay](./overlays/#customisation) templates `overlayLoadingTemplate` and `overlayNoRowsTemplate`, the master-detail [Detail Template](./master-detail-grids/#changing-the-template), and a [Header Component](./column-headers-components/#custom-template) `template`.
+- [Icons](./custom-icons/) and menu item icons supplied as strings.
+- A [Sparkline Tooltip](./sparklines-tooltips/#custom-tooltip) `renderer` that returns a string.
+
+{% /if %}
+
+{% if isFramework("react") %}
+
+- The [Overlay](./overlays/#customisation) templates `overlayLoadingTemplate` and `overlayNoRowsTemplate`, and a [Header Component](./column-headers-components/#custom-template) `template`.
+- [Icons](./custom-icons/) and menu item icons supplied as strings.
+- A [Sparkline Tooltip](./sparklines-tooltips/#custom-tooltip) `renderer` that returns a string.
+
+{% /if %}
+
+The same applies inside your own components: display values with `textContent` rather than `innerHTML`, and do not pass values from your data to `dangerouslySetInnerHTML` in React or `v-html` in Vue.
+
+### Expressions
+
+[Cell Expressions](./cell-expressions/#cell-expressions) run as JavaScript. With `enableCellExpressions` set, any cell value starting with `=` runs with the full access of your application, so only enable it when every value in the grid comes from a trusted source. String expressions in column definitions, such as a `valueGetter` string, also run as JavaScript, so build them only from trusted strings.
+
+### Theme Parameters
+
+[Theme Parameters](./theming-parameters/) are written into the grid's stylesheet as CSS. A value from an untrusted source can add CSS rules that restyle or hide any part of the page. A CSP doesn't block these rules, because they are part of the stylesheet the grid adds with your `styleNonce`. If a parameter comes from another user, such as a tenant's brand colour, check it before passing it to the grid, for example by accepting only hex colours.
 
 ## Security Vulnerability Testing
 

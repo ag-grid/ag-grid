@@ -129,7 +129,8 @@ export class SetFilterHandler<TValue = string>
                 (keyedFromRows &&
                     (newValueSource.source !== valueSource.source ||
                         newValueSource.kind !== valueSource.kind ||
-                        newValueSource.readsFormula !== valueSource.readsFormula)));
+                        newValueSource.readsFormula !== valueSource.readsFormula ||
+                        newValueSource.readsPath !== valueSource.readsPath)));
         // a type inferred from the first rows is the one the model was written for
         const inferring = keysChanged && !!this.beans.dataTypeSvc?.isInferring();
         const model = params.model;
@@ -172,7 +173,7 @@ export class SetFilterHandler<TValue = string>
     }
 
     /** A group column's tree list keys are paths over the grouping, which changes without a refresh. */
-    private rekeyIfGroupingChanged(): boolean {
+    public rekeyIfGroupingChanged(): boolean {
         const { colDef, filterParams } = this.params;
         const valueModel = this.valueModel;
         if (!colDef.showRowGroup || !filterParams.treeList || !valueModel.isPreserving()) {
@@ -227,7 +228,7 @@ export class SetFilterHandler<TValue = string>
         const gridKeyCreator = !!resolvedKeyCreator && resolvedKeyCreator === getDataTypeKeyCreator(this.beans, colDef);
         // a data type's key creator keys by the column's formatter; the type's own is rebuilt with the definitions
         this.keysFormedBy = gridKeyCreator ? colDef.valueFormatter : resolvedKeyCreator;
-        this.valueSource = _getFilterValueSource(colDef, filterValueGetter);
+        this.valueSource = _getFilterValueSource(params.column as AgColumn, filterValueGetter);
         this.createKey = this.generateCreateKey(resolvedKeyCreator, this.isTreeDataOrGrouping());
         this.setValueFormatter(valueFormatter, resolvedKeyCreator, !!treeList, !!colDef.refData);
         return {
@@ -370,7 +371,13 @@ export class SetFilterHandler<TValue = string>
             }
         }
 
-        return `(${numValues}) ${formattedValues.join(',')}${numValues > numToDisplay ? ',...' : ''}`;
+        // The floating filter is narrow, so it drops the spaces around the separator.
+        const separator = translateForSetFilter(this, 'filterSummaryListSeparator').trim();
+        const valueList = formattedValues.join(separator);
+        return translateForSetFilter(this, 'filterSummaryFloatingList', {
+            count: String(numValues),
+            values: numValues > numToDisplay ? `${valueList}${separator}...` : valueList,
+        });
     }
 
     public onAnyFilterChanged(): void {
@@ -488,18 +495,12 @@ export class SetFilterHandler<TValue = string>
 
         const syncAfterDataChangeDebounced = _debounce(this, () => this.syncAfterDataChange(false), 0);
         this.addManagedEventListeners({
-            columnRowGroupChanged: () => {
-                this.rekeyIfGroupingChanged();
-            },
             cellValueChanged: (event) => {
                 // only interested in changes to do with this column
                 if (event.column === this.params.column) {
                     syncAfterDataChangeDebounced();
                 }
             },
-            // cellDataType inference resolves the value type and populates the grid values only once real data
-            // arrives. Rebuild the value model then so the selection re-keys against the inferred type.
-            dataTypesInferred: () => syncAfterDataChangeDebounced(),
         });
     }
 

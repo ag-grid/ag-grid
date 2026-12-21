@@ -24,13 +24,17 @@ test.describe('Demo page SEO copy', () => {
             );
             await expect(page.locator('head meta[property="og:title"]')).toHaveAttribute('content', content.seoTitle);
             await expect(page.getByRole('heading', { level: 1 })).toHaveText(content.seoH1);
+            // The intro paragraph also closes with the demo's use-case links (DemosPageHeader). Those come
+            // from the solutions collection rather than the demo contract, so only the intro copy and
+            // its framework links are asserted here, and they must come first.
             const intro = page.locator('[class*="topHeader"] p');
-            await expect(intro).toHaveText(content.intro);
+            await expect(intro).toContainText(content.intro);
 
             const renderedLinks = await intro
                 .getByRole('link')
                 .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
-            expect(renderedLinks).toEqual(content.introSegments.filter(({ href }) => href).map(({ href }) => href));
+            const introLinks = content.introSegments.filter(({ href }) => href).map(({ href }) => href);
+            expect(renderedLinks.slice(0, introLinks.length)).toEqual(introLinks);
         });
     }
 });
@@ -116,7 +120,7 @@ test.describe(`Demo Examples`, async () => {
         await page.locator('button').filter({ hasText: 'Rows, 22 Cols' }).click();
         await page.getByRole('option', { name: '1,000 Rows, 22 Cols' }).click();
         await page.locator('button').filter({ hasText: 'Quartz' }).click();
-        await page.getByText('Balham').click();
+        await page.getByText('Opal').click();
         await page.getByRole('textbox', { name: 'Filter', exact: true }).click();
         await page.getByRole('textbox', { name: 'Filter', exact: true }).fill('');
         await page.getByText('Drag here to set row groups').first().click();
@@ -138,7 +142,7 @@ test.describe(`Demo Examples`, async () => {
             .first()
             .click();
         await page.getByText('Group by Instrument').click();
-        await page.locator('.ag-icon.ag-icon-menu-alt').first().click();
+        await page.locator('.ag-header-cell .ag-icon.ag-icon-menu-alt').first().click();
         await page.getByText('Collapse All Row Groups').click();
     });
 

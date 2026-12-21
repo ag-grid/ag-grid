@@ -22,6 +22,7 @@ import {
     setupCalculatedColumnsSuite,
     showColumnMenu,
 } from './calculatedColumnsHarness';
+import { calculatedEntryOf } from './calculatedColumnsState';
 
 describe('calculated columns - refreshCalculatedColumns', () => {
     setupCalculatedColumnsSuite();
@@ -218,9 +219,7 @@ describe('calculated columns - refreshCalculatedColumns', () => {
             closeDialog();
         }
         expect(value(api)).toBe(200);
-        expect(
-            api.getState().userColumns?.find(({ colId }) => colId === 'profit')?.calculatedExpressionError
-        ).toBeUndefined();
+        expect(calculatedEntryOf(api.getState(), 'profit')?.calculatedExpressionError).toBeUndefined();
     });
 
     test.each([false, true])(
@@ -240,7 +239,7 @@ describe('calculated columns - refreshCalculatedColumns', () => {
                 onCalculatedColumnChanged: changed,
             });
             showColumnMenu(api, 'sales');
-            await clickMenuOption('Add Calculated Column');
+            await clickMenuOption('Create Calculated Column');
             setExpression('[Salary] * 3');
             allowSalary = false;
             api.refreshCalculatedColumns({ columns: [] });
@@ -417,14 +416,62 @@ describe('calculated columns - refreshCalculatedColumns', () => {
                 getValidationErrors: () => ({ calculatedExpression: ['Not permitted'] }),
             },
         });
-        const properties = api.getState().userColumns![0].properties;
+        const properties = calculatedEntryOf(api.getState())!.properties;
         api.refreshCalculatedColumns();
         expect(value(api)).toBe('#ERROR!');
         expect(processColDef.mock.lastCall![0]).toMatchObject({
             expressionValidation: { valid: false, reason: 'customValidation' },
         });
-        expect(api.getState().userColumns![0].properties).toEqual(properties);
+        expect(calculatedEntryOf(api.getState())!.properties).toEqual(properties);
         expect(api.getColumn('profit')!.getColDef().headerName).toBe('Bonus (processed)');
+    });
+
+    test('raises no calculated column or column rebuild event for columns whose validation did not change, and does for one that did', async () => {
+        let blocked = false;
+        const events: string[] = [];
+        const record = (type: string) => (event: { column: { getColId(): string } }) => {
+            events.push(`${type}:${event.column.getColId()}`);
+        };
+        const recordGrid = (type: string) => () => {
+            events.push(`${type}:`);
+        };
+        const api = createGrid('refresh-unchanged-events', {
+            columnDefs: [
+                { field: 'sales' },
+                { colId: 'first', calculatedExpression: '[sales] + 1' },
+                { colId: 'second', calculatedExpression: '[sales] + 2' },
+                { colId: 'third', calculatedExpression: '[sales] + 3' },
+            ],
+            rowData,
+            calculatedColumns: {
+                getValidationErrors: (params) =>
+                    blocked && params.column?.getColId() === 'second' ? { calculatedExpression: ['Blocked'] } : null,
+            },
+            onCalculatedColumnChanged: record('changed'),
+            onCalculatedColumnValidationStateChanged: record('validity'),
+            onNewColumnsLoaded: recordGrid('newColumnsLoaded'),
+            onGridColumnsChanged: recordGrid('gridColumnsChanged'),
+            onDisplayedColumnsChanged: recordGrid('displayedColumnsChanged'),
+        });
+        await waitFor(() => expect(events).toContain('newColumnsLoaded:'));
+        await asyncSetTimeout(0);
+        events.length = 0;
+        expect(value(api, 'second')).toBe(22);
+
+        api.refreshCalculatedColumns();
+        api.refreshCalculatedColumns({ columns: ['first', 'third'] });
+        await asyncSetTimeout(0);
+        await asyncSetTimeout(0);
+        expect(events).toEqual([]);
+
+        blocked = true;
+        api.refreshCalculatedColumns();
+        expect(value(api, 'second')).toBe('#ERROR!');
+        await waitFor(() => expect(events).toContain('changed:second'));
+        await asyncSetTimeout(0);
+        expect(events).toEqual(
+            expect.arrayContaining(['newColumnsLoaded:', 'displayedColumnsChanged:', 'changed:second'])
+        );
     });
 
     test('recalculates values even when validation is unchanged', () => {

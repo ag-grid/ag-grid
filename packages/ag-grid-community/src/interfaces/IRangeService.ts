@@ -11,6 +11,20 @@ import type { CellPosition } from './iCellPosition';
 import type { ICellRangeFeature } from './iCellRangeFeature';
 import type { RowPosition } from './iRowPosition';
 
+/** A header cell's range highlight; its cell tells it of a `cellSelection` change.
+ *  @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export interface IRangeHighlightFeature {
+    refreshActive(): void;
+}
+
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export interface IRangeSelectionExtension {
+    shouldSuppressRangeSelection?(eventTarget: EventTarget | null): boolean;
+    shouldSkipColumn?(column: AgColumn): boolean;
+    isAllColumnsSelectionCell?(cellPosition: CellPosition): boolean;
+    isAllColumnsRange?(range: CellRange, allColumns: AgColumn[]): boolean;
+}
+
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface IRangeService {
     readonly autoScrollService: AutoScrollService;
@@ -57,10 +71,12 @@ export interface IRangeService {
         compBean: BeanStub,
         column: AgColumn | AgColumnGroup,
         headerComp: IAbstractHeaderCellComp
-    ): void;
+    ): IRangeHighlightFeature;
     createHeaderGroupCellMouseListenerFeature(column: AgColumnGroup, eGui: HTMLElement): BeanStub;
     forEachRowInRange(cellRange: CellRange, callback: (row: RowPosition) => void): void;
     handleColumnSelection(column: AgColumn | AgColumnGroup, event: MouseEvent | KeyboardEvent): void;
+    registerRangeSelectionExtension(extension: IRangeSelectionExtension): void;
+    unregisterRangeSelectionExtension(extension: IRangeSelectionExtension): void;
 }
 
 export enum CellRangeType {

@@ -272,4 +272,594 @@ ignore:
                   Local workspace package (0.0.0-use.local) - matched against advisories for old published versions
               expires: '2027-03-02T00:00:00.000Z'
               created: 2026-11-16T10:27:48.606Z
+    SNYK-JS-CROSSSPAWN-23184491:
+        - eslint@10.13.0 > cross-spawn@7.0.6:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.016Z
+    SNYK-JS-CROSSSPAWN-23184493:
+        - eslint@10.13.0 > cross-spawn@7.0.6:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.017Z
+    SNYK-JS-CROSSSPAWN-23184495:
+        - eslint@10.13.0 > cross-spawn@7.0.6:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.018Z
+    SNYK-JS-TAR-23314539:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.019Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.020Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.021Z
+    SNYK-JS-TAR-23314540:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.022Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.023Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.024Z
+    SNYK-JS-TAR-23314541:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.025Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.026Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.027Z
+    SNYK-JS-TAR-23314544:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.028Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.029Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.030Z
+    SNYK-JS-TAR-23314548:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.031Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.032Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.033Z
+    SNYK-JS-TAR-23314552:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.034Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.035Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.036Z
+    SNYK-JS-TAR-23314556:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.037Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.038Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.039Z
+    SNYK-JS-TAR-23314559:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.040Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.041Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.042Z
+    SNYK-JS-TAR-23314562:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.043Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.044Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.045Z
+    SNYK-JS-TAR-23314568:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.046Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.047Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.048Z
+    SNYK-JS-TAR-23314571:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.049Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.050Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.051Z
+    SNYK-JS-TAR-23314575:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.052Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.053Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.054Z
+    SNYK-JS-TAR-23314577:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.055Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.056Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.057Z
+    SNYK-JS-TAR-23314581:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.058Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.059Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.060Z
+    SNYK-JS-TAR-23314582:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.061Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.062Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.063Z
+    SNYK-JS-TAR-23314585:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.064Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.065Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.066Z
+    SNYK-JS-TAR-23314589:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.067Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.068Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.069Z
+    SNYK-JS-TAR-23314592:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.070Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.071Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.072Z
+    SNYK-JS-TAR-23314595:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.073Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.074Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.075Z
+    SNYK-JS-TAR-23314599:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.076Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.077Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.078Z
+    SNYK-JS-TAR-23314602:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.079Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.080Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.081Z
+    SNYK-JS-TAR-23314605:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.082Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.083Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.084Z
+    SNYK-JS-TAR-23314608:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.085Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.086Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.087Z
+    SNYK-JS-TAR-23314611:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.088Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.089Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.090Z
+    SNYK-JS-TAR-23314614:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.091Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.092Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.093Z
+    SNYK-JS-TAR-23314617:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.094Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.095Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > tar@7.5.22:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.096Z
+    SNYK-JS-TARFS-23776531:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.097Z
+    SNYK-JS-UNDICI-23775807:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.098Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.099Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.100Z
+    SNYK-JS-UNDICI-23775814:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.101Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.102Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.103Z
+    SNYK-JS-UNDICI-23775819:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.104Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.105Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.106Z
+    SNYK-JS-UNDICI-23775821:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.107Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.108Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.109Z
+    SNYK-JS-UNDICI-23775828:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.110Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.111Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.112Z
+    SNYK-JS-UNDICI-23775833:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.113Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.114Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.115Z
+    SNYK-JS-UNDICI-23775839:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.116Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.117Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.118Z
+    SNYK-JS-UNDICI-23775844:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.119Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.120Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.121Z
+    SNYK-JS-UNDICI-23775847:
+        - ag-grid-enterprise@* > *:
+              reason: >-
+                  Local workspace package - its dependencies are scanned and triaged in its own project
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.122Z
+        - tsx@4.23.15 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.123Z
+        - vite@8.3.5 > fsevents@2.3.3 > node-gyp@13.0.2 > undici@8.11.2:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.124Z
+    SNYK-JS-VITE-23188818:
+        - vite@8.3.5:
+              reason: >-
+                  Used in build & dev - not included in final production build
+              expires: '2027-03-02T00:00:00.000Z'
+              created: 2026-12-06T01:38:50.125Z
 patch: {}

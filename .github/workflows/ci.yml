@@ -138,6 +138,9 @@ jobs:
               # path, so route changes to the generator and its unit test there too.
               - 'documentation/ag-grid-docs/src/utils/prPreviewManifest*'
               - 'documentation/ag-grid-docs/scripts/pr-preview-manifest.ts'
+              # The Icon Names list is checked against the grid's icon map by a docs unit test
+              # (customIconsDocs.test.ts), which runs only on the code path.
+              - 'documentation/ag-grid-docs/src/content/docs/custom-icons/index.mdoc'
               - 'scripts/ci/**'
             ci:
               - '.github/**'
@@ -673,6 +676,11 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+      # The staging deploy reaches the build server through Session Manager as gh-staging-deployer.
+      id-token: write
     name: Docs Build & Link Checker
     needs: [ detect-changes, init ]
     if: ${{ (needs.detect-changes.outputs.run_code_ci == 'true' ||
@@ -707,7 +715,7 @@ jobs:
       - name: docs build and link checker
         run: |
           if [[ "${{ github.event_name }}" != "pull_request" ]] || [[ "${{ needs.detect-changes.outputs.run_docs_ci }}" == "true" ]]; then
-            export CHECK_LINKS=true CHECK_REDIRECTS=true
+            export CHECK_LINKS=true CHECK_CODE_HIGHLIGHT=true CHECK_REDIRECTS=true
           fi
           yarn nx run ag-grid-docs:build -c staging
 
@@ -723,13 +731,23 @@ jobs:
           echo "sha=${sha}" >> $GITHUB_OUTPUT
           echo "Commit currently on staging: ${sha:-<unknown>}"
 
+      - name: AWS credentials for the staging deploy
+        if: ${{ github.ref == 'refs/heads/latest' }}
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::116606402151:role/gh-staging-deployer
+          aws-region: eu-west-1
+
       - name: Deploy to Staging
         id: deploy_to_staging
         if: ${{ github.ref == 'refs/heads/latest' }}
         env:
+          STAGING_INSTANCE_ID: i-082d1545ccbd99068
+          STAGING_BUNDLE_BUCKET: ag-grid-staging-deploys-116606402151
           SSH_PRIVATE_KEY: |
             ${{ secrets.STAGING_SSH_KEY }}
           SSH_HOST: ${{ secrets.STAGING_HOST }}
+          SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
           SSH_USER: ubuntu
           SSH_KEY_LOCATION: ${{ github.workspace }}/staging.pem
           WWW_ROOT_DIR: ${{ vars.WWW_ROOT_DIR }}

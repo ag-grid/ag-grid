@@ -89,6 +89,99 @@ describe('Rich Select cell editor', () => {
         cellEditorParams: { values: ['Alpha', 'Beta', 'Gamma'], ...params },
     });
 
+    test('hover and mouse exit preserve the keyboard option and committed selection', async () => {
+        const api = await createGrid({ columnDefs: [baseColDef()], rowData: [{ a: 'Beta' }] });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+        await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Beta'));
+
+        const rows = getRows(popup);
+        const list = popup.querySelector<HTMLElement>('.ag-rich-select-list')!;
+        const rowHeight = rows[0].getBoundingClientRect().height || 20;
+        fireEvent.mouseMove(rows[2], { clientY: rowHeight * 2.5 });
+        fireEvent.mouseOut(list, { relatedTarget: gridDiv });
+        expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Beta');
+        pressKey(gridDiv, 'ArrowUp');
+        await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Alpha'));
+        expect(rows.filter((row) => row.classList.contains('ag-rich-select-row-selected'))).toEqual([rows[1]]);
+
+        pressKey(gridDiv, 'Tab');
+        await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('Alpha'));
+    });
+
+    test('every list item has a tick, for the selected item to show', async () => {
+        const api = await createGrid({ columnDefs: [baseColDef()], rowData: [{ a: 'Beta' }] });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+
+        await waitFor(() => expect(getRows(popup)).toHaveLength(3));
+        for (const row of getRows(popup)) {
+            expect(row.querySelector('.ag-rich-select-row-tick')).not.toBeNull();
+        }
+    });
+
+    test.each([false, true])(
+        'suppressSelectionCheckmark preserves selection (multiSelect: %s)',
+        async (multiSelect) => {
+            const selected = multiSelect ? ['Alpha', 'Beta'] : ['Beta'];
+            const api = await createGrid({
+                columnDefs: [{ ...baseColDef({ multiSelect, suppressSelectionCheckmark: true }), cellDataType: false }],
+                rowData: [{ a: multiSelect ? selected : selected[0] }],
+            });
+            const gridDiv = getGridElement(api)! as HTMLElement;
+            const popup = await openEditor(api, gridDiv, 0, 'a');
+
+            await waitFor(() => expect(getRowLabels(popup)).toEqual(['Alpha', 'Beta', 'Gamma']));
+            expect(popup.querySelector('.ag-rich-select-row-tick')).toBeNull();
+            for (const row of getRows(popup)) {
+                const isSelected = selected.includes(row.textContent ?? '');
+                expect(row.classList.contains('ag-rich-select-row-selected')).toBe(isSelected);
+                expect(row.parentElement?.getAttribute('aria-selected')).toBe(String(isSelected));
+            }
+        }
+    );
+
+    class AsyncRenderer {
+        private readonly eGui = document.createElement('b');
+
+        public init(params: { value: string }): Promise<void> {
+            return new Promise((resolve) =>
+                setTimeout(() => {
+                    this.eGui.textContent = params.value;
+                    resolve();
+                })
+            );
+        }
+
+        public getGui(): HTMLElement {
+            return this.eGui;
+        }
+
+        public refresh(): boolean {
+            return false;
+        }
+    }
+
+    test.each([
+        ['no renderer', {}, 'span'],
+        ['a function renderer', { cellRenderer: (p: { value: string }) => `<i>${p.value}</i>` }, 'span'],
+        ['an async renderer', { cellRenderer: AsyncRenderer }, 'b'],
+    ])('with %s, the value is inside the row content, before the tick', async (_, params, valueTag) => {
+        const api = await createGrid({ columnDefs: [baseColDef(params)], rowData: [{ a: 'Beta' }] });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+
+        await waitFor(() => expect(getRowLabels(popup)).toEqual(['Alpha', 'Beta', 'Gamma']));
+        for (const row of getRows(popup)) {
+            const [eContent, eTick, ...rest] = Array.from(row.children);
+            expect(eContent.classList.contains('ag-rich-select-row-content')).toBe(true);
+            expect(eTick.classList.contains('ag-rich-select-row-tick')).toBe(true);
+            expect(rest).toEqual([]);
+            expect(eContent.children).toHaveLength(1);
+            expect(eContent.firstElementChild!.tagName.toLowerCase()).toBe(valueTag);
+        }
+    });
+
     // 1. Opening the editor renders the values list; clicking an item commits it and closes the popup.
     test('opening renders the values list, clicking an item commits and closes the popup', async () => {
         const api = await createGrid({
@@ -302,6 +395,24 @@ describe('Rich Select cell editor', () => {
         await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('Two'));
     });
 
+    test('delayed values focus the first option when there is no committed value', async () => {
+        let resolveValues!: (values: string[]) => void;
+        const api = await createGrid({
+            columnDefs: [baseColDef({ values: () => new Promise<string[]>((resolve) => (resolveValues = resolve)) })],
+            rowData: [{ id: '0', a: null }],
+            getRowId: (p) => p.data.id,
+        });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+
+        resolveValues(['One', 'Two']);
+
+        await waitFor(() => expect(popup.querySelector('.ag-rich-select-row-highlighted')?.textContent).toBe('One'));
+        expect(popup.querySelector('[aria-selected="true"]')).toBeNull();
+        pressKey(gridDiv, 'Enter');
+        await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('One'));
+    });
+
     // 6. Paged/lazy loading: valuesPage loads the initial page and renders its rows.
     test('paged values load the initial page and render its rows', async () => {
         const dataset = Array.from({ length: 30 }, (_, i) => `Item-${i}`);
@@ -369,6 +480,40 @@ describe('Rich Select cell editor', () => {
         await waitFor(() =>
             expect([...(getAllRows(api)[0].data.a as string[])].sort()).toEqual(['Alpha', 'Beta', 'Gamma'])
         );
+    });
+
+    test('multiSelect toggles the highlighted item once, when a held Space is released', async () => {
+        const api = await createGrid({
+            columnDefs: [
+                {
+                    field: 'a',
+                    editable: true,
+                    cellDataType: false,
+                    cellEditor: 'agRichSelectCellEditor',
+                    cellEditorParams: { values: ['Alpha', 'Beta', 'Gamma'], multiSelect: true },
+                },
+            ],
+            rowData: [{ id: '0', a: ['Alpha'] }],
+            getRowId: (p) => p.data.id,
+        });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+        const wrapper = gridDiv.querySelector<HTMLElement>('.ag-picker-field-wrapper')!;
+        const isAlphaSelected = () =>
+            getRows(popup)
+                .find((row) => row.textContent?.trim() === 'Alpha')!
+                .classList.contains('ag-rich-select-row-selected');
+        await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Alpha'));
+        expect(isAlphaSelected()).toBe(true);
+
+        fireEvent.keyDown(wrapper, { key: ' ' });
+        fireEvent.keyDown(wrapper, { key: ' ', repeat: true });
+        fireEvent.keyDown(wrapper, { key: ' ', repeat: true });
+        await asyncSetTimeout(0);
+        expect(isAlphaSelected()).toBe(true);
+
+        fireEvent.keyUp(wrapper, { key: ' ' });
+        await waitFor(() => expect(isAlphaSelected()).toBe(false));
     });
 
     test('allowTyping with multiSelect does not add a second clear button', async () => {
@@ -525,8 +670,7 @@ describe('Rich Select cell editor', () => {
         }
     });
 
-    // 12. Empty/null initial value opens with no highlight; committing from empty works.
-    test('null initial value opens with no highlighted row and commits from empty', async () => {
+    test('null initial value focuses the first row without selecting it', async () => {
         const api = await createGrid({
             columnDefs: [baseColDef()],
             rowData: [{ id: '0', a: null }],
@@ -536,6 +680,7 @@ describe('Rich Select cell editor', () => {
         const popup = await openEditor(api, gridDiv, 0, 'a');
 
         await waitFor(() => expect(getRows(popup).length).toBeGreaterThan(0));
+        expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Alpha');
         expect(getRows(popup).some((row) => row.classList.contains('ag-rich-select-row-selected'))).toBe(false);
 
         await commitByClick(popup, 'Alpha');
@@ -875,6 +1020,31 @@ describe('Rich Select cell editor', () => {
 
                 await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('New Delhi'));
             });
+
+            test('the pause after a character typed while the values load is timed from its key press', async () => {
+                vi.useFakeTimers({ toFake: ['Date'] });
+                let resolveValues!: (values: string[]) => void;
+                const api = await createGrid({
+                    columnDefs: [
+                        baseColDef({ values: () => new Promise<string[]>((resolve) => (resolveValues = resolve)) }),
+                    ],
+                    rowData: [{ id: '0', a: 'Ant' }],
+                    getRowId: (p) => p.data.id,
+                });
+                const gridDiv = getGridElement(api)! as HTMLElement;
+                const popup = await openEditor(api, gridDiv, 0, 'a');
+                const highlighted = () => getHighlightedRow(popup)?.textContent?.trim();
+
+                pressKey(gridDiv, 'b');
+                vi.setSystemTime(Date.now() + 900);
+                resolveValues(['Ant', 'Bloom', 'Lemur']);
+                await waitFor(() => expect(highlighted()).toBe('Bloom'));
+
+                vi.setSystemTime(Date.now() + 200);
+                pressKey(gridDiv, 'l');
+
+                expect(highlighted()).toBe('Lemur');
+            });
         });
 
         test('an explicit searchType keeps its own search', async () => {
@@ -883,6 +1053,92 @@ describe('Rich Select cell editor', () => {
             type('ll');
 
             expect(highlighted()).toBe('Llama');
+        });
+    });
+
+    describe('asynchronous filtering', () => {
+        const typeSearch = async (gridDiv: HTMLElement, text: string): Promise<void> => {
+            const input = gridDiv.querySelector<HTMLInputElement>('.ag-rich-select-field-input input')!;
+            input.focus();
+            await userEvent.clear(input);
+            await userEvent.type(input, text);
+        };
+
+        test('search results highlight the first match, and Enter commits it', async () => {
+            const values = ({ search }: { search?: string }) =>
+                new Promise<string[]>((resolve) =>
+                    setTimeout(() => resolve(['English', 'Spanish', 'French'].filter((v) => v.includes(search ?? ''))))
+                );
+            const api = await createGrid({
+                columnDefs: [
+                    baseColDef({
+                        values,
+                        allowTyping: true,
+                        filterList: true,
+                        filterListAsync: true,
+                        searchDebounceDelay: 0,
+                    }),
+                ],
+                rowData: [{ id: '0', a: 'English' }],
+                getRowId: (p) => p.data.id,
+            });
+            const gridDiv = getGridElement(api)! as HTMLElement;
+            const popup = await openEditor(api, gridDiv, 0, 'a');
+
+            await typeSearch(gridDiv, 'an');
+
+            await waitFor(() => expect(getRowLabels(popup)).toEqual(['Spanish']));
+            await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Spanish'));
+
+            await userEvent.keyboard('{Enter}');
+            await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('Spanish'));
+        });
+
+        test('paged search results replace the highlight of the current value with the first match', async () => {
+            const dataset = Array.from({ length: 100 }, (_, i) => `Item-${i + 1}`);
+            const valuesPage = ({ search, startRow, endRow }: { search: string; startRow: number; endRow: number }) =>
+                new Promise((resolve) =>
+                    setTimeout(() => {
+                        const filtered = dataset.filter((v) => v.includes(search));
+                        resolve({ values: filtered.slice(startRow, endRow), lastRow: filtered.length });
+                    })
+                );
+            const api = await createGrid({
+                columnDefs: [
+                    {
+                        field: 'a',
+                        editable: true,
+                        cellEditor: 'agRichSelectCellEditor',
+                        cellEditorParams: {
+                            valuesPage,
+                            valuesPageSize: 80,
+                            // the current value, Item-61, opens at index 40 of the first page
+                            valuesPageInitialStartRow: () => 20,
+                            allowTyping: true,
+                            filterList: true,
+                            filterListAsync: true,
+                            searchDebounceDelay: 0,
+                        },
+                    },
+                ],
+                rowData: [{ id: '0', a: 'Item-61' }],
+                getRowId: (p) => p.data.id,
+            });
+            const gridDiv = getGridElement(api)! as HTMLElement;
+            const popup = await openEditor(api, gridDiv, 0, 'a');
+            await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Item-61'));
+
+            // 19 matches, so none sits at the current value's index 40
+            await typeSearch(gridDiv, '7');
+
+            await waitFor(() => expect(getRowLabels(popup)[0]).toBe('Item-7'));
+            await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Item-7'));
+
+            await userEvent.keyboard('{ArrowDown}');
+            await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Item-17'));
+
+            await userEvent.keyboard('{Enter}');
+            await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('Item-17'));
         });
     });
 });

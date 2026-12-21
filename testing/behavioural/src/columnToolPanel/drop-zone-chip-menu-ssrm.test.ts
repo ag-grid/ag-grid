@@ -34,10 +34,10 @@ describe('drop zone chip menu with the Server-Side Row Model', () => {
         const menu = await open(api, 'rowGroup', true, 'A');
         await userEvent.click(getByRole(menu, 'menuitem', { name: 'Sort Descending' }));
         await waitFor(() => expect(requests).toHaveLength(2));
-        // The coupled group column carries the sort of its source column.
+        // The coupled group column carries the sort of its source column, which ranks just before it.
         expect(requests[1].sortModel).toEqual([
-            { colId: 'ag-Grid-AutoColumn', sort: 'desc', type: 'default' },
             { colId: 'a', sort: 'desc', type: 'default' },
+            { colId: 'ag-Grid-AutoColumn', sort: 'desc', type: 'default' },
         ]);
 
         const moveMenu = await open(api, 'rowGroup', true, 'A');

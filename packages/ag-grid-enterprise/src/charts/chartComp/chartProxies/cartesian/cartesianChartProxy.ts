@@ -8,8 +8,6 @@ import type {
     AgCartesianAxisType,
     AgCartesianChartOptions,
     AgCartesianSeriesOptions,
-    AgChartTheme,
-    AgChartThemeName,
     AgChartThemeOverrides,
     AgLineSeriesOptions,
     AgRangeBarSeriesThemeableOptions,
@@ -18,6 +16,7 @@ import { _parseDateTimeFromString } from 'ag-stack';
 
 import type { UpdateParams } from '../chartProxy';
 import { ChartProxy } from '../chartProxy';
+import type { NestedChartTheme } from '../chartTheme';
 import { getSeriesHighlight } from '../chartTheme';
 
 /**
@@ -39,9 +38,6 @@ type CartesianSeriesType =
     | 'box-plot'
     | 'range-area'
     | 'range-bar';
-
-/** A theme as `createAgChartTheme` builds it: each layer of overrides nests the layers below it as its `baseTheme`. */
-type NestedChartTheme = Omit<AgChartTheme, 'baseTheme'> & { baseTheme?: AgChartThemeName | NestedChartTheme };
 
 /** The overrides of each layer of the theme, highest precedence first. */
 function getThemeOverrideLayers(theme: AgCartesianChartOptions['theme']): AgChartThemeOverrides[] {

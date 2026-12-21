@@ -11,9 +11,17 @@ import {
     ClientSideRowModelApiModule,
     ClientSideRowModelModule,
     GridStateModule,
+    TextFilterModule,
     convertColumnState,
 } from 'ag-grid-community';
-import { ColumnMenuModule, PivotModule, RowGroupingModule, TreeDataModule } from 'ag-grid-enterprise';
+import {
+    ColumnMenuModule,
+    ColumnsToolPanelModule,
+    PivotModule,
+    RowGroupingModule,
+    SideBarModule,
+    TreeDataModule,
+} from 'ag-grid-enterprise';
 
 describe('SortService', () => {
     const gridMgr = new TestGridsManager({
@@ -659,7 +667,7 @@ describe('SortService', () => {
             `);
         });
 
-        test('an auto group column initialSort lands on the row group column, unless the auto column has data of its own', async () => {
+        test('an auto group column initialSort sorts the group column and its row grouped column, as its sort does', async () => {
             const createGrid = (autoGroupColumnDef: GridOptions['autoGroupColumnDef']) =>
                 gridMgr.createGridAndWait('g', {
                     columnDefs: [{ field: 'country', rowGroup: true, hide: true }, { field: 'athlete' }],
@@ -686,7 +694,7 @@ describe('SortService', () => {
                     country: sortOf(api, 'country'),
                     auto: sortOf(api, 'ag-Grid-AutoColumn'),
                     groups: groupKeys(api),
-                }).toEqual({ country: 'desc', auto: null, groups: ['C', 'B', 'A'] })
+                }).toEqual({ country: 'desc', auto: 'desc', groups: ['C', 'B', 'A'] })
             );
             gridMgr.reset();
 
@@ -1188,6 +1196,47 @@ describe('SortService', () => {
             expect(getSortModel(api)).toEqual([{ colId: 'b', sort: 'desc' }]);
         });
 
+        test('after a comparator threw sorting the rows for an applyColumnState, the next call shows the sort in the header', async () => {
+            let failing = true;
+            const api = gridMgr.createGrid('g', {
+                columnDefs: [
+                    {
+                        colId: 'a',
+                        field: 'a',
+                        comparator: (x: string, y: string) => {
+                            if (failing) {
+                                throw new Error('comparator failed on purpose');
+                            }
+                            return x.localeCompare(y);
+                        },
+                    },
+                    { colId: 'b', field: 'b' },
+                ],
+                rowData,
+            });
+            const header = TestGridsManager.getHTMLElement(api)!.querySelector('.ag-header-cell[col-id="a"]')!;
+            expect(header.getAttribute('aria-sort')).toBe('none');
+
+            expect(() => api.applyColumnState({ state: [{ colId: 'a', sort: 'asc' }] })).toThrow(
+                'comparator failed on purpose'
+            );
+            failing = false;
+            api.setGridOption('rowData', [...rowData]);
+            await asyncSetTimeout(0);
+
+            expect({
+                ariaSort: header.getAttribute('aria-sort'),
+                visibleSortIcons: Array.from(header.querySelectorAll<HTMLElement>('.ag-sort-indicator-icon'))
+                    .filter((el) => !el.classList.contains('ag-hidden'))
+                    .map((el) => el.className),
+                sortModel: getSortModel(api),
+            }).toEqual({
+                ariaSort: 'ascending',
+                visibleSortIcons: ['ag-sort-indicator-icon ag-sort-ascending-icon'],
+                sortModel: [{ colId: 'a', sort: 'asc' }],
+            });
+        });
+
         test('a comparator throwing in a sort applied with a column hidden throws to the caller, and the next call tells the column it was hidden once the layout is done', async () => {
             let failing = true;
             const api = gridMgr.createGrid('g', {
@@ -1239,6 +1288,70 @@ describe('SortService', () => {
                 seenByB: [{ headerOfBInDom: false }],
                 sortModel: [{ colId: 'a', sort: 'desc' }],
                 headerOfB: null,
+            });
+        });
+
+        test('a comparator throwing in a sort applied with a column hidden still unticks it in the columns tool panel, and the next call shows the sort', async () => {
+            let failing = true;
+            const api = gridMgr.createGrid(
+                'g',
+                {
+                    columnDefs: [
+                        {
+                            colId: 'a',
+                            field: 'a',
+                            comparator: (x: string, y: string) => {
+                                if (failing) {
+                                    throw new Error('comparator failed on purpose');
+                                }
+                                return x.localeCompare(y);
+                            },
+                        },
+                        { colId: 'b', field: 'b' },
+                        { colId: 'c', field: 'c' },
+                    ],
+                    rowData,
+                    sideBar: { toolPanels: ['columns'], defaultToolPanel: 'columns' },
+                },
+                { modules: [ColumnsToolPanelModule, SideBarModule] }
+            );
+            const gridEl = TestGridsManager.getHTMLElement(api)!;
+            /** Each columns tool panel entry as `label=on|off`; happy-dom gives its virtual list no height. */
+            const panel = () => {
+                const viewport = gridEl.querySelector<HTMLElement>('.ag-column-select-virtual-list-viewport')!;
+                Object.defineProperty(viewport, 'offsetHeight', { value: 300, configurable: true });
+                viewport.dispatchEvent(new Event('scroll'));
+                return Array.from(gridEl.querySelectorAll('.ag-column-select-column'), (entry) => {
+                    const label = entry.querySelector('.ag-column-select-column-label')!.textContent;
+                    return `${label}=${entry.querySelector<HTMLInputElement>('input')!.checked ? 'on' : 'off'}`;
+                });
+            };
+            await waitFor(() => expect(panel()).toEqual(['A=on', 'B=on', 'C=on']));
+
+            expect(() =>
+                api.applyColumnState({
+                    state: [
+                        { colId: 'a', sort: 'asc' },
+                        { colId: 'b', hide: true },
+                    ],
+                })
+            ).toThrow('comparator failed on purpose');
+            await waitFor(() => expect(panel()).toEqual(['A=on', 'B=off', 'C=on']));
+            failing = false;
+            api.setGridOption('rowData', [...rowData]);
+            await asyncSetTimeout(0);
+
+            const header = gridEl.querySelector('.ag-header-cell[col-id="a"]')!;
+            expect({
+                ariaSort: header.getAttribute('aria-sort'),
+                visibleSortIcons: Array.from(header.querySelectorAll<HTMLElement>('.ag-sort-indicator-icon'))
+                    .filter((el) => !el.classList.contains('ag-hidden'))
+                    .map((el) => el.className),
+                panel: panel(),
+            }).toEqual({
+                ariaSort: 'ascending',
+                visibleSortIcons: ['ag-sort-indicator-icon ag-sort-ascending-icon'],
+                panel: ['A=on', 'B=off', 'C=on'],
             });
         });
 
@@ -2843,6 +2956,10 @@ describe('SortService', () => {
 
         const stateGridMgr = new TestGridsManager({ modules: [ClientSideRowModelModule, GridStateModule] });
         afterEach(() => stateGridMgr.reset());
+        const filterGridMgr = new TestGridsManager({
+            modules: [ClientSideRowModelModule, RowGroupingModule, TextFilterModule],
+        });
+        afterEach(() => filterGridMgr.reset());
 
         const rows = [
             { id: '1', a: 'z', b: 3, c: 5 },
@@ -2876,6 +2993,46 @@ describe('SortService', () => {
                 rowData: rows,
             });
             await expectClasses(byState, { a: classes('none'), b: classes('desc') });
+        });
+
+        test('a headerValueGetter throwing once as the filters follow a call leaves the sorted classes to the next call', async () => {
+            let failing = false;
+            const api = filterGridMgr.createGrid('filters', {
+                columnDefs: [
+                    { colId: 'a', field: 'a' },
+                    {
+                        colId: 'b',
+                        field: 'b',
+                        filter: 'agTextColumnFilter',
+                        headerValueGetter: () => {
+                            if (failing) {
+                                failing = false;
+                                throw new Error('headerValueGetter failed');
+                            }
+                            return 'B';
+                        },
+                    },
+                    { colId: 'c', field: 'c', enableRowGroup: true },
+                ],
+                rowData: rows,
+            });
+            // the filter reads its column's name, as the filters follow the call
+            expect(await api.getColumnFilterInstance('b')).toEqual(expect.any(Object));
+            failing = true;
+
+            expect(() =>
+                api.applyColumnState({
+                    state: [
+                        { colId: 'a', sort: 'asc' },
+                        { colId: 'c', rowGroup: true },
+                    ],
+                })
+            ).toThrow('headerValueGetter failed');
+            api.setGridOption('rowData', [...rows]);
+
+            await waitFor(() =>
+                expect(sortedClasses(api)).toMatchObject({ a: classes('asc'), b: classes('none'), c: classes('none') })
+            );
         });
 
         test('the sorted classes follow applyColumnState, header clicks, a clear, a pin of the sorted column and a combined state', async () => {
@@ -2958,7 +3115,7 @@ describe('SortService', () => {
             ).not.toBeNull();
         });
 
-        test('the auto group column is mixed while its row group columns are not all sorted in its direction, across group, sort and combined changes', async () => {
+        test("the auto group column's sorted classes follow its row group columns' displayed sort, across group, sort and combined changes", async () => {
             const api = gridMgr.createGrid('g', {
                 columnDefs: [
                     { colId: 'country', field: 'country', rowGroup: true, hide: true },
@@ -2982,19 +3139,23 @@ describe('SortService', () => {
             });
             await expectClasses(api, headers(none, none));
 
-            // a sorted source column, the auto column itself unsorted
+            // a sorted source column, the auto column itself unsorted: it shows its one row group's sort
             api.applyColumnState({ state: [{ colId: 'country', sort: 'asc' }], defaultState: { sort: null } });
-            await expectClasses(api, headers(classes('none', 'mixed'), none));
+            await expectClasses(api, headers(classes('asc'), none));
 
-            // group by both: still mixed; group by the unsorted one only: not mixed; back to the sorted one: mixed
+            // grouped by the sorted and the unsorted one: mixed, by either alone: that one's sort
             api.setRowGroupColumns(['country', 'sport']);
-            await expectClasses(api, headers(classes('none', 'mixed'), none));
+            await expectClasses(api, headers(classes('mixed'), none));
+            api.setRowGroupColumns(['country']);
+            await expectClasses(api, headers(classes('asc'), none));
+            api.setRowGroupColumns(['country', 'sport']);
+            await expectClasses(api, headers(classes('mixed'), none));
             api.setRowGroupColumns(['sport']);
             await expectClasses(api, headers(none, none));
-            api.setRowGroupColumns(['country']);
-            await expectClasses(api, headers(classes('none', 'mixed'), none));
+            api.setRowGroupColumns(['country', 'sport']);
+            await expectClasses(api, headers(classes('mixed'), none));
 
-            // sort cleared: not mixed
+            // sort cleared: unsorted
             api.applyColumnState({ defaultState: { sort: null } });
             await expectClasses(api, headers(none, none));
 
@@ -3007,12 +3168,62 @@ describe('SortService', () => {
                 ],
                 defaultState: { sort: null },
             });
-            await expectClasses(api, headers(classes('none', 'mixed'), classes('desc')));
+            await expectClasses(api, headers(classes('mixed'), classes('desc')));
             expect(
                 TestGridsManager.getHTMLElement(api)!.querySelector(
                     '.ag-grid-pinned-left-cells .ag-header-cell[col-id="year"]'
                 )
             ).not.toBeNull();
+        });
+    });
+    describe('sorts recorded or reported by one column update', () => {
+        const ids = (api: GridApi) => {
+            const rowIds: string[] = [];
+            api.forEachNodeAfterFilterAndSort((node) => rowIds.push(node.id!));
+            return rowIds;
+        };
+
+        test('a sort one column update keeps and the next changes raises the column sortChanged and sorts the rows', async () => {
+            const api = gridMgr.createGrid('g', {
+                columnDefs: [
+                    { colId: 'a', field: 'a' },
+                    { colId: 'b', field: 'b' },
+                ],
+                rowData,
+                getRowId: (p) => p.data.id,
+            });
+            const columnEvents: string[] = [];
+            api.getColumn('a')!.addEventListener('sortChanged', () => columnEvents.push('a'));
+
+            api.applyColumnState({ state: [{ colId: 'a', sort: null }] });
+            api.applyColumnState({ state: [{ colId: 'a', sort: 'asc' }] });
+            await asyncSetTimeout(0);
+
+            expect({ columnEvents, rows: ids(api) }).toEqual({ columnEvents: ['a'], rows: ['2', '3', '1'] });
+        });
+
+        test('a column update after one reporting every sort raises sortChanged for the sort its new definitions set, and sorts the rows', async () => {
+            const api = gridMgr.createGrid('g', {
+                columnDefs: [
+                    { colId: 'a', field: 'a' },
+                    { colId: 'b', field: 'b' },
+                ],
+                rowData,
+                getRowId: (p) => p.data.id,
+            });
+            const events: (string[] | 'all')[] = [];
+            api.addEventListener('sortChanged', (e) =>
+                events.push(e.columns ? e.columns.map((c) => c.getColId()) : 'all')
+            );
+
+            api.onSortChanged();
+            api.setGridOption('columnDefs', [
+                { colId: 'a', field: 'a', sort: 'asc' },
+                { colId: 'b', field: 'b' },
+            ]);
+
+            await waitFor(() => expect(events.length).toBe(2));
+            expect({ events, rows: ids(api) }).toEqual({ events: ['all', ['a']], rows: ['2', '3', '1'] });
         });
     });
 });

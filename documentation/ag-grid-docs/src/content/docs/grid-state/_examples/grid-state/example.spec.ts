@@ -24,7 +24,7 @@ function stripHistory(dom: string): string {
 
 type Page = Parameters<typeof serializeGridDom>[0];
 
-const recreateButton = (page: Page) => page.getByRole('button', { name: 'Recreate with State', exact: true });
+const recreateButton = (page: Page) => page.getByRole('button', { name: 'Recreate with Current State', exact: true });
 
 // Group header cells carry no colId-based test id that survives a rename, so locate them by the
 // name they currently display.
@@ -115,7 +115,7 @@ test.agExample(import.meta, () => {
         const ageHeader = agIdFor.headerCell('age');
         await ageHeader.hover();
         await ageHeader.locator('.ag-header-cell-menu-button').click();
-        await page.locator('.ag-menu-option-text', { hasText: 'Add Calculated Column' }).click();
+        await page.locator('.ag-menu-option-text', { hasText: 'Create Calculated Column' }).click();
 
         const form = page.locator('.ag-calculated-column-form');
         await expect(form).toBeVisible();
@@ -227,7 +227,7 @@ test.agExample(import.meta, () => {
         // Add a runtime calculated column (userColumns state) via the age header menu.
         await agIdFor.headerCell('age').hover();
         await agIdFor.headerCell('age').locator('.ag-header-cell-menu-button').click();
-        await page.locator('.ag-menu-option-text', { hasText: 'Add Calculated Column' }).click();
+        await page.locator('.ag-menu-option-text', { hasText: 'Create Calculated Column' }).click();
         const form = page.locator('.ag-calculated-column-form');
         await expect(form).toBeVisible();
         await form.locator('.ag-input-field-input').first().fill('Age Plus Ten');
@@ -270,7 +270,7 @@ test.agExample(import.meta, () => {
         // Move to the second page (pagination state). Page size is 100, so the second page starts at
         // row-index 100 — a recreated grid renders page one first and moves to the restored page a
         // moment later, so this is the anchor for both captures being of the same page.
-        await page.locator('[aria-label="Next Page"]').click();
+        await page.locator('[aria-label="Go to next page"]').click();
         const firstRowOfSecondPage = page.locator('.ag-grid-scrolling-container .ag-row[row-index="100"]');
         await expect(firstRowOfSecondPage).toBeVisible();
 
@@ -384,7 +384,7 @@ test.agExample(import.meta, () => {
             const ageHeader = agIdFor.headerCell('age');
             await ageHeader.hover();
             await ageHeader.locator('.ag-header-cell-menu-button').click();
-            await page.locator('.ag-menu-option-text', { hasText: 'Add Calculated Column' }).click();
+            await page.locator('.ag-menu-option-text', { hasText: 'Create Calculated Column' }).click();
             const form = page.locator('.ag-calculated-column-form');
             await expect(form).toBeVisible();
 

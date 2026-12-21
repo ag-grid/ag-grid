@@ -17,7 +17,7 @@
         "heading": "AG Grid vs Syncfusion",
         "subHeading": "Compare AG Grid vs Syncfusion Data Grid on framework support, free and paid features, large datasets, pricing and licensing."
     },
-    "shortAnswer": "AG Grid Community is free under the MIT licence for organisations of any size. Syncfusion Data Grid is commercial software: its free Community License is limited to organisations with under $1M annual gross revenue, 5 or fewer developers and 10 or fewer employees, and other organisations need a paid licence such as the Grid SDK, an annual subscription per developer. Both support React, Angular, Vue and plain JavaScript, and Syncfusion also covers Blazor, other .NET platforms and Flutter. In Syncfusion, pivoting and tree data are separate Pivot Table and Tree Grid components; in AG Grid they are features of the grid itself, in [AG Grid Enterprise](/license-pricing/).",
+    "shortAnswer": "Both support React, Angular, Vue and plain JavaScript; Syncfusion also covers Blazor, .NET and Flutter.\n\n- **Licence:** AG Grid Community is free under the MIT licence for any organisation. Syncfusion's free Community License is limited to organisations with under $1M annual gross revenue, 5 or fewer developers and 10 or fewer employees.\n- **Paid licence:** other organisations need a paid Syncfusion licence, such as the Grid SDK, an annual subscription per developer.\n- **Analysis:** pivoting and tree data are separate Syncfusion components, but built into [AG Grid Enterprise](/license-pricing/).",
     "keyFigures": [
         {
             "value": "$0",
@@ -757,7 +757,8 @@
         "competitor": [
             "You build with Blazor or other .NET platforms.",
             "You already use other Syncfusion components.",
-            "Your organisation qualifies for the Community License."
+            "Your organisation qualifies for the Community License.",
+            "Syncfusion Data Grid's current features cover everything you need, and you don't expect your users to ask for features such as calculated columns, cell notes or a status bar as your application grows."
         ]
     },
     "faq": [

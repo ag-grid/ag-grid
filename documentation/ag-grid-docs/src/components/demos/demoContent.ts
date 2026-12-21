@@ -153,7 +153,7 @@ function deriveFrameworkAvailability(definition: DemoDefinition): IntroSegment[]
     return [
         { text: 'The demo runs in ' },
         { text: framework, href: frameworkSourceUrl(definition, framework) },
-        { text: ', and the same example is available in ' },
+        { text: ', and is also available in ' },
         ...toLinkedProseList(definition, alsoAvailable),
         { text: '.' },
     ];

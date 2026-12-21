@@ -1,5 +1,6 @@
 .ag-popup {
-    background-color: var(--ag-wrapper-background-color);
+    /* prevent the popup from taking up space when popupParent is a flex container. popup children are absolutely positioned so they don't take up space */
+    display: contents;
 }
 
 .ag-popup-child {

@@ -9,7 +9,7 @@
     },
     {
         "question": "Will my Vue Data Grids be compatible with AG Charts?",
-        "answer": "Yes, AG Grid is designed to be compatible with AG Charts, allowing seamless integration between Vue Data Grids and [Vue Charts](https://www.ag-grid.com/charts/vue/quick-start/)."
+        "answer": "Yes, AG Grid is designed to be compatible with AG Charts, allowing seamless integration between Vue Data Grids and [Vue Charts](https://www.ag-grid.com/charts/vue/)."
     },
     {
         "question": "Can I customise the Vue Data Grid?",

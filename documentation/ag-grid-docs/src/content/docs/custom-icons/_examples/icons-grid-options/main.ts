@@ -9,6 +9,7 @@ import {
     enableDevValidations,
 } from 'ag-grid-community';
 import {
+    ClipboardModule,
     ColumnMenuModule,
     ColumnsToolPanelModule,
     ContextMenuModule,
@@ -34,6 +35,7 @@ ModuleRegistry.registerModules([
     SideBarModule,
     ColumnMenuModule,
     ContextMenuModule,
+    ClipboardModule,
     PivotModule,
 ]);
 

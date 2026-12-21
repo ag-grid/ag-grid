@@ -41,7 +41,7 @@ export class CustomDragAndDropImage implements IDragAndDropImageAngularComponent
     }
 
     setLabel(label: string) {
-        this.eLabel.nativeElement.innerHTML = label;
+        this.eLabel.nativeElement.textContent = label;
     }
 
     setIcon(icon: string) {

@@ -19,7 +19,7 @@ test.agExample(import.meta, () => {
 
         // Page and block sizes are both the default 100, so page 2 is a fresh block starting at
         // dataset index 100 (Sabine Völker / Germany) — proving new rows were fetched, not stale data.
-        await agIdFor.paginationSummaryPanelButton('next page').click();
+        await agIdFor.paginationSummaryPanelButton('go to next page').click();
         await expect(agIdFor.paginationSummaryPanelCurrentPage('2')).toBeVisible();
         await expect(page.locator('.ag-row[row-index="100"]').locator('[col-id="athlete"]')).toContainText(
             'Sabine Völker'

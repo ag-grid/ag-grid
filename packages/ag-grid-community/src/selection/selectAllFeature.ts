@@ -1,4 +1,4 @@
-import type { ITooltipFeature, _SpaceKeyAction } from 'ag-stack';
+import type { _SpaceKeyAction } from 'ag-stack';
 import { _getActiveDomElement, _getAriaCheckboxStateName, _getAriaLabelWithState, _setAriaRole } from 'ag-stack';
 
 import { AgCheckbox } from '../agWidgets/agCheckbox';
@@ -7,7 +7,7 @@ import { BeanStub } from '../context/beanStub';
 import type { BeanCollection } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
 import type { GridOptions, SelectAllMode } from '../entities/gridOptions';
-import type { DisplayedColumnsChangedEvent, SelectionEventSourceType } from '../events';
+import type { SelectionEventSourceType } from '../events';
 import {
     _addGridCommonParams,
     _getCheckboxLocation,
@@ -18,16 +18,20 @@ import {
     _isServerSideRowModel,
 } from '../gridOptionsUtils';
 import type { HeaderCellCtrl } from '../headerRendering/cells/column/headerCellCtrl';
+import type { ControlTooltipHost } from '../tooltip/controlTooltipSource';
+import type { TooltipLocation } from '../tooltip/tooltipComponent';
+import type { TooltipSourceParams } from '../tooltip/tooltipFeature';
 import type { GridCheckbox } from '../widgets/gridWidgetTypes';
 
-export class SelectAllFeature extends BeanStub {
+export class SelectAllFeature extends BeanStub implements ControlTooltipHost {
     private cbSelectAllVisible = false;
     private processingEventFromCheckbox = false;
+    /** The state and mode its tooltip was last refreshed for, so it refreshes only as they change. */
+    private tooltipSelected: boolean | undefined = undefined;
+    private tooltipSelectAllMode: SelectAllMode | undefined = undefined;
     private headerCellCtrl: HeaderCellCtrl;
 
     private cbSelectAll: GridCheckbox;
-    private selectionTooltip?: ITooltipFeature;
-    private tooltipSelected = false;
 
     constructor(private readonly column: AgColumn) {
         super();
@@ -52,16 +56,7 @@ export class SelectAllFeature extends BeanStub {
         cbSelectAll.addCss('ag-header-select-all');
         _setAriaRole(cbSelectAll.getGui(), 'presentation');
         this.showOrHideSelectAll();
-
-        const updateStateOfCheckbox = this.updateStateOfCheckbox.bind(this);
-
-        this.addManagedEventListeners({
-            newColumnsLoaded: () => this.showOrHideSelectAll(),
-            displayedColumnsChanged: this.onDisplayedColumnsChanged.bind(this),
-            selectionChanged: updateStateOfCheckbox,
-            paginationChanged: updateStateOfCheckbox,
-            modelUpdated: updateStateOfCheckbox,
-        });
+        this.beans.selectionSvc!.registerSelectAllFeature(this);
 
         this.addManagedPropertyListener('rowSelection', ({ currentValue, previousValue }) => {
             const getSelectAll = (rowSelection: GridOptions['rowSelection']) =>
@@ -76,29 +71,12 @@ export class SelectAllFeature extends BeanStub {
 
         this.addManagedListeners(cbSelectAll, { fieldValueChanged: this.onCbSelectAll.bind(this) });
         cbSelectAll.getInputElement().setAttribute('tabindex', '-1');
+        this.beans.tooltipSourceSvc?.addControlTooltip(this, cbSelectAll.getGui(), 'selectAll');
         this.refreshSelectAllLabel();
-        const eInput = cbSelectAll.getInputElement();
-        this.selectionTooltip = cbSelectAll.addTooltip({
-            control: 'selectAll',
-            getAriaElement: () => eInput,
-            getLocation: () => 'header',
-            getTooltip: () => ({
-                value: this.tooltipSelected
-                    ? this.getLocaleTextFunc()('tooltipDeselectAllRows', 'Deselect all rows')
-                    : this.getLocaleTextFunc()('tooltipSelectAllRows', 'Select all rows'),
-                params: { column: this.column },
-            }),
-        });
     }
 
-    private onDisplayedColumnsChanged(e: DisplayedColumnsChangedEvent): void {
-        if (!this.isAlive()) {
-            return;
-        }
-        this.showOrHideSelectAll(e.source === 'uiColumnMoved');
-    }
-
-    private showOrHideSelectAll(fromColumnMoved: boolean = false): void {
+    /** Called by the header cell as its column is redefined or the displayed columns change. */
+    public showOrHideSelectAll(fromColumnMoved: boolean = false): void {
         const cbSelectAllVisible = this.isCheckboxSelection();
         this.cbSelectAllVisible = cbSelectAllVisible;
         this.cbSelectAll.setDisplayed(cbSelectAllVisible);
@@ -113,26 +91,53 @@ export class SelectAllFeature extends BeanStub {
         this.refreshSelectAllLabel(fromColumnMoved);
     }
 
-    private updateStateOfCheckbox(): void {
+    /** Called by the selection service as the selection or the page changes, once per call. */
+    public updateStateOfCheckbox(): void {
         if (!this.cbSelectAllVisible || this.processingEventFromCheckbox) {
             return;
         }
 
         this.processingEventFromCheckbox = true;
 
-        const selectAllMode = this.getSelectAllMode();
-        const selectionSvc = this.beans.selectionSvc!;
         const cbSelectAll = this.cbSelectAll;
-
-        const allSelected = selectionSvc.getSelectAllState(selectAllMode);
-        cbSelectAll.setValue(allSelected!);
-
-        const hasNodesToSelect = selectionSvc.hasNodesToSelect(selectAllMode);
-        cbSelectAll.setDisabled(!hasNodesToSelect);
+        const state = this.beans.selectionSvc!.getSelectAllState(this.getSelectAllMode());
+        cbSelectAll.setValue(state.selected!);
+        cbSelectAll.setDisabled(!state.selectable);
 
         this.refreshSelectAllLabel();
 
         this.processingEventFromCheckbox = false;
+    }
+
+    public getTooltipLocation(): TooltipLocation {
+        return 'header';
+    }
+
+    public getControlTooltip(): string {
+        const translate = this.getLocaleTextFunc();
+        const selected = this.cbSelectAll.getValue() === true;
+        switch (this.getSelectAllMode()) {
+            case 'filtered':
+                return selected
+                    ? translate('tooltipDeselectAllFilteredRows', 'Deselect all filtered rows')
+                    : translate('tooltipSelectAllFilteredRows', 'Select all filtered rows');
+            case 'currentPage':
+                return selected
+                    ? translate('tooltipDeselectAllPageRows', 'Deselect all rows on this page')
+                    : translate('tooltipSelectAllPageRows', 'Select all rows on this page');
+            default:
+                return selected
+                    ? translate('tooltipDeselectAllRows', 'Deselect all rows')
+                    : translate('tooltipSelectAllRows', 'Select all rows');
+        }
+    }
+
+    public getTooltipParams(): TooltipSourceParams {
+        return { column: this.column };
+    }
+
+    public getTooltipAriaElement(): HTMLElement {
+        return this.cbSelectAll.getInputElement();
     }
 
     private refreshSelectAllLabel(fromColumnMoved: boolean = false): void {
@@ -149,9 +154,11 @@ export class SelectAllFeature extends BeanStub {
 
         cbSelectAll.setInputAriaLabel(translate('ariaHeaderSelection', 'Column with Header Selection'));
         const selected = checked === true;
-        if (this.tooltipSelected !== selected) {
+        const selectAllMode = this.getSelectAllMode();
+        if (this.tooltipSelected !== selected || this.tooltipSelectAllMode !== selectAllMode) {
             this.tooltipSelected = selected;
-            this.selectionTooltip?.refreshTooltip();
+            this.tooltipSelectAllMode = selectAllMode;
+            this.beans.tooltipSourceSvc?.refreshControlTooltip(cbSelectAll.getGui());
         }
 
         // skip repetitive announcements during column move
@@ -241,6 +248,9 @@ export class SelectAllFeature extends BeanStub {
     }
 
     public override destroy(): void {
+        const beans = this.beans;
+        beans.selectionSvc?.unregisterSelectAllFeature(this);
+        beans.tooltipSourceSvc?.removeTooltip(this.cbSelectAll?.getGui());
         super.destroy();
         (this.cbSelectAll as any) = undefined;
         (this.headerCellCtrl as any) = undefined;

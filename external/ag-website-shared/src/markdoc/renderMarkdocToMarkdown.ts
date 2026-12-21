@@ -32,6 +32,8 @@ export interface ExampleSource {
     code: string;
     language: string;
     liveUrl?: string;
+    /** One line of Markdown saying what the example uses (packages, modules), placed after its code */
+    usage?: string;
 }
 
 export interface MarkdownResolvers {
@@ -141,14 +143,7 @@ export async function renderMarkdocToMarkdown(opts: RenderMarkdocToMarkdownOptio
         resolvers = {},
     } = opts;
 
-    const ctx: RenderContext = {
-        framework,
-        pageName,
-        variables: { ...(markdocConfig.variables ?? {}), ...(variables ?? {}), framework },
-        functions: markdocConfig.functions ?? {},
-        resolvers,
-        imageSrc: new Map(),
-    };
+    const ctx = createRenderContext({ framework, pageName, variables, markdocConfig, resolvers });
 
     const ast = Markdoc.parse(stripSourceHtmlComments(body ?? ''));
     await prefetchImageSrcs(ast.children, ctx);
@@ -170,6 +165,72 @@ export async function renderMarkdocToMarkdown(opts: RenderMarkdocToMarkdownOptio
     const document = [frontmatterBlock, opener, bodyMarkdown].filter((part) => part && part.length).join('\n\n');
 
     return normalise(document);
+}
+
+function createRenderContext({
+    framework,
+    pageName,
+    variables,
+    markdocConfig,
+    resolvers,
+}: Pick<RenderMarkdocToMarkdownOptions, 'framework' | 'pageName' | 'variables' | 'markdocConfig'> & {
+    resolvers: MarkdownResolvers;
+}): RenderContext {
+    return {
+        framework,
+        pageName,
+        variables: { ...(markdocConfig.variables ?? {}), ...(variables ?? {}), framework },
+        functions: markdocConfig.functions ?? {},
+        resolvers,
+        imageSrc: new Map(),
+    };
+}
+
+const EXAMPLE_TAGS = new Set(['gridExampleRunner', 'chartExampleRunner', 'studioExampleRunner']);
+
+/** An example tag a page renders, with its attributes resolved for the framework */
+export interface MarkdocExample {
+    tag: string;
+    attributes: Record<string, any>;
+}
+
+/**
+ * List the example tags a page renders for a framework, in page order. Follows the same `if`
+ * branches and partials as `renderMarkdocToMarkdown`, so a page can treat its examples as a set,
+ * for instance to say once what they all have in common.
+ */
+export function listMarkdocExamples({
+    body,
+    framework,
+    pageName,
+    variables,
+    markdocConfig,
+    readPartial,
+}: Pick<RenderMarkdocToMarkdownOptions, 'body' | 'framework' | 'pageName' | 'variables' | 'markdocConfig'> &
+    Pick<MarkdownResolvers, 'readPartial'>): MarkdocExample[] {
+    const ctx = createRenderContext({ framework, pageName, variables, markdocConfig, resolvers: { readPartial } });
+    const examples: MarkdocExample[] = [];
+
+    const collect = (nodes: Node[]) => {
+        for (let i = 0, len = nodes.length; i < len; ++i) {
+            const node = nodes[i];
+            if (node.type === 'tag' && node.tag === 'else') {
+                continue;
+            }
+            if (node.type === 'tag' && node.tag === 'if') {
+                collect(selectBranch(node, ctx));
+            } else if (node.type === 'tag' && node.tag === 'partial') {
+                collect(parsePartial(node, ctx)?.children ?? []);
+            } else if (node.type === 'tag' && node.tag && EXAMPLE_TAGS.has(node.tag)) {
+                examples.push({ tag: node.tag, attributes: resolveAttributes(node.attributes ?? {}, ctx) });
+            } else {
+                collect(node.children ?? []);
+            }
+        }
+    };
+    collect(Markdoc.parse(stripSourceHtmlComments(body ?? '')).children);
+
+    return examples;
 }
 
 function normalise(text: string): string {
@@ -313,6 +374,7 @@ async function renderTagBlock(node: Node, ctx: RenderContext): Promise<string> {
         case 'br':
         case 'enterpriseIcon':
         case 'studioIcon':
+        case 'conformanceLevel':
             return renderTagInline(node, ctx);
         default:
             return renderDelegatedTag(node, ctx);
@@ -406,6 +468,9 @@ function renderTagInline(node: Node, ctx: RenderContext): string {
         case 'studioIcon':
             // An AG Studio product icon; its label stands in for it, and a decorative one has none.
             return escapeMarkdownText(stringifyAttr(node.attributes.alt, ctx));
+        case 'conformanceLevel':
+            // An accessibility conformance report rating badge: its level is the text it shows.
+            return escapeMarkdownText(stringifyAttr(node.attributes.level, ctx));
         case 'link':
             return renderLink(node, ctx);
         case 'image':
@@ -799,6 +864,9 @@ async function renderExample(node: Node, ctx: RenderContext): Promise<string> {
         if (example && example.code) {
             parts.push(fencedCodeBlock(example.code.replace(/\n$/, ''), example.language || ''));
         }
+        if (example && example.usage) {
+            parts.push(example.usage);
+        }
         if (example && example.liveUrl) {
             parts.push(`[Live example: ${title || name}](${example.liveUrl})`);
         }
@@ -822,19 +890,23 @@ async function renderApi(node: Node, ctx: RenderContext, kind: 'api' | 'interfac
 }
 
 async function renderPartial(node: Node, ctx: RenderContext): Promise<string> {
-    if (!ctx.resolvers.readPartial) {
+    const partialAst = parsePartial(node, ctx);
+    if (!partialAst) {
         return '';
     }
-    const file = stringifyAttr(node.attributes.file, ctx);
-    const contents = ctx.resolvers.readPartial({ file, pageName: ctx.pageName });
-    if (!contents) {
-        return '';
-    }
-    const partialAst = Markdoc.parse(contents);
     // The partial is a separate AST, so its image tags weren't seen by the top-level
     // prefetch pass — resolve their `src`s into the shared cache before rendering.
     await prefetchImageSrcs(partialAst.children, ctx);
     return renderBlocks(partialAst.children, ctx);
+}
+
+function parsePartial(node: Node, ctx: RenderContext): Node | null {
+    if (!ctx.resolvers.readPartial) {
+        return null;
+    }
+    const file = stringifyAttr(node.attributes.file, ctx);
+    const contents = ctx.resolvers.readPartial({ file, pageName: ctx.pageName });
+    return contents ? Markdoc.parse(contents) : null;
 }
 
 /* -------------------------------------------------------------------------- */

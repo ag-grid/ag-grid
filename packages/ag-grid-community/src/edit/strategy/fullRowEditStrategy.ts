@@ -63,7 +63,7 @@ export class FullRowEditStrategy extends BaseEditStrategy {
             super.cleanupEditors(position);
         }
 
-        const columns = beans.visibleCols.allCols;
+        const columns = beans.rowRenderer.getCellColumnsForRow(rowNode);
         const cells: Required<EditPosition>[] = [];
 
         const editableColumns: AgColumn[] = [];

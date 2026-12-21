@@ -3,7 +3,7 @@ import { TestGridsManager } from 'ag-test-utils';
 import { CellStyleModule } from 'ag-grid-community';
 import { FindModule, RowGroupingModule } from 'ag-grid-enterprise';
 
-import { getTestGenerator } from '../../../util';
+import { getTestGenerator, withValues } from '../../../util';
 import { rowModelGridOptions } from '../../grid-config';
 import {
     findSnapshotter,
@@ -26,8 +26,11 @@ describe('ag-grid find API', () => {
     const gridOptions = rowModelGridOptions.csrm;
     describe('with rowModelType=clientSide - correct values are displayed - autoColDef inner renderer', () => {
         // Find doesn't support groupRows, so exclude it
+        const concerns = getTestConcerns_correctValue(gridOptions, false);
+        // Without a column valueFormatter; the cases with one are in the -col-value-formatter sibling.
+        const [withoutFormatter] = concerns.find((concern) => concern.property === 'colDef[1].valueFormatter')!.values;
         createTests(
-            getTestConcerns_correctValue(gridOptions, false),
+            withValues(concerns, 'colDef[1].valueFormatter', [withoutFormatter]),
             getGridOptions_correctValue_innerRenderer(gridOptions)
         );
     });

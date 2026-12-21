@@ -2,17 +2,19 @@ import { KeyCode, RefPlaceholder, _getActiveDomElement, _setAriaDisabled, _trans
 
 import type { BeanCollection } from '../context/context';
 import type { IRowModel } from '../interfaces/iRowModel';
+import type { ControlTooltipHost } from '../tooltip/controlTooltipSource';
+import type { BuiltInTooltipControl, TooltipLocation } from '../tooltip/tooltipComponent';
 import { _createElement } from '../utils/element';
 import { _createIconNoSpan } from '../utils/icon';
 import { Component } from '../widgets/component';
 import { _getPageNumberItems } from './pageNumberItems';
 import pageNumbersCompCSS from './pageNumbersComp.css';
 import type { PaginationService } from './paginationService';
-import { _formatPaginationNumber, _getPageAriaStatus } from './paginationUtils';
+import { _formatPaginationNumber, _getPageAriaStatus, _getPageButtonTooltip } from './paginationUtils';
 
 const PAGE_ATTR = 'data-page';
 
-export class PageNumbersComp extends Component {
+export class PageNumbersComp extends Component implements ControlTooltipHost {
     private rowModel: IRowModel;
     private pagination: PaginationService;
 
@@ -56,11 +58,11 @@ export class PageNumbersComp extends Component {
             tag: 'div',
             cls: 'ag-paging-page-numbers-panel',
             children: [
-                navButton('btFirst', 'firstPage', 'First Page'),
-                navButton('btPrevious', 'previousPage', 'Previous Page'),
+                navButton('btFirst', 'firstPage', 'Go to first page'),
+                navButton('btPrevious', 'previousPage', 'Go to previous page'),
                 { tag: 'div', ref: 'eNumbers', cls: 'ag-paging-page-numbers' },
-                navButton('btNext', 'nextPage', 'Next Page'),
-                navButton('btLast', 'lastPage', 'Last Page'),
+                navButton('btNext', 'nextPage', 'Go to next page'),
+                navButton('btLast', 'lastPage', 'Go to last page'),
             ],
         });
 
@@ -73,16 +75,10 @@ export class PageNumbersComp extends Component {
         this.btNext.insertAdjacentElement('afterbegin', _createIconNoSpan(isRtl ? 'previous' : 'next', this.beans)!);
         this.btLast.insertAdjacentElement('afterbegin', _createIconNoSpan(isRtl ? 'first' : 'last', this.beans)!);
 
-        this.initNavButton(this.btFirst, () => this.onBtFirst(), 'firstPage', 'tooltipFirstPage', 'Go to first page');
-        this.initNavButton(
-            this.btPrevious,
-            () => this.onBtPrevious(),
-            'previousPage',
-            'tooltipPreviousPage',
-            'Go to previous page'
-        );
-        this.initNavButton(this.btNext, () => this.onBtNext(), 'nextPage', 'tooltipNextPage', 'Go to next page');
-        this.initNavButton(this.btLast, () => this.onBtLast(), 'lastPage', 'tooltipLastPage', 'Go to last page');
+        this.initNavButton(this.btFirst, () => this.onBtFirst(), 'firstPage');
+        this.initNavButton(this.btPrevious, () => this.onBtPrevious(), 'previousPage');
+        this.initNavButton(this.btNext, () => this.onBtNext(), 'nextPage');
+        this.initNavButton(this.btLast, () => this.onBtLast(), 'lastPage');
 
         this.addManagedListeners(this.eNumbers, {
             click: (e: MouseEvent) => this.onPageActivated(e.target as HTMLElement | null),
@@ -97,19 +93,16 @@ export class PageNumbersComp extends Component {
         this.refresh();
     }
 
-    private initNavButton(
-        button: HTMLElement,
-        action: () => void,
-        control: string,
-        tooltipKey: string,
-        defaultValue: string
-    ): void {
-        this.addTooltip({
-            control,
-            getGui: () => button,
-            getLocation: () => 'pagination',
-            getTooltip: () => ({ value: this.getLocaleTextFunc()(tooltipKey, defaultValue) }),
-        });
+    public getTooltipLocation(): TooltipLocation {
+        return 'pagination';
+    }
+
+    public getControlTooltip(control: BuiltInTooltipControl): string | undefined {
+        return _getPageButtonTooltip(this.getLocaleTextFunc(), control);
+    }
+
+    private initNavButton(button: HTMLElement, action: () => void, control: BuiltInTooltipControl): void {
+        this.beans.tooltipSourceSvc?.addControlTooltip(this, button, control);
         this.activateTabIndex([button]);
         this.addManagedListeners(button, {
             click: action,
@@ -265,5 +258,14 @@ export class PageNumbersComp extends Component {
 
     private formatNumber(value: number): string {
         return _formatPaginationNumber(value, this.gos, this.getLocaleTextFunc.bind(this));
+    }
+
+    public override destroy(): void {
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        tooltipSourceSvc?.removeTooltip(this.btFirst);
+        tooltipSourceSvc?.removeTooltip(this.btPrevious);
+        tooltipSourceSvc?.removeTooltip(this.btNext);
+        tooltipSourceSvc?.removeTooltip(this.btLast);
+        super.destroy();
     }
 }

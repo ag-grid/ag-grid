@@ -4,6 +4,7 @@ import type { ChartModel } from 'ag-grid-community';
 import { _errorToThrowWithoutAttribution } from 'ag-grid-community';
 
 import { VERSION } from '../version';
+import { migrateThemeName } from './chartComp/chartProxies/chartTheme';
 import { ALL_AXIS_TYPES, getLegacyAxisType } from './chartComp/utils/axisTypeMapper';
 import { extractPaired } from './chartComp/utils/pairedUtils';
 import { getSeriesType, isPieChartSeries } from './chartComp/utils/seriesTypeMapper';
@@ -386,11 +387,23 @@ function migrateV37(model: ChartModel): ChartModel {
         model = { ...model, chartType: 'donut' };
     }
 
+    if (model.chartThemeName != null) {
+        model = { ...model, chartThemeName: migrateThemeName(model.chartThemeName) };
+    }
+
     // AG Charts replaced the shadow `color` with `fill`, which wins when both are set.
-    model = jsonMutateProperty('chartOptions.*.series.shadow.color', true, model, (parent, targetProp) => {
-        parent.fill ??= parent[targetProp];
-        delete parent[targetProp];
-    });
+    model = jsonRenameIfMissing('chartOptions.*.series.shadow.color', 'fill', model);
+
+    // AG Charts renamed the treemap tile and sunburst `padding` to `itemPadding`, which wins when both are set.
+    model = jsonRenameIfMissing('chartOptions.treemap.series.tile.padding', 'itemPadding', model);
+    model = jsonRenameIfMissing('chartOptions.sunburst.series.padding', 'itemPadding', model);
+
+    // AG Charts replaced the axis line `width` with `strokeWidth`, which wins when both are set.
+    model = jsonRenameIfMissing('chartOptions.*.axes.*.line.width', 'strokeWidth', model);
+    model = jsonRenameIfMissing('chartOptions.*.axes.*.{top,bottom,left,right}.line.width', 'strokeWidth', model);
+
+    // AG Charts replaced `autoRotate` and `autoRotateAngle` with `rotation`, where a list of angles auto-rotates.
+    model = jsonMutate('chartOptions.*.axes', model, migrateAxesAutoRotate);
 
     const { paired, overrides } = extractPaired(model.chartOptions, model.chartType);
     if (overrides === model.chartOptions) {
@@ -403,9 +416,61 @@ function cleanup(model: ChartModel) {
     // Remove fixed width/height - this has never been supported via UI configuration.
     model = jsonDelete('chartOptions.*.width', model);
     model = jsonDelete('chartOptions.*.height', model);
-    model = jsonBackfill('chartOptions.*.axes.category.label.autoRotate', true, model);
 
     return model;
+}
+
+const AXIS_POSITIONS = ['top', 'bottom', 'left', 'right'];
+
+function migrateAxesAutoRotate(axes: Record<string, any>): Record<string, any> {
+    const migrated: Record<string, any> = {};
+    for (const axisType of Object.keys(axes)) {
+        const axis = axes[axisType];
+        migrated[axisType] =
+            axis != null && typeof axis === 'object' ? migrateAxisAutoRotate(axis, axisType === 'category') : axis;
+    }
+    return migrated;
+}
+
+const DEFAULT_AUTO_ROTATE_ANGLE = 335;
+
+/** Position overrides inherit the auto-rotate options and `rotation` from the axis-wide label, so they migrate against its original values. */
+function migrateAxisAutoRotate(axis: Record<string, any>, autoRotateByDefault: boolean): Record<string, any> {
+    const label = axis.label;
+    const migrated = { ...axis };
+    if (label != null) {
+        migrated.label = migrateLabelAutoRotate(label, undefined, autoRotateByDefault, DEFAULT_AUTO_ROTATE_ANGLE);
+    }
+    const inheritedAutoRotate = label?.autoRotate ?? autoRotateByDefault;
+    const inheritedAngle = label?.autoRotateAngle ?? DEFAULT_AUTO_ROTATE_ANGLE;
+    for (const position of AXIS_POSITIONS) {
+        const positionLabel = axis[position]?.label;
+        if (positionLabel == null) {
+            continue;
+        }
+        migrated[position] = {
+            ...axis[position],
+            label: migrateLabelAutoRotate(positionLabel, label?.rotation, inheritedAutoRotate, inheritedAngle),
+        };
+    }
+    return migrated;
+}
+
+function migrateLabelAutoRotate(
+    label: any,
+    inheritedRotation: unknown,
+    inheritedAutoRotate: boolean,
+    inheritedAngle: number
+): any {
+    if (!('autoRotate' in label) && !('autoRotateAngle' in label)) {
+        return label;
+    }
+    const { autoRotate = inheritedAutoRotate, autoRotateAngle = inheritedAngle, ...migrated } = label;
+    // A fixed rotation always took precedence over auto-rotation.
+    if (migrated.rotation != null || inheritedRotation != null) {
+        return migrated;
+    }
+    return { ...migrated, rotation: autoRotate ? [0, autoRotateAngle] : 0 };
 }
 
 /** @knipIgnore Used in tests */
@@ -573,6 +638,13 @@ function jsonMoveIfMissing(from: string, to: string, json: any): any {
 function jsonRename(path: string | string[], renameTo: string, json: any): any {
     return jsonMutateProperty(path, true, json, (parent, prop) => {
         parent[renameTo] = parent[prop];
+        delete parent[prop];
+    });
+}
+
+function jsonRenameIfMissing(path: string | string[], renameTo: string, json: any): any {
+    return jsonMutateProperty(path, true, json, (parent, prop) => {
+        parent[renameTo] ??= parent[prop];
         delete parent[prop];
     });
 }

@@ -1,4 +1,4 @@
-import type { ChangedPath, IChangedPathFactory, NamedBean, RefreshModelParams } from 'ag-grid-community';
+import type { ChangedPath, IChangedPathFactory, NamedBean } from 'ag-grid-community';
 import { BeanStub } from 'ag-grid-community';
 
 import { ChangedCellsPathImpl } from './changedCellsPath';
@@ -17,19 +17,5 @@ export class ChangedPathFactory extends BeanStub implements NamedBean, IChangedP
     /** {@inheritDoc IChangedPathFactory.newPath} */
     public newPath(trackCells: boolean): ChangedPath {
         return trackCells ? new ChangedCellsPathImpl() : new ChangedRowsPathImpl();
-    }
-
-    /** {@inheritDoc IChangedPathFactory.ensureRowsPath} */
-    public ensureRowsPath(params: RefreshModelParams): ChangedPath | undefined {
-        let changedPath = params.changedPath;
-        if (!changedPath && params.changedRowNodes && !params.newData) {
-            const rowModel = this.beans.rowModel;
-            if (rowModel.hierarchical) {
-                changedPath = new ChangedRowsPathImpl();
-                params.changedPath = changedPath;
-                changedPath.addRow(rowModel.rootNode);
-            }
-        }
-        return changedPath;
     }
 }

@@ -8,11 +8,13 @@ for (const native of [false, true]) {
             enterprise: true,
             options: native
                 ? () => ({
+                      tooltipShowMode: 'auto',
                       columnDefs: [{ field: 'value', headerName: 'A very long column header name', width: 140 }],
                       rowData: [{ value: 'A very long displayed cell value that will be truncated' }],
                       enableBrowserTooltips: true,
                   })
                 : () => ({
+                      tooltipShowMode: 'auto',
                       columnDefs: [{ field: 'value', headerName: 'A very long column header name', width: 140 }],
                       rowData: [{ value: 'A very long displayed cell value that will be truncated' }],
                       tooltipShowDelay: 0,
@@ -49,6 +51,7 @@ test('Set Filter item previews do not expose the enclosing panel label tooltip',
     const { grid } = await mountGrid(page, {
         enterprise: true,
         options: () => ({
+            tooltipShowMode: 'auto',
             columnDefs: [
                 {
                     field: 'value',
@@ -75,6 +78,7 @@ test('automatic previews use the current virtualised row after scrolling', async
     const { cell, withApi } = await mountGrid(page, {
         height: 240,
         options: () => ({
+            tooltipShowMode: 'auto',
             columnDefs: [{ field: 'value', width: 140 }],
             rowData: Array.from({ length: 200 }, (_, index) => ({ value: `Long displayed value for row ${index}` })),
             rowBuffer: 0,
@@ -102,3 +106,38 @@ test('automatic previews use the current virtualised row after scrolling', async
     await page.keyboard.press('Escape');
     await expect(tooltip).toHaveCount(0);
 });
+
+for (const kind of ['header', 'group header']) {
+    test(`moving straight from one truncated ${kind} to the next shows the next one's preview`, async ({ page }) => {
+        const mounted = await mountGrid(page, {
+            options: () => ({
+                tooltipShowMode: 'auto',
+                columnDefs: [
+                    {
+                        headerName: 'First long group name',
+                        children: [{ field: 'a', headerName: 'First long header', width: 80 }],
+                    },
+                    {
+                        headerName: 'Second long group name',
+                        children: [{ field: 'b', headerName: 'Second long header', width: 80 }],
+                    },
+                ],
+                rowData: [{ a: 1, b: 2 }],
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            }),
+        });
+        const grid = mounted.grid;
+        const tooltip = page.locator('.ag-tooltip:not(.ag-tooltip-hiding)');
+        const texts =
+            kind === 'header'
+                ? grid.locator('.ag-header-cell .ag-header-cell-text')
+                : grid.locator('.ag-header-group-cell .ag-header-group-text');
+        const first = (await texts.nth(0).boundingBox())!;
+        await page.mouse.move(first.x + 5, first.y + first.height / 2);
+        await expect(tooltip).toHaveText(kind === 'header' ? 'First long header' : 'First long group name');
+        const second = (await texts.nth(1).boundingBox())!;
+        await page.mouse.move(second.x + 5, second.y + second.height / 2, { steps: 4 });
+        await expect(tooltip).toHaveText(kind === 'header' ? 'Second long header' : 'Second long group name');
+    });
+}
