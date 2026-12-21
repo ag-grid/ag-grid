@@ -58,19 +58,19 @@ const allImports = new Set([...importsByEntry.values()].flatMap((specifiers) => 
 console.log(`[${name}] imports only declared packages: ${[...allImports].sort().join(', ') || '(none)'}`);
 
 function parseArgs(args) {
+    const usage = 'usage: verify-package-imports.mjs --entry <source entry>... -- <extracted package dir>';
     const separator = args.indexOf('--');
     const [dir] = separator === -1 ? [] : args.slice(separator + 1);
     const options = separator === -1 ? [] : args.slice(0, separator);
     const entries = [];
     for (let i = 0; i < options.length; i += 2) {
         if (options[i] !== '--entry' || !options[i + 1]) {
-            entries.length = 0;
-            break;
+            fail(usage);
         }
         entries.push(options[i + 1]);
     }
     if (!dir || entries.length === 0) {
-        fail('usage: verify-package-imports.mjs --entry <source entry>... -- <extracted package dir>');
+        fail(usage);
     }
     return { packageDir: dir, sourceEntries: entries };
 }
@@ -175,6 +175,8 @@ function collectSourceWorkspaceImports(entries) {
                 const resolved = resolveSourceFile(path.resolve(path.dirname(file), specifier));
                 if (resolved) {
                     pending.push(resolved);
+                } else if (!isAsset(specifier)) {
+                    fail(`cannot resolve '${specifier}' imported by ${file}`);
                 }
             } else {
                 const packageName = toPackageName(specifier);
@@ -275,6 +277,11 @@ function readWorkspacePackageNames() {
 
 function isDeclared(packageName) {
     return declared.has(packageName) || declared.has(`@types/${packageName.replace(/^@(.*)\//, '$1__')}`);
+}
+
+function isAsset(specifier) {
+    const extension = path.extname(specifier);
+    return extension !== '' && !JS_EXTENSIONS.includes(extension) && !SOURCE_EXTENSIONS.includes(extension);
 }
 
 function isRelative(specifier) {
