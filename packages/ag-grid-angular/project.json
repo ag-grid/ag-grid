@@ -75,10 +75,16 @@
     "pack:verify": {
       "executor": "nx:run-commands",
       "dependsOn": ["pack:extract"],
-      "inputs": ["allOutputs", "{workspaceRoot}/scripts/package/sanity-check-package.js"],
+      "inputs": [
+        "allOutputs",
+        "{workspaceRoot}/scripts/package/sanity-check-package.js",
+        "{projectRoot}/projects/ag-grid-angular/src/**/*",
+        "{workspaceRoot}/scripts/package/verify-package-imports.mjs"
+      ],
       "options": {
         "commands": [
-          "node scripts/package/sanity-check-package.js --allowed-ext map -- dist/artifacts/contents/{projectRoot}/package"
+          "node scripts/package/sanity-check-package.js --allowed-ext map -- dist/artifacts/contents/{projectRoot}/package",
+          "node scripts/package/verify-package-imports.mjs --entry {projectRoot}/projects/ag-grid-angular/src/public-api.ts -- dist/artifacts/contents/{projectRoot}/package"
         ]
       },
       "configurations": {

@@ -44,6 +44,7 @@
     "build-only:watch": "vite build --watch"
   },
   "dependencies": {
+    "ag-charts-types": "15.0.0-beta.20261220",
     "ag-grid-community": "37.0.0-beta.20261220.2031"
   },
   "devDependencies": {

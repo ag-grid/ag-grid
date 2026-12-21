@@ -9,7 +9,9 @@
     "@angular/core": ">= 21.0.0"
   },
   "dependencies": {
+    "ag-charts-types": "15.0.0-beta.20261220",
     "ag-grid-community": "37.0.0-beta.20261220.2031",
+    "ag-stack": "37.0.0-beta.20261220.2031",
     "tslib": "^2.8.1"
   },
   "repository": {
