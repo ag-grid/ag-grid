@@ -7,6 +7,6 @@
 	remote = https://github.com/ag-grid/ag-shared.git
 	branch = claude-security-review-coverage-extent
 	commit = 845de043fe6a63da4f6f782afb95a8999325e895
-	parent = 5134ca1b0ba8a07a3db7ec4f5ff6e876a8295c81
+	parent = cc1d987407f277a5cbef1135f0a3617440ac0e26
 	method = rebase
 	cmdver = 0.4.9
