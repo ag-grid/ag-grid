@@ -151,6 +151,10 @@ ag-grid and ag-studio each kept their own copy of the JIRA-on-merge script, and 
     - Findings now name a `sink`, the exact operation where the vulnerability happens, and it is part of the fingerprint: separate vulnerabilities in one function get separate issues, and `wont do` covers file, function and sink. Issues filed before this have no sink and keep matching as before.
     - Reviews judging open issues now get each issue's description, not only its title.
     - Changed-files reviews no longer need old file contents, which a `blob:none` checkout without credentials can't fetch from a private repo: the diff runs with `--no-renames`, and the shards file and planner are compared by object ID.
+    - `.mts` and `.cts` files are reviewed, like `.mjs` and `.cjs`.
+    - Tests, test helpers, fixtures and benchmarks are never reviewed, wherever they are: a test or benchmark word in a directory name (`testing/`, `map-test/`, `ag-charts-test/`, `test-utils/`, `test-harness/`, `type-tests/`, `__mocks__/`, `map-layering-fixtures/`, `benchmarks/`) or file name (`x.test-d.ts`, `x.test-utils.ts`, `main-test.ts`, `fixtures.ts`, `rowDataFixture.ts`, `bench.mjs`, `benchmarkHarness.ts`), and vitest, jest, karma and playwright config. Files under `.github` are always reviewed.
+    - Docs example helpers and data under a `content/_shared/` folder (symlinked into `_examples`, e.g. ag-charts' `usStatesTopology.ts`) are not reviewed, like `_examples`.
+    - A review that read only some of its files names the files it did not read in full, in the job log.
 
 ### Migration Actions
 

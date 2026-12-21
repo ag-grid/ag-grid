@@ -335,7 +335,8 @@ review_part() {
         # Planned files read in full (files-covered.jq): the returned line numbers must cover every line,
         # so a failed read, or only the first page of a long file, doesn't count
         line_counts=$(jq -r '.[]' <<< "$files_json" | while IFS= read -r f; do printf '%s\t%s\n' "$f" "$(awk 'END { print NR }' "$f" 2> /dev/null || echo 0)"; done | jq -Rn '[inputs | split("\t") | {key: .[0], value: (.[1] | tonumber)}] | from_entries')
-        files_read=$(jq -s --argjson scope "$files_json" --argjson roots "$REPO_ROOTS" --argjson lines "$line_counts" -f "$FILES_COVERED_JQ" "$stream_file" 2> /dev/null | jq 'length' 2> /dev/null || echo 0)
+        covered=$(jq -s --argjson scope "$files_json" --argjson roots "$REPO_ROOTS" --argjson lines "$line_counts" -f "$FILES_COVERED_JQ" "$stream_file" 2> /dev/null || echo '[]')
+        files_read=$(jq 'length' <<< "$covered" 2> /dev/null || echo 0)
         echo "Review [$name] completed in ${duration}m: read ${files_read} of ${file_count} files, $(jq -r '"\(.num_turns // "?") turns, $\(.total_cost_usd // 0 | . * 100 | round / 100)"' "$result_file")"
         # A review that skipped files must not count as complete: the run would become the base of
         # the next changed-files review, and the unread files would not be reviewed again until they change
@@ -344,6 +345,8 @@ review_part() {
         if [ "$files_read" -lt "$file_count" ]
         then
             echo "::error::Review [$name] read only ${files_read} of ${file_count} files in full - treating it as incomplete"
+            # Paths only, which are public in the repo: no findings
+            jq -r --argjson covered "$covered" '(. - $covered)[] | "  Not read in full: \(.)"' <<< "$files_json" 2> /dev/null || true
             record_status "$name" incomplete "$files_json"
         elif [ "$missing_verdicts" -gt 0 ]
         then
