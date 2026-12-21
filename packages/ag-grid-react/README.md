@@ -330,12 +330,12 @@ gridOptions = {
 
 ### Themes
 
-AG Grid comes with three built-in [themes](https://www.ag-grid.com/react-data-grid/themes/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github): **Quartz** (the default), **Opal** (our most accessible theme) and **Material**. The older **Alpine** and **Balham** themes are kept for applications that already use them, and are not recommended for new applications. Every theme can be used in light or [dark mode](https://www.ag-grid.com/react-data-grid/theming-colors/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github):
+AG Grid comes with three built-in [themes](https://www.ag-grid.com/react-data-grid/themes/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github): **Quartz** (the default), **Opal** (our most accessible theme) and **Material**. The older **Alpine** (the previous default) and **Balham** themes remain available for applications that already use them, and are not recommended for new applications. Every theme can be used in light or [dark mode](https://www.ag-grid.com/react-data-grid/theming-colors/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github):
 
 <table>
     <tr>
         <th>Quartz</th>
-        <th>Material</th>
+        <th>Opal</th>
     </tr>
     <tr>
         <td>
@@ -350,33 +350,33 @@ AG Grid comes with three built-in [themes](https://www.ag-grid.com/react-data-gr
         <td>
             <a href="https://www.ag-grid.com/react-data-grid/themes/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github">
                 <picture>
+                    <source srcset="https://github.com/ag-grid/ag-grid/blob/latest/readme-assets/opal-theme-light.png?raw=true" media="(prefers-color-scheme: light)">
+                    <source srcset="https://github.com/ag-grid/ag-grid/blob/latest/readme-assets/opal-theme.png?raw=true" media="(prefers-color-scheme: dark)">
+                    <img src="https://github.com/ag-grid/ag-grid/blob/latest/readme-assets/opal-theme-light.png?raw=true" alt="Opal Theme">
+                </picture>
+            </a>
+        </td>
+    </tr>
+    <tr>
+        <th>Material</th>
+        <th>Alpine (older theme)</th>
+    </tr>
+    <tr>
+        <td>
+            <a href="https://www.ag-grid.com/react-data-grid/themes/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github">
+                <picture>
                     <source srcset="https://github.com/ag-grid/ag-grid/blob/latest/readme-assets/material-theme-light.png?raw=true" media="(prefers-color-scheme: light)">
                     <source srcset="https://github.com/ag-grid/ag-grid/blob/latest/readme-assets/material-theme.png?raw=true" media="(prefers-color-scheme: dark)">
                     <img src="https://github.com/ag-grid/ag-grid/blob/latest/readme-assets/material-theme-light.png?raw=true" alt="Material Theme">
                 </picture>
             </a>
         </td>
-    </tr>
-    <tr>
-        <th>Alpine (older theme)</th>
-        <th>Balham (older theme)</th>
-    </tr>
-    <tr>
         <td>
             <a href="https://www.ag-grid.com/react-data-grid/themes/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github">
                 <picture>
                     <source srcset="https://github.com/ag-grid/ag-grid/blob/latest/readme-assets/alpine-theme-light.png?raw=true" media="(prefers-color-scheme: light)">
                     <source srcset="https://github.com/ag-grid/ag-grid/blob/latest/readme-assets/alpine-theme.png?raw=true" media="(prefers-color-scheme: dark)">
                     <img src="https://github.com/ag-grid/ag-grid/blob/latest/readme-assets/alpine-theme-light.png?raw=true" alt="Alpine Theme">
-                </picture>
-            </a>
-        </td>
-        <td>
-            <a href="https://www.ag-grid.com/react-data-grid/themes/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github">
-                <picture>
-                    <source srcset="https://github.com/ag-grid/ag-grid/blob/latest/readme-assets/balham-theme-light.png?raw=true" media="(prefers-color-scheme: light)">
-                    <source srcset="https://github.com/ag-grid/ag-grid/blob/latest/readme-assets/balham-theme.png?raw=true" media="(prefers-color-scheme: dark)">
-                    <img src="https://github.com/ag-grid/ag-grid/blob/latest/readme-assets/balham-theme-light.png?raw=true" alt="Balham Theme">
                 </picture>
             </a>
         </td>
