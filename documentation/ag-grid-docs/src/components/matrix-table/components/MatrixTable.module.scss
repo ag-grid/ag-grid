@@ -42,9 +42,9 @@
 }
 
 .tick {
-    --icon-color: #28a745;
+    --icon-color: var(--color-positive);
 }
 
 .cross {
-    --icon-color: #dc3545;
+    --icon-color: var(--color-negative);
 }

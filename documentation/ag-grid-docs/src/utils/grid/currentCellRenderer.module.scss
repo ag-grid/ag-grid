@@ -7,8 +7,8 @@
 }
 
 .update {
-    background-color: rgba(#6eb7ff, 0.12);
-    color: black;
+    background-color: color-mix(in srgb, var(--color-util-brand-400) 12%, transparent);
+    color: var(--color-black);
     transition:
         background-color 0.1s ease-in-out,
         color 0.1s ease-in-out;

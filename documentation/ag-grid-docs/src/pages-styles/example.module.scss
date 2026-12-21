@@ -26,10 +26,11 @@ $copy-column-stacks-below: 1440px;
 }
 
 .youtubeIcon {
+    // stylelint-disable-next-line color-named -- YouTube brand colour
     fill: red !important;
 
     #{$selector-darkmode} & {
-        fill: white !important;
+        fill: var(--color-white) !important;
     }
 }
 

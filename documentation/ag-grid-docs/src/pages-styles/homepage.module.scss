@@ -38,7 +38,7 @@ body {
     }
 
     #{$selector-darkmode} & {
-        --gradient-top: color-mix(in srgb, #000 35%, var(--color-bg-primary));
+        --gradient-top: color-mix(in srgb, var(--color-black) 35%, var(--color-bg-primary));
     }
 
     @media screen and (min-width: $breakpoint-hero-small) {
@@ -97,7 +97,7 @@ body {
         margin-right: auto;
         margin-left: auto;
         margin-bottom: 1.4em;
-        font-weight: var(--text-normal);
+        font-weight: var(--text-regular);
         line-height: 150%;
 
         @media screen and (min-width: $breakpoint-hero-small) {
@@ -218,7 +218,7 @@ body {
 .frameworksLabel {
     font-weight: 500;
     @media screen and (min-width: 1020px) {
-        --font-size: var(--text--fs-xl);
+        --font-size: var(--text-fs-xl);
     }
 
     #{$selector-darkmode} & {
@@ -364,7 +364,7 @@ body {
         max-width: 12em;
         margin-left: auto;
         margin-right: auto;
-        font-weight: var(--text-light);
+        font-weight: var(--text-regular);
 
         @media screen and (min-width: $breakpoint-sponsorship-large) {
             margin-left: unset;
@@ -557,7 +557,7 @@ body {
 
 .subHeading {
     color: var(--color-fg-tertiary);
-    font-weight: var(--text-fs-regular);
+    font-weight: var(--text-regular);
 }
 
 .headingContainer {
