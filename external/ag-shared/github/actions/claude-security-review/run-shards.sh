@@ -205,6 +205,8 @@ review_part() {
     focus=$(jq -r '.focus' <<< "$review")
     files_json=$(jq -c '.files' <<< "$review")
     file_count=$(jq 'length' <<< "$files_json")
+    # Lines per file: listed in the prompt so a long file is read to its end, and used for the coverage check
+    line_counts=$(jq -r '.[]' <<< "$files_json" | while IFS= read -r f; do printf '%s\t%s\n' "$f" "$(awk 'END { print NR }' "$f" 2> /dev/null || echo 0)"; done | jq -Rn '[inputs | split("\t") | {key: .[0], value: (.[1] | tonumber)}] | from_entries')
 
     prompt_file="$OUT_DIR/$name.prompt.md"
     output_file="$OUT_DIR/$name.json"
@@ -221,9 +223,9 @@ review_part() {
         echo
         echo "## Scope for this review"
         echo
-        echo "Review these ${file_count} files (relative to the repository root, which is your working directory). Read every one of them:"
+        echo "Review these ${file_count} files (relative to the repository root, which is your working directory). Read every line of every one of them:"
         echo
-        jq -r '.[] | "- `\(.)`"' <<< "$files_json"
+        jq -r --argjson lines "$line_counts" '.[] | "- `\(.)` (\($lines[.] // 0) lines)"' <<< "$files_json"
         if [ -n "$focus" ]
         then
             echo
@@ -334,7 +336,6 @@ review_part() {
         # Counts and cost are numbers, safe to print, and show how much of its scope the review read
         # Planned files read in full (files-covered.jq): the returned line numbers must cover every line,
         # so a failed read, or only the first page of a long file, doesn't count
-        line_counts=$(jq -r '.[]' <<< "$files_json" | while IFS= read -r f; do printf '%s\t%s\n' "$f" "$(awk 'END { print NR }' "$f" 2> /dev/null || echo 0)"; done | jq -Rn '[inputs | split("\t") | {key: .[0], value: (.[1] | tonumber)}] | from_entries')
         covered=$(jq -s --argjson scope "$files_json" --argjson roots "$REPO_ROOTS" --argjson lines "$line_counts" -f "$FILES_COVERED_JQ" "$stream_file" 2> /dev/null || echo '[]')
         files_read=$(jq 'length' <<< "$covered" 2> /dev/null || echo 0)
         echo "Review [$name] completed in ${duration}m: read ${files_read} of ${file_count} files, $(jq -r '"\(.num_turns // "?") turns, $\(.total_cost_usd // 0 | . * 100 | round / 100)"' "$result_file")"
