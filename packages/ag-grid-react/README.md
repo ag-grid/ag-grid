@@ -82,8 +82,8 @@
 
 AG Grid is available in two versions: Community & Enterprise.
 
-- `ag-grid-community` is free, available under the MIT license, and comes with all of the core features expected from a data grid, including [Sorting](https://www.ag-grid.com/react-data-grid/row-sorting/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Filtering](https://www.ag-grid.com/react-data-grid/filtering/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Pagination](https://www.ag-grid.com/react-data-grid/row-pagination/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Editing](https://www.ag-grid.com/react-data-grid/cell-editing/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Custom Components](https://www.ag-grid.com/react-data-grid/component-cell-renderer/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Theming](https://www.ag-grid.com/react-data-grid/themes/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github) and more.
-- `ag-grid-enterprise` is available under a commercial license and comes with advanced features, like [AI Toolkit](https://www.ag-grid.com/react-data-grid/ai-toolkit/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Integrated Charting](https://www.ag-grid.com/react-data-grid/integrated-charts/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Formulas](https://www.ag-grid.com/react-data-grid/formulas/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Row Grouping](https://www.ag-grid.com/react-data-grid/grouping/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Aggregation](https://www.ag-grid.com/react-data-grid/grouping/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Pivoting](https://www.ag-grid.com/react-data-grid/pivoting/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Master/Detail](https://www.ag-grid.com/react-data-grid/master-detail/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Server-side Row Model](https://www.ag-grid.com/react-data-grid/server-side-model/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Find](https://www.ag-grid.com/react-data-grid/find/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github) and [Exporting](https://www.ag-grid.com/react-data-grid/excel-export/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github) in addition to dedicated support from our Engineering team.
+- `ag-grid-community` is free, available under the MIT licence, and comes with all of the core features expected from a data grid, including [Sorting](https://www.ag-grid.com/react-data-grid/row-sorting/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Filtering](https://www.ag-grid.com/react-data-grid/filtering/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Pagination](https://www.ag-grid.com/react-data-grid/row-pagination/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Editing](https://www.ag-grid.com/react-data-grid/cell-editing/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Custom Components](https://www.ag-grid.com/react-data-grid/component-cell-renderer/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Theming](https://www.ag-grid.com/react-data-grid/themes/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github) and more.
+- `ag-grid-enterprise` is available under a commercial licence and comes with advanced features, like [AI Toolkit](https://www.ag-grid.com/react-data-grid/ai-toolkit/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Integrated Charting](https://www.ag-grid.com/react-data-grid/integrated-charts/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Formulas](https://www.ag-grid.com/react-data-grid/formulas/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Row Grouping](https://www.ag-grid.com/react-data-grid/grouping/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Aggregation](https://www.ag-grid.com/react-data-grid/grouping/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Pivoting](https://www.ag-grid.com/react-data-grid/pivoting/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Master/Detail](https://www.ag-grid.com/react-data-grid/master-detail/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Server-side Row Model](https://www.ag-grid.com/react-data-grid/server-side-model/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github), [Find](https://www.ag-grid.com/react-data-grid/find/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github) and [Exporting](https://www.ag-grid.com/react-data-grid/excel-export/?utm_source=ag-grid-react-readme&utm_medium=repository&utm_campaign=github) in addition to dedicated support from our Engineering team.
 
 ### Features
 
@@ -190,20 +190,24 @@ $ npm install --save ag-grid-react
 
 <!-- START SETUP -->
 
-**1. Register Modules**
+**1. Provide Modules**
 
-Register the `AllCommunityModule` to access all Community features:
+Pass the `AllCommunityModule` to the `AgGridProvider` to access all Community features:
 
 ```js
-import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community';
+import { AllCommunityModule } from 'ag-grid-community';
+import { AgGridProvider } from 'ag-grid-react';
 
-// Register all Community features
-ModuleRegistry.registerModules([AllCommunityModule]);
+const modules = [AllCommunityModule];
+
+function App() {
+    return <AgGridProvider modules={modules}>{/* Your AgGridReact components go here */}</AgGridProvider>;
+}
 ```
 
 <blockquote>
     <p>ℹ️ <b>Note:</b></p>
-    <p>To minimise bundle size, only register the modules you want to use. See the <a href="https://www.ag-grid.com/react-data-grid/modules/">Modules</a> page for more information.</p>
+    <p>To minimise bundle size, only provide the modules you want to use. See the <a href="https://www.ag-grid.com/react-data-grid/modules/">Modules</a> page for more information.</p>
 </blockquote>
 
 **2. Import the React Data Grid**
@@ -238,12 +242,18 @@ const GridExample = () => {
 
 **4. React Data Grid Component**
 
-```js
+Return the `AgGridReact` component inside `AgGridProvider`, wrapped in a parent container `div` with a fixed height:
+
+```jsx
+const modules = [AllCommunityModule];
+
 return (
-    // set a height on the parent div because the grid fills the available space
-    <div style={{ height: 500 }}>
-        <AgGridReact rowData={rowData} columnDefs={colDefs} />
-    </div>
+    <AgGridProvider modules={modules}>
+        {/* Data Grid will fill the size of the parent container */}
+        <div style={{ height: 500 }}>
+            <AgGridReact rowData={rowData} columnDefs={colDefs} />
+        </div>
+    </AgGridProvider>
 );
 ```
 
@@ -454,9 +464,9 @@ AG Grid is developed by a team of co-located developers in London. If you want t
 
 ## ⚠️ License
 
-`ag-grid-community` is licensed under the **MIT** license.
+`ag-grid-community` is licensed under the **MIT** licence.
 
-`ag-grid-enterprise` has a **Commercial** license.
+`ag-grid-enterprise` has a **Commercial** licence.
 
 See the [LICENSE file](./LICENSE.txt) for more info.
 

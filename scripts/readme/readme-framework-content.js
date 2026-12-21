@@ -1,62 +1,75 @@
 const quickStartReact = `
-**1. Register Modules**
+**1. Provide Modules**
 
-Register the \`AllCommunityModule\` to access all Community features:
+Pass the \`AllCommunityModule\` to the \`AgGridProvider\` to access all Community features:
 
 \`\`\`js
-import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'; 
+import { AllCommunityModule } from 'ag-grid-community';
+import { AgGridProvider } from 'ag-grid-react';
 
-// Register all Community features
-ModuleRegistry.registerModules([AllCommunityModule]);
+const modules = [AllCommunityModule];
+
+function App() {
+    return (
+        <AgGridProvider modules={modules}>
+            {/* Your AgGridReact components go here */}
+        </AgGridProvider>
+    );
+}
 \`\`\`
 
 <blockquote>
     <p>ℹ️ <b>Note:</b></p>
-    <p>To minimise bundle size, only register the modules you want to use. See the <a href="https://www.ag-grid.com/react-data-grid/modules/">Modules</a> page for more information.</p>
+    <p>To minimise bundle size, only provide the modules you want to use. See the <a href="https://www.ag-grid.com/react-data-grid/modules/">Modules</a> page for more information.</p>
 </blockquote>
 
 **2. Import the React Data Grid**
 
 \`\`\`js
 // React Data Grid Component
-import { AgGridReact } from 'ag-grid-react'; 
+import { AgGridReact } from 'ag-grid-react';
 \`\`\`
 
 **3. Define Rows and Columns**
 
 \`\`\`js
 const GridExample = () => {
- // Row Data: The data to be displayed.
- const [rowData, setRowData] = useState([
-   { make: "Tesla", model: "Model Y", price: 64950, electric: true },
-   { make: "Ford", model: "F-Series", price: 33850, electric: false },
-   { make: "Toyota", model: "Corolla", price: 29600, electric: false },
- ]);
- 
- // Column Definitions: Defines the columns to be displayed.
- const [colDefs, setColDefs] = useState([
-   { field: "make" },
-   { field: "model" },
-   { field: "price" },
-   { field: "electric" }
- ]);
+    // Row Data: The data to be displayed.
+    const [rowData, setRowData] = useState([
+        { make: "Tesla", model: "Model Y", price: 64950, electric: true },
+        { make: "Ford", model: "F-Series", price: 33850, electric: false },
+        { make: "Toyota", model: "Corolla", price: 29600, electric: false },
+    ]);
 
- // ...
+    // Column Definitions: Defines the columns to be displayed.
+    const [colDefs, setColDefs] = useState([
+        { field: "make" },
+        { field: "model" },
+        { field: "price" },
+        { field: "electric" }
+    ]);
 
+    // ...
 }
 \`\`\`
 
 **4. React Data Grid Component**
 
-\`\`\`js
+Return the \`AgGridReact\` component inside \`AgGridProvider\`, wrapped in a parent container \`div\` with a fixed height:
+
+\`\`\`jsx
+const modules = [AllCommunityModule];
+
 return (
- // set a height on the parent div because the grid fills the available space
- <div style={{ height: 500 }}>
-   <AgGridReact
-       rowData={rowData}
-       columnDefs={colDefs}
-   />
- </div>
+    <AgGridProvider modules={modules}>
+        {/* Data Grid will fill the size of the parent container */}
+        <div style={{ height: 500 }}>
+            <AgGridReact
+                rowData={rowData}
+                columnDefs={colDefs}
+            />
+        </div>
+    </AgGridProvider>
 )
 \`\`\`
 `;
