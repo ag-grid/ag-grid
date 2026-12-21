@@ -65,6 +65,25 @@ describe('buildApiReferenceSection', () => {
         expect(bodyRows(output)[0].slice(0, 4)).toEqual(['`rowHeight`', '`number`', '', '`25`']);
     });
 
+    it("shows an event's framework binding beside its name", () => {
+        const output = buildApiReferenceSection(
+            {
+                config: {},
+                properties: {
+                    cellClicked: {
+                        definition: {},
+                        propertyType: 'CellClickedEvent',
+                        gridOpProp: { meta: { comment: 'Cell is clicked.' } },
+                        frameworkEventName: '@cell-clicked',
+                    },
+                },
+            },
+            { ...links, framework: 'vue' }
+        );
+
+        expect(bodyRows(output)[0][0]).toBe('`cellClicked` (Vue: `@cell-clicked`)');
+    });
+
     it('keeps inline links in descriptions, resolved to absolute doc URLs', () => {
         const output = buildApiReferenceSection({ config: {}, properties }, links);
 
@@ -149,7 +168,7 @@ describe('buildApiReferenceSection', () => {
         expect(chartThemeOverrides[1]).toBe(
             '[`AgChartThemeOverrides`](https://www.ag-grid.com/charts/themes-api/#reference-AgChartTheme-overrides)'
         );
-        expect(columnDefs[1]).toBe('[`ColDef`](https://www.ag-grid.com/javascript-data-grid/column-properties/)');
+        expect(columnDefs[1]).toBe('[`ColDef`](https://www.ag-grid.com/javascript-data-grid/col-def/)');
         // ChartType has no entry in the type link map, so the page does not link it either.
         expect(chartType[1]).toBe('`ChartType`');
     });

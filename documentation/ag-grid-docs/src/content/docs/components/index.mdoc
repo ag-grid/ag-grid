@@ -208,7 +208,7 @@ then access.
 
 {% if isFramework("vue") %}
 
-```js
+```ts
 // Parent Grid Component
 <template>
   <ag-grid-vue :context="context" ...other properties>
@@ -424,7 +424,7 @@ const components = useMemo(() => (
 
 <AgGridReact
     components={components}
-    ...other properties...
+    /* ...other properties... */
 />
 ```
 

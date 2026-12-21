@@ -1,6 +1,6 @@
 export { GridLicenseManager as LicenseManager } from './license/gridLicenseManager';
 
-export { getMultipleSheetsAsExcel, exportMultipleSheetsAsExcel } from './excelExport/excelCreator';
+export { getMultipleSheetsAsExcel, exportMultipleSheetsAsExcel } from './excelExport/grid-adapter/excelCreator';
 
 export type { MultiFilter } from './multiFilter/multiFilter';
 

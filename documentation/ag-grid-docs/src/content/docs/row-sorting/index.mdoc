@@ -62,7 +62,7 @@ const gridOptions = {
 }
 ```
 
-{% apiDocumentation source="column-properties/properties.json" section="sort" names=["comparator"] /%}
+{% apiDocumentation source="col-def/properties.json" section="sort" names=["comparator"] /%}
 
 Example below shows the following:
 
@@ -110,7 +110,7 @@ will make it sort descending. Another click will remove the sort.
 
 It is possible to override this behaviour by providing your own `sortingOrder` on the `colDef`.
 
-{% apiDocumentation source="column-properties/properties.json" section="sort" names=["sortingOrder"] /%}
+{% apiDocumentation source="col-def/properties.json" section="sort" names=["sortingOrder"] /%}
 
 The example below shows different combinations of sorting orders as follows:
 
@@ -146,7 +146,7 @@ const gridOptions = {
 };
 ```
 
-{% apiDocumentation source="column-properties/properties.json" section="sort" names=["sort", "sortingOrder"] /%}
+{% apiDocumentation source="col-def/properties.json" section="sort" names=["sort", "sortingOrder"] /%}
 
 Including an absolute sort adds **Sort Absolute Ascending** and **Sort Absolute Descending** to the [Column Menu](./column-menu/#built-in-menu-items) default items. These are additive: the plain **Sort Ascending** and **Sort Descending** items sit alongside them rather than being replaced.
 
@@ -164,7 +164,7 @@ const gridOptions = {
 };
 ```
 
-{% apiDocumentation source="column-properties/properties.json" section="sort" names=["sortMissingValues"] /%}
+{% apiDocumentation source="col-def/properties.json" section="sort" names=["sortMissingValues"] /%}
 
 `null` and `undefined` values are treated as equal, so they keep their original order. An empty string (`''`) is not a missing value, and is sorted as text.
 
@@ -204,7 +204,7 @@ Locale-specific sort is slower than default sort which may be noticeable when so
 
 To sort using a specific locale, or to change how strings are compared, set `accentedSort` to an object. Its `locales` and `options` are passed to [Intl.Collator](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Collator/Collator), so any locale tag and collator option it supports can be used, for example `sensitivity`, `caseFirst`, `numeric` or `ignorePunctuation`.
 
-{% apiDocumentation source="column-properties/properties.json" section="sort" names=["accentedSort"] /%}
+{% apiDocumentation source="col-def/properties.json" section="sort" names=["accentedSort"] /%}
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -229,7 +229,7 @@ Toggle the buttons in the following example to see the difference between defaul
 
 By default, strings are sorted by their Unicode code points, so all uppercase letters sort before lowercase letters, for example `AZ` before `aa`. To sort strings without regard to case, as spreadsheet applications do, set `caseInsensitiveSort = true` on the column definition. Set it on `defaultColDef` to apply it to every column:
 
-{% apiDocumentation source="column-properties/properties.json" section="sort" names=["caseInsensitiveSort"] /%}
+{% apiDocumentation source="col-def/properties.json" section="sort" names=["caseInsensitiveSort"] /%}
 
 ```{% frameworkTransform=true %}
 const gridOptions = {

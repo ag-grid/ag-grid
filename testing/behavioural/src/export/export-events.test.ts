@@ -122,7 +122,9 @@ describe('export start and end events', () => {
 
         const sheet = api.getSheetDataForExcel()!;
 
-        const exported = api.exportMultipleSheetsAsExcel({ data: [sheet], fileName: 'sheets.xlsx' });
+        const params = { data: [sheet], fileName: 'sheets.xlsx' };
+        const exported = api.exportMultipleSheetsAsExcel(params);
+        params.fileName = 'later.xlsx';
         expect(calls).toEqual(['start']);
 
         await exported;

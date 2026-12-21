@@ -515,15 +515,6 @@
         "items": [
             {
                 "label": {
-                    "name": "Accessibility",
-                    "link": "charts:./accessibility/"
-                },
-                "community": true,
-                "enterprise": true,
-                "chartsGrid": true
-            },
-            {
-                "label": {
                     "name": "Localisation",
                     "link": "charts:./localisation/"
                 },

@@ -299,6 +299,35 @@ for (const focused of [false, true]) {
 }
 
 for (const horizontal of [false, true]) {
+    test(`a drop zone chip can be clicked while its column tooltip shows (horizontal: ${horizontal})`, async ({
+        page,
+    }) => {
+        const { grid, withApi } = await mountGrid(page, {
+            enterprise: true,
+            options: () => ({
+                columnDefs: [{ field: 'country', rowGroup: true, headerTooltip: 'Country details' }],
+                rowData: [{ country: 'Ireland' }],
+                rowGroupPanelShow: 'always',
+                sideBar: 'columns',
+                tooltipShowDelay: 0,
+            }),
+        });
+        const label = grid.locator(
+            `.ag-column-drop-${horizontal ? 'horizontal' : 'vertical'}.ag-column-drop-rowgroup .ag-column-drop-cell-text`
+        );
+        await label.hover();
+        await expect(page.getByRole('tooltip')).toHaveText('Country details');
+
+        // Pressed where the pointer already is, so a tooltip covering the chip would take the click.
+        await page.mouse.down();
+        await page.mouse.up();
+        await expect
+            .poll(() => withApi((api) => api.getColumnState().find((state) => state.colId === 'country')?.sort))
+            .toBe('asc');
+    });
+}
+
+for (const horizontal of [false, true]) {
     test(`pill menu hints hand over from text and stay hidden over the menu (horizontal: ${horizontal})`, async ({
         page,
     }) => {

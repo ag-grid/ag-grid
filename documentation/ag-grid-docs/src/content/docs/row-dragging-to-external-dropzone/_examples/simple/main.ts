@@ -74,15 +74,13 @@ function createTile(data: any) {
     el.classList.add('tile');
     el.classList.add(data.color.toLowerCase());
     el.innerHTML =
-        '<div class="id">' +
-        data.id +
-        '</div>' +
-        '<div class="value">' +
-        data.value1 +
-        '</div>' +
-        '<div class="value">' +
-        data.value2 +
-        '</div>';
+        '<div data-ref="eId" class="id"></div>' +
+        '<div data-ref="eValue1" class="value"></div>' +
+        '<div data-ref="eValue2" class="value"></div>';
+
+    el.querySelector('[data-ref="eId"]')!.textContent = data.id;
+    el.querySelector('[data-ref="eValue1"]')!.textContent = data.value1;
+    el.querySelector('[data-ref="eValue2"]')!.textContent = data.value2;
 
     return el;
 }

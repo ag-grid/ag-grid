@@ -9,6 +9,8 @@ Apply custom or provided functions to values to calculate group values in the gr
 
 This example also demonstrates using the built in aggregations of `sum` and `avg` as well as a custom `mode` implementation via a [Custom Aggregation Function](./aggregation-custom-functions/). [Group and Grand Total Rows](./aggregation-total-rows/) are also enabled.
 
+To show aggregated values as charts, totals and tables side by side, in reports your users can change themselves, see {% link href="{% $PRODUCTION_STUDIO_SITE_URL %}/" %}AG Studio's dashboards{% /link %}.
+
 ## Enabling Aggregation
 
 Aggregations can be enabled in the grid by setting the `aggFunc` column definition value to one of: `sum`, `min`, `max`, `count`, `avg`, `first`, or `last`.
@@ -40,7 +42,7 @@ The aggregation state can be saved and restored as part of [Grid State](./grid-s
 
 Aggregations can be configured using the following column properties:
 
-{% apiDocumentation source="column-properties/properties.json" section="aggregation" /%}
+{% apiDocumentation source="col-def/properties.json" section="aggregation" /%}
 
 Aggregation functions can be registered with the grid using the following grid options:
 

@@ -416,7 +416,10 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
             params.changedRowNodes = new ChangedRowNodes();
             nodeManager.setImmutableRowData(params, rowData);
             if (params.rowDataUpdated) {
-                this.beans.syncSvc.tellRowsData();
+                const beans = this.beans;
+                // rows only added or removed write no row data, so nothing else expires the cache
+                beans.valueCache?.onDataChanged();
+                beans.syncSvc.tellRowsData();
             } else {
                 // no row changed: the call's other options re-sort and re-aggregate every row
                 params.changedRowNodes = undefined;
@@ -1305,8 +1308,8 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
             id = String(id);
         }
         const found = this.nodeManager?.getRowNode(id);
-        if (typeof found === 'object') {
-            return found; // we check for typeof object to avoid returning things from Object.prototype
+        if (found) {
+            return found;
         }
         const nonLeaf = this.beans.groupStage?.getNonLeaf(id);
         if (nonLeaf) {
@@ -1331,7 +1334,7 @@ export class ClientSideRowModel extends BeanStub implements IClientSideRowModel,
         if (id.startsWith(DETAIL_ROW_ID_PREFIX)) {
             const masterId = id.slice(DETAIL_ROW_ID_PREFIX.length);
             const masterNode = this.nodeManager?.getRowNode(masterId);
-            if (typeof masterNode === 'object' && masterNode.detailNode?.id === id) {
+            if (masterNode?.detailNode?.id === id) {
                 return masterNode.detailNode;
             }
         }

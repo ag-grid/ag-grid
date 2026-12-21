@@ -1,3 +1,5 @@
+import { _getOwn } from 'ag-stack';
+
 import type {
     AgColumn,
     BeanCollection,
@@ -736,5 +738,5 @@ function valueByField(params: ValueGetterParams): any {
     return params.data?.[params.colDef.field!];
 }
 function getPivotHeaderName(key: string, colDef: ColDef): string {
-    return colDef.refData?.[key] ?? key;
+    return _getOwn(colDef.refData, key) ?? key;
 }

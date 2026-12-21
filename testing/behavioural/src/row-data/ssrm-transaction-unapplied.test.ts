@@ -79,6 +79,15 @@ describe('SSRM transaction result unapplied adds', () => {
             expect(api.getRowNode('1000')).toBeUndefined();
         });
 
+        test.each(['__proto__', 'constructor', 'toString'])('an add with row id %s is applied', async (id) => {
+            const api = await createGrid(true);
+
+            const result = api.applyServerSideTransaction({ add: [{ id, value: 'Added' }] });
+
+            expect(result?.add?.map((node) => node.id)).toEqual([id]);
+            expect(result?.unapplied).toBeUndefined();
+        });
+
         test('unapplied rows are returned in a new array, not the transaction add array', async () => {
             const api = await createGrid(false);
             const add = [{ id: 1000, value: 'Added' }];

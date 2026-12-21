@@ -273,7 +273,7 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
 
     public parseJoinOperator(model: JoinAdvancedFilterModel): string {
         const { type } = model;
-        return this.expressionJoinOperators[type] ?? type;
+        return _getOwn(this.expressionJoinOperators, type) ?? type;
     }
 
     public getColumnDisplayValue(colId: string): string | undefined {

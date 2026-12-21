@@ -1,8 +1,8 @@
+import { heroCtas } from '@ag-website-shared/components/decision-pages/decisionPageCta';
 import { listClaims } from '@ag-website-shared/components/decision-pages/decisionPageSchema';
 import {
     COMPARISON_SECTIONS,
     FEATURE_STATUS,
-    HERO_CTAS,
     PRICING_COST,
     featureCellLabel,
     formatLastUpdated,
@@ -44,25 +44,29 @@ export const markdownTable = (header: string[], rows: string[][]): string =>
         ...rows.map((row) => `| ${row.join(' | ')} |`),
     ].join('\n');
 
-/** The page heading, its intro, the last-updated date and the hero's calls to action. */
+/**
+ * The page heading, its intro, the last-updated date and the hero's calls to action. `demoUrl` points
+ * the demo call to action at a page's own demo, as the HTML hero does; the site's demo when omitted.
+ */
 export const heroMarkdown = ({
     hero,
     lastUpdated,
     site,
     absolute,
+    demoUrl,
 }: {
     hero: { heading: string; subHeading: string };
     lastUpdated: Date;
-    site: Pick<DecisionPageSite, 'urls'>;
+    site: Pick<DecisionPageSite, 'urls' | 'ctas'>;
     absolute: (url: string) => string;
+    demoUrl?: string;
 }): Block => [
     `# ${hero.heading}`,
     hero.subHeading,
     `Last updated ${formatLastUpdated(lastUpdated)}`,
-    [
-        `- [${HERO_CTAS.getStarted}](${absolute(site.urls.getStarted)})`,
-        `- [${HERO_CTAS.demo}](${absolute(site.urls.demo)})`,
-    ].join('\n'),
+    heroCtas(site, demoUrl)
+        .map(({ url, label }) => `- [${label}](${absolute(url)})`)
+        .join('\n'),
 ];
 
 /** One table per feature group, under a `###` heading for each named group; `columns` names the two cell columns. */

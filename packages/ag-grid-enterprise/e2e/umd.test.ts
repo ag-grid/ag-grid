@@ -10,6 +10,14 @@ function readDist(filename: string): string {
     return readFileSync(filePath, 'utf-8');
 }
 
+// Browser import maps provide the bare ag-stack entry only, unlike Node's package resolver.
+it.each(['main.esm.mjs', 'main.cjs.js', 'main.esm.min.mjs', 'main.cjs.min.js'])(
+    'package/%s does not require a separate ag-stack/core mapping',
+    (filename) => {
+        expect(readDist(join('package', filename))).not.toMatch(/['"]ag-stack\/core['"]/);
+    }
+);
+
 function expectValidUmd(content: string) {
     // UMD bundles contain the webpack UMD wrapper pattern.
     // Minified builds may reverse comparisons (e.g. "object"==typeof exports).

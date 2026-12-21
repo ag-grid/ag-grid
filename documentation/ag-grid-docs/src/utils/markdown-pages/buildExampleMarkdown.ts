@@ -1,7 +1,9 @@
+import type { RelatedPageLink } from '@ag-website-shared/components/decision-pages/types';
 import { toAbsoluteUrl } from '@ag-website-shared/markdoc/toAbsoluteUrl';
 import { demoContent } from '@components/demos/demoContent';
 import { VIDEO_TOUR_TEXT, VIDEO_TOUR_URL, demoTabs } from '@components/demos/demosData';
 
+import { demoUseCasesMarkdown } from './buildDemoMarkdown';
 import { buildGridFrontmatter } from './gridFrontmatter';
 
 /**
@@ -10,7 +12,10 @@ import { buildGridFrontmatter } from './gridFrontmatter';
  * renders, so the two cannot drift — followed by an index of every demo with its live and GitHub
  * links (shared with the page via demosData) and the video / contact links.
  */
-export function buildExampleMarkdown({ siteRoot }: { siteRoot?: string } = {}): string {
+export function buildExampleMarkdown({
+    solutions = [],
+    siteRoot,
+}: { solutions?: RelatedPageLink[]; siteRoot?: string } = {}): string {
     const content = demoContent('performance');
 
     const frontmatter = buildGridFrontmatter({
@@ -36,6 +41,7 @@ export function buildExampleMarkdown({ siteRoot }: { siteRoot?: string } = {}): 
         frontmatter,
         `# ${content.seoH1}`,
         introMarkdown,
+        ...demoUseCasesMarkdown(solutions, siteRoot),
         `## Demos\n\n${demos}`,
         `## Resources\n\n${resources}`,
     ].join('\n\n');

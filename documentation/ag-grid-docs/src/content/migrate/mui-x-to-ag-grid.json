@@ -1,6 +1,6 @@
 {
     "meta": {
-        "title": "How to Migrate from MUI X Data Grid to AG Grid (Step by Step) | AG Grid",
+        "title": "Migrate from MUI X Data Grid to AG Grid React | AG Grid",
         "description": "Migrate from MUI X Data Grid to AG Grid: install steps, a full API mapping from MUI X props to AG Grid, and before-and-after code.",
         "targetTerm": "mui x data grid to ag grid"
     },

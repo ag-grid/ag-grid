@@ -14,6 +14,8 @@ export interface TooltipPopupPositionParams {
     getSourceRect: () => Rect;
     /** Applies when `position` is `left` or `right` and the tooltip is not anchored to the pointer. */
     sidePlacement?: TooltipSidePlacement;
+    /** Neighbouring content a side placement's above / below fallback must clear. */
+    getGroupRect: () => Rect | undefined;
     postProcessCallback: (position: TooltipPosition) => void;
 }
 
@@ -27,7 +29,7 @@ export function positionPopupForTooltip<T>(
     let reference = toReference(sourceRect);
     let maxWidth = boundsSize.width;
     if (sidePlacement && !params.pointer && (position === 'left' || position === 'right')) {
-        const groupRect = sidePlacement.getGroupRect?.();
+        const groupRect = params.getGroupRect();
         ({ position, reference, maxWidth } = findTooltipSidePlacement(
             reference,
             groupRect ? toReference(groupRect) : reference,

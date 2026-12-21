@@ -42,7 +42,7 @@ The Cell Component for a Column is set via `colDef.cellRenderer` and can be any 
 
 1. `String`: The name of a registered Cell Component, see [Registering Custom Components](./components/#registering-custom-components)
 1. `Class`: Direct reference to a Cell Component.
-1. `Function`: A function that returns either an HTML string or DOM element for display.
+1. `Function`: A function that returns either an HTML string or DOM element for display. A returned string is inserted as HTML, so escape any values from your data, see [Security](./security/#cross-site-scripting-xss).
 
 {% /if %}
 
@@ -50,14 +50,14 @@ The Cell Component for a Column is set via `colDef.cellRenderer` and can be any 
 
 1. `String`: The name of a registered Cell Component, see [Registering Custom Components](./components/#registering-custom-components)
 1. `Class`: Direct reference to a Cell Component.
-1. `Function`: A function that returns either an HTML string or DOM element for display.
+1. `Function`: A function that returns either an HTML string or DOM element for display. A returned string is inserted as HTML, so escape any values from your data, see [Security](./security/#cross-site-scripting-xss).
 
 {% /if %}
 
 {% if isFramework("vue") %}
 
 1. `String`: The name of a registered Cell Component, see [Registering Custom Components](./components/#registering-custom-components)
-1. `Function`: A function that returns either an HTML string or DOM element for display.
+1. `Function`: A function that returns either an HTML string or DOM element for display. A returned string is inserted as HTML, so escape any values from your data, see [Security](./security/#cross-site-scripting-xss).
 
 {% /if %}
 
@@ -69,7 +69,7 @@ The Cell Component for a Column is set via `colDef.cellRenderer` and can be any 
 
 {% /if %}
 
-{% apiDocumentation source="column-properties/properties.json" section="styling" names=["cellRenderer"] /%}
+{% apiDocumentation source="col-def/properties.json" section="styling" names=["cellRenderer"] /%}
 
 The code snippet below demonstrates each of these method types.
 
@@ -93,7 +93,10 @@ const gridOptions = {
             field: 'year',
             cellRenderer: params => {
                 // put the value in bold
-                return 'Value is <b>' + params.value + '</b>';
+                const eGui = document.createElement('span');
+                eGui.innerHTML = 'Value is <b></b>';
+                eGui.querySelector('b').textContent = params.value;
+                return eGui;
             }
         }
     ]
@@ -144,7 +147,10 @@ const gridOptions = {
             field: 'year',
             cellRenderer: params => {
                 // put the value in bold
-                return 'Value is <b>' + params.value + '</b>';
+                const eGui = document.createElement('span');
+                eGui.innerHTML = 'Value is <b></b>';
+                eGui.querySelector('b').textContent = params.value;
+                return eGui;
             }
         }
     ]
@@ -189,7 +195,7 @@ The `params` passed to `cellRendererSelector` are the same as those passed to th
 
 The result is an object with `component` and `params` to use instead of `cellRenderer` and `cellRendererParams`.
 
-{% apiDocumentation source="column-properties/properties.json" section="styling" names=["cellRendererSelector"] /%}
+{% apiDocumentation source="col-def/properties.json" section="styling" names=["cellRendererSelector"] /%}
 
 This following shows the selector choosing between Mood and Gender Cell Renderers based on the row data.
 
@@ -210,7 +216,7 @@ The `props` passed to the Cell Component can be complemented with custom props. 
 
 Complement props to a cell renderer using the Column Definition attribute `cellRendererParams`. When provided, these props will be merged with the grid provided props.
 
-{% apiDocumentation source="column-properties/properties.json" section="styling" names=["cellRendererParams"] /%}
+{% apiDocumentation source="col-def/properties.json" section="styling" names=["cellRendererParams"] /%}
 
 {% partial file="./_complementing-component-javascript.mdoc" /%}
 {% partial file="./_complementing-component-angular.mdoc" /%}

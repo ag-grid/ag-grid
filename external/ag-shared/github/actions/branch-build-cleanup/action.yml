@@ -1,0 +1,40 @@
+name: 'Branch build — clean-up'
+description: Delete the TeamCity branch build that the Branch Builds extension made for a closed PR's branch, and its deploy on testing.ag-grid.com. Does nothing when the branch has no such build or still has an open PR, and keeps the build if the delete fails so a re-run can try again.
+
+inputs:
+    product:
+        description: 'The product this repo builds: grid, charts or studio.'
+        required: true
+    branch:
+        description: "The closed PR's head branch."
+        required: true
+    teamcity_token:
+        description: 'TeamCity access token for a user that can run and delete builds in the Ad-Hoc/Dev Builds project. When empty, the clean-up is skipped with a warning.'
+        required: true
+    teamcity_url:
+        description: 'TeamCity server address.'
+        required: false
+        default: https://teamcity.ag-grid.com
+    github_token:
+        description: "Token that can list the repo's PRs, to check the branch has no other open PR."
+        required: false
+        default: ${{ github.token }}
+    wait_minutes:
+        description: 'How long to wait in all for TeamCity to stop the branch build and run the delete build.'
+        required: false
+        default: '45'
+
+runs:
+    using: composite
+    steps:
+        - name: Delete the branch build
+          shell: bash
+          env:
+              PRODUCT: ${{ inputs.product }}
+              BRANCH: ${{ inputs.branch }}
+              REPOSITORY: ${{ github.repository }}
+              GH_TOKEN: ${{ inputs.github_token }}
+              TEAMCITY_URL: ${{ inputs.teamcity_url }}
+              TEAMCITY_TOKEN: ${{ inputs.teamcity_token }}
+              WAIT_MINUTES: ${{ inputs.wait_minutes }}
+          run: bash "${{ github.action_path }}/cleanup.sh"

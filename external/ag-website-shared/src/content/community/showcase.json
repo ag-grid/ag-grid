@@ -116,7 +116,7 @@
             "open_source": true,
             "stars": 200,
             "type": "Integration",
-            "link": "https://allianz.github.io/ng-aquila/documentation/ag-grid/overview",
+            "link": "https://allianz.github.io/ng-aquila/?p=/documentation/ag-grid/overview",
             "img": "allianz-ng.webp",
             "favourite": true,
             "tags": ["Components"],

@@ -102,8 +102,6 @@ export type {
     ExcelBorder,
     ExcelBorders,
     ExcelCell,
-    ExcelColumn,
-    ExcelContentType,
     ExcelCustomMetadata,
     ExcelCustomMetadataValue,
     ExcelData,
@@ -126,9 +124,7 @@ export type {
     ExcelNote,
     ExcelNumberFormat,
     ExcelOOXMLDataType,
-    ExcelOOXMLTemplate,
     ExcelProtection,
-    ExcelRelationship,
     ExcelRow,
     ExcelSheetMargin,
     ExcelSheetNameGetter,
@@ -136,14 +132,21 @@ export type {
     ExcelSheetPageSetup,
     ExcelSheetProtection,
     ExcelStyle,
-    ExcelTable,
     ExcelTableConfig,
-    ExcelWorksheet,
+    ExcelPivotTableConfig,
     ExcelWorksheetConfigParams,
     IExcelCreator,
     ProcessNoteForExportParams,
     RowHeightCallbackParams,
 } from './interfaces/iExcelCreator';
+export type {
+    ExcelColumn,
+    ExcelContentType,
+    ExcelOOXMLTemplate,
+    ExcelRelationship,
+    ExcelTable,
+    ExcelWorksheet,
+} from './interfaces/excelExportCompatibility';
 
 // PDF Export
 export type {

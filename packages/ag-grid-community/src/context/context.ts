@@ -143,7 +143,7 @@ import type { CellStyleService } from '../styling/cellStyleService';
 import type { RowStyleService } from '../styling/rowStyleService';
 import type { SyncService } from '../syncService';
 import type { TooltipService } from '../tooltip/tooltipService';
-import type { TooltipTouchCoordinator } from '../tooltip/tooltipTouchCoordinator';
+import type { TooltipSourceService } from '../tooltip/tooltipSourceService';
 import type { UndoRedoService } from '../undoRedo/undoRedoService';
 import type { ErrorOverlayService } from '../validation/errorOverlay/errorOverlayService';
 import type { IssueEventService } from '../validation/issueEventService';
@@ -167,9 +167,6 @@ export type DynamicBeanName =
     | 'headerGroupCellCtrl'
     | 'rangeHandle'
     | 'pageNumbers'
-    | 'tooltipFeature'
-    | 'highlightTooltipFeature'
-    | 'tooltipStateManager'
     | 'groupStrategy'
     | 'treeGroupStrategy'
     | EditStrategyType
@@ -405,7 +402,7 @@ interface CoreBeanCollection extends AgBeanCollection<
     cellFlashSvc?: CellFlashService;
     masterDetailSvc?: IMasterDetailService;
     tooltipSvc?: TooltipService;
-    tooltipTouchSvc?: TooltipTouchCoordinator;
+    tooltipSourceSvc?: TooltipSourceService;
     colGroupSvc: ColumnGroupService;
     rowAutoHeight?: RowAutoHeightService;
     rowChildrenSvc?: IRowChildrenService;

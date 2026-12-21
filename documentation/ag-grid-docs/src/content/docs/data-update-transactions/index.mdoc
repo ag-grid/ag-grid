@@ -10,7 +10,7 @@ A transaction object contains the details of what rows should be added, removed 
 
 {% apiDocumentation source="grid-api/api.json" section="data" names=["applyTransaction"] /%}
 
-The result of the `applyTransaction(transaction)` is also a transaction, however it is a list of [Row Nodes](./row-object/) that were added, removed or updated. Both types of transactions look similar, but the difference is the data type they contain.
+The result of the `applyTransaction(transaction)` is also a transaction, however it is a list of [Row Nodes](./row-node/) that were added, removed or updated. Both types of transactions look similar, but the difference is the data type they contain.
 
 - **Row Data Transaction**: Contains Row Data, the data that you are providing to the grid.
 - **Row Node Transaction**: Contains Row Nodes, the grid-created objects that wrap row data items.

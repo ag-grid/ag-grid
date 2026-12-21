@@ -126,6 +126,7 @@ export const TextFilterModule: _ModuleWithoutApi = {
 export const NumberFilterModule: _ModuleWithoutApi = {
     moduleName: 'NumberFilter',
     version: VERSION,
+    // TooltipModule, not TooltipCoreModule: apps registering this module rely on its default tooltips.
     dependsOn: [ColumnFilterModule, TooltipModule],
     userComponents: {
         agNumberColumnFilter: {
@@ -147,6 +148,7 @@ export const NumberFilterModule: _ModuleWithoutApi = {
 export const BigIntFilterModule: _ModuleWithoutApi = {
     moduleName: 'BigIntFilter',
     version: VERSION,
+    // TooltipModule, not TooltipCoreModule: apps registering this module rely on its default tooltips.
     dependsOn: [ColumnFilterModule, TooltipModule],
     userComponents: {
         agBigIntColumnFilter: {
@@ -168,6 +170,7 @@ export const BigIntFilterModule: _ModuleWithoutApi = {
 export const DateFilterModule: _ModuleWithoutApi = {
     moduleName: 'DateFilter',
     version: VERSION,
+    // TooltipModule, not TooltipCoreModule: apps registering this module rely on its default tooltips.
     dependsOn: [ColumnFilterModule, TooltipModule],
     userComponents: {
         agDateColumnFilter: {

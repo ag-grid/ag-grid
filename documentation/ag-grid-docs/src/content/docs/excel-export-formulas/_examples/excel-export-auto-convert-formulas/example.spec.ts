@@ -26,11 +26,15 @@ test.agExample(import.meta, () => {
         await expect(ferrell).toHaveAttribute('row-index', '0');
     });
 
-    test.eachFramework('Export to Excel button does not error', async ({ page }) => {
+    test.eachFramework('Export to Excel downloads a workbook', async ({ page }) => {
         await ensureGridReady(page);
         await waitForGridContent(page);
 
-        await page.getByRole('button', { name: 'Export to Excel' }).click();
+        const [download] = await Promise.all([
+            page.waitForEvent('download'),
+            page.getByRole('button', { name: 'Export to Excel', exact: true }).click(),
+        ]);
+        expect(download.suggestedFilename()).toBe('export.xlsx');
         await expect(page.locator('.ag-root')).toBeVisible();
     });
 });

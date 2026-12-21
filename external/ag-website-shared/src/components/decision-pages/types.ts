@@ -1,5 +1,7 @@
 import type { Framework } from '@ag-grid-types';
 
+import type { DecisionPageCtaAction } from './decisionPageCta';
+
 /**
  * Content types for the purchase-decision pages (comparison, alternative, solution and migration
  * pages). Shared by AG Grid, AG Charts and AG Studio: every product-specific value (product name,
@@ -254,6 +256,11 @@ export interface SolutionStep {
  * working example. It names no competitor; `proseClaims` sources the product facts it states.
  */
 export interface SolutionPageContent extends DecisionPageCore {
+    /**
+     * Site-relative URL of the demo closest to the topic, e.g. `/example-inventory/`: the hero's demo
+     * button, and the demo page links back. The site's own demo when omitted.
+     */
+    demoUrl?: string;
     topic: {
         /** e.g. `Trading and financial dashboards`: the breadcrumb, the eyebrow and the hub card title. */
         name: string;
@@ -375,6 +382,22 @@ export interface DecisionPageSite {
         heading: string;
         body: string;
     };
+    /**
+     * The hero's and the get started panel's two calls to action, for a site whose differ from the
+     * defaults: the docs and the demo in the hero, the docs and a trial licence in the panel.
+     */
+    ctas?: {
+        hero: [DecisionPageCta, DecisionPageCta];
+        getStarted: [DecisionPageCta, DecisionPageCta];
+    };
+}
+
+/** A call to action on a decision page: where it goes, its label, and what it is for in analytics. */
+export interface DecisionPageCta {
+    action: DecisionPageCtaAction;
+    /** Authored URL, resolved with the site's `resolveUrl`. */
+    url: string;
+    label: string;
 }
 
 /** A cluster hub, e.g. `Compare` at `/compare/`: a page's breadcrumb parent. */
@@ -392,4 +415,86 @@ export interface RelatedPageLink {
 export interface RelatedPageGroup {
     name: string;
     links: RelatedPageLink[];
+}
+
+/** A table row: its cells, the first of them the row heading when the table has `rowHeaders`. */
+export interface GuideTableRow {
+    /** Markdoc, inline, one per column. */
+    cells: string[];
+}
+
+/** A row that names the group of rows below it, spanning every column. */
+export interface GuideTableGroupRow {
+    group: string;
+}
+
+/**
+ * A guide page's content: the blocks a section is built from, in the order they are shown. Bodies
+ * are Markdoc, paragraphs separated by a blank line, unless a field says it is inline.
+ */
+export type GuideBlock =
+    /** The page's direct answer, written to be quotable on its own, set apart from the text around it. */
+    | { type: 'answer'; body: string }
+    | { type: 'text'; body: string }
+    /** Small print under a table or list, such as where its facts come from. */
+    | { type: 'note'; body: string }
+    /** A heading inside the section, such as each tool's name in a list of tools. */
+    | { type: 'subheading'; text: string }
+    | {
+          type: 'table';
+          /** Column headings; the first is empty when the rows are headed by their first cell. */
+          columns: string[];
+          rows: Array<GuideTableRow | GuideTableGroupRow>;
+          /** Whether each row's first cell is its heading. */
+          rowHeaders?: boolean;
+          /** The column, counted from 0, that carries the product's brand highlight. */
+          highlightColumn?: number;
+      }
+    | {
+          type: 'list';
+          /** Markdoc, inline. An item with a title shows it in bold before its body. */
+          items: Array<{ title?: string; body: string }>;
+      }
+    | {
+          type: 'split';
+          /** Two lists side by side, e.g. when to choose each product; `highlight` marks the product's own. */
+          columns: [GuideSplitColumn, GuideSplitColumn];
+      }
+    | {
+          type: 'code';
+          listings: Array<{ language: 'bash' | 'tsx' | 'ts' | 'js' | 'html'; code: string }>;
+      };
+
+export interface GuideSplitColumn {
+    heading: string;
+    items: string[];
+    highlight?: boolean;
+}
+
+export interface GuideSection {
+    /** The section's anchor, unique on the page. */
+    id: string;
+    heading: string;
+    /** A short line above the heading, e.g. the page's topic over its first section. */
+    eyebrow?: string;
+    blocks: GuideBlock[];
+}
+
+/**
+ * A guide page: an explainer, a list of tools or an alternatives page, built from sections whose
+ * blocks each page arranges itself. Every fact it states, about the product or another, is sourced
+ * in `proseClaims`; one about a single competitor names it in `competitor`.
+ */
+export interface GuidePageContent extends DecisionPageCore {
+    /** The page's short name: the breadcrumb's last item. */
+    pageName: string;
+    /** The words shown beside the hero heading, e.g. `Power BI Embedded` `alternative` `AG Studio`. */
+    heroMark: {
+        first: string;
+        separator: string;
+        second?: string;
+    };
+    competitor?: Competitor;
+    sections: GuideSection[];
+    proseClaims: ProseClaim[];
 }

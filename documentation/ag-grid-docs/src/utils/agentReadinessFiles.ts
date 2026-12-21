@@ -176,7 +176,7 @@ export function buildLlmsTxt(input: AgentReadinessInput): string {
 ## Products
 - [Data Grid](${l.dataGrid}): high-performance JavaScript Data Grid for React, Angular, Vue and JavaScript
 - [Charts](${l.charts}): AG Charts, the integrated and standalone charting library
-- [Studio](${l.studio}): AG Studio, visual configuration for AG Grid
+- [Studio](${l.studio}): AG Studio, embedded analytics library for React, Angular, Vue and JavaScript
 
 ## Docs and tools
 - [Data Grid docs](${l.dataGridDocs}): getting started, guides and concepts

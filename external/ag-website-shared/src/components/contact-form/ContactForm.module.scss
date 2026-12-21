@@ -28,12 +28,12 @@
     }
 
     :global(.icon) {
-        --icon-size: var(--spacing-6, 1.5rem);
+        --icon-size: #{$spacing-size-6};
         --icon-color: var(--color-util-gray-400);
 
         position: absolute;
         top: 7px;
-        left: var(--spacing-3, 0.75rem);
+        left: $spacing-size-3;
     }
 }
 

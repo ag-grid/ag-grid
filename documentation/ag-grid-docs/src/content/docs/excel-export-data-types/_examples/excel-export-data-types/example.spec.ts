@@ -1,4 +1,4 @@
-import { clickAllButtons, ensureGridReady, expect, test, waitForGridContent } from '@utils/grid/test-utils';
+import { ensureGridReady, expect, test, waitForGridContent } from '@utils/grid/test-utils';
 
 test.agExample(import.meta, () => {
     test.eachFramework('The single row renders the raw values across every typed column', async ({ agIdFor, page }) => {
@@ -22,8 +22,11 @@ test.agExample(import.meta, () => {
         await ensureGridReady(page);
         await waitForGridContent(page);
 
-        // Click the "Export to Excel" button that the page documents.
-        await clickAllButtons(page);
+        const [download] = await Promise.all([
+            page.waitForEvent('download'),
+            page.getByRole('button', { name: 'Export to Excel', exact: true }).click(),
+        ]);
+        expect(download.suggestedFilename()).toBe('export.xlsx');
 
         await expect(agIdFor.cell('0', 'negativeValue')).toContainText('-10');
     });

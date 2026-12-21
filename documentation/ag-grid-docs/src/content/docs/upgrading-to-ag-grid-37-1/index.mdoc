@@ -1,0 +1,12 @@
+---
+title: "Upgrading to AG Grid 37.1"
+description: "Migrate your $framework Data Grid to AG Grid 37.1."
+migrationVersion: "37.1.0"
+---
+
+## Deprecations
+
+### Excel Export APIs
+
+- `ExcelWorksheet`, `ExcelTable`, `ExcelColumn`, `ExcelRelationship`, `ExcelContentType` and `ExcelOOXMLTemplate` are deprecated. They remain available from `ag-grid-community` for type compatibility. The Excel export API does not use these interfaces.
+- `ExcelImagePosition.rowSpan` and `ExcelImagePosition.colSpan` are deprecated. Omit both properties. The exporter uses the image size, exported row heights and column widths to determine which cells the image spans. See [Image Positioning](./excel-export-images/#image-positioning).

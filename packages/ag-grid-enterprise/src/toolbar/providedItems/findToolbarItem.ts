@@ -1,14 +1,16 @@
-import type { ITooltipFeature } from 'ag-stack';
 import { _addManagedElementListeners, _debounce, _getActiveDomElement, _setDisabled, _translateTokens } from 'ag-stack';
 
 import type {
     AgColumn,
+    BuiltInTooltipControl,
+    ControlTooltipHost,
     FindChangedEvent,
     FindMatch,
     GridInputTextField,
     IInputToolbarItemParams,
     IToolbarItemComp,
     IToolbarItemParams,
+    TooltipLocation,
 } from 'ag-grid-community';
 import { AgInputTextField, Component, _createElement, _getAbsoluteRowIndex } from 'ag-grid-community';
 
@@ -24,14 +26,12 @@ function createMatchCount(inputId: string): HTMLLabelElement {
     });
 }
 
-export class FindToolbarItem extends Component implements IToolbarItemComp {
+export class FindToolbarItem extends Component implements IToolbarItemComp, ControlTooltipHost {
     private eInputField!: GridInputTextField;
     private eInput!: HTMLInputElement;
     private eMatchCount!: HTMLLabelElement;
     private ePrevButton!: HTMLButtonElement;
     private eNextButton!: HTMLButtonElement;
-    private previousTooltip?: ITooltipFeature;
-    private nextTooltip?: ITooltipFeature;
     private lastAnnouncement = '';
 
     constructor() {
@@ -98,18 +98,9 @@ export class FindToolbarItem extends Component implements IToolbarItemComp {
         });
         eGui.appendChild(this.eNextButton);
 
-        this.previousTooltip = this.addTooltip({
-            getGui: () => this.ePrevButton,
-            getLocation: () => 'toolbar',
-            control: 'findPrevious',
-            getTooltip: () => ({ value: localeTextFunc('tooltipFindPreviousMatch', 'Go to previous match') }),
-        });
-        this.nextTooltip = this.addTooltip({
-            getGui: () => this.eNextButton,
-            getLocation: () => 'toolbar',
-            control: 'findNext',
-            getTooltip: () => ({ value: localeTextFunc('tooltipFindNextMatch', 'Go to next match') }),
-        });
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        tooltipSourceSvc?.addControlTooltip(this, this.ePrevButton, 'findPrevious');
+        tooltipSourceSvc?.addControlTooltip(this, this.eNextButton, 'findNext');
 
         const updateFindSearchValueDebounced = _debounce(this, flushFindSearchValue, INPUT_DEBOUNCE_MS);
 
@@ -155,7 +146,11 @@ export class FindToolbarItem extends Component implements IToolbarItemComp {
     }
 
     public override destroy(): void {
-        this.beans.ariaAnnounce?.cancelAnnouncement('find');
+        const { ariaAnnounce, tooltipSourceSvc } = this.beans;
+        ariaAnnounce?.cancelAnnouncement('find');
+        // The buttons are unset when init stopped at its module check.
+        tooltipSourceSvc?.removeTooltip(this.ePrevButton);
+        tooltipSourceSvc?.removeTooltip(this.eNextButton);
         super.destroy();
     }
 
@@ -190,6 +185,17 @@ export class FindToolbarItem extends Component implements IToolbarItemComp {
         this.updateAnnouncement(this.getAnnouncement(findSearchValue, activeMatch, totalMatches), false);
     }
 
+    public getTooltipLocation(): TooltipLocation {
+        return 'toolbar';
+    }
+
+    public getControlTooltip(control: BuiltInTooltipControl): string {
+        const translate = this.getLocaleTextFunc();
+        return control === 'findPrevious'
+            ? translate('tooltipFindPreviousMatch', 'Go to previous match')
+            : translate('tooltipFindNextMatch', 'Go to next match');
+    }
+
     private updateMatchDisplay(findSearchValue: string | undefined, activeIndex: number, totalMatches: number): void {
         const hasSearch = !!findSearchValue?.length;
 
@@ -202,8 +208,9 @@ export class FindToolbarItem extends Component implements IToolbarItemComp {
 
         _setDisabled(this.ePrevButton, !hasMatches);
         _setDisabled(this.eNextButton, !hasMatches);
-        this.previousTooltip?.refreshTooltip();
-        this.nextTooltip?.refreshTooltip();
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        tooltipSourceSvc?.refreshControlTooltip(this.ePrevButton);
+        tooltipSourceSvc?.refreshControlTooltip(this.eNextButton);
     }
 
     private updateAnnouncement(announcement: string, announce: boolean): void {
@@ -224,10 +231,9 @@ export class FindToolbarItem extends Component implements IToolbarItemComp {
         if (!findSearchValue?.length) {
             return '';
         }
-        const counterText = `${activeMatch?.numOverall ?? 0}/${totalMatches}`;
         const rowIndex = activeMatch?.node.rowIndex;
         if (!activeMatch || rowIndex == null) {
-            return counterText;
+            return this.getMatchTotalAnnouncement(activeMatch?.numOverall ?? 0, totalMatches);
         }
         const { beans } = this;
         const row = _getAbsoluteRowIndex(beans, { rowIndex, rowPinned: activeMatch.node.rowPinned ?? null }) + 1;
@@ -252,5 +258,20 @@ export class FindToolbarItem extends Component implements IToolbarItemComp {
             'Match ${match} of ${total}, ${column}, row ${row}',
             { match: String(numOverall), total: String(totalMatches), column: columnName, row: String(row) }
         );
+    }
+
+    private getMatchTotalAnnouncement(matchIndex: number, totalMatches: number): string {
+        const { gos } = this;
+        const localeTextFunc = this.getLocaleTextFunc();
+        // An app's own locale that predates these keys falls back to the language-neutral counter, not English.
+        const hasAppLocale = gos.get('localeText') != null || gos.getCallback('getLocaleText') != null;
+        const counter = hasAppLocale ? `${matchIndex}/${totalMatches}` : null;
+        if (totalMatches === 0) {
+            return localeTextFunc('ariaFindNoMatches', counter ?? 'No matches');
+        }
+        const total = { total: String(totalMatches) };
+        return totalMatches === 1
+            ? _translateTokens(localeTextFunc, 'ariaFindSingleMatch', counter ?? '${total} match', total)
+            : _translateTokens(localeTextFunc, 'ariaFindMatchCount', counter ?? '${total} matches', total);
     }
 }

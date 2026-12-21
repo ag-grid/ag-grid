@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { extractSourceLinks, getSourceLinkShapeIssues, isCheckedSourceFile } from './sourceLinkShape';
+import {
+    type SourceLinkOptions,
+    extractSourceLinks,
+    getSourceLinkShapeIssues,
+    isCheckedSourceFile,
+} from './sourceLinkShape';
 
 const hrefs = (text: string, file: string) => extractSourceLinks(text, file).map(({ href }) => href);
-const rules = (text: string, file: string) => getSourceLinkShapeIssues(text, file).map(({ rule }) => rule);
+const rules = (text: string, file: string, options?: SourceLinkOptions) =>
+    getSourceLinkShapeIssues(text, file, options).map(({ rule }) => rule);
 
 describe('isCheckedSourceFile', () => {
     it.each(['src/pages/index.astro', 'src/components/Nav.tsx', 'src/content/faq.json', 'src/content/docs/a.mdoc'])(
@@ -79,7 +85,21 @@ describe('getSourceLinkShapeIssues', () => {
         expect(rules('[Pricing](/pricing)', 'src/content/docs/a.mdoc')).toEqual([]);
         expect(rules('{ "answer": "See [Pricing](/pricing)" }', 'src/content/faq.json')).toEqual([]);
         expect(rules('[Pricing](/pricing)', 'src/content/blog/a.md')).toEqual(['missing-trailing-slash']);
-        expect(rules('[Pricing](/pricing?utm_source=x)', 'src/content/docs/a.mdoc')).toEqual(['utm-parameters']);
+    });
+
+    it.each(['[Pricing](/pricing#plans)', '[Pricing](/pricing?a=1)', '[Rows](./row-data#sorting)'])(
+        'checks the slash on markdoc link %s unless the site adds it before the query or fragment',
+        (text) => {
+            expect(rules(text, 'src/content/docs/a.mdoc')).toEqual(['missing-trailing-slash']);
+            expect(rules(text, 'src/content/docs/a.mdoc', { slashBeforeSuffix: true })).toEqual([]);
+        }
+    );
+
+    it('still reports UTM parameters when the site adds the slash before the query', () => {
+        const options = { slashBeforeSuffix: true };
+        expect(rules('[Pricing](/pricing?utm_source=x)', 'src/content/docs/a.mdoc', options)).toEqual([
+            'utm-parameters',
+        ]);
     });
 
     it('checks markdoc framework links as root links, and reports them as written', () => {

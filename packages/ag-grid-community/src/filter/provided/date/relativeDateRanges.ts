@@ -58,21 +58,33 @@ const setStartOfMonth: RelativeDateFn = (date: Date) => {
     date.setDate(1);
     return setStartOfDay(date);
 };
+// Month changes always pass the day too: `setMonth(m)` keeps the day, so on the 29th-31st it rolls past a shorter month.
+/**
+ * Moves to midnight on the first day of the next month.
+ * @example setStartOfNextMonth(new Date(2026, 0, 31, 15)); // 1 Feb 2026 00:00 (not 3 Mar)
+ */
 const setStartOfNextMonth: RelativeDateFn = (date: Date) => {
-    date.setDate(1);
-    date.setMonth(date.getMonth() + 1);
+    date.setMonth(date.getMonth() + 1, 1);
     return setStartOfDay(date);
 };
+/**
+ * Moves to midnight on the first day of the current quarter.
+ * @example setStartOfQuarter(new Date(2026, 4, 31, 15)); // 1 Apr 2026 00:00 (not 1 May)
+ */
 const setStartOfQuarter: RelativeDateFn = (date: Date) => {
     const quarter = Math.floor(date.getMonth() / 3); // [0, 3]
-    date.setMonth(quarter * 3);
-    return setStartOfMonth(date);
+    date.setMonth(quarter * 3, 1);
+    return setStartOfDay(date);
 };
 
+/**
+ * Moves to midnight on the first day of the next quarter.
+ * @example setStartOfNextQuarter(new Date(2026, 7, 31, 15)); // 1 Oct 2026 00:00 (not 1 Nov)
+ */
 const setStartOfNextQuarter: RelativeDateFn = (date: Date) => {
     const quarter = Math.floor(date.getMonth() / 3); // [0, 3]
-    date.setMonth(quarter * 3 + 2);
-    return setStartOfNextMonth(date);
+    date.setMonth(quarter * 3 + 3, 1);
+    return setStartOfDay(date);
 };
 
 const setStartOfYear: RelativeDateFn = (date: Date) => {
@@ -87,6 +99,18 @@ const setPreviousDay: RelativeDateFn = (date: Date) => setPreviousNDay(date);
 const setPreviousWeek: RelativeDateFn = (date: Date) => setPreviousDay(setStartOfWeek(date));
 const setPreviousMonth: RelativeDateFn = (date: Date) => setPreviousDay(setStartOfMonth(date));
 const setPreviousQuarter: RelativeDateFn = (date: Date) => setPreviousDay(setStartOfQuarter(date));
+/**
+ * Moves back `n` months, clamping the day to the end of a shorter month. The time of day is kept.
+ * @example setPreviousNMonths(new Date(2026, 7, 31), 6); // 28 Feb 2026 (not 3 Mar)
+ * @example setPreviousNMonths(new Date(2028, 1, 29), 12); // 28 Feb 2027 (not 1 Mar)
+ */
+const setPreviousNMonths = (date: Date, n: number) => {
+    const day = date.getDate();
+    date.setMonth(date.getMonth() - n, 1);
+    const daysInMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+    date.setDate(Math.min(day, daysInMonth));
+    return date;
+};
 
 // Range fns
 const today: RelativeRangeFn = (from: Date, to: Date) => [setStartOfDay(from), setStartOfNextDay(to)];
@@ -113,19 +137,30 @@ const last90Days: RelativeRangeFn = (from: Date, to: Date) => [
     setStartOfNextDay(to),
 ];
 
-const last6Months: RelativeRangeFn = (from: Date, to: Date) => {
-    from.setFullYear(from.getFullYear() - 1);
-    from.setMonth(from.getMonth() + 6);
-    return [setStartOfDay(from), setStartOfNextDay(to)];
-};
-const last12Months: RelativeRangeFn = (from: Date, to: Date) => {
-    from.setFullYear(from.getFullYear() - 1);
-    return [setStartOfDay(from), setStartOfNextDay(to)];
-};
-const last24Months: RelativeRangeFn = (from: Date, to: Date) => {
-    from.setFullYear(from.getFullYear() - 2);
-    return [setStartOfDay(from), setStartOfNextDay(to)];
-};
+/**
+ * The six months up to and including today.
+ * @example last6Months(new Date(2026, 7, 31, 15), new Date(2026, 7, 31, 15)); // [28 Feb 2026 00:00, 1 Sep 2026 00:00)
+ */
+const last6Months: RelativeRangeFn = (from: Date, to: Date) => [
+    setStartOfDay(setPreviousNMonths(from, 6)),
+    setStartOfNextDay(to),
+];
+/**
+ * The twelve months up to and including today.
+ * @example last12Months(new Date(2028, 1, 29, 15), new Date(2028, 1, 29, 15)); // [28 Feb 2027 00:00, 1 Mar 2028 00:00)
+ */
+const last12Months: RelativeRangeFn = (from: Date, to: Date) => [
+    setStartOfDay(setPreviousNMonths(from, 12)),
+    setStartOfNextDay(to),
+];
+/**
+ * The 24 months up to and including today.
+ * @example last24Months(new Date(2028, 1, 29, 15), new Date(2028, 1, 29, 15)); // [28 Feb 2026 00:00, 1 Mar 2028 00:00)
+ */
+const last24Months: RelativeRangeFn = (from: Date, to: Date) => [
+    setStartOfDay(setPreviousNMonths(from, 24)),
+    setStartOfNextDay(to),
+];
 const lastYear: RelativeRangeFn = (from: Date, to: Date) => {
     from.setFullYear(from.getFullYear() - 1);
     to.setFullYear(to.getFullYear() - 1);
@@ -136,14 +171,22 @@ const nextYear: RelativeRangeFn = (from: Date, to: Date) => {
     to.setFullYear(to.getFullYear() + 1);
     return thisYear(from, to);
 };
+/**
+ * The whole of the next quarter.
+ * @example nextQuarter(new Date(2026, 4, 31, 15), new Date(2026, 4, 31, 15)); // [1 Jul 2026 00:00, 1 Oct 2026 00:00)
+ */
 const nextQuarter: RelativeRangeFn = (from: Date, to: Date) => {
-    from.setMonth(from.getMonth() + 3);
-    to.setMonth(to.getMonth() + 3);
+    from.setMonth(from.getMonth() + 3, 1);
+    to.setMonth(to.getMonth() + 3, 1);
     return thisQuarter(from, to);
 };
+/**
+ * The whole of the next month.
+ * @example nextMonth(new Date(2026, 0, 31, 15), new Date(2026, 0, 31, 15)); // [1 Feb 2026 00:00, 1 Mar 2026 00:00)
+ */
 const nextMonth: RelativeRangeFn = (from: Date, to: Date) => {
-    from.setMonth(from.getMonth() + 1);
-    to.setMonth(to.getMonth() + 1);
+    from.setMonth(from.getMonth() + 1, 1);
+    to.setMonth(to.getMonth() + 1, 1);
     return thisMonth(from, to);
 };
 const nextWeek: RelativeRangeFn = (from: Date, to: Date) => {

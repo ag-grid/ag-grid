@@ -748,6 +748,43 @@ describe('Column Spanning Keyboard Navigation', () => {
         });
     });
 
+    describe('editing across a column span', () => {
+        const columnDefs: ColDef[] = [
+            { field: 'athlete', editable: true },
+            { field: 'country', colSpan: ({ data }) => (data.country === 'US' ? 2 : 1) },
+            { field: 'sport', editable: true },
+            { field: 'year', editable: true },
+        ];
+
+        test.each([
+            ['US', 'athlete'],
+            ['Jamaica', 'sport'],
+        ])('Shift+Tab from year edits the previous editable cell for %s', (country, expected) => {
+            const api = gridsManager.createGrid('myGrid', { columnDefs, rowData: [{ country }] });
+            api.startEditingCell({ rowIndex: 0, colKey: 'year' });
+            dispatchKeyDown(KeyCode.TAB, { shiftKey: true });
+
+            expect(getActiveCellColId()).toBe(expected);
+            expect(api.getEditingCells().map((cell) => cell.colId)).toEqual([expected]);
+        });
+
+        test('full-row editing cannot modify a read-only span through a covered editable column', () => {
+            const row = { athlete: 'Phelps', country: 'US', sport: 'Swimming', year: '2012' };
+            const api = gridsManager.createGrid('myGrid', { columnDefs, rowData: [row], editType: 'fullRow' });
+            api.startEditingCell({ rowIndex: 0, colKey: 'athlete' });
+            const inputs = getGridElement(api)!.querySelectorAll<HTMLInputElement>('.ag-cell-inline-editing input');
+            const editing = api.getEditingCells().map((cell) => cell.colId);
+            for (const input of inputs) {
+                input.value = 'Changed';
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            dispatchKeyDown(KeyCode.ENTER);
+
+            expect(row).toEqual({ athlete: 'Changed', country: 'US', sport: 'Swimming', year: 'Changed' });
+            expect(editing).toEqual(['athlete', 'year']);
+        });
+    });
+
     test('Tab from the header onto a column that is not navigable steps on, unless navigateToNextCell returns null to stay', () => {
         const tabFromLastHeader = (navigateToNextCell?: () => null) => {
             const api = gridsManager.createGrid('myGrid', {

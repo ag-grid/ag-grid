@@ -38,7 +38,7 @@ on:
         # keeps non-agent PRs out of this workflow's run history.
         workflows: [CI]
         types: [completed]
-        branches: ['ghabot-ag-*']
+        branches: ['ghabot-ag-*', 'ghabot-dm-*']
 
     # A merged agent PR: re-point the ticket's PR-pinned repro Plunkers at the
     # staging CDN before the per-PR gh-pages preview is removed. Base-filtered to
@@ -308,6 +308,7 @@ jobs:
                   issue_key: ${{ steps.route.outputs.issue_key || needs.ci-success-handler.outputs.issue_key || env.ISSUE_KEY }}
                   ci_failure_run_url: ${{ needs.preflight.outputs.ci_failure_run_url }}
                   recycle_from: ${{ steps.route.outputs.prior_pr_outcome }}
+                  agent_timeout_minutes: ${{ needs.preflight.outputs.agent_timeout_minutes || '60' }}
                   jira_agent_app_id: ${{ vars.JIRA_AGENT_APP_ID }}
                   jira_agent_app_private_key: ${{ secrets.JIRA_AGENT_APP_PRIVATE_KEY }}
                   anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}

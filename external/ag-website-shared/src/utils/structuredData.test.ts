@@ -13,6 +13,7 @@ import {
     getDocsTopicId,
     getSoftwareApplicationId,
     getTechArticleId,
+    markdownToPlainText,
     serializeJsonLd,
 } from './structuredData';
 
@@ -604,5 +605,15 @@ describe('buildAgGridOrganization', () => {
         for (const url of urls) {
             expect(url).toMatch(/^https:\/\/[^/]+\//);
         }
+    });
+});
+
+describe('markdownToPlainText', () => {
+    test('strips emphasis and links but keeps the text of inline code as written', () => {
+        expect(
+            markdownToPlainText(
+                'Set **tree data** with [the option](./tree-data/): `treeDataChildrenField="__children"` and `my_field_name`.'
+            )
+        ).toBe('Set tree data with the option: treeDataChildrenField="__children" and my_field_name.');
     });
 });

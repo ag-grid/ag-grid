@@ -27,7 +27,7 @@ export class ValueCache extends BeanStub implements NamedBean {
         const cacheVersion = this.cacheVersion;
         if (rowNode.__cacheVersion !== cacheVersion) {
             rowNode.__cacheVersion = cacheVersion;
-            rowNode.__cacheData = {};
+            rowNode.__cacheData = Object.create(null);
         }
         rowNode.__cacheData[colId] = value;
     }

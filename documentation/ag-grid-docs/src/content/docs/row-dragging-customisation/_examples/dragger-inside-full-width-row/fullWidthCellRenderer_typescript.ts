@@ -6,33 +6,31 @@ export class FullWidthCellRenderer implements ICellRendererComp {
     init(params: ICellRendererParams) {
         // trick to convert string of html into dom object
         const eTemp = document.createElement('div');
-        eTemp.innerHTML = this.getTemplate(params);
+        eTemp.innerHTML = this.getTemplate();
         this.eGui = eTemp.firstElementChild as HTMLElement;
+
+        // the flower row shares the same data as the parent row
+        const data = params.node.data;
+        this.eGui.querySelector<HTMLImageElement>('[data-ref="eFlag"]')!.src =
+            `https://www.ag-grid.com/example-assets/large-flags/${data.code}.png`;
+        this.eGui.querySelector('[data-ref="eName"]')!.textContent = data.name;
+        this.eGui.querySelector('[data-ref="ePopulation"]')!.textContent = data.population;
+        this.eGui.querySelector('[data-ref="eLanguage"]')!.textContent = data.language;
+
         params.registerRowDragger(this.eGui, undefined, params.data.name, true);
         this.consumeMouseWheelOnCenterText();
     }
 
-    getTemplate(params: ICellRendererParams) {
-        // the flower row shares the same data as the parent row
-        const data = params.node.data;
-
+    getTemplate() {
         const template =
             '<div class="full-width-panel">' +
             '  <div class="full-width-flag">' +
-            '    <img border="0" src="https://www.ag-grid.com/example-assets/large-flags/' +
-            data.code +
-            '.png">' +
+            '    <img data-ref="eFlag" border="0">' +
             '  </div>' +
             '  <div class="full-width-summary">' +
-            '    <span class="full-width-title">' +
-            data.name +
-            '</span><br/>' +
-            '    <label><b>Population:</b> ' +
-            data.population +
-            '</label><br/>' +
-            '    <label><b>Language:</b> ' +
-            data.language +
-            '</label><br/>' +
+            '    <span data-ref="eName" class="full-width-title"></span><br/>' +
+            '    <label><b>Population:</b> <span data-ref="ePopulation"></span></label><br/>' +
+            '    <label><b>Language:</b> <span data-ref="eLanguage"></span></label><br/>' +
             '  </div>' +
             '  <div class="full-width-center">' +
             latinText() +

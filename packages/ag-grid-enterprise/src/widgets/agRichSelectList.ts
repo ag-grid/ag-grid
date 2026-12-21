@@ -1,4 +1,4 @@
-import type { HighlightTooltipEventType, VerticalDirection } from 'ag-stack';
+import type { VerticalDirection } from 'ag-stack';
 import {
     _addManagedElementListeners,
     _addOrRemoveAttribute,
@@ -28,7 +28,7 @@ const STATE_NO_RESULTS = 2;
 const STATE_READY_FOR_INPUT = 3;
 
 export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectListEvent> extends VirtualList<
-    Component<TEventType | AgRichSelectListEvent | HighlightTooltipEventType>,
+    Component<TEventType | AgRichSelectListEvent>,
     TValue,
     TEventType | AgRichSelectListEvent
 > {
@@ -478,10 +478,7 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
         return value != null && typeof value === 'object' ? this.valueFormatter(value) : String(value ?? '');
     }
 
-    private createRowComponent(
-        value: TValue,
-        listItemElement: HTMLElement
-    ): Component<AgRichSelectListEvent | HighlightTooltipEventType> {
+    private createRowComponent(value: TValue, listItemElement: HTMLElement): Component<AgRichSelectListEvent> {
         const row = new RichSelectRow<TValue>(this.params);
         listItemElement.setAttribute('id', `${ROW_COMPONENT_NAME}-${row.getCompId()}`);
         row.setParentComponent(this);
