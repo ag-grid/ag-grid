@@ -38,7 +38,7 @@ on:
         # keeps non-agent PRs out of this workflow's run history.
         workflows: [CI]
         types: [completed]
-        branches: ['ghabot-ag-*']
+        branches: ['ghabot-ag-*', 'ghabot-dm-*']
 
     # A merged agent PR: re-point the ticket's PR-pinned repro Plunkers at the
     # staging CDN before the per-PR gh-pages preview is removed. Base-filtered to
