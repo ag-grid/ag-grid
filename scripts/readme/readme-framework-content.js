@@ -12,7 +12,7 @@ ModuleRegistry.registerModules([AllCommunityModule]);
 
 <blockquote>
     <p>ℹ️ <b>Note:</b></p>
-    <p>To minimize bundle size, only register the modules you want to use. See the <a href="https://www.ag-grid.com/react-data-grid/modules/">Modules</a> page for more information.</p>
+    <p>To minimise bundle size, only register the modules you want to use. See the <a href="https://www.ag-grid.com/react-data-grid/modules/">Modules</a> page for more information.</p>
 </blockquote>
 
 **2. Import the React Data Grid**
@@ -75,7 +75,7 @@ ModuleRegistry.registerModules([AllCommunityModule]);
 
 <blockquote>
     <p>ℹ️ <b>Note:</b></p>
-    <p>To minimize bundle size, only register the modules you want to use. See the <a href="https://www.ag-grid.com/angular-data-grid/modules/">Modules</a> page for more information.</p>
+    <p>To minimise bundle size, only register the modules you want to use. See the <a href="https://www.ag-grid.com/angular-data-grid/modules/">Modules</a> page for more information.</p>
 </blockquote>
 
 **2. Import the Angular Data Grid**
@@ -146,7 +146,7 @@ ModuleRegistry.registerModules([AllCommunityModule]);
 
 <blockquote>
     <p>ℹ️ <b>Note:</b></p>
-    <p>To minimize bundle size, only register the modules you want to use. See the <a href="https://www.ag-grid.com/vue-data-grid/modules/">Modules</a> page for more information.</p>
+    <p>To minimise bundle size, only register the modules you want to use. See the <a href="https://www.ag-grid.com/vue-data-grid/modules/">Modules</a> page for more information.</p>
 </blockquote>
 
 **2. Import the Vue Data Grid**

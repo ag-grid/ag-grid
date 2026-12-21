@@ -2,7 +2,7 @@
 const { quickStartReact, quickStartAngular, quickStartVue3 } = require('./readme-framework-content');
 
 // README Files
-const patterns = [
+const packageReadmeList = [
     // Framework Packages
     'packages/ag-grid-angular/README.md',
     'packages/ag-grid-angular/projects/ag-grid-angular/README.md',
@@ -12,6 +12,8 @@ const patterns = [
     // Feature Modules
     'community-modules/locale/README.md',
     'community-modules/styles/README.md',
+    // Internal dependency of ag-grid-community, published to npm with the Grid README
+    'packages/ag-stack/README.md',
 ];
 
 // Dependencies
@@ -28,7 +30,6 @@ const seedProjectsPlaceholder = '<!-- SEED PROJECTS PLACEHOLDER -->';
 // Each seed row is tagged `<!-- framework: x -->`. Framework packages only list the seeds for their framework.
 const frameworkPackages = ['react', 'angular', 'vue'];
 const seedProjectRow = /\s*<tr>\s*<!-- framework: (\w+) -->[\s\S]*?<\/tr>/g;
-const packageReadmeList = patterns.flatMap((pattern) => fs.globSync(pattern));
 
 function titleCase(name) {
     return `${name.substring(0, 1).toLocaleUpperCase()}${name.substring(1)}`;
@@ -46,7 +47,6 @@ const getPackageName = (readme) => {
 const updateContent = (readme) => {
     let newReadme = '';
     const packageName = getPackageName(readme);
-    const isModule = readme.includes('community-modules');
     const isLibrary = libraries.includes(packageName);
     const framework = isLibrary ? 'javascript' : packageName.split('-').at(-1).replace('vue3', 'vue');
     const packageTitle = packageName
@@ -62,8 +62,7 @@ const updateContent = (readme) => {
         return rootReadme;
     }
 
-    // Don't alter ag-charts-community README
-    if (packageName === 'ag-grid-community') {
+    if (packageName === 'ag-grid-community' || readme.includes('packages/ag-stack')) {
         return rootReadme.replaceAll('./readme-assets/', '../../readme-assets/');
     }
 
@@ -72,16 +71,11 @@ const updateContent = (readme) => {
     newReadme = rootReadme
         .replace(seedProjectsBlock, seedProjectsPlaceholder)
         .replaceAll('https://www.ag-grid.com/javascript/', `https://www.ag-grid.com/${framework}/`)
-        .replaceAll('/ag-grid-community', isModule ? `/@ag-grid-community/${framework}` : `/${packageName}`)
+        .replaceAll('/ag-grid-community', `/${packageName}`)
         .replaceAll('/javascript-data-grid/', `/${framework}-data-grid/`)
         .replaceAll('$ npm install --save ag-grid-community', `$ npm install --save ${packageName}`)
         .replaceAll('./readme-assets/', '../../readme-assets/')
-        .replaceAll(
-            '?utm_source=ag-grid-readme',
-            isModule
-                ? `?utm_source=@ag-grid-community/${framework}-readme`
-                : `?utm_source=ag-grid-${packageTitle.toLowerCase()}-readme`
-        )
+        .replaceAll('?utm_source=ag-grid-readme', `?utm_source=ag-grid-${packageTitle.toLowerCase()}-readme`)
         .replaceAll('JavaScript', `${packageTitle}`)
         .replace(seedProjectsPlaceholder, () => seedProjects ?? '');
 
@@ -99,19 +93,11 @@ const updateContent = (readme) => {
     // Update Setup for Frameworks
     newReadme = updateSetup(newReadme, packageTitle);
 
-    // Update Installation for Modules
-    if (isModule) {
-        newReadme = newReadme.replaceAll(
-            `npm install --save ag-grid-${framework}`,
-            `npm install --save @ag-grid-community/core @ag-grid-community/${framework}`
-        );
-    }
-
     return newReadme;
 };
 
 const updateMainDescription = (content, packageTitle) => {
-    const newContent = `\t<p>AG Grid is a <strong>fully-featured</strong> and <strong>highly customizable</strong> ${packageTitle} Data Grid. It delivers <strong>outstanding performance</strong> and has <strong>no third-party dependencies</strong>.</p>\t`;
+    const newContent = `\t<p>AG Grid is a <strong>fully-featured</strong> and <strong>highly customisable</strong> ${packageTitle} Data Grid. It delivers <strong>outstanding performance</strong>, and its core packages have <strong>no third-party dependencies</strong>.</p>\t`;
 
     // Define the start and end markers
     const startMarker = '<!-- START MAIN DESCRIPTION -->';
@@ -180,12 +166,31 @@ const updateSetup = (content, packageTitle) => {
     return content.replace(regex, newSection);
 };
 
-for (const readme of packageReadmeList) {
-    prettier
-        .format(updateContent(readme), { filepath: './README.md', tabWidth: 4, singleQuote: true })
-        .then((result) => fs.writeFileSync(readme, result))
-        .catch((error) => {
-            console.error(error);
-            process.exitCode = 1;
-        });
+// Matches the `*.md` options resolved from `.prettierrc`, without loading its import-sort and astro plugins.
+const prettierOptions = { parser: 'markdown', printWidth: 120, tabWidth: 4, singleQuote: true, trailingComma: 'es5' };
+
+const checkOnly = process.argv.includes('--check');
+
+async function syncReadme(readme) {
+    const expected = await prettier.format(updateContent(readme), prettierOptions);
+    if (!checkOnly) {
+        fs.writeFileSync(readme, expected);
+        return true;
+    }
+    return fs.readFileSync(readme, 'utf8') === expected;
 }
+
+Promise.all(packageReadmeList.map(syncReadme))
+    .then((results) => {
+        const outOfDate = packageReadmeList.filter((_, i) => !results[i]);
+        if (outOfDate.length > 0) {
+            console.error(
+                `These READMEs are out of date with the root README.md:\n${outOfDate.map((r) => `  ${r}`).join('\n')}\nRun \`node scripts/readme/sync-readme.js\` (or \`yarn nx run all:sync-readmes\`) and commit the result.`
+            );
+            process.exitCode = 1;
+        }
+    })
+    .catch((error) => {
+        console.error(error);
+        process.exitCode = 1;
+    });
