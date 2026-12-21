@@ -72,7 +72,7 @@
     },
     "build:umd": {
       "executor": "ag-grid-task-autogen:esbuild-staged",
-      "dependsOn": ["^build:package"],
+      "dependsOn": ["^build:package", "build:package"],
       "inputs": [
         "{projectRoot}/package.json",
         "{projectRoot}/src/**/*",
