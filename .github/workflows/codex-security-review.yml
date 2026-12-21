@@ -78,6 +78,7 @@ jobs:
                   findings-app-id: ${{ secrets.SECURITY_AUTOFIX_APP_ID }}
                   findings-app-private-key: ${{ secrets.SECURITY_AUTOFIX_PRIVATE_KEY }}
                   min-severity: ${{ inputs.min_severity || 'medium' }}
-                  slack-bot-oauth-token: ${{ secrets.SLACK_BOT_OAUTH_TOKEN }}
+                  # Slack report off until the review runs green; findings are still tracked in the findings repo
+                  # slack-bot-oauth-token: ${{ secrets.SLACK_BOT_OAUTH_TOKEN }}
                   slack-channel: ${{ env.SLACK_CHANNEL }}
                   product-name: AG Grid
