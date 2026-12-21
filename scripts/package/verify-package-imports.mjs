@@ -14,7 +14,7 @@ const { packageDir, sourceEntries } = parseArgs(process.argv.slice(2));
 const packageJson = readJson(path.join(packageDir, 'package.json'));
 const { name } = packageJson;
 const declared = new Set(
-    ['dependencies', 'peerDependencies', 'peerDependenciesMeta', 'optionalDependencies'].flatMap((field) =>
+    ['dependencies', 'peerDependencies', 'optionalDependencies'].flatMap((field) =>
         Object.keys(packageJson[field] ?? {})
     )
 );
@@ -29,7 +29,11 @@ const importsByEntry = new Map(jsEntries.map((entry) => [entry, collectJsImports
 const declarationImports = collectDeclarationImports(packageDir);
 
 const undeclaredImporters = new Map();
-for (const [file, specifiers] of [...importsByEntry, ...declarationImports]) {
+const importsToCheck = [
+    ...[...importsByEntry].map(([file, specifiers]) => [file, specifiers, isDeclaredForRuntime]),
+    ...declarationImports.map(([file, specifiers]) => [file, specifiers, isDeclaredForTypes]),
+];
+for (const [file, specifiers, isDeclared] of importsToCheck) {
     for (const specifier of specifiers) {
         const packageName = toPackageName(specifier);
         if (packageName !== name && !isDeclared(packageName)) {
@@ -267,8 +271,13 @@ function readWorkspacePackageNames() {
     return names;
 }
 
-function isDeclared(packageName) {
-    return declared.has(packageName) || declared.has(`@types/${packageName.replace(/^@(.*)\//, '$1__')}`);
+function isDeclaredForRuntime(packageName) {
+    return declared.has(packageName);
+}
+
+// A declaration import is also satisfied by the package's DefinitelyTyped types.
+function isDeclaredForTypes(packageName) {
+    return isDeclaredForRuntime(packageName) || declared.has(`@types/${packageName.replace(/^@(.*)\//, '$1__')}`);
 }
 
 function isAsset(specifier) {
