@@ -9,6 +9,12 @@ function daysFromDate(d: Date): number {
     // Setters, not `Date.UTC`, which maps years 0-99 to 1900-1999.
     const wallClock = new Date(0);
     wallClock.setUTCFullYear(d.getFullYear(), d.getMonth(), d.getDate());
+    const startOfDay = new Date(d);
+    startOfDay.setHours(0, 0, 0, 0);
+    if (d.getTime() === startOfDay.getTime()) {
+        // Where DST skips midnight the day starts at 01:00, which still counts as a whole day.
+        return wallClock.getTime() / MS_PER_DAY;
+    }
     wallClock.setUTCHours(d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds());
     return wallClock.getTime() / MS_PER_DAY;
 }
