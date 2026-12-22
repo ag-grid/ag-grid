@@ -148,7 +148,7 @@ describeInTimezones('AI toolkit date schema', () => {
             ],
             ['an inferred cell data type', { field: 'date' }, DATE_PATTERN, 'YYYY-MM-DD'],
             ['cellDataType: false', { field: 'dateTime', cellDataType: false }, DATE_PATTERN, 'YYYY-MM-DD'],
-        ])('%s: the schema follows the time the filter writes', async (_, colDef, pattern, format) => {
+        ])('%s: the schema follows the filter includeTime rule', async (_, colDef, pattern, format) => {
             const api = await gridsManager.createGridAndWait('aiDateColumnSchema', {
                 columnDefs: [{ colId: 'col', filter: 'agDateColumnFilter', ...colDef }],
                 rowData: rowData(),

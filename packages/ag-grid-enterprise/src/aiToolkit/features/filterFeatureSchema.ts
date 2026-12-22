@@ -114,7 +114,7 @@ function buildColumnFilterSchema(
             ? [..._classifyFilterOptions(userFilterOptions, () => {}, _ADVANCED_FILTER_ONLY_OPTIONS).offered.keys()]
             : undefined;
         const useIsoSeparator = filterParams?.useIsoSeparator || false;
-        // Same rule as `DateFilter.createCondition`, so the models the grid writes pass the schema.
+        // Same rule `DateFilter.createCondition` uses to write the model.
         const includeTime: boolean =
             filterParams?.includeTime ?? beans.dataTypeSvc?.getDateIncludesTimeFlag(column.colDef.cellDataType) ?? true;
 
