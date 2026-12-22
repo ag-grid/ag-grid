@@ -1,7 +1,7 @@
 import { AdvancedFilterHarness, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import { it } from 'vitest';
 
-import type { GridApi } from 'ag-grid-community';
+import type { ColDef, GridApi } from 'ag-grid-community';
 import { ClientSideRowModelModule, DateFilterModule, TextFilterModule } from 'ag-grid-community';
 import { AdvancedFilterModule } from 'ag-grid-enterprise';
 
@@ -50,7 +50,7 @@ describeInTimezones('Advanced Filter date expressions', (timezone) => {
     });
     afterEach(() => gridsManager.reset());
 
-    function createGrid() {
+    function createGrid(dateColDef: Partial<ColDef> = {}) {
         const instants = [
             new Date('2020-10-10T23:30:00Z'),
             new Date('2020-10-10T00:30:00Z'),
@@ -61,7 +61,12 @@ describeInTimezones('Advanced Filter date expressions', (timezone) => {
         return gridsManager.createGridAndWait('advancedFilterDateExpressions', {
             columnDefs: [
                 { field: 'id' },
-                ...DATE_TYPES.map((type) => ({ field: type, cellDataType: type, filter: 'agDateColumnFilter' })),
+                ...DATE_TYPES.map((type) => ({
+                    field: type,
+                    cellDataType: type,
+                    filter: 'agDateColumnFilter',
+                    ...(type === 'date' ? dateColDef : undefined),
+                })),
             ],
             rowData: Object.values(DATE_STRINGS).map((value, id) => ({
                 id,
@@ -129,4 +134,56 @@ describeInTimezones('Advanced Filter date expressions', (timezone) => {
             expect(AdvancedFilterHarness.get(api).value).toBe(`[${COLUMN_NAMES[type]}] = "2020-10-10T23:30:00"`);
         }
     );
+
+    /** `new Date` reads a date-only string as UTC midnight, which is a time of day west or east of UTC. */
+    const WRITTEN_BY_UTC_PARSER: Record<TestTimezone, string> = {
+        UTC: '2020-10-10',
+        'America/New_York': '2020-10-09T20:00:00',
+        'Europe/London': '2020-10-10',
+        'Asia/Kolkata': '2020-10-10',
+        'Pacific/Auckland': '2020-10-10',
+        'America/Santiago': '2020-10-09T21:00:00',
+    };
+
+    it('a date column parsing to UTC midnight writes a model that reads back to the same rows', async () => {
+        const api = await createGrid({ valueParser: ({ newValue }) => new Date(newValue) });
+        const fromExpression = await applyExpression(api, 'date', '2020-10-10');
+        expect(fromExpression.model).toEqual({
+            filterType: 'date',
+            colId: 'date',
+            type: 'equals',
+            filter: WRITTEN_BY_UTC_PARSER[timezone],
+        });
+        api.setAdvancedFilterModel(fromExpression.model);
+        api.onFilterChanged();
+        await asyncSetTimeout(0);
+        expect(rowsPassing(api)).toEqual(fromExpression.rows);
+        expect(api.getAdvancedFilterModel()).toEqual(fromExpression.model);
+    });
+
+    it('a date column formatting without a time shows a time-bearing model as its day', async () => {
+        const api = await createGrid({
+            valueFormatter: ({ value }) => (value ? value.toLocaleDateString('en-GB') : ''),
+            valueParser: ({ newValue }) => {
+                const [day, month, year] = newValue.split('/').map(Number);
+                return new Date(year, month - 1, day);
+            },
+        });
+        api.setAdvancedFilterModel({
+            filterType: 'date',
+            colId: 'date',
+            type: 'equals',
+            filter: '2020-10-10T23:30:00',
+        });
+        api.onFilterChanged();
+        await asyncSetTimeout(0);
+        expect(AdvancedFilterHarness.get(api).value).toBe('[Date] = "10/10/2020"');
+        expect(rowsPassing(api)).toEqual([4]);
+        expect(api.getAdvancedFilterModel()).toEqual({
+            filterType: 'date',
+            colId: 'date',
+            type: 'equals',
+            filter: '2020-10-10',
+        });
+    });
 });

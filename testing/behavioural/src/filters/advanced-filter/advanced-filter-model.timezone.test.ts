@@ -145,6 +145,25 @@ describeInTimezones('Advanced Filter date models', (timezone) => {
         }
     );
 
+    test.each([
+        ['date', 'Date', [...AT_2330[timezone], 3]],
+        ['dateString', 'Date String', [1, 2, 3, 4, 5, 6, 7]],
+    ] as const)('%s inRange keeps the time of two bounds on the same day', async (type, columnName, rows) => {
+        const api = await createGrid();
+        const model = {
+            filterType: type,
+            colId: type,
+            type: 'inRange',
+            filter: '2020-10-10T23:00:00',
+            filterTo: '2020-10-10T23:45:00',
+        } as const;
+        expect(await apply(api, model)).toEqual({
+            rows,
+            model,
+            text: `[${columnName}] is between ("2020-10-10T23:00:00", "2020-10-10T23:45:00")`,
+        });
+    });
+
     test('dateTime equals is written with a T and matches the exact local instant', async () => {
         const api = await createGrid();
         const expected: [string, string, number[]][] = [
