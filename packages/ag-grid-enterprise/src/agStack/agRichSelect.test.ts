@@ -1,0 +1,134 @@
+import type { AgBeanCollection, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
+import { AgContext } from 'ag-stack';
+
+import type { AgRichSelectParams } from 'ag-grid-community';
+
+import type { AgRichSelectCallbacks } from './agRichSelect';
+import { AgRichSelect } from './agRichSelect';
+
+type TestProperties = IPropertiesService<BaseProperties>;
+type TestBeans = AgBeanCollection<BaseProperties, BaseEvents, unknown, TestProperties>;
+type TestRichSelect = AgRichSelect<TestBeans, BaseProperties, BaseEvents, unknown, TestProperties, string, string>;
+
+/** A bean that answers any method it does not define with a no-op. */
+function stubBean<T extends object>(members: T): T {
+    return new Proxy(members, {
+        get: (target, prop) => (prop in target ? (target as any)[prop] : () => undefined),
+    });
+}
+
+/** A bean collection holding only the services ag-stack declares: no grid beans such as `userCompFactory`. */
+function createBeans(): TestBeans {
+    const popupParent = document.body;
+    const context = new AgContext<any, any, any, any, any>({
+        providedBeanInstances: {
+            gos: stubBean({ get: (key: string) => (key === 'tabIndex' ? 0 : undefined) }),
+            eRootDiv: popupParent,
+            environment: stubBean({ isElementInThisInstance: () => true }),
+            eventSvc: stubBean({}),
+            iconSvc: { createIconNoSpan: () => document.createElement('span') },
+            ariaAnnounce: { announceValue: vi.fn(), cancelAnnouncement: vi.fn() },
+            popupSvc: stubBean({
+                getPopupParent: () => popupParent,
+                addPopup: ({ eChild }: { eChild: HTMLElement }) => {
+                    popupParent.appendChild(eChild);
+                    return { hideFunc: () => eChild.remove() };
+                },
+            }),
+        },
+        beanClasses: [],
+    });
+    return context.getBeans();
+}
+
+const CALLBACKS: AgRichSelectCallbacks<TestBeans> = {
+    stopPropagation: { isStopPropagation: () => false, stopPropagation: () => {} },
+    logError: () => {},
+    hasValueRenderer: false,
+};
+
+function createRichSelect(params: Partial<AgRichSelectParams<string, string>> = {}): {
+    select: TestRichSelect;
+    beans: TestBeans;
+} {
+    const beans = createBeans();
+    const select = beans.context.createBean(
+        new AgRichSelect<TestBeans, BaseProperties, BaseEvents, unknown, TestProperties, string, string>(
+            {
+                pickerAriaLabelKey: 'ariaLabelRichSelectField',
+                pickerAriaLabelValue: 'Rich Select Field',
+                pickerType: 'ag-list',
+                selectedTick: false,
+                maxPickerHeight: 120,
+                pillBackgroundColor: 'rgb(1, 2, 3)',
+                pillBorder: '2px solid rgb(4, 5, 6)',
+                ...params,
+            },
+            CALLBACKS
+        )
+    );
+    document.body.appendChild(select.getGui());
+    return { select, beans };
+}
+
+const getList = (select: TestRichSelect): any => (select as any).listComponent;
+
+describe('AgRichSelect with a bean collection that has no grid services', () => {
+    afterEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    it('renders the value and opens the picker at maxPickerHeight', () => {
+        const { select, beans } = createRichSelect({ valueList: ['Apple', 'Banana'], value: 'Banana' });
+
+        expect((beans as any).userCompFactory).toBeUndefined();
+        expect(select.getGui().querySelector('.ag-picker-field-display')!.textContent).toBe('Banana');
+
+        select.showPicker();
+
+        const ePicker = document.body.querySelector<HTMLElement>('.ag-rich-select-list')!;
+        expect(ePicker).not.toBeNull();
+        expect(ePicker.style.maxHeight).toBe('120px');
+        expect(getList(select).getCurrentList()).toEqual(['Apple', 'Banana']);
+    });
+
+    it('sets pillBackgroundColor and pillBorder on each multi-select pill', () => {
+        const { select } = createRichSelect({ multiSelect: true, valueList: ['A', 'B'], value: ['A', 'B'] as any });
+
+        const pills = Array.from(select.getGui().querySelectorAll<HTMLElement>('.ag-pill'));
+        expect(pills.map((pill) => pill.textContent!.trim())).toEqual(['A', 'B']);
+        for (const pill of pills) {
+            expect(pill.style.getPropertyValue('--ag-rich-select-pill-background-color')).toBe('rgb(1, 2, 3)');
+            expect(pill.style.getPropertyValue('--ag-rich-select-pill-border')).toBe('2px solid rgb(4, 5, 6)');
+        }
+    });
+
+    it('loads values from a promise', async () => {
+        const { select } = createRichSelect();
+        select.showPicker();
+
+        select.setValueList({ valueList: Promise.resolve(['Late']), refresh: true });
+        await vi.waitFor(() => expect(getList(select).getCurrentList()).toEqual(['Late']));
+    });
+
+    it('loads values from a paged source', async () => {
+        const { select } = createRichSelect();
+        const loadValuesPage = vi.fn(({ startRow }: { startRow: number }) =>
+            Promise.resolve({ values: [`row-${startRow}`, `row-${startRow + 1}`], lastRow: 2 })
+        );
+        select.setAsyncValuesSource({ source: { loadValuesPage, valuesPageSize: 2 } });
+        select.showPicker();
+
+        select.resetAsyncValues('');
+        await vi.waitFor(() => expect(getList(select).getCurrentList()).toEqual(['row-0', 'row-1']));
+        expect(loadValuesPage).toHaveBeenCalledWith(expect.objectContaining({ startRow: 0, endRow: 2 }));
+    });
+
+    it('ignores a cellRenderer and renders the value as text', () => {
+        const cellRenderer = vi.fn();
+        const { select } = createRichSelect({ valueList: ['Apple'], value: 'Apple', cellRenderer } as any);
+
+        expect(select.getGui().querySelector('.ag-picker-field-display')!.textContent).toBe('Apple');
+        expect(cellRenderer).not.toHaveBeenCalled();
+    });
+});
