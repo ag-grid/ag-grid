@@ -1,5 +1,8 @@
+import { _serialiseDate } from 'ag-stack';
+
 import type { ColumnModel } from '../columns/columnModel';
 import type { ColumnNameService } from '../columns/columnNameService';
+import type { DataTypeService } from '../columns/dataTypeService';
 import type { AgColumn } from '../entities/agColumn';
 import type { AgColumnGroup } from '../entities/agColumnGroup';
 import type { RowNode } from '../entities/rowNode';
@@ -29,6 +32,7 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
     private readonly colNames: ColumnNameService;
     public rowGroupColsSvc?: IRowGroupColsService;
     public valueSvc: ValueService;
+    private readonly dataTypeSvc?: DataTypeService;
     public gos: GridOptionsService;
     public readonly log: LogService;
     public processCellCallback?: (params: ProcessCellForExportParams) => string;
@@ -45,6 +49,7 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
             rowGroupColsSvc,
             colNames,
             valueSvc,
+            dataTypeSvc,
             gos,
             log,
             processCellCallback,
@@ -59,6 +64,7 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         this.rowGroupColsSvc = rowGroupColsSvc;
         this.colNames = colNames;
         this.valueSvc = valueSvc;
+        this.dataTypeSvc = dataTypeSvc;
         this.gos = gos;
         this.log = log;
         this.processCellCallback = processCellCallback;
@@ -116,9 +122,8 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         const valueSvc = this.valueSvc;
         if (this.processCellCallback) {
             const valueFrom = this.valueFrom;
-            return {
-                value:
-                    this.processCellCallback(
+            const result: unknown =
+                this.processCellCallback(
                         _addGridCommonParams(this.gos, {
                             accumulatedRowIndex,
                             column,
@@ -139,7 +144,10 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
                                 valueSvc.formatValue(column, node, valueToFormat) ??
                                 valueToFormat,
                         })
-                    ) ?? '',
+                    ) ?? '';
+            return {
+                value: result,
+                valueFormatted: result instanceof Date ? this.serialiseDate(result, column, node) : undefined,
             };
         }
 
@@ -151,16 +159,20 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         if (!isGrandTotalRow && (isFullWidthGroup || isMultiAutoCol)) {
             let concatenatedGroupValue: string = '';
             let pointer: RowNode | null = node;
+            const groupColumn = isFullWidthGroup ? undefined : column; // full width group doesn't have a column
             while (pointer && pointer.level !== -1) {
                 const { value, valueFormatted } = valueSvc.getValueForDisplay({
-                    column: isFullWidthGroup ? undefined : column, // full width group doesn't have a column
+                    column: groupColumn,
                     node: pointer,
                     includeValueFormatted: true,
                     exporting: true,
                     from: this.valueFrom,
                     transformValues: this.transformValues,
                 });
-                concatenatedGroupValue = ` -> ${valueFormatted ?? value ?? ''}${concatenatedGroupValue}`;
+                const text =
+                    valueFormatted ??
+                    (value instanceof Date ? (this.serialiseDate(value, groupColumn, pointer) ?? value) : value);
+                concatenatedGroupValue = ` -> ${text ?? ''}${concatenatedGroupValue}`;
                 pointer = pointer.parent;
             }
 
@@ -181,8 +193,38 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         });
         return {
             value: value ?? '',
-            valueFormatted,
+            valueFormatted: this.formatUnformattedDate(value, valueFormatted, column, node),
         };
+    }
+
+    protected formatUnformattedDate(
+        value: unknown,
+        valueFormatted: string | null | undefined,
+        column: AgColumn | undefined,
+        node: RowNode
+    ): string | null | undefined {
+        return valueFormatted == null && value instanceof Date ? this.serialiseDate(value, column, node) : valueFormatted;
+    }
+
+    /** Local `yyyy-mm-ddThh:mm:ss` text for a Date, date-only for `date` columns; `null` for an Invalid Date. */
+    protected serialiseDate(value: Date, column: AgColumn | undefined, node: RowNode): string | null {
+        if (Number.isNaN(value.getTime())) {
+            return null;
+        }
+        const typeColumn = this.getDateTypeColumn(column, node);
+        const dateOnly = !!typeColumn && this.dataTypeSvc?.getBaseDataType(typeColumn) === 'date';
+        return _serialiseDate(value, !dateOnly);
+    }
+
+    private getDateTypeColumn(column: AgColumn | undefined, node: RowNode): AgColumn | undefined {
+        if (!column) {
+            return node.rowGroupColumn ?? undefined;
+        }
+        const { showRowGroup } = column;
+        if (typeof showRowGroup === 'string') {
+            return column.showRowGroupSource ?? column;
+        }
+        return (showRowGroup === true && node.rowGroupColumn) || column;
     }
 
     private getHeaderName(

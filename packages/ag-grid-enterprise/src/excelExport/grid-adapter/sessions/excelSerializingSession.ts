@@ -476,6 +476,7 @@ export class ExcelSerializingSession
                 rawValue,
                 value: cellValue,
                 valueFormatted,
+                dateText: rawValue instanceof Date ? this.serialiseDate(rawValue, column, node) : undefined,
             };
             this.applyBodyCellFormat(input, column, node, rowIndex, mergeAcross != null);
             currentCells.push(this.createCell(input, note, mergeAcross));

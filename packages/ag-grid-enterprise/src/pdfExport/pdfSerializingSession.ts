@@ -332,15 +332,19 @@ export class PdfSerializingSession extends BaseGridSerializingSession<PdfCustomC
         isFullWidthGroup: boolean
     ): { value: unknown; valueFormatted?: string | null } {
         if (isRowGroupCell && !this.processCellCallback && !this.processRowGroupCallback) {
+            const groupColumn = isFullWidthGroup ? undefined : column;
             const { value, valueFormatted } = this.valueSvc.getValueForDisplay({
-                column: isFullWidthGroup ? undefined : column,
+                column: groupColumn,
                 node,
                 includeValueFormatted: true,
                 exporting: true,
                 from: this.valueFrom,
                 transformValues: this.transformValues,
             });
-            return { value: value ?? '', valueFormatted };
+            return {
+                value: value ?? '',
+                valueFormatted: this.formatUnformattedDate(value, valueFormatted, groupColumn, node),
+            };
         }
 
         return this.extractRowCellValue({

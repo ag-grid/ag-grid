@@ -1,4 +1,4 @@
-import { _isExpressionString, _isValidDate } from 'ag-stack';
+import { _isExpressionString, _isValidDate, _serialiseDate } from 'ag-stack';
 
 import type {
     ExcelData,
@@ -14,7 +14,15 @@ type ExcelCellConfig = Pick<ExcelExportParams, 'autoConvertFormulas'> & Pick<Gri
 
 type GridCellValue =
     | { source: 'custom'; value: string; declaredType?: ExcelData['type'] }
-    | { source: 'grid'; value: string | null; rawValue?: unknown; valueFormatted?: string | null; type?: 's' | 'f' };
+    | {
+          source: 'grid';
+          value: string | null;
+          rawValue?: unknown;
+          valueFormatted?: string | null;
+          /** Text for a Date written to a string cell; kept apart from `valueFormatted`, which merged cells drop. */
+          dateText?: string | null;
+          type?: 's' | 'f';
+      };
 
 interface AdaptedCellValue {
     type: ExcelOOXMLDataType;
@@ -42,8 +50,23 @@ export class ExcelCellAdapter implements ExcelAdapter<ExcelCellInput, AdaptedCel
             value = input.valueFormatted;
         }
 
-        return convertCellValue(getTypeFromStyle(this.config, style, value) ?? type, value);
+        const finalType = getTypeFromStyle(this.config, style, value) ?? type;
+        const date: unknown = value;
+        if (input.source === 'grid' && date instanceof Date && (finalType === 'd' || finalType === 's')) {
+            return convertDateCellValue(finalType, date, input.dateText);
+        }
+        return convertCellValue(finalType, value);
     }
+}
+
+function convertDateCellValue(type: 'd' | 's', date: Date, dateText?: string | null): AdaptedCellValue {
+    if (type === 's') {
+        return convertCellValue(type, dateText ?? String(date));
+    }
+    if (Number.isNaN(date.getTime())) {
+        return { type: 'empty', value: null, escaped: false };
+    }
+    return { type, value: _serialiseDate(date), escaped: false };
 }
 
 function getCustomCellType(

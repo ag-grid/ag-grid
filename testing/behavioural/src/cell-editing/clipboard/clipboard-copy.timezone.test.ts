@@ -28,6 +28,27 @@ describeInTimezones('date lock-in: clipboard copy', (timezone) => {
         await waitFor(() => expect(clipboardUtils.getText()).not.toBe(''));
     }
 
+    test('with useValueFormatterForExport false, copies Dates as local ISO text', async () => {
+        const api = await gridsManager.createGridAndWait('copy', {
+            cellSelection: true,
+            columnDefs: DATE_TYPES.map((type) => ({ field: type, cellDataType: type, useValueFormatterForExport: false })),
+            rowData: [
+                {
+                    date: local(2020, 10, 10),
+                    dateString: DATE_STRINGS.dateOnly,
+                    dateTime: local(2020, 10, 10, 23, 30, 15),
+                    dateTimeString: DATE_STRINGS.positiveOffset,
+                },
+            ],
+        });
+
+        await copyRow(api, 0);
+
+        expect(clipboardUtils.getText()).toBe(
+            ['2020-10-10', DATE_STRINGS.dateOnly, '2020-10-10T23:30:15', DATE_STRINGS.positiveOffset].join('\t')
+        );
+    });
+
     // AG-19885
     it.fails('preserves the original values across copy and paste', async () => {
         const withMs = local(2020, 10, 10, 23, 30, 15);

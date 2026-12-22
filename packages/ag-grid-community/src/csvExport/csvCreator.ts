@@ -46,7 +46,7 @@ export class CsvCreator
     }
 
     public createSerializingSession(params?: CsvExportParams): CsvSerializingSession {
-        const { colModel, colNames, rowGroupColsSvc, valueSvc, gos, log } = this.beans;
+        const { colModel, colNames, rowGroupColsSvc, valueSvc, dataTypeSvc, gos, log } = this.beans;
         const {
             processCellCallback,
             processHeaderCallback,
@@ -63,6 +63,7 @@ export class CsvCreator
             colModel,
             colNames,
             valueSvc,
+            dataTypeSvc,
             gos,
             log,
             processCellCallback: processCellCallback ?? undefined,

@@ -57,23 +57,41 @@ describeInTimezones('date lock-in: CSV export', () => {
     });
 
     // AG-19887
-    it.fails('with useValueFormatterForExport false, writes ISO instants for Dates', async () => {
+    test('with useValueFormatterForExport false, writes Dates as local ISO text, date-only for date columns', async () => {
         const api = await createGrid({ useValueFormatterForExport: false });
 
         expect(api.getDataAsCsv()).toBe(
             csv(
-                [
-                    local(2020, 10, 10, 23, 30, 15).toISOString(),
-                    local(2020, 10, 10, 23, 30, 15).toISOString(),
-                    '2020-10-10',
-                    '2020-10-10T23:30:00',
-                ],
-                [
-                    local(2020, 10, 11).toISOString(),
-                    local(2020, 10, 11).toISOString(),
-                    '2020-10-11',
-                    '2020-10-10T23:30:00+05:00',
-                ],
+                ['2020-10-10', '2020-10-10T23:30:15', '2020-10-10', '2020-10-10T23:30:00'],
+                ['2020-10-11', '2020-10-11T00:00:00', '2020-10-11', '2020-10-10T23:30:00+05:00'],
+                ['', '', '2020-10-12', '2020-10-10T23:30:00Z']
+            )
+        );
+    });
+
+    test('with useValueFormatterForExport false, a type extending date is date-only and an untyped Date keeps its time', async () => {
+        const api = await gridsManager.createGridAndWait('csv', {
+            dataTypeDefinitions: {
+                day: { baseDataType: 'date', extendsDataType: 'date', valueFormatter: () => 'F' },
+            },
+            columnDefs: [
+                { field: 'day', cellDataType: 'day', useValueFormatterForExport: false },
+                { field: 'untyped', cellDataType: false },
+                { field: 'invalid', cellDataType: 'dateTime', useValueFormatterForExport: false },
+            ],
+            rowData: [{ day: local(2020, 10, 10, 23, 30, 15), untyped: local(2020, 10, 10, 23, 30, 15), invalid: new Date(NaN) }],
+        });
+
+        expect(api.getDataAsCsv()).toBe('"Day","Untyped","Invalid"\r\n"2020-10-10","2020-10-10T23:30:15","Invalid Date"');
+    });
+
+    test('a Date returned by processCellCallback is written as local ISO text', async () => {
+        const api = await createGrid();
+
+        expect(api.getDataAsCsv({ processCellCallback: ({ value }) => value })).toBe(
+            csv(
+                ['2020-10-10', '2020-10-10T23:30:15', '2020-10-10', '2020-10-10T23:30:00'],
+                ['2020-10-11', '2020-10-11T00:00:00', '2020-10-11', '2020-10-10T23:30:00+05:00'],
                 ['', '', '2020-10-12', '2020-10-10T23:30:00Z']
             )
         );

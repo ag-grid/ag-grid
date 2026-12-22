@@ -142,7 +142,7 @@ export class PdfCreator
      * @returns A configured serialising session instance.
      */
     public createSerializingSession(params?: PdfExportParams): PdfSerializingSession {
-        const { colModel, colNames, rowGroupColsSvc, valueSvc, gos, log } = this.beans;
+        const { colModel, colNames, rowGroupColsSvc, valueSvc, dataTypeSvc, gos, log } = this.beans;
         const { processCellCallback, processHeaderCallback, processGroupHeaderCallback, processRowGroupCallback } =
             params ?? {};
         const resolveColor = this.getResolveColorValueFn();
@@ -153,6 +153,7 @@ export class PdfCreator
             colNames,
             rowGroupColsSvc,
             valueSvc,
+            dataTypeSvc,
             gos,
             log,
             resolveColor,
