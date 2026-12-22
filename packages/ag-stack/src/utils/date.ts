@@ -49,7 +49,7 @@ export function _serialiseDate(date: Date | null, includeTime = true, separator 
 }
 
 /**
- * Helper function to get the date parts of a date, with month and smaller parts two-digit. Used in set filter and group hierarchy.
+ * Helper function to get the date parts of a date, with the month and smaller parts two-digit. Used in set filter and group hierarchy.
  * @param d The date to get the parts from
  * @param includeTime Whether to include the time in the returned array
  * @returns The date parts as an array of strings or null if the date is null or undefined

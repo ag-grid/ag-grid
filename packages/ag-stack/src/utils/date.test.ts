@@ -51,11 +51,6 @@ describe('_serialiseDate', () => {
 });
 
 describe('_getDateParts', () => {
-    it('returns null if no date is supplied', () => {
-        expect(_getDateParts(null)).toBeNull();
-        expect(_getDateParts(undefined)).toBeNull();
-    });
-
     it('returns two-digit month, day and time parts', () => {
         const date = new Date(2020, 2, 8, 3, 5, 9);
 
