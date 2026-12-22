@@ -172,7 +172,7 @@ export class Environment
     protected override getAdditionalCss(): Map<string, string[]> {
         const additionalCss: Map<string, string[]> = new Map();
         additionalCss.set('core', [coreCSS]);
-        _addAdditionalCss(additionalCss, Array.from(_getAllRegisteredModules()));
+        _addAdditionalCss(additionalCss, Array.from(_getAllRegisteredModules(this.beans.context.getId())));
         return additionalCss;
     }
 

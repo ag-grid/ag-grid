@@ -134,10 +134,10 @@ describe('grid ids that name Object properties', () => {
     );
 });
 
-describe('all registered modules after a grid is unregistered', () => {
+describe('all registered modules for a grid', () => {
     const fixture = (moduleName: string, extra: object = {}) => ({ moduleName, version: '1.0.0', ...extra }) as Module;
 
-    test('keeps only modules registered globally or for a live grid', async () => {
+    test('includes only modules registered globally or for that grid', async () => {
         vi.resetModules();
         const { _registerModule, _unRegisterGridModules, _getAllRegisteredModules } = await import('./moduleRegistry');
         const globalModule = fixture('Global');
@@ -153,12 +153,14 @@ describe('all registered modules after a grid is unregistered', () => {
         _registerModule(sharedModule, 'b');
         _registerModule(rowModelModule, 'a');
 
-        expect(_getAllRegisteredModules()).toEqual(
+        expect(_getAllRegisteredModules('a')).toEqual(
             new Set([globalModule, gridModule, dependency, sharedModule, rowModelModule])
         );
+        expect(_getAllRegisteredModules('b')).toEqual(new Set([globalModule, sharedModule]));
 
         _unRegisterGridModules('a');
 
-        expect(_getAllRegisteredModules()).toEqual(new Set([globalModule, sharedModule]));
+        expect(_getAllRegisteredModules('a')).toEqual(new Set([globalModule]));
+        expect(_getAllRegisteredModules('b')).toEqual(new Set([globalModule, sharedModule]));
     });
 });

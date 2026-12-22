@@ -11,6 +11,8 @@ type ModuleStore = {
     [modelType in RowModelType | 'all']?: RowModelModuleStore;
 };
 
+const allGlobalModules = new Set<Module>();
+const allGridModules = new Map<string, Set<Module>>();
 const globalModulesMap: ModuleStore = {};
 const gridModulesMap = new Map<string, ModuleStore>();
 let currentModuleVersion = '';
@@ -22,6 +24,8 @@ let isUmd = false;
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
 export function _resetModuleRegistry(): void {
+    allGlobalModules.clear();
+    allGridModules.clear();
     for (const key of Object.keys(globalModulesMap) as (keyof ModuleStore)[]) {
         delete globalModulesMap[key];
     }
@@ -76,8 +80,15 @@ export function _registerModule(module: Module, gridId: string | undefined): voi
         areGridScopedModules = true;
         moduleStore = gridModulesMap.get(gridId) ?? {};
         gridModulesMap.set(gridId, moduleStore);
+        const gridModules = allGridModules.get(gridId);
+        if (gridModules) {
+            gridModules.add(module);
+        } else {
+            allGridModules.set(gridId, new Set([module]));
+        }
     } else {
         moduleStore = globalModulesMap;
+        allGlobalModules.add(module);
     }
     for (const rowModel of rowModels) {
         moduleStore[rowModel] ??= {};
@@ -95,6 +106,7 @@ export function _registerModule(module: Module, gridId: string | undefined): voi
 
 export function _unRegisterGridModules(gridId: string): void {
     gridModulesMap.delete(gridId);
+    allGridModules.delete(gridId);
 }
 
 export function _isModuleRegistered(moduleName: ModuleName, gridId: string, rowModel: RowModelType): boolean {
@@ -117,22 +129,9 @@ export function _getRegisteredModules(gridId: string, rowModel: RowModelType): M
     ];
 }
 
-function addStoreModules(store: ModuleStore, modules: Set<Module>): void {
-    const rowModelStores = Object.values(store);
-    for (let i = 0, len = rowModelStores.length; i < len; ++i) {
-        const storeModules = Object.values(rowModelStores[i]!);
-        for (let j = 0, moduleCount = storeModules.length; j < moduleCount; ++j) {
-            modules.add(storeModules[j]);
-        }
-    }
-}
-
-/** Modules registered globally or for a grid that has not been destroyed. */
-export function _getAllRegisteredModules(): Set<Module> {
-    const modules = new Set<Module>();
-    addStoreModules(globalModulesMap, modules);
-    gridModulesMap.forEach((gridModules) => addStoreModules(gridModules, modules));
-    return modules;
+/** Modules for every row model, registered globally or for the given grid. */
+export function _getAllRegisteredModules(gridId: string): Set<Module> {
+    return new Set([...allGlobalModules, ...(allGridModules.get(gridId) ?? [])]);
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
