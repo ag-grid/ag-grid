@@ -6,6 +6,7 @@ import {
     themeMaterial,
     themeOpal,
     themeQuartz,
+    themeQuartzAA,
 } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
@@ -17,11 +18,12 @@ if (process.env.NODE_ENV !== 'production') {
 ModuleRegistry.registerModules([AllEnterpriseModule]);
 
 const themes: Record<string, Theme> = {
+    quartzAA: themeQuartzAA,
     quartz: themeQuartz,
     opal: themeOpal,
     material: themeMaterial,
 };
-const theme = themeQuartz;
+const theme = themeQuartzAA;
 
 const columnDefs: ColDef[] = [{ field: 'make' }, { field: 'model' }, { field: 'price' }];
 

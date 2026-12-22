@@ -36,6 +36,7 @@ interface ToolbarProps {
 }
 
 const options: Record<string, string> = {
+    quartzAA: 'Quartz AA',
     quartz: 'Quartz',
     material: 'Material',
     opal: 'Opal',

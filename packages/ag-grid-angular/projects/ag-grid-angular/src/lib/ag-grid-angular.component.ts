@@ -2082,7 +2082,7 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * The string "legacy" is deprecated, and opts back into the v32 style of theming
      * using the CSS files in `ag-grid-community/styles`.
      *
-     * @default themeQuartz
+     * @default themeQuartzAA
      */
     @Input() public theme: Theme | StaticCssTheme | 'legacy' | undefined = undefined;
     /** If your theme uses a font that is available on Google Fonts, pass true to load it from Google's CDN.
