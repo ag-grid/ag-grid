@@ -6,6 +6,7 @@ import type { Theme } from './theme';
 import { _asThemeImpl, createSharedTheme } from './themeImpl';
 import type { ThemeLogger } from './themeLogger';
 import type { AdditionalParamTypes } from './themeTypeUtils';
+import { paramToVariableName } from './themeUtils';
 
 type TestParams = SharedThemeParams & Record<string, unknown>;
 
@@ -91,11 +92,12 @@ describe('additional param types', () => {
     ])('have no effect on other themes (%s)', (_order, param, plainFirst) => {
         const plain = createTestTheme().withParams({ [param]: 4 });
         const extended = createTestTheme({ pattern: patternToCss }).withParams({ [param]: 4 });
-        const extendedCssFirst = plainFirst ? undefined : paramsCss(extended);
-        const plainCss = paramsCss(plain);
-        const extendedCss = extendedCssFirst ?? paramsCss(extended);
-        const variable = param.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
-        expect(plainCss).toContain(`--ag-${variable}: var(--ag-inherited-${variable}, 4px);`);
-        expect(extendedCss).toContain(`--ag-${variable}: var(--ag-inherited-${variable}, pattern(4));`);
+        for (const theme of plainFirst ? [plain, extended] : [extended, plain]) {
+            paramsCss(theme);
+        }
+        const name = paramToVariableName(param);
+        const inherited = name.replace('--ag-', '--ag-inherited-');
+        expect(paramsCss(plain)).toContain(`${name}: var(${inherited}, 4px);`);
+        expect(paramsCss(extended)).toContain(`${name}: var(${inherited}, pattern(4));`);
     });
 });
