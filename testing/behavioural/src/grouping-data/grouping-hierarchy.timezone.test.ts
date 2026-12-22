@@ -162,11 +162,15 @@ describeInTimezones('date lock-in: group hierarchy', (timezone) => {
     });
 
     test.each([
-        { type: 'date', value: local(2020, 3, 8, 3, 5), path: '2020 / 03 / 08 / 03 / :05 / 2020-03-08' },
-        { type: 'dateTime', value: local(2020, 3, 8, 3, 5), path: '2020 / 03 / 08 / 03 / :05 / 2020-03-08T03:05:00' },
-        { type: 'dateString', value: '2020-03-08', path: '2020 / 03 / 08 / 00 / :00 / 2020-03-08' },
+        { type: 'date', value: () => local(2020, 3, 8, 3, 5), path: '2020 / 03 / 08 / 03 / :05 / 2020-03-08' },
+        {
+            type: 'dateTime',
+            value: () => local(2020, 3, 8, 3, 5),
+            path: '2020 / 03 / 08 / 03 / :05 / 2020-03-08T03:05:00',
+        },
+        { type: 'dateString', value: () => '2020-03-08', path: '2020 / 03 / 08 / 00 / :00 / 2020-03-08' },
     ] as const)('$type pads a single-digit month', async ({ type, value, path }) => {
-        const api = await createHierarchyGrid(type, [value]);
+        const api = await createHierarchyGrid(type, [value()]);
 
         expect(leafPaths(api)).toEqual({ 0: path });
     });
