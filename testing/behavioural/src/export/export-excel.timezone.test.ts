@@ -87,7 +87,6 @@ describeInTimezones('date lock-in: Excel export', () => {
         ]);
     });
 
-    // AG-19887
     test('with useValueFormatterForExport false, writes Dates as local ISO text, date-only for date columns', async () => {
         const api = await createGrid({ useValueFormatterForExport: false });
 
@@ -111,7 +110,6 @@ describeInTimezones('date lock-in: Excel export', () => {
         ]);
     });
 
-    // AG-19887
     test.each([true, false])(
         'an Excel style with dataType DateTime writes Dates as yyyy-mm-ddThh:mm:ss in d cells (useValueFormatterForExport %s)',
         async (useValueFormatterForExport) => {

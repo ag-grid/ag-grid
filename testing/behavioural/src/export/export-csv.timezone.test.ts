@@ -55,7 +55,6 @@ describeInTimezones('date lock-in: CSV export', () => {
         );
     });
 
-    // AG-19887
     test('with useValueFormatterForExport false, writes Dates as local ISO text, date-only for date columns', async () => {
         const api = await createGrid({ useValueFormatterForExport: false });
 
