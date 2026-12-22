@@ -64,18 +64,17 @@ export class AgAutocompleteList extends AgPopupComponent<
 
     private virtualList: VirtualList<AutocompleteRowComponent, AutocompleteEntry>;
 
-    private autocompleteEntries: AutocompleteEntry[];
-
-    // as the user moves the mouse, the selectedValue changes
-    private selectedValue: AutocompleteEntry;
-    /** Where `selectedValue` sits, so a list is not searched on every mousemove. */
+    /** The selected entry's position in `params.autocompleteEntries`, kept while a search shows nothing. */
+    private selectedEntryIndex = -1;
+    /** The row showing the selected entry, so a list is not searched on every mousemove. */
     private selectedIndex = -1;
 
     private searchString = '';
     private lastAutoListHeight: number | null = null;
     /** OPTIMIZATION: each entry's search text lower-cased once, as the entries are fixed for the list's life. */
     private lowerCaseTexts: string[] | undefined;
-    private optionIndexes: Map<AutocompleteEntry, number> | undefined;
+    /** Each shown entry's position in `params.autocompleteEntries`, naming its option; null while all are shown. */
+    private shownEntryIndexes: number[] | null = null;
 
     constructor(
         private readonly params: {
@@ -100,7 +99,6 @@ export class AgAutocompleteList extends AgPopupComponent<
 
     public postConstruct(): void {
         this.setupLoading();
-        this.autocompleteEntries = this.params.autocompleteEntries;
         this.virtualList = this.createManagedBean(
             new VirtualList({
                 cssIdentifier: 'autocomplete',
@@ -116,8 +114,8 @@ export class AgAutocompleteList extends AgPopupComponent<
         this.eList.appendChild(virtualListGui);
 
         virtualList.setModel({
-            getRowCount: () => this.autocompleteEntries.length,
-            getRow: (index: number) => this.autocompleteEntries[index],
+            getRowCount: () => this.getShownCount(),
+            getRow: (index: number) => this.params.autocompleteEntries[this.getEntryIndex(index)],
         });
 
         this.addManagedListeners(virtualListGui, {
@@ -147,10 +145,8 @@ export class AgAutocompleteList extends AgPopupComponent<
     public getActiveOptionId(): string | null {
         const index = this.selectedIndex;
 
-        // The cached position is only good while it still holds the selection, the entries having changed.
-        return index >= 0 && this.autocompleteEntries[index] === this.selectedValue
-            ? this.getOptionId(this.selectedValue)
-            : null;
+        // The cached row is only good while it still shows the selection, the search having changed.
+        return index >= 0 && this.getEntryIndex(index) === this.selectedEntryIndex ? this.getOptionId(index) : null;
     }
 
     public getListId(): string {
@@ -160,19 +156,20 @@ export class AgAutocompleteList extends AgPopupComponent<
     public onNavigationKeyDown(event: any, key: string): void {
         // if we don't preventDefault the page body and/or grid scroll will move.
         event.preventDefault();
-        if (!this.autocompleteEntries.length) {
+        const shownCount = this.getShownCount();
+        if (!shownCount) {
             return;
         }
 
         const cachedIndex = this.selectedIndex;
-        const oldIndex = this.autocompleteEntries[cachedIndex] === this.selectedValue ? cachedIndex : -1;
+        const oldIndex = this.getEntryIndex(cachedIndex) === this.selectedEntryIndex ? cachedIndex : -1;
         let nextIndex = 0;
         if (oldIndex >= 0) {
             const isPage = key === KeyCode.PAGE_UP || key === KeyCode.PAGE_DOWN;
             const step = isPage ? this.getPageSize() : 1;
             nextIndex = key === KeyCode.UP || key === KeyCode.PAGE_UP ? oldIndex - step : oldIndex + step;
         }
-        const lastIndex = this.autocompleteEntries.length - 1;
+        const lastIndex = shownCount - 1;
 
         this.setSelectedValue(_clamp(nextIndex, 0, lastIndex));
     }
@@ -190,7 +187,7 @@ export class AgAutocompleteList extends AgPopupComponent<
             this.runSearch();
         } else {
             // reset
-            this.autocompleteEntries = this.params.autocompleteEntries;
+            this.shownEntryIndexes = null;
             this.refreshVirtualList();
             this.checkSetSelectedValue(0);
             this.updateListHeight();
@@ -198,14 +195,14 @@ export class AgAutocompleteList extends AgPopupComponent<
     }
 
     /**
-     * Entries holding the search string, and the index of the one to suggest: the shortest starting with
-     * it, otherwise the shortest holding it, the first offered winning a tie. `-1` where nothing matched.
+     * Positions in `params.autocompleteEntries` of the entries holding the search string; `topIndex`, within `matches`,
+     * the one to suggest: shortest starting with it, else shortest holding it, first wins a tie, -1 if none.
      */
-    private runContainsSearch(searchString: string): { matches: AutocompleteEntry[]; topIndex: number } {
+    private runContainsSearch(searchString: string): { matches: number[]; topIndex: number } {
         const entries = this.params.autocompleteEntries;
         const lowerCaseSearchString = searchString.toLocaleLowerCase();
         const texts = this.getLowerCaseTexts();
-        const matches: AutocompleteEntry[] = [];
+        const matches: number[] = [];
         let topIndex = -1;
         let topLength = 0;
         let topStartsWith = false;
@@ -226,19 +223,18 @@ export class AgAutocompleteList extends AgPopupComponent<
                 topLength = length;
                 topStartsWith = startsWith;
             }
-            matches.push(entry);
+            matches.push(i);
         }
         return { matches, topIndex };
     }
 
-    private runStartsWithSearch(searchString: string): AutocompleteEntry[] {
-        const entries = this.params.autocompleteEntries;
+    private runStartsWithSearch(searchString: string): number[] {
         const lowerCaseSearchString = searchString.toLocaleLowerCase();
         const texts = this.getLowerCaseTexts();
-        const matches: AutocompleteEntry[] = [];
-        for (let i = 0, len = entries.length; i < len; ++i) {
+        const matches: number[] = [];
+        for (let i = 0, len = texts.length; i < len; ++i) {
             if (texts[i].startsWith(lowerCaseSearchString)) {
-                matches.push(entries[i]);
+                matches.push(i);
             }
         }
         return matches;
@@ -264,7 +260,7 @@ export class AgAutocompleteList extends AgPopupComponent<
         const { useStartsWithSearch, suggestFirstMatch, forceLastSelection } = this.params;
         const searchString = this.searchString;
 
-        let matches: AutocompleteEntry[];
+        let matches: number[];
         let topIndex = 0;
         if (useStartsWithSearch) {
             matches = this.runStartsWithSearch(searchString);
@@ -275,13 +271,17 @@ export class AgAutocompleteList extends AgPopupComponent<
             }
         }
 
-        const selectedValue = this.selectedValue;
-        if (!matches.length && selectedValue && forceLastSelection?.(selectedValue, searchString)) {
-            matches = [selectedValue];
+        const selectedEntryIndex = this.selectedEntryIndex;
+        if (
+            !matches.length &&
+            selectedEntryIndex >= 0 &&
+            forceLastSelection?.(this.params.autocompleteEntries[selectedEntryIndex], searchString)
+        ) {
+            matches = [selectedEntryIndex];
             topIndex = 0;
         }
 
-        this.autocompleteEntries = matches;
+        this.shownEntryIndexes = matches;
         this.refreshVirtualList();
         this.updateListHeight();
         this.checkSetSelectedValue(topIndex);
@@ -292,7 +292,7 @@ export class AgAutocompleteList extends AgPopupComponent<
             return;
         }
 
-        const rowCount = this.autocompleteEntries.length;
+        const rowCount = this.getShownCount();
         const rowHeight = this.virtualList.getRowHeight();
         const maxItems = this.params.maxVisibleItems ?? rowCount;
         const visibleCount = Math.min(rowCount, maxItems);
@@ -315,9 +315,10 @@ export class AgAutocompleteList extends AgPopupComponent<
     }
 
     private checkSetSelectedValue(index: number): void {
-        if (index >= 0 && index < this.autocompleteEntries.length) {
-            this.setSelectedValue(index);
+        if (index < 0 || index >= this.getShownCount()) {
+            return;
         }
+        this.setSelectedValue(index);
     }
 
     private refreshVirtualList(): void {
@@ -329,17 +330,18 @@ export class AgAutocompleteList extends AgPopupComponent<
     }
 
     private setSelectedValue(index: number): void {
-        const value = this.autocompleteEntries[index];
         // An empty list has no row to point at, so the position stays unset rather than naming row 0.
-        this.selectedIndex = value === undefined ? -1 : index;
+        const isShown = index < this.getShownCount();
+        const entryIndex = isShown ? this.getEntryIndex(index) : -1;
+        this.selectedIndex = isShown ? index : -1;
 
-        if (this.selectedValue === value) {
+        if (this.selectedEntryIndex === entryIndex) {
             this.refreshRenderedRowsAria();
             this.refreshActiveDescendant();
             return;
         }
 
-        this.selectedValue = value;
+        this.selectedEntryIndex = entryIndex;
         this.virtualList.ensureIndexVisible(index);
 
         this.refreshRenderedRowsAria();
@@ -368,38 +370,32 @@ export class AgAutocompleteList extends AgPopupComponent<
         listItemElement: HTMLElement,
         rowIndex: number
     ): void {
-        const entry = this.autocompleteEntries[rowIndex];
-        const isSelected = entry === this.selectedValue;
+        const isSelected = this.getEntryIndex(rowIndex) === this.selectedEntryIndex;
 
         rowComponent.updateSelected(isSelected);
         _setAriaSelected(listItemElement, isSelected);
-        const optionId = this.getOptionId(entry);
-        if (optionId) {
-            listItemElement.setAttribute('id', optionId);
-        }
+        listItemElement.setAttribute('id', this.getOptionId(rowIndex));
     }
 
     /** The id follows the entry, not its filtered position, so the active reference only changes when the suggestion does. */
-    private getOptionId(entry: AutocompleteEntry): string | null {
-        let indexes = this.optionIndexes;
-        if (!indexes) {
-            const entries = this.params.autocompleteEntries;
-            indexes = new Map();
-            for (let i = 0, len = entries.length; i < len; ++i) {
-                indexes.set(entries[i], i);
-            }
-            this.optionIndexes = indexes;
-        }
-        const index = indexes.get(entry);
-        return index === undefined ? null : `${this.getListId()}-option-${index}`;
+    private getOptionId(rowIndex: number): string {
+        return `${this.getListId()}-option-${this.getEntryIndex(rowIndex)}`;
     }
 
+    private getEntryIndex(rowIndex: number): number {
+        const shownEntryIndexes = this.shownEntryIndexes;
+        return shownEntryIndexes ? shownEntryIndexes[rowIndex] : rowIndex;
+    }
+
+    private getShownCount(): number {
+        return (this.shownEntryIndexes ?? this.params.autocompleteEntries).length;
+    }
     private createRowComponent(
         value: AutocompleteEntry,
         listItemElement: HTMLElement,
         rowIndex: number
     ): AutocompleteRowComponent {
-        const selected = value === this.selectedValue;
+        const selected = this.getEntryIndex(rowIndex) === this.selectedEntryIndex;
         let row = this.params.rowComponentCreator?.(value, selected);
         if (row) {
             this.createBean(row);
@@ -431,9 +427,9 @@ export class AgAutocompleteList extends AgPopupComponent<
     }
 
     public getSelectedValue(): AutocompleteEntry | null {
-        if (!this.autocompleteEntries.length) {
+        if (!this.getShownCount()) {
             return null;
         }
-        return this.selectedValue ?? null;
+        return this.params.autocompleteEntries[this.selectedEntryIndex] ?? null;
     }
 }
