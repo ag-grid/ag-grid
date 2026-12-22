@@ -341,17 +341,23 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
         if (!date || Number.isNaN(date.getTime())) {
             return dateOnly;
         }
-        if (this.readsBackAs(column, isString, dateOnly!, date)) {
-            return dateOnly;
-        }
-        const text = this.formatDateOperand({ filter: dateOnly!, colId: column.getColId() }, isString, true);
-        return text != null && this.readsBackAs(column, isString, text, date) ? dateOnly : _serialiseDate(date, true);
+        const text = this.formatDateOperand({ filter: dateOnly!, colId: column.getColId() }, isString, false);
+        const readsBack =
+            (text != null && this.readsBackAs(column, isString, text, date)) ||
+            this.readsBackAs(column, isString, dateOnly!, date);
+        return readsBack ? dateOnly : _serialiseDate(date, true);
     }
 
     /** Whether operand `text` evaluates to `date`, read as `colFilterExpressionParser` reads an operand. */
     private readsBackAs(column: AgColumn, isString: boolean, text: string, date: Date): boolean {
-        const parsed = this.valueSvc.parseValue(column, null, text, undefined);
-        const reread = isString ? this.dataTypeSvc?.getDateParserFunction(column)(parsed) : parsed;
+        let reread: unknown;
+        try {
+            const parsed = this.valueSvc.parseValue(column, null, text, undefined);
+            reread = isString ? this.dataTypeSvc?.getDateParserFunction(column)(parsed) : parsed;
+        } catch {
+            // The column's own parser is probed with text it may never have been written to read.
+            return false;
+        }
         return reread instanceof Date && reread.getTime() === date.getTime();
     }
 

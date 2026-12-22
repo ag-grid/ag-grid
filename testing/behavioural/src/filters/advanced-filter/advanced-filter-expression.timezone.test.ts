@@ -173,29 +173,22 @@ describeInTimezones('Advanced Filter date expressions', (timezone) => {
         });
     });
 
-    it('a date column formatting without a time shows a time-bearing model as its day', async () => {
+    it('a date column reading only its own format keeps a typed date and shows a time-bearing model as its day', async () => {
         const api = await createGrid({
             valueFormatter: ({ value }) => (value ? value.toLocaleDateString('en-GB') : ''),
             valueParser: ({ newValue }) => {
-                const [day, month, year] = newValue.split('/').map(Number);
+                const [, day, month, year] = /^(\d+)\/(\d+)\/(\d+)$/.exec(newValue)!.map(Number);
                 return new Date(year, month - 1, day);
             },
         });
-        api.setAdvancedFilterModel({
-            filterType: 'date',
-            colId: 'date',
-            type: 'equals',
-            filter: '2020-10-10T23:30:00',
-        });
+        const dateOnly = { filterType: 'date', colId: 'date', type: 'equals', filter: '2020-10-10' } as const;
+        expect((await applyExpression(api, 'date', '10/10/2020')).model).toEqual(dateOnly);
+
+        api.setAdvancedFilterModel({ ...dateOnly, filter: '2020-10-10T23:30:00' });
         api.onFilterChanged();
         await asyncSetTimeout(0);
         expect(AdvancedFilterHarness.get(api).value).toBe('[Date] = "10/10/2020"');
         expect(rowsPassing(api)).toEqual([4]);
-        expect(api.getAdvancedFilterModel()).toEqual({
-            filterType: 'date',
-            colId: 'date',
-            type: 'equals',
-            filter: '2020-10-10',
-        });
+        expect(api.getAdvancedFilterModel()).toEqual(dateOnly);
     });
 });
