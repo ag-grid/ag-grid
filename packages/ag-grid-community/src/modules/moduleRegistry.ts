@@ -11,8 +11,6 @@ type ModuleStore = {
     [modelType in RowModelType | 'all']?: RowModelModuleStore;
 };
 
-const allGlobalModules = new Set<Module>();
-const allGridModules = new Map<string, Set<Module>>();
 const globalModulesMap: ModuleStore = {};
 const gridModulesMap = new Map<string, ModuleStore>();
 let currentModuleVersion = '';
@@ -24,8 +22,6 @@ let isUmd = false;
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
 export function _resetModuleRegistry(): void {
-    allGlobalModules.clear();
-    allGridModules.clear();
     for (const key of Object.keys(globalModulesMap) as (keyof ModuleStore)[]) {
         delete globalModulesMap[key];
     }
@@ -80,15 +76,8 @@ export function _registerModule(module: Module, gridId: string | undefined): voi
         areGridScopedModules = true;
         moduleStore = gridModulesMap.get(gridId) ?? {};
         gridModulesMap.set(gridId, moduleStore);
-        const gridModules = allGridModules.get(gridId);
-        if (gridModules) {
-            gridModules.add(module);
-        } else {
-            allGridModules.set(gridId, new Set([module]));
-        }
     } else {
         moduleStore = globalModulesMap;
-        allGlobalModules.add(module);
     }
     for (const rowModel of rowModels) {
         moduleStore[rowModel] ??= {};
@@ -106,7 +95,6 @@ export function _registerModule(module: Module, gridId: string | undefined): voi
 
 export function _unRegisterGridModules(gridId: string): void {
     gridModulesMap.delete(gridId);
-    allGridModules.delete(gridId);
 }
 
 export function _isModuleRegistered(moduleName: ModuleName, gridId: string, rowModel: RowModelType): boolean {
@@ -127,11 +115,6 @@ export function _getRegisteredModules(gridId: string, rowModel: RowModelType): M
         ...Object.values(globalModulesMap[rowModel] ?? {}),
         ...Object.values(gridModules[rowModel] ?? {}),
     ];
-}
-
-/** Modules for every row model, registered globally or for the given grid. */
-export function _getAllRegisteredModules(gridId: string): Set<Module> {
-    return new Set([...allGlobalModules, ...(allGridModules.get(gridId) ?? [])]);
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */

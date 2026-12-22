@@ -8,7 +8,7 @@ import type { GridOptionsWithDefaults } from './gridOptionsDefault';
 import type { GridOptionsService } from './gridOptionsService';
 import type { AgGridCommon } from './interfaces/iCommon';
 import type { Module } from './interfaces/iModule';
-import { _getAllRegisteredModules } from './modules/moduleRegistry';
+import { _getRegisteredModules } from './modules/moduleRegistry';
 import coreCSS from './theming/core/core.css';
 import { themeQuartz } from './theming/parts/theme/themes';
 
@@ -172,7 +172,8 @@ export class Environment
     protected override getAdditionalCss(): Map<string, string[]> {
         const additionalCss: Map<string, string[]> = new Map();
         additionalCss.set('core', [coreCSS]);
-        _addAdditionalCss(additionalCss, Array.from(_getAllRegisteredModules(this.beans.context.getId())));
+        const { beans, gos } = this;
+        _addAdditionalCss(additionalCss, _getRegisteredModules(beans.context.getId(), gos.get('rowModelType')));
         return additionalCss;
     }
 
