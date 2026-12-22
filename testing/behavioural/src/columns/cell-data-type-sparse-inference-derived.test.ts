@@ -54,6 +54,7 @@ describe('derived behaviour of a sparsely inferred cellDataType', () => {
         'comparator',
         'filter',
         'getFindText',
+        'getQuickFilterText',
         'keyCreator',
         'suppressKeyboardEvent',
         'valueFormatter',
