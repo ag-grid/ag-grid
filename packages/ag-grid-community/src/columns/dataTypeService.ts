@@ -147,7 +147,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             return value;
         }
         // a string from a `filterValueGetter` cannot be told apart from date text
-        if (typeof value === 'string' && col.colDef.filterValueGetter) {
+        if (typeof value === 'string' && this.beans.filterValueSvc?.getFilterValueGetter(col)) {
             return value;
         }
         return this.beans.valueSvc.formatValue(col, node, value) ?? value;

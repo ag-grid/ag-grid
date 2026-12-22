@@ -7,9 +7,10 @@ import {
     DateEditorModule,
     QuickFilterModule,
     TextEditorModule,
+    TextFilterModule,
     ValidationModule,
 } from 'ag-grid-community';
-import { PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
+import { NewFiltersToolPanelModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 interface Animal {
     name: string;
@@ -709,7 +710,14 @@ describe('QuickFilterService', () => {
 
 describe('Quick Filter on date cell data types', () => {
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, QuickFilterModule, RowGroupingModule, PivotModule],
+        modules: [
+            ClientSideRowModelModule,
+            QuickFilterModule,
+            RowGroupingModule,
+            PivotModule,
+            NewFiltersToolPanelModule,
+            TextFilterModule,
+        ],
     });
 
     afterEach(() => gridsManager.reset());
@@ -779,6 +787,24 @@ describe('Quick Filter on date cell data types', () => {
         );
 
         expect(quickFilterIds(api, String(filterValue))).toEqual(['a']);
+    });
+
+    test('a dateString column searches the value a selectable filter value getter returns', async () => {
+        const api = await gridsManager.createGridAndWait('grid', {
+            columnDefs: [
+                {
+                    field: 'v',
+                    cellDataType: 'dateString',
+                    filter: 'agSelectableColumnFilter',
+                    filterParams: { filters: [{ filter: 'agTextColumnFilter', filterValueGetter: () => 'Q4 2020' }] },
+                },
+            ],
+            rowData: [{ id: 'a', v: '2020-10-10' }],
+            getRowId: (params) => params.data.id,
+            enableFilterHandlers: true,
+        });
+
+        expect(quickFilterIds(api, 'Q4 2020')).toEqual(['a']);
     });
 
     test('in pivot mode, aggregated date values are searched as displayed', async () => {
