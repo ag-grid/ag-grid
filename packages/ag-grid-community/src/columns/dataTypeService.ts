@@ -602,15 +602,6 @@ export class DataTypeService extends BeanStub implements NamedBean {
     }
 
     private isCellDataTypeExplicit(column: AgColumn): boolean {
-        const types = column.colDef.type;
-        if (types) {
-            const columnTypeDefs = this.gos.get('columnTypes');
-            for (const key of convertColumnTypes(types)) {
-                if (typeof columnTypeDefs?.[key.trim()]?.cellDataType === 'string') {
-                    return true;
-                }
-            }
-        }
         let cellDataType = column.getUserProvidedColDef()?.cellDataType;
         if (cellDataType === undefined) {
             cellDataType = this.gos.get('defaultColDef')?.cellDataType;

@@ -380,10 +380,6 @@ describe('Cell Editing: setDataValue of a date-time on a dateString column', () 
             { columnDefs: [{ field: 'd' }], defaultColDef: { cellDataType: 'dateString' } },
         ],
         [
-            'a column type',
-            { columnDefs: [{ field: 'd', type: 'day' }], columnTypes: { day: { cellDataType: 'dateString' } } },
-        ],
-        [
             'a data type extending dateString',
             {
                 columnDefs: [{ field: 'd', cellDataType: 'day' }],
