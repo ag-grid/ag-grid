@@ -1,9 +1,9 @@
 import type { IComponent } from 'ag-stack';
-import { RefPlaceholder, _addManagedElementListeners, _exists, _setDisplayed, _toString } from 'ag-stack';
+import { RefPlaceholder, _addManagedElementListeners, _setDisplayed, _toString } from 'ag-stack';
 
 import { _setColGroupOpen } from '../../../columns/columnGroups/columnGroupState';
+import { InnerComponentFeature } from '../../../components/framework/innerComponentFeature';
 import { _getInnerHeaderGroupCompDetails } from '../../../components/framework/userCompUtils';
-import type { UserComponentFactory } from '../../../components/framework/userComponentFactory';
 import type { AgColumnGroup } from '../../../entities/agColumnGroup';
 import type { ColumnGroup } from '../../../interfaces/iColumn';
 import type { AgGridCommon } from '../../../interfaces/iCommon';
@@ -99,16 +99,15 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp, 
     private readonly agClosed: HTMLElement = RefPlaceholder;
     private readonly agLabel: HTMLElement = RefPlaceholder;
 
-    private innerHeaderGroupComponent: IInnerHeaderGroupComponent | undefined;
-    private innerHeaderGroupComponentClass: unknown;
-    private isLoadingInnerComponent: boolean = false;
+    private innerHeaderFeature: InnerComponentFeature<IHeaderGroupParams, IInnerHeaderGroupComponent>;
 
     constructor() {
         super(HeaderGroupCompElement);
     }
 
     public getTooltipTextElement(): HTMLElement | undefined {
-        return this.innerHeaderGroupComponent || this.isLoadingInnerComponent ? undefined : this.agLabel;
+        const feature = this.innerHeaderFeature;
+        return feature.hasComponent() || feature.isPending() ? undefined : this.agLabel;
     }
 
     public init(params: IHeaderGroupParams): void {
@@ -116,7 +115,15 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp, 
         this.params = params;
 
         this.checkWarnings();
-        this.workOutInnerHeaderGroupComponent(userCompFactory, params);
+        this.innerHeaderFeature = this.createManagedBean(
+            new InnerComponentFeature<IHeaderGroupParams, IInnerHeaderGroupComponent>(this.agLabel, {
+                getDetails: () => _getInnerHeaderGroupCompDetails(userCompFactory, this.params, this.params),
+                renderFallback: () => {
+                    this.agLabel.textContent = _toString(this.params.displayName) ?? '';
+                },
+            })
+        );
+        this.innerHeaderFeature.refresh();
         this.setupLabel(params);
         this.addGroupExpandIcon(params);
         this.setupExpandIcons();
@@ -124,21 +131,9 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp, 
     }
 
     public refresh(params: IHeaderGroupParams): boolean {
-        const innerHeaderGroupComponent = this.innerHeaderGroupComponent;
-        // resolved as init resolves it; one still loading, added, removed, swapped or not refreshed is recreated
-        const details = _getInnerHeaderGroupCompDetails(this.beans.userCompFactory, params, params);
-        if (
-            this.isLoadingInnerComponent ||
-            details?.componentClass !== this.innerHeaderGroupComponentClass ||
-            (innerHeaderGroupComponent && !innerHeaderGroupComponent.refresh?.(details!.params))
-        ) {
-            return false;
-        }
         this.params = params;
-        if (!innerHeaderGroupComponent) {
-            this.agLabel.textContent = _toString(params.displayName) ?? '';
-        }
-        return true;
+        // adding, swapping or removing the inner component rebuilds the header, resetting what it set on it
+        return this.innerHeaderFeature.refreshInPlace();
     }
 
     private checkWarnings(): void {
@@ -147,30 +142,6 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp, 
         if (paramsAny.template) {
             this.beans.log.warn(89);
         }
-    }
-
-    private workOutInnerHeaderGroupComponent(userCompFactory: UserComponentFactory, params: IHeaderGroupParams): void {
-        const userCompDetails = _getInnerHeaderGroupCompDetails(userCompFactory, params, params);
-
-        if (!userCompDetails) {
-            return;
-        }
-
-        this.innerHeaderGroupComponentClass = userCompDetails.componentClass;
-        this.isLoadingInnerComponent = true;
-        userCompDetails.newAgStackInstance().then((comp) => {
-            this.isLoadingInnerComponent = false;
-            if (!comp) {
-                return;
-            }
-
-            if (this.isAlive()) {
-                this.innerHeaderGroupComponent = comp;
-                this.agLabel.appendChild(comp.getGui());
-            } else {
-                this.destroyBean(comp);
-            }
-        });
     }
 
     private setupExpandIcons(): void {
@@ -282,16 +253,7 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp, 
     }
 
     private setupLabel(params: IHeaderGroupParams): void {
-        // no renderer, default text render
-        const { displayName, columnGroup } = params;
-        const { innerHeaderGroupComponent, isLoadingInnerComponent } = this;
-
-        const hasInnerComponent = innerHeaderGroupComponent ?? isLoadingInnerComponent;
-
-        if (_exists(displayName) && !hasInnerComponent) {
-            this.agLabel.textContent = _toString(displayName);
-        }
-
+        const { columnGroup } = params;
         if (!columnGroup.getColGroupDef()?.suppressStickyLabel) {
             this.createManagedBean(new GroupStickyLabelFeature(this.getGui(), columnGroup as AgColumnGroup));
         }
@@ -302,10 +264,5 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp, 
         tooltipSourceSvc?.removeTooltip(this.agOpened);
         tooltipSourceSvc?.removeTooltip(this.agClosed);
         super.destroy();
-
-        if (this.innerHeaderGroupComponent) {
-            this.destroyBean(this.innerHeaderGroupComponent);
-            this.innerHeaderGroupComponent = undefined;
-        }
     }
 }

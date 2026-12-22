@@ -20,7 +20,7 @@
  * 34.3.1 client in May 2026 searched "inner header component refresh when columnDefs change innerHeaderComponent"
  * and "IInnerHeaderAngularComp refresh method when not called".
  */
-import { waitFor } from '@testing-library/dom';
+import { fireEvent, waitFor } from '@testing-library/dom';
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import type {
@@ -37,6 +37,7 @@ import {
     AgPromise,
     BaseComponentWrapper,
     ClientSideRowModelModule,
+    TooltipModule,
     VanillaFrameworkOverrides,
 } from 'ag-grid-community';
 
@@ -188,9 +189,14 @@ class TestFrameworkOverrides extends VanillaFrameworkOverrides {
 }
 
 let pendingInits: (() => void)[] = [];
+let destroyedSlow = 0;
 
 class SlowInnerHeader implements IInnerHeaderComponent {
     private readonly eGui = document.createElement('span');
+
+    public destroy(): void {
+        destroyedSlow++;
+    }
 
     public init(params: IHeaderParams): AgPromise<void> {
         this.eGui.className = 'test-inner-slow';
@@ -216,6 +222,7 @@ describe('inner header component across column definition updates', () => {
     beforeEach(() => {
         refreshedWith = [];
         pendingInits = [];
+        destroyedSlow = 0;
     });
     afterEach(() => gridMgr.reset());
 
@@ -324,6 +331,25 @@ describe('inner header component across column definition updates', () => {
 
         api.setGridOption('columnDefs', [colDef()]);
         await waitFor(() => expect(state()).toEqual({ first: 0, second: 0, text: 'Name' }));
+    });
+
+    test('an inner header component that finishes loading after its column is removed is destroyed', async () => {
+        const api = gridMgr.createGrid('grid', {
+            columnDefs: [{ field: 'a', headerComponentParams: { innerHeaderComponent: SlowInnerHeader } }],
+            rowData: [{ a: 1 }],
+        });
+        expect(pendingInits).toHaveLength(1);
+
+        api.setGridOption('columnDefs', [{ field: 'b' }]);
+        await waitFor(() =>
+            expect(TestGridsManager.getHTMLElement(api)!.querySelector('.ag-header-cell[col-id="a"]')).toBeNull()
+        );
+        pendingInits[0]();
+
+        expect({
+            destroyed: destroyedSlow,
+            shown: TestGridsManager.getHTMLElement(api)!.querySelectorAll('.test-inner-slow').length,
+        }).toEqual({ destroyed: 1, shown: 0 });
     });
 
     test('a rename while the inner header component is still loading ends with the new name shown', async () => {
@@ -538,4 +564,72 @@ describe('inner header group component across a header name change', () => {
             gridMgr.reset();
         }
     });
+});
+
+describe('inner header component tooltips', () => {
+    const gridMgr = new TestGridsManager({ modules: [ClientSideRowModelModule, TooltipModule] });
+    afterEach(() => gridMgr.reset());
+
+    class TooltipInnerHeader {
+        private readonly eGui = document.createElement('span');
+        public init(params: IHeaderParams | IHeaderGroupParams): void {
+            this.eGui.className = 'test-inner-tooltip';
+            this.eGui.textContent = params.displayName;
+            params.setTooltip('From inner header', () => true);
+        }
+        public getGui(): HTMLElement {
+            return this.eGui;
+        }
+    }
+
+    test.each([false, true])(
+        'removing an inner header component that set a tooltip shows the header tooltip again (group=%s)',
+        async (group) => {
+            let inner: unknown = TooltipInnerHeader;
+            const headerTooltip = 'From column definition';
+            const columnDefs: (ColDef | ColGroupDef)[] = group
+                ? [
+                      {
+                          groupId: 'g',
+                          headerName: 'Name',
+                          headerTooltip,
+                          headerGroupComponentParams: () => ({ innerHeaderGroupComponent: inner }),
+                          children: [{ field: 'a' }],
+                      },
+                  ]
+                : [
+                      {
+                          field: 'a',
+                          headerName: 'Name',
+                          headerTooltip,
+                          headerComponentParams: () => ({ innerHeaderComponent: inner }),
+                      },
+                  ];
+            const api = await gridMgr.createGridAndWait('grid', {
+                columnDefs,
+                rowData: [{ a: 1 }],
+                enableBrowserTooltips: true,
+            });
+            const header = () =>
+                TestGridsManager.getHTMLElement(api)!.querySelector<HTMLElement>(
+                    group ? '.ag-header-group-cell' : '.ag-header-cell'
+                )!;
+            // hovering sets the title, so it is read once the header settles rather than polled
+            const title = () => {
+                fireEvent.mouseEnter(header());
+                const value = header().getAttribute('title');
+                fireEvent.mouseLeave(header());
+                return value;
+            };
+            const inners = () => header().querySelectorAll('.test-inner-tooltip').length;
+            await waitFor(() => expect(inners()).toBe(1));
+            expect(title()).toBe('From inner header');
+
+            inner = undefined;
+            api.applyColumnState({ state: [{ colId: 'a', headerName: 'Renamed' }] });
+
+            await waitFor(() => expect(inners()).toBe(0));
+            expect(title()).toBe(headerTooltip);
+        }
+    );
 });
