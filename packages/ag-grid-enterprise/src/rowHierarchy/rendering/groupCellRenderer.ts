@@ -7,7 +7,7 @@ import type {
     IGroupCellRenderer,
     UserCompDetails,
 } from 'ag-grid-community';
-import { Component } from 'ag-grid-community';
+import { Component, InnerComponentFeature } from 'ag-grid-community';
 
 import { GroupCellRendererCtrl } from './groupCellRendererCtrl';
 
@@ -30,14 +30,21 @@ export class GroupCellRenderer extends Component implements ICellRendererComp {
     private readonly eValue: HTMLElement = RefPlaceholder;
     private readonly eChildCount: HTMLElement = RefPlaceholder;
 
-    // this cell renderer
-    private readonly innerCellRenderer: ICellRendererComp;
+    private innerDetails: UserCompDetails<ICellRendererComp> | undefined;
+    private valueToDisplay: any;
+    private innerFeature: InnerComponentFeature<any, ICellRendererComp>;
 
     constructor() {
         super(GroupCellRendererElement);
     }
 
     public init(params: GroupCellRendererParams): void {
+        this.innerFeature = this.createManagedBean(
+            new InnerComponentFeature<any, ICellRendererComp>(this.eValue, {
+                getDetails: () => this.innerDetails,
+                renderFallback: () => this.renderValue(),
+            })
+        );
         const compProxy: IGroupCellRenderer = {
             setInnerRenderer: (compDetails, valueToDisplay) => this.setRenderDetails(compDetails, valueToDisplay),
             setChildCount: (count) => (this.eChildCount.textContent = count),
@@ -59,28 +66,14 @@ export class GroupCellRenderer extends Component implements ICellRendererComp {
     }
 
     private setRenderDetails(compDetails: UserCompDetails | undefined, valueToDisplay: any): void {
-        if (compDetails) {
-            compDetails.newAgStackInstance().then((comp) => {
-                if (!comp) {
-                    return;
-                }
-                const destroyComp = () => this.destroyBean(comp);
-                if (this.isAlive()) {
-                    this.eValue.appendChild(comp.getGui());
-                    this.addDestroyFunc(destroyComp);
-                } else {
-                    destroyComp();
-                }
-            });
-        } else {
-            // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
-            this.eValue.innerText = valueToDisplay;
-        }
+        this.innerDetails = compDetails;
+        this.valueToDisplay = valueToDisplay;
+        this.innerFeature.refresh();
     }
 
-    public override destroy(): void {
-        this.destroyBean(this.innerCellRenderer);
-        super.destroy();
+    private renderValue(): void {
+        // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
+        this.eValue.innerText = this.valueToDisplay;
     }
 
     public refresh(): boolean {
