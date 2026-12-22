@@ -108,30 +108,29 @@ describeInTimezones('date lock-in: fill handle', (timezone) => {
         expect(rows.map((row) => row.dateString)).toEqual(['2020-10-10', '2020-10-11', '2020-10-10', '2020-10-11']);
     });
 
-    it('keeps the wall-clock time across a DST change, including sources on the skipped day', async () => {
-        const dst = DST_TIMES[timezone];
-        if (!dst) {
-            return;
+    it.skipIf(!DST_TIMES[timezone])(
+        'keeps the wall-clock time across a DST change, including sources on the skipped day',
+        async () => {
+            const [datePart, timePart] = DST_TIMES[timezone]!.gap.split('T');
+            const [year, month, gapDay] = datePart.split('-').map(Number);
+            const [hours, minutes] = timePart.split(':').map(Number);
+            const at = (n: number) => local(year, month, n, hours, minutes);
+            const columnDefs = ['crossing', 'fromGap'].flatMap((field) => [
+                { field: field + 'Date', cellDataType: 'date', editable: true },
+                { field: field + 'DateTime', cellDataType: 'dateTime', editable: true },
+            ]);
+            const row = (n: number) => ({
+                crossingDate: at(n - 1),
+                crossingDateTime: at(n - 1),
+                fromGapDate: at(n + 1),
+                fromGapDateTime: at(n + 1),
+            });
+
+            const { rows } = await fill({ columnDefs, rowData: [gapDay - 1, gapDay, 1, 1].map(row) }, 2);
+
+            expect(rows).toEqual([gapDay - 1, gapDay, gapDay + 1, gapDay + 2].map(row));
         }
-        const [datePart, timePart] = dst.gap.split('T');
-        const [year, month, gapDay] = datePart.split('-').map(Number);
-        const [hours, minutes] = timePart.split(':').map(Number);
-        const at = (n: number) => local(year, month, n, hours, minutes);
-        const columnDefs = ['crossing', 'fromGap'].flatMap((field) => [
-            { field: field + 'Date', cellDataType: 'date', editable: true },
-            { field: field + 'DateTime', cellDataType: 'dateTime', editable: true },
-        ]);
-        const row = (n: number) => ({
-            crossingDate: at(n - 1),
-            crossingDateTime: at(n - 1),
-            fromGapDate: at(n + 1),
-            fromGapDateTime: at(n + 1),
-        });
-
-        const { rows } = await fill({ columnDefs, rowData: [gapDay - 1, gapDay, 1, 1].map(row) }, 2);
-
-        expect(rows).toEqual([gapDay - 1, gapDay, gapDay + 1, gapDay + 2].map(row));
-    });
+    );
 
     it('continues date strings in their own shape', async () => {
         const custom = {
