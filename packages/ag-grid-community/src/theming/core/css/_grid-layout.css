@@ -279,6 +279,7 @@
 
 .ag-row-drag,
 .ag-selection-checkbox,
+.ag-cell-prefix:where(:not(:empty)),
 .ag-group-expanded,
 .ag-group-contracted {
     margin-right: var(--ag-cell-widget-spacing);

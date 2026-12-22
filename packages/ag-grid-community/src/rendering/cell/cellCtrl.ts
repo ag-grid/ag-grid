@@ -14,7 +14,11 @@ import {
 import { isColumnSelectionCol, isRowNumberCol } from '../../columns/columnUtils';
 import type { CompBeanOwner } from '../../components/emptyBean';
 import { destroyCompBean, setupCompBean, unsetCompBean } from '../../components/emptyBean';
-import { _getCellRendererDetails, _getLoadingCellRendererDetails } from '../../components/framework/userCompUtils';
+import {
+    _getCellPrefixRendererDetails,
+    _getCellRendererDetails,
+    _getLoadingCellRendererDetails,
+} from '../../components/framework/userCompUtils';
 import { BeanStub } from '../../context/beanStub';
 import type { BeanCollection } from '../../context/context';
 import type { RowDragComp } from '../../dragAndDrop/rowDragComp';
@@ -60,6 +64,7 @@ import { _createCellEvent } from './cellEvent';
 import { _onCellKeyDown, _processCellCharacter } from './cellKeyboardListenerFeature';
 import { _onCellMouseEvent } from './cellMouseListenerFeature';
 import { _initCellPosition } from './cellPositionFeature';
+import { CellPrefixComp } from './cellPrefixComp';
 
 const CSS_CELL = 'ag-cell';
 const CSS_AUTO_HEIGHT = 'ag-cell-auto-height';
@@ -80,6 +85,7 @@ export interface ICellComp {
     setIncludeSelection(include: boolean): void;
     setIncludeRowDrag(include: boolean): void;
     setIncludeDndSource(include: boolean): void;
+    setIncludePrefix(include: boolean): void;
     setRowResizerElement(element: HTMLElement | null): void;
 
     getCellEditor(): ICellEditor | null;
@@ -93,6 +99,10 @@ export interface ICellComp {
     ): void;
     setEditDetails(compDetails?: UserCompDetails, popup?: boolean, position?: 'over' | 'under'): void;
     refreshEditStyles: (editing: boolean, isPopup: boolean) => void;
+}
+
+function isPrefixConfigured(colDef: ColDef): boolean {
+    return colDef.cellPrefixRenderer != null || colDef.cellPrefixRendererSelector != null;
 }
 
 let instanceIdSequence = 0;
@@ -151,6 +161,8 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
     private includeSelection: boolean;
     private includeDndSource: boolean;
     private includeRowDrag: boolean;
+    private includePrefix: boolean;
+    private cellPrefixComp: CellPrefixComp | undefined;
     public isAutoHeight: boolean;
 
     public suppressRefreshCell = false;
@@ -459,6 +471,11 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
             }
         }
 
+        const cellPrefixComp = this.cellPrefixComp;
+        if (cellPrefixComp?.isAlive()) {
+            cellPrefixComp.refresh();
+        }
+
         this.comp.setRenderDetails(compDetails, valueToDisplay, forceNewCellRendererInstance);
 
         this.customRowDragComp?.refreshVisibility();
@@ -476,10 +493,12 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         this.includeSelection = this.isIncludeControl(this.isCheckboxSelection(colDef), true);
         this.includeRowDrag = this.isIncludeControl(colDef.rowDrag);
         this.includeDndSource = this.isIncludeControl(colDef.dndSource);
+        this.includePrefix = isPrefixConfigured(colDef);
 
         this.comp.setIncludeSelection(this.includeSelection);
         this.comp.setIncludeDndSource(this.includeDndSource);
         this.comp.setIncludeRowDrag(this.includeRowDrag);
+        this.comp.setIncludePrefix(this.includePrefix);
     }
 
     public isForceWrapper(): boolean {
@@ -536,10 +555,11 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         const selectionChanged = this.includeSelection != this.isIncludeControl(this.isCheckboxSelection(colDef), true);
         const rowDragChanged = this.includeRowDrag != this.isIncludeControl(colDef.rowDrag);
         const dndSourceChanged = this.includeDndSource != this.isIncludeControl(colDef.dndSource);
+        const prefixChanged = this.includePrefix != isPrefixConfigured(colDef);
         // auto height uses wrappers, so need to destroy
         const autoHeightChanged = this.isAutoHeight != this.column.isAutoHeight();
 
-        return selectionChanged || rowDragChanged || dndSourceChanged || autoHeightChanged;
+        return selectionChanged || rowDragChanged || dndSourceChanged || prefixChanged || autoHeightChanged;
     }
 
     /**
@@ -1165,6 +1185,17 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
 
         // put the checkbox in before the value
         return cbSelectionComponent;
+    }
+
+    public createCellPrefixComp(): CellPrefixComp {
+        const userCompFactory = this.beans.userCompFactory;
+        const comp = this.beans.context.createBean(
+            new CellPrefixComp(() =>
+                _getCellPrefixRendererDetails(userCompFactory, this.column.colDef, this.createCellRendererParams())
+            )
+        );
+        this.cellPrefixComp = comp;
+        return comp;
     }
 
     public createDndSource(): DndSourceComp | undefined {

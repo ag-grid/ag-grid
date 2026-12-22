@@ -52,6 +52,7 @@ const CellComp = ({
     const [includeSelection, setIncludeSelection] = useState<boolean>(false);
     const [includeRowDrag, setIncludeRowDrag] = useState<boolean>(false);
     const [includeDndSource, setIncludeDndSource] = useState<boolean>(false);
+    const [includePrefix, setIncludePrefix] = useState<boolean>(false);
 
     const rowResizerElement = useRef<HTMLElement | null>(null);
 
@@ -80,7 +81,7 @@ const CellComp = ({
 
     const showTools =
         renderDetails != null &&
-        (includeSelection || includeDndSource || includeRowDrag) &&
+        (includeSelection || includeDndSource || includeRowDrag || includePrefix) &&
         (editDetails == null || !!editDetails.popup);
     const showCellWrapper = forceWrapper || showTools;
     const cellValueClass = useMemo(() => {
@@ -257,6 +258,11 @@ const CellComp = ({
                 }
             };
 
+            // first, as each control goes in at the start, so it sits next to the value
+            if (includePrefix) {
+                addComp(cellCtrl.createCellPrefixComp());
+            }
+
             if (includeSelection) {
                 addComp(cellCtrl.createSelectionCheckbox());
             }
@@ -274,7 +280,7 @@ const CellComp = ({
                 }
             }
         },
-        [cellCtrl, context, includeDndSource, includeRowDrag, includeSelection]
+        [cellCtrl, context, includeDndSource, includeRowDrag, includeSelection, includePrefix]
     );
 
     const init = useCallback(() => {
@@ -296,6 +302,7 @@ const CellComp = ({
             setIncludeSelection: (include) => setIncludeSelection(include),
             setIncludeRowDrag: (include) => setIncludeRowDrag(include),
             setIncludeDndSource: (include) => setIncludeDndSource(include),
+            setIncludePrefix: (include) => setIncludePrefix(include),
             setRowResizerElement: (element) => {
                 if (rowResizerElement.current) {
                     _removeFromParent(rowResizerElement.current);
