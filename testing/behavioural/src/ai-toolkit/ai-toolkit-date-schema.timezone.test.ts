@@ -120,7 +120,6 @@ describeInTimezones('AI toolkit date schema', () => {
 
                         const harness = await ColumnFilterHarness.open(api, type);
                         await harness.setDate(isTime ? '2020-10-10T23:30:00' : '2020-10-10');
-                        await asyncSetTimeout(0);
 
                         expect(api.getColumnFilterModel(type)).toMatchObject({
                             dateFrom: expect.stringMatching(pattern),
