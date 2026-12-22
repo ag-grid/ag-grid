@@ -107,7 +107,7 @@ export class AgRichSelectRow<
     public highlightString(matchString: string): void {
         const { parsedValue, richSelectCallbacks } = this;
 
-        if (richSelectCallbacks.hasValueRenderer || !_exists(parsedValue)) {
+        if (richSelectCallbacks.createValueRenderer || !_exists(parsedValue)) {
             return;
         }
 

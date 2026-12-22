@@ -74,10 +74,9 @@ export interface AgRichSelectRendererParams<TValue = any> {
 }
 
 export interface AgRichSelectCallbacks<TBeanCollection> {
-    stopPropagation: StopPropagationCallbacks;
+    stopPropagationCallbacks: StopPropagationCallbacks;
     logError: (error: unknown) => void;
-    /** Whether `createValueRenderer` renders values, which turns off match highlighting in the list rows. */
-    hasValueRenderer: boolean;
+    /** Renders the selected value and the list rows; without it values render as text with match highlighting. */
     createValueRenderer?: (
         beans: TBeanCollection,
         params: AgRichSelectRendererParams
@@ -395,7 +394,7 @@ export class AgRichSelect<
             return;
         }
 
-        const userCompDetailsPromise = allowTyping
+        const cellRendererPromise = allowTyping
             ? undefined
             : this.richSelectCallbacks.createValueRenderer?.(this.beans, {
                   value,
@@ -412,9 +411,9 @@ export class AgRichSelect<
                   },
               });
 
-        if (userCompDetailsPromise) {
+        if (cellRendererPromise) {
             _clearElement(eDisplayField);
-            _bindCellRendererToHtmlElement(userCompDetailsPromise, eDisplayField, (renderer) => {
+            _bindCellRendererToHtmlElement(cellRendererPromise, eDisplayField, (renderer) => {
                 if (!this.isAlive() || !rendererClaim.isCurrent()) {
                     this.destroyBean(renderer);
                     return false;
@@ -1380,7 +1379,7 @@ export class AgRichSelect<
 
         if (_isVisible(this.listComponent!.getGui())) {
             e.preventDefault();
-            this.richSelectCallbacks.stopPropagation.stopPropagation(e);
+            this.richSelectCallbacks.stopPropagationCallbacks.stopPropagation(e);
         }
         this.hidePicker();
     }

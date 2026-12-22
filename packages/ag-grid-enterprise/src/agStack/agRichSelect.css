@@ -195,8 +195,8 @@
     padding: calc(var(--ag-spacing) * 0.25) 0.25rem;
     align-items: center;
     border-radius: var(--ag-border-radius);
-    background: var(--ag-rich-select-pill-background-color);
-    border: var(--ag-rich-select-pill-border);
+    background: var(--ag-internal-rich-select-pill-background-color);
+    border: var(--ag-internal-rich-select-pill-border);
 }
 
 .ag-pill-button {

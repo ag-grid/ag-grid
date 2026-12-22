@@ -1,11 +1,10 @@
-import type { RichSelectParams } from 'ag-grid-community';
-import { _STOP_PROPAGATION_CALLBACKS } from 'ag-grid-community';
+import type { AgRichSelectParams } from 'ag-grid-community';
 
-import { AgRichSelectList } from '../agStack/agRichSelectList';
+import { AgRichSelectList } from './agRichSelectList';
 
 type ComplexValue = { id: number; label: string };
 
-function createList<TValue>(params?: Partial<RichSelectParams<TValue>>) {
+function createList<TValue>(params?: Partial<AgRichSelectParams<string, TValue>>) {
     const wrapper = document.createElement('div');
     const list = new AgRichSelectList<any, any, any, any, any, any, TValue>(
         {
@@ -16,7 +15,7 @@ function createList<TValue>(params?: Partial<RichSelectParams<TValue>>) {
         },
         wrapper,
         () => '',
-        { stopPropagation: _STOP_PROPAGATION_CALLBACKS, logError: vi.fn(), hasValueRenderer: false }
+        { stopPropagationCallbacks: { isStopPropagation: () => false, stopPropagation: () => {} }, logError: vi.fn() }
     ) as AgRichSelectList<any, any, any, any, any, any, TValue> & Record<string, any>;
 
     return { list, wrapper };

@@ -10,10 +10,14 @@ type TestProperties = IPropertiesService<BaseProperties>;
 type TestBeans = AgBeanCollection<BaseProperties, BaseEvents, unknown, TestProperties>;
 type TestRichSelect = AgRichSelect<TestBeans, BaseProperties, BaseEvents, unknown, TestProperties, string, string>;
 
-/** A bean that answers any method it does not define with a no-op. */
-function stubBean<T extends object>(members: T): T {
+function stubBean<T extends object>(name: string, members: T): T {
     return new Proxy(members, {
-        get: (target, prop) => (prop in target ? (target as any)[prop] : () => undefined),
+        get: (target, prop) => {
+            if (prop in target || typeof prop === 'symbol' || prop === 'then') {
+                return (target as any)[prop];
+            }
+            throw new Error(`${name}.${prop} is not stubbed`);
+        },
     });
 }
 
@@ -22,13 +26,21 @@ function createBeans(): TestBeans {
     const popupParent = document.body;
     const context = new AgContext<any, any, any, any, any>({
         providedBeanInstances: {
-            gos: stubBean({ get: (key: string) => (key === 'tabIndex' ? 0 : undefined) }),
+            gos: stubBean('gos', {
+                addPropertyEventListener: () => {},
+                get: (key: string) => (key === 'tabIndex' ? 0 : undefined),
+            }),
             eRootDiv: popupParent,
-            environment: stubBean({ isElementInThisInstance: () => true }),
-            eventSvc: stubBean({}),
+            environment: stubBean('environment', {
+                getDefaultListItemHeight: () => {},
+                addGlobalCSS: () => {},
+                isElementInThisInstance: () => true,
+            }),
+            eventSvc: stubBean('eventSvc', { __addEventListener: () => {} }),
             iconSvc: { createIconNoSpan: () => document.createElement('span') },
             ariaAnnounce: { announceValue: vi.fn(), cancelAnnouncement: vi.fn() },
-            popupSvc: stubBean({
+            popupSvc: stubBean('popupSvc', {
+                positionPopupByComponent: () => {},
                 getPopupParent: () => popupParent,
                 addPopup: ({ eChild }: { eChild: HTMLElement }) => {
                     popupParent.appendChild(eChild);
@@ -37,14 +49,14 @@ function createBeans(): TestBeans {
             }),
         },
         beanClasses: [],
+        id: 'test',
     });
     return context.getBeans();
 }
 
 const CALLBACKS: AgRichSelectCallbacks<TestBeans> = {
-    stopPropagation: { isStopPropagation: () => false, stopPropagation: () => {} },
+    stopPropagationCallbacks: { isStopPropagation: () => false, stopPropagation: () => {} },
     logError: () => {},
-    hasValueRenderer: false,
 };
 
 function createRichSelect(params: Partial<AgRichSelectParams<string, string>> = {}): {
@@ -79,9 +91,8 @@ describe('AgRichSelect with a bean collection that has no grid services', () => 
     });
 
     it('renders the value and opens the picker at maxPickerHeight', () => {
-        const { select, beans } = createRichSelect({ valueList: ['Apple', 'Banana'], value: 'Banana' });
+        const { select } = createRichSelect({ valueList: ['Apple', 'Banana'], value: 'Banana' });
 
-        expect((beans as any).userCompFactory).toBeUndefined();
         expect(select.getGui().querySelector('.ag-picker-field-display')!.textContent).toBe('Banana');
 
         select.showPicker();
@@ -98,8 +109,8 @@ describe('AgRichSelect with a bean collection that has no grid services', () => 
         const pills = Array.from(select.getGui().querySelectorAll<HTMLElement>('.ag-pill'));
         expect(pills.map((pill) => pill.textContent!.trim())).toEqual(['A', 'B']);
         for (const pill of pills) {
-            expect(pill.style.getPropertyValue('--ag-rich-select-pill-background-color')).toBe('rgb(1, 2, 3)');
-            expect(pill.style.getPropertyValue('--ag-rich-select-pill-border')).toBe('2px solid rgb(4, 5, 6)');
+            expect(pill.style.getPropertyValue('--ag-internal-rich-select-pill-background-color')).toBe('rgb(1, 2, 3)');
+            expect(pill.style.getPropertyValue('--ag-internal-rich-select-pill-border')).toBe('2px solid rgb(4, 5, 6)');
         }
     });
 

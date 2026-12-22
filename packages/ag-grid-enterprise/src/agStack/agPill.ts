@@ -54,8 +54,8 @@ export class AgPill<
         const eGui = this.getGui();
 
         eGui.setAttribute('tabindex', String(this.gos.get('tabIndex')));
-        eGui.style.setProperty('--ag-rich-select-pill-background-color', backgroundColor);
-        eGui.style.setProperty('--ag-rich-select-pill-border', border);
+        eGui.style.setProperty('--ag-internal-rich-select-pill-background-color', backgroundColor);
+        eGui.style.setProperty('--ag-internal-rich-select-pill-border', border);
 
         this.addGuiEventListener('focus', () => {
             this.eButton.focus();

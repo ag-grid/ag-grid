@@ -1,8 +1,10 @@
 import type { AgPickerFieldParams } from './agPickerFieldParams';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export interface AgRichSelectBaseParams<TComponentSelectorType extends string, TValue = any>
-    extends AgPickerFieldParams<TComponentSelectorType> {
+export interface AgRichSelectBaseParams<
+    TComponentSelectorType extends string,
+    TValue = any,
+> extends AgPickerFieldParams<TComponentSelectorType> {
     /** The current value(s) of the picker. May be `null` or `undefined` — for example when no value has been
      *  selected; consumers must handle this. */
     value?: TValue[] | TValue | null;
@@ -32,8 +34,10 @@ export interface AgRichSelectBaseParams<TComponentSelectorType extends string, T
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export interface AgRichSelectParams<TComponentSelectorType extends string, TValue = any>
-    extends AgRichSelectBaseParams<TComponentSelectorType, TValue> {
+export interface AgRichSelectParams<TComponentSelectorType extends string, TValue = any> extends AgRichSelectBaseParams<
+    TComponentSelectorType,
+    TValue
+> {
     maxPickerHeight: number | string;
     /** CSS `background` value for the multi-select pills. */
     pillBackgroundColor: string;

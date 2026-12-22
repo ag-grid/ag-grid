@@ -79,7 +79,7 @@ export class AgRichSelectList<
         private readonly getSearchString: () => string,
         private readonly richSelectCallbacks: AgRichSelectCallbacks<TBeanCollection>
     ) {
-        super(richSelectCallbacks.stopPropagation, { cssIdentifier: 'rich-select' });
+        super(richSelectCallbacks.stopPropagationCallbacks, { cssIdentifier: 'rich-select' });
         this.valueFormatter = resolveRichSelectValueFormatter<TValue>(params.valueFormatter);
         this.setComponentCreator(this.createRowComponent.bind(this));
         /* nothing to update but method required to soft refresh */

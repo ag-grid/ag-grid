@@ -22,9 +22,8 @@ import richSelectCSS from './richSelect.css';
 function createRichSelectCallbacks<TValue>(params: RichSelectParams<TValue>): AgRichSelectCallbacks<BeanCollection> {
     const { cellRenderer, cellRendererParams } = params ?? {};
     return {
-        stopPropagation: _STOP_PROPAGATION_CALLBACKS,
+        stopPropagationCallbacks: _STOP_PROPAGATION_CALLBACKS,
         logError: (error) => _consoleError('Rich Select', error),
-        hasValueRenderer: !!cellRenderer,
         createValueRenderer: cellRenderer
             ? (beans, rendererParams) =>
                   _getEditorRendererDetails<RichSelectParams<TValue>, IRichCellEditorRendererParams<TValue>>(
