@@ -6,10 +6,14 @@ import { fitLine } from './utils';
 
 const DAY_MS = 86_400_000;
 const DATE_BASE_TYPES = new Set(['date', 'dateTime', 'dateString', 'dateTimeString']);
-const ISO_PARTS =
-    /^(?<year>\d{4})-(?<month>\d{2})-(?<date>\d{2})(?:(?<separator>[T ])(?<hours>\d{2}):(?<minutes>\d{2})(?::(?<seconds>\d{2})(?:\.(?<fraction>\d{1,3})(?!\d))?)?(?<rest>.*))?$/;
+const ISO_DATE_PARTS =
+    /^(?<year>\d{4})-(?<month>\d{2})-(?<date>\d{2})(?:(?<separator>[T ])(?<hours>\d{2}):(?<minutes>\d{2})(?<afterMinutes>.*))?$/;
+const ISO_SECONDS_PARTS = /^(?::(?<seconds>\d{2})(?:\.(?<fraction>\d{1,3})(?!\d))?)?(?<rest>.*)$/;
 
-const isoParts = (value: string) => ISO_PARTS.exec(value)?.groups ?? {};
+function isoParts(value: string): Record<string, string> {
+    const { afterMinutes, ...parts } = ISO_DATE_PARTS.exec(value)?.groups ?? {};
+    return afterMinutes == null ? parts : { ...parts, ...ISO_SECONDS_PARTS.exec(afterMinutes)?.groups };
+}
 
 /** Date arithmetic over one kind of fill source, so a series keeps the sources' time of day and shape. */
 interface Calendar<T> {
