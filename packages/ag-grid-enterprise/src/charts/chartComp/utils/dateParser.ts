@@ -1,6 +1,6 @@
 import type { AgColumn, BeanCollection } from 'ag-grid-community';
 
-/** The column's own date parser, which the chart uses in place of the default ISO parser for a time category. */
+/** The parser the chart uses for this column's time category; `undefined` means the default ISO parser. */
 export function getColumnDateParser(
     beans: BeanCollection,
     column: AgColumn | null | undefined

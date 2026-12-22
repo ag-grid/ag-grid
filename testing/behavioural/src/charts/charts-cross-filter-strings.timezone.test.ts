@@ -247,6 +247,31 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         expect(displayedRowCount(api)).toBe(1);
     });
 
+    test('dateTimeString with chartDataType time, column chart: ctrl-click removes a date with a key hidden by another filter', async () => {
+        const { api, clickPoint } = await crossFilterChart(
+            { cellDataType: 'dateTimeString', chartDataType: 'time' },
+            [...dateTimeStrings(), '2020-10-11'],
+            'column',
+            { defaultColDef: { filter: 'agNumberColumnFilter' } }
+        );
+        api.setFilterModel({
+            gold: { filterType: 'number', type: 'lessThan', filter: 3 },
+            when: { filterType: 'set', values: [DATE_STRINGS.dateOnly] },
+        });
+        await asyncSetTimeout(0);
+
+        clickPoint(1, true);
+        await asyncSetTimeout(0);
+
+        expect(filterValues(api)).toEqual([DATE_STRINGS.dateOnly, DATE_STRINGS.noOffset, DATE_STRINGS.spaceSeparator]);
+
+        clickPoint(1, true);
+        await asyncSetTimeout(0);
+
+        expect(filterValues(api)).toEqual([DATE_STRINGS.dateOnly]);
+        expect(displayedRowCount(api)).toBe(1);
+    });
+
     test('dateString with chartDataType time, pie chart: filters on the raw string', async () => {
         const { api, clickFirstPoint } = await crossFilterChart(
             { cellDataType: 'dateString', chartDataType: 'time' },

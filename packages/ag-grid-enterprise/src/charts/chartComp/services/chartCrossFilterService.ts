@@ -161,9 +161,9 @@ function getSetFilterModel(
         existingValues == null
             ? Array.from(availableKeySet)
             : existingValues.filter((existingValue) => availableKeySet.has(existingValue));
-    const isSelected = (key: string | null) =>
-        availableKeySet.has(key) && (existingValues == null || existingValues.includes(key));
-    const values = keys.every(isSelected)
+    const availableKeys = keys.filter((key) => availableKeySet.has(key));
+    const isSelected = availableKeys.length > 0 && availableKeys.every((key) => selectedValues.includes(key));
+    const values = isSelected
         ? selectedValues.filter((value) => !keys.includes(value))
         : selectedValues.concat(keys.filter((key) => !selectedValues.includes(key)));
     return { filterType: 'set', values };
