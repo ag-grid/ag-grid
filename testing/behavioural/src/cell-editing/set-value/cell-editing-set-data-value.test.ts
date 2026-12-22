@@ -390,9 +390,14 @@ describe('Cell Editing: setDataValue of a date-time on a dateString column', () 
         expect(await setDateTime(options)).toMatchObject(rejected);
     });
 
-    test('accepts it when dateString is inferred', async () => {
-        const outcome = await setDateTime({ columnDefs: [{ field: 'd' }] });
-        expect(outcome).toEqual({ cellDataType: 'dateString', ...accepted });
+    test.each<[string, GridOptions]>([
+        ['without a cellDataType', { columnDefs: [{ field: 'd' }] }],
+        [
+            'over a dateString default',
+            { columnDefs: [{ field: 'd', cellDataType: true }], defaultColDef: { cellDataType: 'dateString' } },
+        ],
+    ])('accepts it when dateString is inferred %s', async (_, options) => {
+        expect(await setDateTime(options)).toEqual({ cellDataType: 'dateString', ...accepted });
     });
 
     test('accepts it when the dateString definition has its own matcher', async () => {
@@ -402,7 +407,7 @@ describe('Cell Editing: setDataValue of a date-time on a dateString column', () 
                 dateString: {
                     baseDataType: 'dateString',
                     extendsDataType: 'dateString',
-                    dataTypeMatcher: (value: any) => typeof value === 'string',
+                    dataTypeMatcher: (value: any) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value),
                 },
             },
         });

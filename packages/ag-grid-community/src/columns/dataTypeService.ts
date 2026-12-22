@@ -288,12 +288,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
         userColDef: ColDef,
         colId: string
     ): string | string[] | undefined {
-        let { cellDataType } = userColDef;
-
-        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an explicit null from the user means infer, not inherit
-        if (cellDataType === undefined) {
-            cellDataType = colDef.cellDataType;
-        }
+        let cellDataType = getRequestedCellDataType(userColDef, colDef);
 
         const { field } = userColDef;
 
@@ -602,11 +597,8 @@ export class DataTypeService extends BeanStub implements NamedBean {
     }
 
     private isCellDataTypeExplicit(column: AgColumn): boolean {
-        const cellDataType = column.getUserProvidedColDef()?.cellDataType;
-        // an explicit null means infer, not inherit
-        return cellDataType === undefined
-            ? typeof this.gos.get('defaultColDef')?.cellDataType === 'string'
-            : typeof cellDataType === 'string';
+        const requested = getRequestedCellDataType(column.getUserProvidedColDef(), this.gos.get('defaultColDef'));
+        return typeof requested === 'string';
     }
 
     public validateColDef(colDef: ColDef, userColDef?: ColDef, defaultColDef?: ColDef, colId?: string): void {
@@ -904,6 +896,16 @@ export class DataTypeService extends BeanStub implements NamedBean {
         this.colIdsPendingInference.clear();
         super.destroy();
     }
+}
+
+/** The `cellDataType` a column asks for: its own, else the default's. `null` or `true` asks for inference. */
+function getRequestedCellDataType(
+    userColDef: ColDef | null | undefined,
+    defaultColDef: ColDef | undefined
+): ColDef['cellDataType'] {
+    const cellDataType = userColDef?.cellDataType;
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an explicit null from the user means infer, not inherit
+    return cellDataType === undefined ? defaultColDef?.cellDataType : cellDataType;
 }
 
 function mergeDataTypeDefinitions(
