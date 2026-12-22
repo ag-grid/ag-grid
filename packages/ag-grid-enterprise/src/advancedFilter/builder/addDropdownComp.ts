@@ -3,7 +3,7 @@ import { _setAriaLabel, _setAriaLabelledBy, _setDisplayed } from 'ag-stack';
 import type { ElementParams, RichSelectParams } from 'ag-grid-community';
 import { AgInputTextFieldSelector, _stopPropagationForAgGrid } from 'ag-grid-community';
 
-import { AgRichSelect } from '../../widgets/agRichSelect';
+import { RichSelect } from '../../widgets/richSelect';
 import type { AutocompleteEntry } from '../autocomplete/autocompleteParams';
 
 export interface AddDropdownCompParams extends RichSelectParams<AutocompleteEntry> {
@@ -35,7 +35,7 @@ const AddDropdownCompElement: ElementParams = {
         },
     ],
 };
-export class AddDropdownComp extends AgRichSelect {
+export class AddDropdownComp extends RichSelect {
     constructor(private readonly params: AddDropdownCompParams) {
         super({
             ...params,

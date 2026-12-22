@@ -27,7 +27,7 @@
     width: 100%;
     height: auto;
     background-color: var(--ag-picker-list-background-color);
-    border-radius: var(--ag-input-border-radius);
+    border-radius: var(--ag-input-border-radius, 0);
     border: var(--ag-picker-list-border);
     box-shadow: var(--ag-dropdown-shadow);
 
@@ -177,11 +177,6 @@
     }
 }
 
-:where(.ag-popup-editor) .ag-rich-select-value {
-    height: var(--ag-row-height);
-    min-width: 200px;
-}
-
 .ag-rich-select-virtual-list-item {
     cursor: default;
     height: var(--ag-list-item-height);
@@ -200,8 +195,8 @@
     padding: calc(var(--ag-spacing) * 0.25) 0.25rem;
     align-items: center;
     border-radius: var(--ag-border-radius);
-    background: var(--ag-select-cell-background-color);
-    border: var(--ag-select-cell-border);
+    background: var(--ag-rich-select-pill-background-color);
+    border: var(--ag-rich-select-pill-border);
 }
 
 .ag-pill-button {

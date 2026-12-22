@@ -1,25 +1,36 @@
-import type { VerticalDirection } from 'ag-stack';
+import type {
+    AgBeanCollection,
+    AgComponent,
+    BaseEvents,
+    BaseProperties,
+    IPropertiesService,
+    VerticalDirection,
+} from 'ag-stack';
 import {
+    KeyCode,
     _addManagedElementListeners,
     _addOrRemoveAttribute,
     _clamp,
+    _createAgElement,
     _requestAnimationFrame,
     _setAriaActiveDescendant,
     _setAriaLabelledBy,
     _setDisplayed,
 } from 'ag-stack';
 
-import type { Component, RichSelectParams } from 'ag-grid-community';
-import { KeyCode, _createElement, _createIconNoSpan } from 'ag-grid-community';
+import type { AgRichSelectParams } from 'ag-grid-community';
 
+import type { AgRichSelectCallbacks } from './agRichSelect';
 import { resolveRichSelectValueFormatter } from './agRichSelect';
-import { RichSelectRow } from './agRichSelectRow';
-import { VirtualList } from './virtualList';
+import { AgRichSelectRow } from './agRichSelectRow';
+import { AgVirtualList } from './agVirtualList';
 
 export type AgRichSelectListEvent = 'fieldPickerValueSelected' | 'richSelectListRowSelected';
 
 const LIST_COMPONENT_NAME = 'ag-rich-select-list';
 const ROW_COMPONENT_NAME = 'ag-rich-select-row';
+
+type AnyAgRichSelectRow<TValue> = AgRichSelectRow<any, any, any, any, any, any, TValue>;
 
 type AgRichSelectListState = 0 | 1 | 2 | 3;
 const STATE_LOADING = 0;
@@ -27,8 +38,23 @@ const STATE_READY_WITH_RESULTS = 1;
 const STATE_NO_RESULTS = 2;
 const STATE_READY_FOR_INPUT = 3;
 
-export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectListEvent> extends VirtualList<
-    Component<TEventType | AgRichSelectListEvent>,
+export class AgRichSelectList<
+    TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
+    TProperties extends BaseProperties,
+    TGlobalEvents extends BaseEvents,
+    TCommon,
+    TPropertiesService extends IPropertiesService<TProperties>,
+    TComponentSelectorType extends string,
+    TValue,
+    TEventType extends string = AgRichSelectListEvent,
+> extends AgVirtualList<
+    TBeanCollection,
+    TProperties,
+    TGlobalEvents,
+    TCommon,
+    TPropertiesService,
+    TComponentSelectorType,
+    AgComponent<TBeanCollection, TProperties, TGlobalEvents, any>,
     TValue,
     TEventType | AgRichSelectListEvent
 > {
@@ -48,11 +74,12 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
     private readonly valueFormatter: (value: TValue | TValue[] | null | undefined) => string;
 
     constructor(
-        private readonly params: RichSelectParams<TValue>,
+        private readonly params: AgRichSelectParams<TComponentSelectorType, TValue>,
         private readonly richSelectWrapper: HTMLElement,
-        private readonly getSearchString: () => string
+        private readonly getSearchString: () => string,
+        private readonly richSelectCallbacks: AgRichSelectCallbacks<TBeanCollection>
     ) {
-        super({ cssIdentifier: 'rich-select' });
+        super(richSelectCallbacks.stopPropagation, { cssIdentifier: 'rich-select' });
         this.valueFormatter = resolveRichSelectValueFormatter<TValue>(params.valueFormatter);
         this.setComponentCreator(this.createRowComponent.bind(this));
         /* nothing to update but method required to soft refresh */
@@ -65,15 +92,15 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
         this.loadingLabel = translate('loadingOoo', 'Loading...');
         this.noMatchesLabel = translate('noMatches', 'No matches');
 
-        const eIcon = _createIconNoSpan('richSelectLoading', this.beans, null);
-        this.eLoadingIcon = _createElement({
+        const eIcon = this.beans.iconSvc.createIconNoSpan('richSelectLoading');
+        this.eLoadingIcon = _createAgElement({
             tag: 'span',
             cls: 'ag-loading-icon',
             children: [eIcon ? () => eIcon : undefined],
         });
-        this.eStateCompLabel = _createElement({ tag: 'span', cls: 'ag-loading-text', children: this.loadingLabel });
+        this.eStateCompLabel = _createAgElement({ tag: 'span', cls: 'ag-loading-text', children: this.loadingLabel });
 
-        this.eStateComp = _createElement({
+        this.eStateComp = _createAgElement({
             tag: 'div',
             cls: 'ag-rich-select-loading',
             children: [
@@ -240,7 +267,7 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
     }
 
     public highlightFilterMatch(searchString: string): void {
-        this.forEachRenderedRow((cmp: RichSelectRow<TValue>) => {
+        this.forEachRenderedRow((cmp: AnyAgRichSelectRow<TValue>) => {
             cmp.highlightString(searchString);
         });
     }
@@ -387,7 +414,7 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
     private updateRenderedHighlightState(index: number): void {
         let activeOptionId: string | undefined;
 
-        this.forEachRenderedRow((cmp: RichSelectRow<TValue>, idx: number) => {
+        this.forEachRenderedRow((cmp: AnyAgRichSelectRow<TValue>, idx: number) => {
             const highlighted = index === idx;
             cmp.toggleHighlighted(highlighted);
 
@@ -452,7 +479,7 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
     }
 
     private refreshSelectedItems(): void {
-        this.forEachRenderedRow((cmp: RichSelectRow<TValue>) => {
+        this.forEachRenderedRow((cmp: AnyAgRichSelectRow<TValue>) => {
             const selected = this.findItemInSelected(cmp.getValue()) !== undefined;
             cmp.updateSelected(selected);
         });
@@ -478,8 +505,16 @@ export class AgRichSelectList<TValue, TEventType extends string = AgRichSelectLi
         return value != null && typeof value === 'object' ? this.valueFormatter(value) : String(value ?? '');
     }
 
-    private createRowComponent(value: TValue, listItemElement: HTMLElement): Component<AgRichSelectListEvent> {
-        const row = new RichSelectRow<TValue>(this.params);
+    private createRowComponent(value: TValue, listItemElement: HTMLElement): AnyAgRichSelectRow<TValue> {
+        const row = new AgRichSelectRow<
+            TBeanCollection,
+            TProperties,
+            TGlobalEvents,
+            TCommon,
+            TPropertiesService,
+            TComponentSelectorType,
+            TValue
+        >(this.params, this.richSelectCallbacks);
         listItemElement.setAttribute('id', `${ROW_COMPONENT_NAME}-${row.getCompId()}`);
         row.setParentComponent(this);
         this.createBean(row);

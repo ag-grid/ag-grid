@@ -1,0 +1,4 @@
+:where(.ag-popup-editor) .ag-rich-select-value {
+    height: var(--ag-row-height);
+    min-width: 200px;
+}

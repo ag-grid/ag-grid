@@ -1,47 +1,64 @@
-import type { ITooltipFeature } from 'ag-stack';
-import { _clearElement, _exists, _isElementOverflowingCallback, _setAriaSelected, _toString } from 'ag-stack';
-
 import type {
-    AgPromise,
-    BeanCollection,
+    AgBeanCollection,
+    AgElementParams,
+    BaseEvents,
+    BaseProperties,
     ComponentInstanceClaim,
-    ElementParams,
-    ICellRendererComp,
-    IRichCellEditorRendererParams,
-    RichSelectParams,
-    UserCompDetails,
-    UserComponentFactory,
-} from 'ag-grid-community';
+    IComponent,
+    IPropertiesService,
+    ITooltipFeature,
+} from 'ag-stack';
 import {
-    Component,
+    AgAbstractComponent,
     ComponentInstanceGuard,
-    _addGridCommonParams,
-    _createElement,
-    _createIconNoSpan,
-    _getEditorRendererDetails,
-} from 'ag-grid-community';
+    _clearElement,
+    _createAgElement,
+    _exists,
+    _isElementOverflowingCallback,
+    _setAriaSelected,
+    _toString,
+} from 'ag-stack';
 
-import type { AgRichSelect } from './agRichSelect';
+import type { AgRichSelectParams } from 'ag-grid-community';
+
+import type { AgRichSelectCallbacks } from './agRichSelect';
 import { _bindCellRendererToHtmlElement, resolveRichSelectValueFormatter } from './agRichSelect';
-import { RichSelectTooltipSource } from './richSelectTooltipSource';
+import { AgRichSelectTooltipSource } from './agRichSelectTooltipSource';
 
-const RichSelectRowElement: ElementParams = { tag: 'div', cls: 'ag-rich-select-row', role: 'presentation' };
-export class RichSelectRow<TValue> extends Component {
-    private userCompFactory: UserComponentFactory;
+interface AgRichSelectRowHost<TValue> {
+    getValue(): TValue[] | TValue | null | undefined;
+    setValue(value: TValue[] | TValue | null, silent?: boolean): unknown;
+}
 
-    public wireBeans(beans: BeanCollection) {
-        this.userCompFactory = beans.userCompFactory;
-    }
-
+const RichSelectRowElement: AgElementParams<never> = { tag: 'div', cls: 'ag-rich-select-row', role: 'presentation' };
+export class AgRichSelectRow<
+    TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
+    TProperties extends BaseProperties,
+    TGlobalEvents extends BaseEvents,
+    TCommon,
+    TPropertiesService extends IPropertiesService<TProperties>,
+    TComponentSelectorType extends string,
+    TValue,
+> extends AgAbstractComponent<
+    TBeanCollection,
+    TProperties,
+    TGlobalEvents,
+    TCommon,
+    TPropertiesService,
+    TComponentSelectorType
+> {
     private value: TValue;
     private parsedValue: string | null;
-    private readonly tooltipSource = new RichSelectTooltipSource<TValue>(this, 'richSelectListItem');
+    private readonly tooltipSource = new AgRichSelectTooltipSource(this, 'richSelectListItem');
     private tooltipFeature?: ITooltipFeature;
-    private cellRenderer?: ICellRendererComp;
+    private cellRenderer?: IComponent<any>;
     private readonly rendererGuard = new ComponentInstanceGuard();
     private readonly valueFormatter: (value: TValue | TValue[] | null | undefined) => string;
 
-    constructor(private readonly params: RichSelectParams<TValue>) {
+    constructor(
+        private readonly params: AgRichSelectParams<TComponentSelectorType, TValue>,
+        private readonly richSelectCallbacks: AgRichSelectCallbacks<TBeanCollection>
+    ) {
         super(RichSelectRowElement);
         this.valueFormatter = resolveRichSelectValueFormatter<TValue>(params.valueFormatter);
     }
@@ -61,7 +78,7 @@ export class RichSelectRow<TValue> extends Component {
         this.tooltipFeature?.setTooltipAndRefresh(null);
         const eGui = this.getGui();
         _clearElement(eGui);
-        const eContent = _createElement({ tag: 'div', cls: 'ag-rich-select-row-content' });
+        const eContent = _createAgElement({ tag: 'div', cls: 'ag-rich-select-row-content' });
         eGui.appendChild(eContent);
 
         const rendererSuccessful = this.populateWithRenderer(value, formattedValue, rendererClaim, eContent);
@@ -75,8 +92,12 @@ export class RichSelectRow<TValue> extends Component {
         if (!this.params.selectedTick) {
             return;
         }
-        const eTick = _createElement({ tag: 'div', cls: 'ag-rich-select-row-tick', attrs: { 'aria-hidden': 'true' } });
-        const eIcon = _createIconNoSpan('richSelectSelected', this.beans);
+        const eTick = _createAgElement({
+            tag: 'div',
+            cls: 'ag-rich-select-row-tick',
+            attrs: { 'aria-hidden': 'true' },
+        });
+        const eIcon = this.beans.iconSvc.createIconNoSpan('richSelectSelected');
         if (eIcon) {
             eTick.appendChild(eIcon);
         }
@@ -84,9 +105,9 @@ export class RichSelectRow<TValue> extends Component {
     }
 
     public highlightString(matchString: string): void {
-        const { parsedValue, params } = this;
+        const { parsedValue, richSelectCallbacks } = this;
 
-        if (params.cellRenderer || !_exists(parsedValue)) {
+        if (richSelectCallbacks.hasValueRenderer || !_exists(parsedValue)) {
             return;
         }
 
@@ -104,7 +125,7 @@ export class RichSelectRow<TValue> extends Component {
                         // Start part
                         parsedValue.slice(0, index),
                         // Highlighted part wrapped in bold tag
-                        _createElement({
+                        _createAgElement({
                             tag: 'span',
                             cls: 'ag-rich-select-row-text-highlight',
                             children: parsedValue.slice(index, highlightEndIndex),
@@ -140,7 +161,7 @@ export class RichSelectRow<TValue> extends Component {
     }
 
     private populateWithoutRenderer(value: any, valueFormatted: any, eContent: HTMLElement) {
-        const span = _createElement({ tag: 'span' });
+        const span = _createAgElement({ tag: 'span' });
         span.style.overflow = 'hidden';
         span.style.textOverflow = 'ellipsis';
         const parsedValue = _toString(_exists(valueFormatted) ? valueFormatted : value);
@@ -169,36 +190,21 @@ export class RichSelectRow<TValue> extends Component {
         rendererClaim: ComponentInstanceClaim,
         eContent: HTMLElement
     ): boolean {
-        let cellRendererPromise: AgPromise<any> | undefined;
-        let userCompDetails: UserCompDetails | undefined;
-        const { cellRenderer, cellRendererParams } = this.params;
-        if (cellRenderer) {
-            const richSelect = this.getParentComponent()?.getParentComponent() as AgRichSelect;
-            userCompDetails = _getEditorRendererDetails<RichSelectParams, IRichCellEditorRendererParams<TValue>>(
-                this.userCompFactory,
-                this.params,
-                _addGridCommonParams(this.gos, {
-                    value,
-                    valueFormatted,
-                    cellRendererParams,
-                    getValue: () => richSelect?.getValue(),
-                    setValue: (value: TValue[] | TValue | null) => {
-                        richSelect?.setValue(value, true);
-                    },
-                    setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => {
-                        this.gos.assertModuleRegistered('Tooltip', 3);
-                        if (rendererClaim.isCurrent()) {
-                            this.tooltipSource.shouldDisplay = shouldDisplayTooltip;
-                            this.tooltipFeature?.setTooltipAndRefresh(value);
-                        }
-                    },
-                })
-            );
-        }
-
-        if (userCompDetails) {
-            cellRendererPromise = userCompDetails.newAgStackInstance();
-        }
+        const richSelect = this.getParentComponent()?.getParentComponent() as AgRichSelectRowHost<TValue> | undefined;
+        const cellRendererPromise = this.richSelectCallbacks.createValueRenderer?.(this.beans, {
+            value,
+            valueFormatted,
+            getValue: () => richSelect?.getValue(),
+            setValue: (value: TValue[] | TValue | null) => {
+                richSelect?.setValue(value, true);
+            },
+            setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => {
+                if (rendererClaim.isCurrent()) {
+                    this.tooltipSource.shouldDisplay = shouldDisplayTooltip;
+                    this.tooltipFeature?.setTooltipAndRefresh(value);
+                }
+            },
+        });
 
         if (cellRendererPromise) {
             _bindCellRendererToHtmlElement(cellRendererPromise, eContent, (childComponent) => {

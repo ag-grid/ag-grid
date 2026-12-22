@@ -1,6 +1,22 @@
-import type { IAriaAnnouncementService, ITooltipFeature, VerticalDirection, _SpaceKeyAction } from 'ag-stack';
+import type {
+    AgBeanCollection,
+    AgComponentSelector,
+    AgElementParams,
+    AgEvent,
+    AgPromise,
+    BaseEvents,
+    BaseProperties,
+    IComponent,
+    IPropertiesService,
+    ITooltipFeature,
+    StopPropagationCallbacks,
+    VerticalDirection,
+    _SpaceKeyAction,
+} from 'ag-stack';
 import {
     AgTypeAhead,
+    ComponentInstanceGuard,
+    KeyCode,
     RefPlaceholder,
     _addManagedElementListeners,
     _addOrRemoveAttribute,
@@ -19,50 +35,58 @@ import {
 } from 'ag-stack';
 
 import type {
-    AgComponentSelectorType,
-    AgEventTypeParams,
-    AgGridCommon,
-    AgPromise,
-    BeanCollection,
-    ElementParams,
-    FieldPickerValueSelectedEvent,
-    GridInputTextField,
-    GridOptionsService,
-    GridOptionsWithDefaults,
-    ICellRendererComp,
-    IRichCellEditorRendererParams,
-    RichSelectListRowSelectedEvent,
-    RichSelectParams,
-    UserCompDetails,
-    UserComponentFactory,
-    WithoutGridCommon,
+    AgInputTextField,
+    AgRichSelectBaseParams,
+    AgRichSelectParams,
+    _AgWidgetSelectorType,
 } from 'ag-grid-community';
-import {
-    AgInputTextFieldSelector,
-    AgPickerField,
-    ComponentInstanceGuard,
-    KeyCode,
-    _addGridCommonParams,
-    _createIconNoSpan,
-    _getEditorRendererDetails,
-    _stopPropagationForAgGrid,
-} from 'ag-grid-community';
+import { AgInputTextFieldSelector, AgPickerField } from 'ag-grid-community';
 
-import type {
-    RichSelectAsyncRequestsFeature,
-    RichSelectAsyncValuesSource,
-} from '../richSelect/richSelectAsyncRequestsFeature';
-import { createRichSelectAsyncRequestBindings } from '../richSelect/richSelectAsyncRequestsFeature';
-import { AgPillContainer } from './AgPillContainer';
+import { AgPillContainer } from './agPillContainer';
 import agRichSelectCSS from './agRichSelect.css';
+import type { RichSelectAsyncRequestsFeature, RichSelectAsyncValuesSource } from './agRichSelectAsyncRequestsFeature';
+import { createRichSelectAsyncRequestBindings } from './agRichSelectAsyncRequestsFeature';
 import type { AgRichSelectListEvent } from './agRichSelectList';
 import { AgRichSelectList } from './agRichSelectList';
-import { RichSelectTooltipSource } from './richSelectTooltipSource';
+import { AgRichSelectTooltipSource } from './agRichSelectTooltipSource';
+
+export interface AgFieldPickerValueSelectedEvent extends AgEvent<'fieldPickerValueSelected'> {
+    value: any;
+    fromEnterKey: boolean;
+    /** The keydown event that triggered the commit, when the value was selected via Enter. */
+    keyboardEvent?: KeyboardEvent;
+}
+
+export interface AgRichSelectListRowSelectedEvent extends AgEvent<'richSelectListRowSelected'> {
+    value: any;
+    fromEnterKey: boolean;
+}
+
+export type AgRichSelectEvent = AgRichSelectListEvent;
+
+/** What a value renderer receives, for the selected value and for each list row. */
+export interface AgRichSelectRendererParams<TValue = any> {
+    value: TValue[] | TValue | null | undefined;
+    valueFormatted: string;
+    getValue: () => TValue[] | TValue | null | undefined;
+    setValue: (value: TValue[] | TValue | null) => void;
+    setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => void;
+}
+
+export interface AgRichSelectCallbacks<TBeanCollection> {
+    stopPropagation: StopPropagationCallbacks;
+    logError: (error: unknown) => void;
+    /** Whether `createValueRenderer` renders values; text highlighting and the non-typing display depend on it. */
+    hasValueRenderer: boolean;
+    createValueRenderer?: (
+        beans: TBeanCollection,
+        params: AgRichSelectRendererParams
+    ) => AgPromise<IComponent<any> | undefined> | undefined;
+}
 
 const ON_SEARCH_CALLBACK_DEBOUNCE_DELAY = 300;
-type AgRichSelectEvent = AgRichSelectListEvent;
 
-const AgRichSelectElement: ElementParams = {
+const AgRichSelectElement: AgElementParams<_AgWidgetSelectorType> = {
     tag: 'div',
     cls: 'ag-picker-field',
     role: 'presentation',
@@ -86,34 +110,63 @@ const AgRichSelectElement: ElementParams = {
         },
     ],
 };
-export class AgRichSelect<TValue = any> extends AgPickerField<
-    BeanCollection,
-    GridOptionsWithDefaults,
-    AgEventTypeParams,
-    AgGridCommon<any, any>,
-    GridOptionsService,
-    AgComponentSelectorType,
+export class AgRichSelect<
+    TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
+    TProperties extends BaseProperties,
+    TGlobalEvents extends BaseEvents,
+    TCommon,
+    TPropertiesService extends IPropertiesService<TProperties>,
+    TComponentSelectorType extends string,
+    TValue = any,
+> extends AgPickerField<
+    TBeanCollection,
+    TProperties,
+    TGlobalEvents,
+    TCommon,
+    TPropertiesService,
+    TComponentSelectorType,
     TValue[] | TValue | null,
-    RichSelectParams<TValue>,
+    AgRichSelectParams<TComponentSelectorType, TValue>,
     AgRichSelectEvent,
-    AgRichSelectList<TValue, AgRichSelectEvent>
+    AgRichSelectList<
+        TBeanCollection,
+        TProperties,
+        TGlobalEvents,
+        TCommon,
+        TPropertiesService,
+        TComponentSelectorType,
+        TValue,
+        AgRichSelectEvent
+    >
 > {
-    private userCompFactory: UserComponentFactory;
-    private ariaAnnounce?: IAriaAnnouncementService;
     private onSearchCallbackDebounced?: (searchString: string) => void;
-
-    public wireBeans(beans: BeanCollection) {
-        this.userCompFactory = beans.userCompFactory;
-        this.ariaAnnounce = beans.ariaAnnounce;
-    }
 
     private searchStrings?: string[];
     private searchString = '';
     private readonly typeAhead: AgTypeAhead;
     private pendingTypeAheadChars: { char: string; typedAt: number }[] = [];
-    private listComponent: AgRichSelectList<TValue> | undefined;
+    private listComponent:
+        | AgRichSelectList<
+              TBeanCollection,
+              TProperties,
+              TGlobalEvents,
+              TCommon,
+              TPropertiesService,
+              TComponentSelectorType,
+              TValue,
+              AgRichSelectEvent
+          >
+        | undefined;
     private spaceKeyAction: _SpaceKeyAction;
-    private pillContainer: AgPillContainer<TValue> | null;
+    private pillContainer: AgPillContainer<
+        TBeanCollection,
+        TProperties,
+        TGlobalEvents,
+        TCommon,
+        TPropertiesService,
+        TComponentSelectorType,
+        TValue
+    > | null;
     protected values: TValue[] | undefined;
     private loadMoreRowsCallback?: (direction?: VerticalDirection) => void;
     private loadMoreRowsThreshold = 10;
@@ -121,24 +174,35 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     private hasPagedAsyncSource = false;
 
     private searchStringCreator: ((values: TValue[]) => string[]) | null = null;
-    private readonly eInput: GridInputTextField = RefPlaceholder;
+    private readonly eInput: AgInputTextField<
+        TBeanCollection,
+        TProperties,
+        TGlobalEvents,
+        TCommon,
+        TPropertiesService,
+        TComponentSelectorType
+    > = RefPlaceholder;
     private readonly eDeselect: HTMLSpanElement = RefPlaceholder;
 
     private ariaToggleSelection: string;
     private ariaDeselectAllItems: string;
     private ariaDeleteSelection: string;
     private skipWrapperAnnouncement?: boolean = false;
-    private readonly tooltipSource = new RichSelectTooltipSource<TValue>(this, 'richSelectValue');
+    private readonly tooltipSource = new AgRichSelectTooltipSource(this, 'richSelectValue');
     private tooltipFeature?: ITooltipFeature;
-    private selectedValueRenderer?: ICellRendererComp;
+    private selectedValueRenderer?: IComponent<any>;
     private readonly selectedValueRendererGuard = new ComponentInstanceGuard();
     private readonly valueFormatter: (value: TValue | TValue[] | null | undefined) => string;
 
-    constructor(config: RichSelectParams<TValue>) {
+    constructor(
+        config: AgRichSelectParams<TComponentSelectorType, TValue>,
+        private readonly richSelectCallbacks: AgRichSelectCallbacks<TBeanCollection>
+    ) {
         const valueFormatter = resolveRichSelectValueFormatter<TValue>(config?.valueFormatter);
-        const resolvedAgComponents = config?.agComponents?.includes(AgInputTextFieldSelector)
+        const inputSelector = AgInputTextFieldSelector as AgComponentSelector<TComponentSelectorType>;
+        const resolvedAgComponents = config?.agComponents?.includes(inputSelector)
             ? config.agComponents
-            : [AgInputTextFieldSelector, ...(config?.agComponents ?? [])];
+            : [inputSelector, ...(config?.agComponents ?? [])];
 
         super({
             ...config,
@@ -150,11 +214,10 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
             className: config?.className ?? 'ag-rich-select',
             pickerIcon: config?.pickerIcon ?? 'richSelectOpen',
             ariaRole: config?.ariaRole ?? 'combobox',
-            template: config?.template ?? AgRichSelectElement,
+            template: config?.template ?? (AgRichSelectElement as AgElementParams<TComponentSelectorType>),
             agComponents: resolvedAgComponents,
             modalPicker: config?.modalPicker ?? false,
             valueFormatter,
-            maxPickerHeight: config?.maxPickerHeight ?? 'calc(var(--ag-row-height) * 6.5)',
         });
         this.valueFormatter = valueFormatter;
 
@@ -186,7 +249,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         super.postConstruct();
         this.spaceKeyAction = _addSpaceKeyAction(this, this.getAriaElement());
         this.createListComponent();
-        this.eDeselect.appendChild(_createIconNoSpan('richSelectRemove', this.beans)!);
+        this.eDeselect.appendChild(this.beans.iconSvc.createIconNoSpan('richSelectRemove')!);
 
         const {
             allowTyping,
@@ -256,15 +319,24 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
 
     private createListComponent(): void {
         this.listComponent = this.createBean(
-            new AgRichSelectList<TValue>(this.config, this.getFocusableElement(), () => this.searchString)
+            new AgRichSelectList<
+                TBeanCollection,
+                TProperties,
+                TGlobalEvents,
+                TCommon,
+                TPropertiesService,
+                TComponentSelectorType,
+                TValue,
+                AgRichSelectEvent
+            >(this.config, this.getFocusableElement(), () => this.searchString, this.richSelectCallbacks)
         );
         this.listComponent.setLoadMoreRowsCallback(this.loadMoreRowsCallback, this.loadMoreRowsThreshold);
         // Own key, so cancelling a stale state announcement can't drop a pending selection one.
         this.listComponent.setStateAnnouncementCallback((value: string | undefined) => {
             if (value) {
-                this.ariaAnnounce?.announceValue(value, 'richSelectState');
+                this.beans.ariaAnnounce.announceValue(value, 'richSelectState');
             } else {
-                this.ariaAnnounce?.cancelAnnouncement('richSelectState');
+                this.beans.ariaAnnounce.cancelAnnouncement('richSelectState');
             }
         });
         this.listComponent.setParentComponent(this);
@@ -272,18 +344,16 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         this.setAriaControlsId(this.listComponent.getAriaElement().id);
 
         this.addManagedListeners(this.listComponent, {
-            richSelectListRowSelected: (e: RichSelectListRowSelectedEvent) => {
+            richSelectListRowSelected: (e: AgRichSelectListRowSelectedEvent) => {
                 this.onListValueSelected(e.value, e.fromEnterKey);
             },
         });
     }
 
     private renderSelectedValue(fromPicker?: boolean): void {
-        const { value, eDisplayField, config, gos } = this;
+        const { value, eDisplayField, config } = this;
         const {
             allowTyping,
-            cellRenderer,
-            cellRendererParams,
             initialInputValue,
             multiSelect,
             suppressDeselectAll,
@@ -320,41 +390,27 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
             this.eDeselect.classList.toggle('ag-hidden', isEmpty);
         }
 
-        let userCompDetails: UserCompDetails | undefined;
-
         if (multiSelect && !suppressMultiSelectPillRenderer) {
             this.createOrUpdatePillContainer(eDisplayField);
             return;
         }
 
-        if (cellRenderer && !allowTyping) {
-            userCompDetails = _getEditorRendererDetails<RichSelectParams, IRichCellEditorRendererParams<TValue>>(
-                this.userCompFactory,
-                config,
-                _addGridCommonParams(this.gos, {
-                    value,
-                    valueFormatted,
-                    cellRendererParams,
-                    getValue: () => this.getValue(),
-                    setValue: (value: TValue[] | TValue | null) => {
-                        this.setValue(value, true);
-                    },
-                    setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => {
-                        gos.assertModuleRegistered('Tooltip', 3);
-                        if (rendererClaim.isCurrent()) {
-                            this.tooltipSource.shouldDisplay = shouldDisplayTooltip;
-                            this.tooltipFeature?.setTooltipAndRefresh(value);
-                        }
-                    },
-                })
-            );
-        }
-
-        let userCompDetailsPromise: AgPromise<any> | undefined;
-
-        if (userCompDetails) {
-            userCompDetailsPromise = userCompDetails.newAgStackInstance();
-        }
+        const userCompDetailsPromise = allowTyping
+            ? undefined
+            : this.richSelectCallbacks.createValueRenderer?.(this.beans, {
+                  value,
+                  valueFormatted,
+                  getValue: () => this.getValue(),
+                  setValue: (value: TValue[] | TValue | null) => {
+                      this.setValue(value, true);
+                  },
+                  setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => {
+                      if (rendererClaim.isCurrent()) {
+                          this.tooltipSource.shouldDisplay = shouldDisplayTooltip;
+                          this.tooltipFeature?.setTooltipAndRefresh(value);
+                      }
+                  },
+              });
 
         if (userCompDetailsPromise) {
             _clearElement(eDisplayField);
@@ -433,6 +489,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
             useAsyncSearch,
             onMisconfiguredSearchSource,
             onFirstValuesPageLoaded,
+            logError: this.richSelectCallbacks.logError,
         });
 
         this.asyncRequests = asyncRequestBindings.controller;
@@ -591,7 +648,17 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
 
     private createOrUpdatePillContainer(container: HTMLElement): void {
         if (!this.pillContainer) {
-            const pillContainer = (this.pillContainer = this.createBean(new AgPillContainer<TValue>()));
+            const pillContainer = (this.pillContainer = this.createBean(
+                new AgPillContainer<
+                    TBeanCollection,
+                    TProperties,
+                    TGlobalEvents,
+                    TCommon,
+                    TPropertiesService,
+                    TComponentSelectorType,
+                    TValue
+                >()
+            ));
             this.addDestroyFunc(() => {
                 this.destroyBean(this.pillContainer);
                 this.pillContainer = null;
@@ -616,6 +683,8 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
                 onHorizontalArrowKeyDown: this.onPillHorizontalArrowKeyDown,
                 getValue: () => this.getValue() as TValue[] | null,
                 setValue: (value: TValue[] | null) => this.setValue(value, true),
+                pillBackgroundColor: config.pillBackgroundColor,
+                pillBorder: config.pillBorder,
             });
         }
 
@@ -1102,7 +1171,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     }
 
     private getTypingInputElement(): HTMLInputElement | undefined {
-        const getInputElement = (this.eInput as Partial<GridInputTextField>).getInputElement;
+        const getInputElement = (this.eInput as Partial<typeof this.eInput>).getInputElement;
         if (typeof getInputElement !== 'function') {
             return;
         }
@@ -1210,7 +1279,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         fromEnterKey: boolean,
         keyboardEvent?: KeyboardEvent
     ): void {
-        const event: WithoutGridCommon<FieldPickerValueSelectedEvent> = {
+        const event: AgFieldPickerValueSelectedEvent = {
             type: 'fieldPickerValueSelected',
             fromEnterKey,
             value,
@@ -1311,7 +1380,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
 
         if (_isVisible(this.listComponent!.getGui())) {
             e.preventDefault();
-            _stopPropagationForAgGrid(e);
+            this.richSelectCallbacks.stopPropagation.stopPropagation(e);
         }
         this.hidePicker();
     }
@@ -1415,7 +1484,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     }
 
     private announceAriaValue(value: string): void {
-        this.ariaAnnounce?.announceValue(value, 'richSelect');
+        this.beans.ariaAnnounce.announceValue(value, 'richSelect');
     }
 
     public override destroy(): void {
@@ -1438,13 +1507,11 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
 /**
  * cell renderers are used in a few places. they bind to dom slightly differently to other cell renders as they
  * can return back strings (instead of html element) in the getGui() method. common code placed here to handle that.
- * @param {AgPromise<ICellRendererComp>} cellRendererPromise
- * @param {HTMLElement} eTarget
  */
 export function _bindCellRendererToHtmlElement(
-    cellRendererPromise: AgPromise<ICellRendererComp>,
+    cellRendererPromise: AgPromise<IComponent<any> | undefined>,
     eTarget: HTMLElement,
-    beforeAppend?: (cellRenderer: ICellRendererComp) => boolean
+    beforeAppend?: (cellRenderer: IComponent<any>) => boolean
 ) {
     cellRendererPromise.then((cellRenderer) => {
         if (!cellRenderer || (beforeAppend && !beforeAppend(cellRenderer))) {
@@ -1461,7 +1528,7 @@ export function _bindCellRendererToHtmlElement(
 type RichSelectValueFormatter<TValue> = (value: TValue | TValue[] | null | undefined) => string;
 
 export function resolveRichSelectValueFormatter<TValue>(
-    valueFormatter?: RichSelectParams<TValue>['valueFormatter']
+    valueFormatter?: AgRichSelectBaseParams<string, TValue>['valueFormatter']
 ): RichSelectValueFormatter<TValue> {
     return (value) => valueFormatter?.(value) ?? String(value ?? '');
 }

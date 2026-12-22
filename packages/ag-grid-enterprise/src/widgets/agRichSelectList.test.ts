@@ -1,12 +1,13 @@
 import type { RichSelectParams } from 'ag-grid-community';
+import { _STOP_PROPAGATION_CALLBACKS } from 'ag-grid-community';
 
-import { AgRichSelectList } from './agRichSelectList';
+import { AgRichSelectList } from '../agStack/agRichSelectList';
 
 type ComplexValue = { id: number; label: string };
 
 function createList<TValue>(params?: Partial<RichSelectParams<TValue>>) {
     const wrapper = document.createElement('div');
-    const list = new AgRichSelectList<TValue>(
+    const list = new AgRichSelectList<any, any, any, any, any, any, TValue>(
         {
             pickerAriaLabelKey: 'ariaLabelRichSelectField',
             pickerAriaLabelValue: 'Rich Select Field',
@@ -14,8 +15,9 @@ function createList<TValue>(params?: Partial<RichSelectParams<TValue>>) {
             ...(params as any),
         },
         wrapper,
-        () => ''
-    ) as AgRichSelectList<TValue> & Record<string, any>;
+        () => '',
+        { stopPropagation: _STOP_PROPAGATION_CALLBACKS, logError: vi.fn(), hasValueRenderer: false }
+    ) as AgRichSelectList<any, any, any, any, any, any, TValue> & Record<string, any>;
 
     return { list, wrapper };
 }
