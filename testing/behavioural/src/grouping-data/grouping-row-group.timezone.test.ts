@@ -196,12 +196,12 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
         ['keyCreator', { keyCreator: ({ value }) => localIso(value, true).slice(0, 13) }],
         ['keyCreator reading the row data', { keyCreator: ({ data }) => localIso(data.v, true).slice(0, 13) }],
     ])('date group keyed finer than a day by its %s keeps the leaf value', async (_, colDef) => {
-        const values = [local(2020, 10, 10, 8), local(2020, 10, 10, 23, 30)];
+        const values = [local(2020, 10, 10, 0, 30), local(2020, 10, 10, 8), local(2020, 10, 10, 23, 30)];
         const api = await createGroupedGrid('date', values, colDef);
 
         expect(groupNodes(api).map((group) => group.groupValue)).toEqual(values);
-        const [early, late] = groupNodes(api).map((group) => group.key);
-        expect(sortedGroupKeys(api, 'desc')).toEqual([late, early]);
+        const keys = groupNodes(api).map((group) => group.key);
+        expect(sortedGroupKeys(api, 'desc')).toEqual(keys.reverse());
     });
 
     test('dateTime groups by the local date and time', async () => {
