@@ -1,5 +1,5 @@
-import { TestGridsManager } from 'ag-test-utils';
 import { _parseDateTimeInstant } from 'ag-stack';
+import { TestGridsManager } from 'ag-test-utils';
 
 import type { ColDef, GridApi, GridOptions, SortComparatorFn, SortMissingValues } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
@@ -89,7 +89,13 @@ describeInTimezones('sorting date string columns', () => {
         'places missing, empty and invalid values with sortMissingValues %s',
         (sortMissingValues: SortMissingValues | undefined) => {
             const api = createGrid(
-                { missing: null, empty: '', valid: '2020-10-11T01:00:00Z', invalid: 'not a date', earlier: '2020-01-01' },
+                {
+                    missing: null,
+                    empty: '',
+                    valid: '2020-10-11T01:00:00Z',
+                    invalid: 'not a date',
+                    earlier: '2020-01-01',
+                },
                 {},
                 { sortMissingValues }
             );
@@ -150,25 +156,22 @@ describeInTimezones('sorting date string columns', () => {
 
     test('a custom data type sorts by its own dateParser', () => {
         const wallTime = (value: string | undefined) => (value ? new Date(value.slice(0, 19)) : undefined);
-        const api = createGrid(
-            OFFSET_VALUES,
-            {
-                dataTypeDefinitions: {
-                    wallTime: { baseDataType: 'dateTimeString', extendsDataType: 'dateTimeString', dateParser: wallTime },
-                    inherited: { baseDataType: 'dateTimeString', extendsDataType: 'dateTimeString' },
-                    noDefaults: {
-                        baseDataType: 'dateTimeString',
-                        extendsDataType: 'dateTimeString',
-                        suppressDefaultProperties: true,
-                    },
+        const api = createGrid(OFFSET_VALUES, {
+            dataTypeDefinitions: {
+                wallTime: { baseDataType: 'dateTimeString', extendsDataType: 'dateTimeString', dateParser: wallTime },
+                inherited: { baseDataType: 'dateTimeString', extendsDataType: 'dateTimeString' },
+                noDefaults: {
+                    baseDataType: 'dateTimeString',
+                    extendsDataType: 'dateTimeString',
+                    suppressDefaultProperties: true,
                 },
-                columnDefs: [
-                    { field: 'v', cellDataType: 'wallTime' },
-                    { colId: 'inherited', field: 'v', cellDataType: 'inherited' },
-                    { colId: 'noDefaults', field: 'v', cellDataType: 'noDefaults' },
-                ],
-            }
-        );
+            },
+            columnDefs: [
+                { field: 'v', cellDataType: 'wallTime' },
+                { colId: 'inherited', field: 'v', cellDataType: 'inherited' },
+                { colId: 'noDefaults', field: 'v', cellDataType: 'noDefaults' },
+            ],
+        });
 
         expect(sortedIds(api)).toEqual(TEXT_ORDER);
         expect(sortedIds(api, 'asc', 'inherited')).toEqual(INSTANT_ORDER);
