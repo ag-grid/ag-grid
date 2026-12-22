@@ -164,9 +164,7 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
                     from: this.valueFrom,
                     transformValues: this.transformValues,
                 });
-                const text =
-                    valueFormatted ??
-                    (value instanceof Date ? (this.serialiseDate(value, groupColumn, pointer) ?? value) : value);
+                const text = this.formatUnformattedDate(value, valueFormatted, groupColumn, pointer) ?? value;
                 concatenatedGroupValue = ` -> ${text ?? ''}${concatenatedGroupValue}`;
                 pointer = pointer.parent;
             }
