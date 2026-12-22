@@ -973,7 +973,7 @@ function createGroupSafeValueFormatter(
                 }
 
                 if ((baseDataType === 'date' || baseDataType === 'dateTime') && _isDateAggResult(value)) {
-                    return dataTypeDefinition.valueFormatter!({ ...params, value: value.toDate() });
+                    return dataTypeDefinition.valueFormatter!({ ...params, value: params.value.toDate() });
                 }
 
                 if (isNumberOrBigintBaseDataType(baseDataType) && aggFunc !== 'count') {
