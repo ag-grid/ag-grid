@@ -1,5 +1,4 @@
 import { ALL_SEVERITIES, TestGridsManager } from 'ag-test-utils';
-import { it } from 'vitest';
 
 import { AllCommunityModule, ClientSideRowModelModule, enableDevValidations } from 'ag-grid-community';
 
@@ -15,10 +14,8 @@ describeInTimezones('date lock-in: setDataValue with strings', () => {
 
     afterEach(() => gridsManager.reset());
 
-    // AG-19891
     for (const type of DATE_TYPES) {
-        const check = type === 'dateString' ? it.fails : it;
-        check(type + ' validates the date format on setDataValue', async () => {
+        it(type + ' validates the date format on setDataValue', async () => {
             enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [135] });
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
             onTestFinished(() => warn.mockRestore());

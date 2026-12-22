@@ -1,6 +1,7 @@
 import { getByTestId, waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
 import {
+    ALL_SEVERITIES,
     EditEventTracker,
     GridColumns,
     GridRows,
@@ -9,7 +10,16 @@ import {
     waitForInput,
 } from 'ag-test-utils';
 
-import { RenderApiModule, TextEditorModule, agTestIdFor, getGridElement, setupAgTestIds } from 'ag-grid-community';
+import type { GridOptions } from 'ag-grid-community';
+import {
+    AllCommunityModule,
+    RenderApiModule,
+    TextEditorModule,
+    agTestIdFor,
+    enableDevValidations,
+    getGridElement,
+    setupAgTestIds,
+} from 'ag-grid-community';
 
 describe('Cell Editing: setDataValue', () => {
     const gridMgr = new TestGridsManager({
@@ -336,5 +346,78 @@ describe('Cell Editing: setDataValue', () => {
                 expect(valueSetterCalls).toBe(1);
             }
         );
+    });
+});
+
+describe('Cell Editing: setDataValue of a date-time on a dateString column', () => {
+    const gridMgr = new TestGridsManager({ modules: [AllCommunityModule] });
+
+    afterEach(() => gridMgr.reset());
+
+    const DATE_TIME = '2022-05-06T07:08:09+05:00';
+
+    async function setDateTime(options: GridOptions) {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [135] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warn.mockRestore());
+        const api = await gridMgr.createGridAndWait('dateStringSetDataValue', {
+            rowData: [{ d: '2000-01-01' }],
+            ...options,
+        });
+        const rowNode = api.getDisplayedRowAtIndex(0)!;
+        const result = rowNode.setDataValue('d', DATE_TIME);
+        const warned = warn.mock.calls.some((args) => args.join(' ').includes('#135'));
+        return { cellDataType: api.getColumn('d')!.getColDef().cellDataType, result, warned, value: rowNode.data.d };
+    }
+
+    const rejected = { result: false, warned: true, value: '2000-01-01' };
+    const accepted = { result: true, warned: false, value: DATE_TIME };
+
+    test.each<[string, GridOptions]>([
+        ['the column definition', { columnDefs: [{ field: 'd', cellDataType: 'dateString' }] }],
+        [
+            'the default column definition',
+            { columnDefs: [{ field: 'd' }], defaultColDef: { cellDataType: 'dateString' } },
+        ],
+        [
+            'a column type',
+            { columnDefs: [{ field: 'd', type: 'day' }], columnTypes: { day: { cellDataType: 'dateString' } } },
+        ],
+        [
+            'a data type extending dateString',
+            {
+                columnDefs: [{ field: 'd', cellDataType: 'day' }],
+                dataTypeDefinitions: { day: { baseDataType: 'dateString', extendsDataType: 'dateString' } },
+            },
+        ],
+    ])('rejects it when the type is set by %s', async (_, options) => {
+        expect(await setDateTime(options)).toMatchObject(rejected);
+    });
+
+    test('accepts it when dateString is inferred', async () => {
+        const outcome = await setDateTime({ columnDefs: [{ field: 'd' }] });
+        expect(outcome).toEqual({ cellDataType: 'dateString', ...accepted });
+    });
+
+    test('accepts it when the dateString definition has its own matcher', async () => {
+        const outcome = await setDateTime({
+            columnDefs: [{ field: 'd', cellDataType: 'dateString' }],
+            dataTypeDefinitions: {
+                dateString: {
+                    baseDataType: 'dateString',
+                    extendsDataType: 'dateString',
+                    dataTypeMatcher: (value: any) => typeof value === 'string',
+                },
+            },
+        });
+        expect(outcome).toMatchObject(accepted);
+    });
+
+    test('still infers dateString from a seconds-less date-time', async () => {
+        const api = await gridMgr.createGridAndWait('dateStringInference', {
+            columnDefs: [{ field: 't' }],
+            rowData: [{ t: '2022-05-06T07:08' }],
+        });
+        expect(api.getColumn('t')!.getColDef().cellDataType).toBe('dateString');
     });
 });
