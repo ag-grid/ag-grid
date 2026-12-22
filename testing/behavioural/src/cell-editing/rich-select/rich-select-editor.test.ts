@@ -227,6 +227,114 @@ describe('Rich Select cell editor', () => {
         }
     });
 
+    test('the selected value renderer is recreated for each value, even when its refresh would accept new params', async () => {
+        class AcceptingRenderer {
+            private readonly eGui = document.createElement('b');
+
+            public init(params: { value: unknown }): void {
+                this.eGui.className = 'test-accepting-renderer';
+                this.eGui.textContent = String(params.value);
+            }
+
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+
+            public refresh(): boolean {
+                return true;
+            }
+        }
+        const api = await createGrid({
+            columnDefs: [
+                {
+                    ...baseColDef({
+                        multiSelect: true,
+                        suppressMultiSelectPillRenderer: true,
+                        cellRenderer: AcceptingRenderer,
+                    }),
+                    cellDataType: false,
+                },
+            ],
+            rowData: [{ a: ['Beta'] }],
+        });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+        const display = () => gridDiv.querySelector('.ag-picker-field-display .test-accepting-renderer');
+        await waitFor(() => expect(display()?.textContent).toBe('Beta'));
+        const before = display();
+
+        pressKey(gridDiv, 'ArrowUp');
+        await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Alpha'));
+        const wrapper = gridDiv.querySelector<HTMLElement>('.ag-picker-field-wrapper')!;
+        fireEvent.keyDown(wrapper, { key: ' ' });
+        fireEvent.keyUp(wrapper, { key: ' ' });
+
+        await waitFor(() => expect(display()?.textContent).toContain('Alpha'));
+        expect(display() === before).toBe(false);
+    });
+
+    test('the selected value renderer is destroyed before its replacement finishes loading', async () => {
+        const destroyed: LoadingRenderer[] = [];
+        let holdNextLoad = false;
+        let finishLoading: (() => void) | undefined;
+        class LoadingRenderer {
+            private readonly eGui = document.createElement('b');
+
+            public init(params: { value: unknown }): void | Promise<void> {
+                this.eGui.className = 'test-loading-renderer';
+                this.eGui.textContent = String(params.value);
+                if (holdNextLoad) {
+                    holdNextLoad = false;
+                    return new Promise<void>((resolve) => {
+                        finishLoading = resolve;
+                    });
+                }
+            }
+
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+
+            public destroy(): void {
+                destroyed.push(this);
+            }
+        }
+        const api = await createGrid({
+            columnDefs: [
+                {
+                    ...baseColDef({
+                        multiSelect: true,
+                        suppressMultiSelectPillRenderer: true,
+                        cellRenderer: LoadingRenderer,
+                    }),
+                    cellDataType: false,
+                },
+            ],
+            rowData: [{ a: ['Beta'] }],
+        });
+        const gridDiv = getGridElement(api)! as HTMLElement;
+        const popup = await openEditor(api, gridDiv, 0, 'a');
+        const display = () => gridDiv.querySelector('.ag-picker-field-display .test-loading-renderer');
+        await waitFor(() => expect(display()?.textContent).toBe('Beta'));
+        const shownBeta = display();
+
+        pressKey(gridDiv, 'ArrowUp');
+        await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('Alpha'));
+        holdNextLoad = true;
+        const wrapper = gridDiv.querySelector<HTMLElement>('.ag-picker-field-wrapper')!;
+        fireEvent.keyDown(wrapper, { key: ' ' });
+        fireEvent.keyUp(wrapper, { key: ' ' });
+
+        await waitFor(() => expect(finishLoading).toBeDefined());
+        expect({
+            betaDestroyed: destroyed.some((renderer) => renderer.getGui() === shownBeta),
+            shown: display(),
+        }).toEqual({ betaDestroyed: true, shown: null });
+
+        finishLoading!();
+        await waitFor(() => expect(display()?.textContent).toContain('Alpha'));
+    });
+
     // 1. Opening the editor renders the values list; clicking an item commits it and closes the popup.
     test('opening renders the values list, clicking an item commits and closes the popup', async () => {
         const api = await createGrid({

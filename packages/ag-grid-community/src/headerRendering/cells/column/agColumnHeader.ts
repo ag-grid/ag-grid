@@ -1,7 +1,7 @@
 import { RefPlaceholder, _removeFromParent, _setDisplayed, _toString } from 'ag-stack';
 
+import { InnerComponentFeature } from '../../../components/framework/innerComponentFeature';
 import { _getInnerHeaderCompDetails } from '../../../components/framework/userCompUtils';
-import type { UserComponentFactory } from '../../../components/framework/userComponentFactory';
 import type { AgColumn } from '../../../entities/agColumn';
 import { _isLegacyMenuEnabled } from '../../../gridOptionsUtils';
 import type { IHeaderComp, IHeaderParams, IInnerHeaderComponent } from '../../../interfaces/iHeader';
@@ -119,7 +119,6 @@ export class AgColumnHeader extends Component implements IHeaderComp, ControlToo
 
     public params: IHeaderParams;
 
-    private currentDisplayName: string;
     /** A custom template, or the default template's indicators. */
     private currentTemplate: string | number | null | undefined;
     private currentShowMenu: boolean | undefined;
@@ -131,23 +130,21 @@ export class AgColumnHeader extends Component implements IHeaderComp, ControlToo
     private currentIcons: unknown;
     private currentShowRowGroup: string | boolean | undefined;
 
-    private innerHeaderComponent: IInnerHeaderComponent | undefined;
-    private isLoadingInnerComponent: boolean = false;
+    private innerHeaderFeature?: InnerComponentFeature<IHeaderParams, IInnerHeaderComponent>;
 
     private mouseListener?: HeaderCellMouseListenerFeature;
-    private innerHeaderComponentClass: unknown;
 
     public getTooltipTextElement(): HTMLElement | undefined {
-        return this.innerHeaderComponent || this.isLoadingInnerComponent ? undefined : this.eText;
+        const feature = this.innerHeaderFeature;
+        return feature?.hasComponent() || feature?.isPending() ? undefined : this.eText;
     }
 
     public refresh(params: IHeaderParams): boolean {
         this.params = params;
         const column = params.column as AgColumn;
 
-        // a changed input rebuilds the comp; a still loading inner header would miss this refresh
+        // a changed input rebuilds the comp
         if (
-            this.isLoadingInnerComponent ||
             this.workOutTemplate(params) != this.currentTemplate ||
             // undefined: the template lacks that part, so its input changes nothing shown
             (this.currentShowMenu !== undefined && this.workOutShowMenu() != this.currentShowMenu) ||
@@ -162,19 +159,8 @@ export class AgColumnHeader extends Component implements IHeaderComp, ControlToo
             return false;
         }
 
-        // resolved as init resolves it, so a registered name and its class count as one component
-        const innerCompDetails = _getInnerHeaderCompDetails(this.beans.userCompFactory, params, params);
-        const innerHeaderComponent = this.innerHeaderComponent;
-        // one swapped, without refresh, or whose refresh fails, is recreated
-        if (
-            innerCompDetails?.componentClass !== this.innerHeaderComponentClass ||
-            (innerHeaderComponent && !innerHeaderComponent.refresh?.(innerCompDetails!.params))
-        ) {
-            return false;
-        }
-        this.setDisplayName(params);
-
-        return true;
+        // adding, swapping or removing the inner component rebuilds the header, resetting what it set on it
+        return this.innerHeaderFeature?.refreshInPlace() ?? true;
     }
 
     private workOutTemplate(params: IHeaderParams): string | number {
@@ -196,7 +182,7 @@ export class AgColumnHeader extends Component implements IHeaderComp, ControlToo
     public init(params: IHeaderParams): void {
         this.params = params;
 
-        const { sortSvc, touchSvc, rowNumbersSvc, userCompFactory } = this.beans;
+        const { sortSvc, touchSvc, rowNumbersSvc } = this.beans;
         const column = params.column as AgColumn;
         const template = this.workOutTemplate(params);
         this.currentTemplate = template;
@@ -225,51 +211,24 @@ export class AgColumnHeader extends Component implements IHeaderComp, ControlToo
         this.setupFilterIcon();
         this.setupFilterButton();
         this.setupShowValuesAsIcon();
-        this.workOutInnerHeaderComponent(userCompFactory, params);
-        this.setDisplayName(params);
+        this.setupInnerHeader();
     }
 
-    private workOutInnerHeaderComponent(userCompFactory: UserComponentFactory, params: IHeaderParams): void {
-        const userCompDetails = _getInnerHeaderCompDetails(userCompFactory, params, params);
-        this.innerHeaderComponentClass = userCompDetails?.componentClass;
-        if (!userCompDetails) {
+    private setupInnerHeader(): void {
+        const eText = this.eText;
+        if (!eText) {
             return;
         }
-
-        this.isLoadingInnerComponent = true;
-
-        userCompDetails.newAgStackInstance().then((comp) => {
-            this.isLoadingInnerComponent = false;
-
-            if (!comp) {
-                return;
-            }
-
-            if (this.isAlive()) {
-                this.innerHeaderComponent = comp;
-                if (this.eText) {
-                    this.eText.appendChild(comp.getGui());
-                }
-            } else {
-                this.destroyBean(comp);
-            }
-        });
-    }
-
-    private setDisplayName(params: IHeaderParams) {
-        const { displayName } = params;
-        const oldDisplayName = this.currentDisplayName;
-        this.currentDisplayName = displayName;
-
-        if (
-            !this.eText ||
-            oldDisplayName === displayName ||
-            this.innerHeaderComponent ||
-            this.isLoadingInnerComponent
-        ) {
-            return;
-        }
-        this.eText.textContent = _toString(displayName);
+        const userCompFactory = this.beans.userCompFactory;
+        this.innerHeaderFeature = this.createManagedBean(
+            new InnerComponentFeature<IHeaderParams, IInnerHeaderComponent>(eText, {
+                getDetails: () => _getInnerHeaderCompDetails(userCompFactory, this.params, this.params),
+                renderFallback: () => {
+                    eText.textContent = _toString(this.params.displayName) ?? '';
+                },
+            })
+        );
+        this.innerHeaderFeature.refresh();
     }
 
     private addInIcon(iconName: IconName, eParent: HTMLElement, column: AgColumn): void {
@@ -588,7 +547,6 @@ export class AgColumnHeader extends Component implements IHeaderComp, ControlToo
         tooltipSourceSvc?.removeTooltip(this.eFilterButton);
         super.destroy();
 
-        this.innerHeaderComponent = this.destroyBean(this.innerHeaderComponent);
         this.mouseListener = this.destroyBean(this.mouseListener);
     }
 }

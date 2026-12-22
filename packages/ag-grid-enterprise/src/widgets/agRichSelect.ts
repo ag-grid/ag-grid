@@ -22,14 +22,15 @@ import type {
     AgComponentSelectorType,
     AgEventTypeParams,
     AgGridCommon,
-    AgPromise,
     BeanCollection,
+    ComponentInstanceClaim,
     ElementParams,
     FieldPickerValueSelectedEvent,
     GridInputTextField,
     GridOptionsService,
     GridOptionsWithDefaults,
     ICellRendererComp,
+    ICellRendererParams,
     IRichCellEditorRendererParams,
     RichSelectListRowSelectedEvent,
     RichSelectParams,
@@ -41,6 +42,7 @@ import {
     AgInputTextFieldSelector,
     AgPickerField,
     ComponentInstanceGuard,
+    InnerComponentFeature,
     KeyCode,
     _addGridCommonParams,
     _createIconNoSpan,
@@ -130,7 +132,8 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     private skipWrapperAnnouncement?: boolean = false;
     private readonly tooltipSource = new RichSelectTooltipSource<TValue>(this, 'richSelectValue');
     private tooltipFeature?: ITooltipFeature;
-    private selectedValueRenderer?: ICellRendererComp;
+    private selectedValueFeature?: InnerComponentFeature<ICellRendererParams, ICellRendererComp>;
+    private selectedValueClaim: ComponentInstanceClaim;
     private readonly selectedValueRendererGuard = new ComponentInstanceGuard();
     private readonly valueFormatter: (value: TValue | TValue[] | null | undefined) => string;
 
@@ -220,6 +223,16 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
 
         this.setupAriaProperties();
 
+        if (this.config.cellRenderer && !allowTyping && !(multiSelect && !suppressMultiSelectPillRenderer)) {
+            this.selectedValueFeature = this.createManagedBean(
+                new InnerComponentFeature<ICellRendererParams, ICellRendererComp>(this.eDisplayField, {
+                    getDetails: () => this.getSelectedValueRendererDetails(),
+                    renderFallback: () => this.renderSelectedValueAsText(),
+                    recreateOnRefresh: true,
+                })
+            );
+        }
+
         const { searchDebounceDelay = 300 } = this.config;
         this.clearSearchString = _debounce(this, this.clearSearchString.bind(this), searchDebounceDelay);
 
@@ -279,11 +292,9 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     }
 
     private renderSelectedValue(fromPicker?: boolean): void {
-        const { value, eDisplayField, config, gos } = this;
+        const { value, eDisplayField, config } = this;
         const {
             allowTyping,
-            cellRenderer,
-            cellRendererParams,
             initialInputValue,
             multiSelect,
             suppressDeselectAll,
@@ -294,8 +305,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         const valueFormatted = this.valueFormatter(value);
         this.tooltipSource.valueFormatted = valueFormatted;
         const isTypingMultiSelect = !!(allowTyping && multiSelect);
-        const rendererClaim = this.selectedValueRendererGuard.claim();
-        this.destroySelectedValueRenderer();
+        this.selectedValueClaim = this.selectedValueRendererGuard.claim();
         this.tooltipSource.shouldDisplay = undefined;
         this.tooltipFeature?.setTooltipAndRefresh(null);
 
@@ -320,78 +330,65 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
             this.eDeselect.classList.toggle('ag-hidden', isEmpty);
         }
 
-        let userCompDetails: UserCompDetails | undefined;
-
         if (multiSelect && !suppressMultiSelectPillRenderer) {
             this.createOrUpdatePillContainer(eDisplayField);
             return;
         }
 
-        if (cellRenderer && !allowTyping) {
-            userCompDetails = _getEditorRendererDetails<RichSelectParams, IRichCellEditorRendererParams<TValue>>(
-                this.userCompFactory,
-                config,
-                _addGridCommonParams(this.gos, {
-                    value,
-                    valueFormatted,
-                    cellRendererParams,
-                    getValue: () => this.getValue(),
-                    setValue: (value: TValue[] | TValue | null) => {
-                        this.setValue(value, true);
-                    },
-                    setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => {
-                        gos.assertModuleRegistered('Tooltip', 3);
-                        if (rendererClaim.isCurrent()) {
-                            this.tooltipSource.shouldDisplay = shouldDisplayTooltip;
-                            this.tooltipFeature?.setTooltipAndRefresh(value);
-                        }
-                    },
-                })
-            );
+        const selectedValueFeature = this.selectedValueFeature;
+        if (selectedValueFeature) {
+            selectedValueFeature.refresh();
+            return;
         }
-
-        let userCompDetailsPromise: AgPromise<any> | undefined;
-
-        if (userCompDetails) {
-            userCompDetailsPromise = userCompDetails.newAgStackInstance();
-        }
-
-        if (userCompDetailsPromise) {
-            _clearElement(eDisplayField);
-            _bindCellRendererToHtmlElement(userCompDetailsPromise, eDisplayField, (renderer) => {
-                if (!this.isAlive() || !rendererClaim.isCurrent()) {
-                    this.destroyBean(renderer);
-                    return false;
-                }
-                this.selectedValueRenderer = renderer;
-                return true;
-            });
-        } else {
-            if (value != null) {
-                // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
-                eDisplayField.innerText = valueFormatted;
-                eDisplayField.classList.remove('ag-display-as-placeholder');
-            } else {
-                const { placeholder } = config;
-                if (_exists(placeholder)) {
-                    eDisplayField.textContent = placeholder;
-                    eDisplayField.classList.add('ag-display-as-placeholder');
-                } else {
-                    _clearElement(eDisplayField);
-                }
-            }
-
-            const tooltipFeature = this.tooltipFeature;
-            if (tooltipFeature) {
-                this.tooltipSource.shouldDisplay = _isElementOverflowingCallback(() => this.eDisplayField);
-                tooltipFeature.setTooltipAndRefresh(valueFormatted ?? null);
-            }
-        }
+        this.renderSelectedValueAsText();
     }
 
-    private destroySelectedValueRenderer(): void {
-        if (this.selectedValueRenderer) {
-            this.selectedValueRenderer = this.destroyBean(this.selectedValueRenderer);
+    private getSelectedValueRendererDetails(): UserCompDetails<ICellRendererComp> | undefined {
+        const { value, config, gos } = this;
+        const rendererClaim = this.selectedValueClaim;
+        return _getEditorRendererDetails<RichSelectParams, IRichCellEditorRendererParams<TValue>>(
+            this.userCompFactory,
+            config,
+            _addGridCommonParams(gos, {
+                value,
+                valueFormatted: this.valueFormatter(value),
+                cellRendererParams: config.cellRendererParams,
+                getValue: () => this.getValue(),
+                setValue: (value: TValue[] | TValue | null) => {
+                    this.setValue(value, true);
+                },
+                setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => {
+                    gos.assertModuleRegistered('Tooltip', 3);
+                    if (rendererClaim.isCurrent()) {
+                        this.tooltipSource.shouldDisplay = shouldDisplayTooltip;
+                        this.tooltipFeature?.setTooltipAndRefresh(value);
+                    }
+                },
+            })
+        );
+    }
+
+    private renderSelectedValueAsText(): void {
+        const { value, eDisplayField } = this;
+        const valueFormatted = this.valueFormatter(value);
+        if (value != null) {
+            // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
+            eDisplayField.innerText = valueFormatted;
+            eDisplayField.classList.remove('ag-display-as-placeholder');
+        } else {
+            const { placeholder } = this.config;
+            if (_exists(placeholder)) {
+                eDisplayField.textContent = placeholder;
+                eDisplayField.classList.add('ag-display-as-placeholder');
+            } else {
+                _clearElement(eDisplayField);
+            }
+        }
+
+        const tooltipFeature = this.tooltipFeature;
+        if (tooltipFeature) {
+            this.tooltipSource.shouldDisplay = _isElementOverflowingCallback(() => this.eDisplayField);
+            tooltipFeature.setTooltipAndRefresh(valueFormatted ?? null);
         }
     }
 
@@ -1420,7 +1417,6 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
 
     public override destroy(): void {
         this.selectedValueRendererGuard.invalidate();
-        this.destroySelectedValueRenderer();
         this.asyncRequests?.destroy();
         this.asyncRequests = undefined;
         this.hasPagedAsyncSource = false;
@@ -1433,29 +1429,6 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
 
         super.destroy();
     }
-}
-
-/**
- * cell renderers are used in a few places. they bind to dom slightly differently to other cell renders as they
- * can return back strings (instead of html element) in the getGui() method. common code placed here to handle that.
- * @param {AgPromise<ICellRendererComp>} cellRendererPromise
- * @param {HTMLElement} eTarget
- */
-export function _bindCellRendererToHtmlElement(
-    cellRendererPromise: AgPromise<ICellRendererComp>,
-    eTarget: HTMLElement,
-    beforeAppend?: (cellRenderer: ICellRendererComp) => boolean
-) {
-    cellRendererPromise.then((cellRenderer) => {
-        if (!cellRenderer || (beforeAppend && !beforeAppend(cellRenderer))) {
-            return;
-        }
-        const gui = cellRenderer.getGui();
-
-        if (gui != null) {
-            eTarget.appendChild(gui);
-        }
-    });
 }
 
 type RichSelectValueFormatter<TValue> = (value: TValue | TValue[] | null | undefined) => string;
