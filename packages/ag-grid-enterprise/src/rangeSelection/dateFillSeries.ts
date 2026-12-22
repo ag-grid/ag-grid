@@ -147,8 +147,9 @@ export function getDateFillValue(params: {
 
     const position = filled.length;
     const values = sources.map(({ value }) => value);
-    if (values.every(isValidDate)) {
-        return extrapolate(localCalendar, values, position, altStep);
+    const { baseDataType } = definition;
+    if (baseDataType === 'date' || baseDataType === 'dateTime') {
+        return values.every(isValidDate) ? extrapolate(localCalendar, values, position, altStep) : undefined;
     }
     if (!values.every((value) => typeof value === 'string')) {
         return undefined;
