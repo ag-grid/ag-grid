@@ -61,10 +61,6 @@ export abstract class BaseEditStrategy extends BeanStub {
 
     public abstract midBatchInputsAllowed(position?: EditPosition): boolean;
 
-    public clearEdits(position: EditPosition): void {
-        this.model.clearEditValue(position);
-    }
-
     public abstract start(params: StartEditWithPositionParams): void;
 
     public onCellFocusChanged(event: CellFocusedEvent | CellFocusClearedEvent): void {
