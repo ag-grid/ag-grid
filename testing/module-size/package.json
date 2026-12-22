@@ -12,8 +12,8 @@
     "test:e2e": "tsx moduleCombinations.ts"
   },
   "dependencies": {
-    "ag-charts-community": "15.0.0-beta.20261222",
-    "ag-charts-enterprise": "15.0.0-beta.20261222",
+    "ag-charts-community": "15.0.0-beta.20261222.1257",
+    "ag-charts-enterprise": "15.0.0-beta.20261222.1257",
     "ag-grid-community": "37.0.0-beta.20261222.125",
     "ag-grid-enterprise": "37.0.0-beta.20261222.125",
     "ag-grid-react": "37.0.0-beta.20261222.125",
