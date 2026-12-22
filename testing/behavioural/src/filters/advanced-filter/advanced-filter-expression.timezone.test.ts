@@ -21,6 +21,7 @@ const COLUMN_NAMES: Record<DateType, string> = {
 const TIME_OPERANDS = [
     '2020-10-10T23:30:00',
     '2020-10-10 23:30:00',
+    '2020-10-10 23:30',
     '2020-10-10T23:30:00Z',
     '2020-10-10T23:30:00+05:00',
 ];
@@ -103,10 +104,8 @@ describeInTimezones('Advanced Filter date expressions', (timezone) => {
         });
     });
 
-    // AG-19882
     for (const type of DATE_TYPES) {
-        const check = type === 'date' || type === 'dateString' ? it.fails : it;
-        check(`${type}: a 23:30 operand drops the Z and offset and matches local 23:30`, async () => {
+        it(`${type}: a 23:30 operand drops the Z and offset and matches local 23:30`, async () => {
             const api = await createGrid();
             const { rows, written } = AT_2330_BY_TYPE[type];
             for (const operand of TIME_OPERANDS) {
@@ -117,8 +116,7 @@ describeInTimezones('Advanced Filter date expressions', (timezone) => {
             }
         });
     }
-    // AG-19882
-    it.fails.each(['date', 'dateString'] as const)(
+    it.each(['date', 'dateString'] as const)(
         '%s: the model written from a time operand preserves the time and matching rows when set back',
         async (type) => {
             const api = await createGrid();

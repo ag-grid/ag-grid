@@ -12,11 +12,14 @@ import { describeInTimezones } from '../timezone-test-utils';
 const SPACE_PATTERN = String.raw`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$`;
 const T_PATTERN = String.raw`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$`;
 const DATE_PATTERN = String.raw`^\d{4}-\d{2}-\d{2}$`;
+const OPTIONAL_TIME_PATTERN = String.raw`^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2})?$`;
+
+const DATE_DESCRIPTION = 'Date value in YYYY-MM-DD format, or YYYY-MM-DDTHH:mm:ss when it has a time';
 
 /** The single-operand Advanced Filter schema for each type. */
 const ADVANCED_FILTER: Record<DateType, { pattern: string; description: string }> = {
-    date: { pattern: DATE_PATTERN, description: 'Date value in YYYY-MM-DD format' },
-    dateString: { pattern: DATE_PATTERN, description: 'Date value in YYYY-MM-DD format' },
+    date: { pattern: OPTIONAL_TIME_PATTERN, description: DATE_DESCRIPTION },
+    dateString: { pattern: OPTIONAL_TIME_PATTERN, description: DATE_DESCRIPTION },
     dateTime: { pattern: T_PATTERN, description: 'DateTime value in YYYY-MM-DDTHH:mm:ss format' },
     dateTimeString: { pattern: T_PATTERN, description: 'DateTime value in YYYY-MM-DDTHH:mm:ss format' },
 };
@@ -154,6 +157,20 @@ describeInTimezones('AI toolkit date schema', () => {
                 expect(written.filter).toMatch(new RegExp(pattern));
             });
         }
+
+        test.each(['date', 'dateString'] as const)(
+            '%s: a model written with a time matches its own schema',
+            async (type) => {
+                const api = await createGrid();
+                await AdvancedFilterHarness.get(api).applyExpression(`[${COLUMN_NAMES[type]}] = "2020-10-10T23:30:00"`);
+                await asyncSetTimeout(0);
+                const written = api.getAdvancedFilterModel() as any;
+                expect(written.filter).toBe('2020-10-10T23:30:00');
+                const schema = JSON.parse(JSON.stringify(api.getStructuredSchema()));
+                const { pattern } = schema.$defs[type + 'AdvancedFilterModel'].properties.filter;
+                expect(written.filter).toMatch(new RegExp(pattern));
+            }
+        );
 
         test.each(['dateTime', 'dateTimeString'] as const)(
             '%s: a model with a space separator is read back with a T',

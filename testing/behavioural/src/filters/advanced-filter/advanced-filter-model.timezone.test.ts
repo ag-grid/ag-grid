@@ -11,7 +11,8 @@ import { describeInTimezones } from '../../timezone-test-utils';
 /**
  * Locks in how the Advanced Filter reads and writes date models set through `api.setAdvancedFilterModel` today, in
  * every test zone. The model's `filter` is read as local wall-clock time (a `Z` or offset is dropped) and written back
- * as local `yyyy-MM-dd`, or `yyyy-MM-ddTHH:mm:ss` for the time types. Comparisons are on the exact instant.
+ * as local `yyyy-MM-ddTHH:mm:ss`, or `yyyy-MM-dd` for a `date`/`dateString` filter at midnight. Comparisons are on the
+ * exact instant.
  */
 
 /** The `filter` values set on each model, all meaning 2020-10-10 23:30 one way or another, plus a date and seconds. */
@@ -117,31 +118,32 @@ describeInTimezones('Advanced Filter date models', (timezone) => {
         return { rows, model: api.getAdvancedFilterModel(), text: AdvancedFilterHarness.get(api).value };
     }
 
-    test('date equals keeps only the day and matches only values at local midnight', async () => {
-        const api = await createGrid();
-        for (const filter of FILTERS) {
-            // current behaviour: `equals` compares the exact instant, so local 23:30 on the 10th (row 2) does not pass.
-            expect(await apply(api, { filterType: 'date', colId: 'date', type: 'equals', filter })).toEqual({
-                rows: [4],
-                model: { filterType: 'date', colId: 'date', type: 'equals', filter: '2020-10-10' },
-                text: '[Date] = "2020-10-10"',
-            });
+    test.each([
+        ['date', 'Date', AT_2330[timezone], [4], [3]],
+        ['dateString', 'Date String', [1, 2, 3, 4, 5, 6, 7], [0], []],
+    ] as const)(
+        '%s equals keeps the time a filter has and matches that exact local time',
+        async (type, columnName, rows2330, atMidnight, at233015) => {
+            const api = await createGrid();
+            const expected: [string, string, readonly number[]][] = [
+                ['2020-10-10', '2020-10-10', atMidnight],
+                ['2020-10-10T00:00:00', '2020-10-10', atMidnight],
+                ['2020-10-10T23:30:00', '2020-10-10T23:30:00', rows2330],
+                ['2020-10-10 23:30:00', '2020-10-10T23:30:00', rows2330],
+                // current behaviour: the `Z` and the offset are dropped, and the time read as local.
+                ['2020-10-10T23:30:00Z', '2020-10-10T23:30:00', rows2330],
+                ['2020-10-10T23:30:00+05:00', '2020-10-10T23:30:00', rows2330],
+                ['2020-10-10T23:30:15', '2020-10-10T23:30:15', at233015],
+            ];
+            for (const [filter, written, rows] of expected) {
+                expect(await apply(api, { filterType: type, colId: type, type: 'equals', filter })).toEqual({
+                    rows,
+                    model: { filterType: type, colId: type, type: 'equals', filter: written },
+                    text: `[${columnName}] = "${written}"`,
+                });
+            }
         }
-    });
-
-    test('dateString equals keeps only the day and matches only date-only strings', async () => {
-        const api = await createGrid();
-        for (const filter of FILTERS) {
-            // current behaviour: the 23:30 strings of the same day (rows 1 to 7) do not pass.
-            expect(await apply(api, { filterType: 'dateString', colId: 'dateString', type: 'equals', filter })).toEqual(
-                {
-                    rows: [0],
-                    model: { filterType: 'dateString', colId: 'dateString', type: 'equals', filter: '2020-10-10' },
-                    text: '[Date String] = "2020-10-10"',
-                }
-            );
-        }
-    });
+    );
 
     test('dateTime equals is written with a T and matches the exact local instant', async () => {
         const api = await createGrid();
@@ -191,33 +193,25 @@ describeInTimezones('Advanced Filter date models', (timezone) => {
         return [greater.rows, less.rows];
     }
 
-    test('date greaterThan and lessThan drop the time and compare with local midnight', async () => {
-        const api = await createGrid();
-        const aroundMidnight = [AFTER_MIDNIGHT[timezone], BEFORE_MIDNIGHT[timezone]];
-        expect(await compare(api, 'date', '2020-10-10')).toEqual(aroundMidnight);
-        // current behaviour: the time is dropped, so 23:30Z compares as local midnight of the 10th.
-        expect(await compare(api, 'date', '2020-10-10T23:30:00Z')).toEqual(aroundMidnight);
-    });
-
-    test('dateTime greaterThan and lessThan compare with the local instant', async () => {
-        const api = await createGrid();
-        expect(await compare(api, 'dateTime', '2020-10-10')).toEqual([
-            AFTER_MIDNIGHT[timezone],
-            BEFORE_MIDNIGHT[timezone],
-        ]);
-        // current behaviour: the `Z` is dropped, so this is local 23:30, not 23:30 UTC.
-        expect(await compare(api, 'dateTime', '2020-10-10T23:30:00Z')).toEqual([
-            AFTER_2330[timezone],
-            BEFORE_2330[timezone],
-        ]);
-    });
+    test.each(['date', 'dateTime'] as const)(
+        '%s greaterThan and lessThan compare with the local instant',
+        async (type) => {
+            const api = await createGrid();
+            expect(await compare(api, type, '2020-10-10')).toEqual([
+                AFTER_MIDNIGHT[timezone],
+                BEFORE_MIDNIGHT[timezone],
+            ]);
+            // current behaviour: the `Z` is dropped, so this is local 23:30, not 23:30 UTC.
+            expect(await compare(api, type, '2020-10-10T23:30:00Z')).toEqual([
+                AFTER_2330[timezone],
+                BEFORE_2330[timezone],
+            ]);
+        }
+    );
 
     test.each(['dateString', 'dateTimeString'] as const)('%s greaterThan and lessThan', async (type) => {
         const api = await createGrid();
         expect(await compare(api, type, '2020-10-10')).toEqual([[1, 2, 3, 4, 5, 6, 7, 8], [9]]);
-        // current behaviour: `dateString` drops the filter's time, so 23:30 compares as midnight there.
-        expect(await compare(api, type, '2020-10-10T23:30:00')).toEqual(
-            type === 'dateString' ? [[1, 2, 3, 4, 5, 6, 7, 8], [9]] : [[8], [0, 9]]
-        );
+        expect(await compare(api, type, '2020-10-10T23:30:00')).toEqual([[8], [0, 9]]);
     });
 });
