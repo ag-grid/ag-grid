@@ -203,6 +203,40 @@ describe('chart format panel colour picker', () => {
             expect(label.textContent).toBe('#FF000080');
         });
 
+        test('recently picked colours are listed as swatches that apply their colour when clicked', async () => {
+            const { picker, label } = await openFirstColourPicker(gridsManager);
+            const user = userEvent.setup();
+            const pickColour = async (colour: string) => {
+                typeColour((await openColourDialog(picker)).input, colour);
+                await user.keyboard('{Escape}');
+                await waitFor(() => expect(document.querySelector('.ag-color-dialog')).toBeNull());
+            };
+            await pickColour('rgba(255, 0, 0, 1)');
+            await pickColour('rgba(0, 0, 255, 1)');
+
+            const { dialog } = await openColourDialog(picker);
+            const recentColors = dialog.querySelector<HTMLElement>('.ag-recent-colors')!;
+            const swatches = Array.from(recentColors.children) as HTMLElement[];
+
+            expect(recentColors.childNodes.length).toBe(swatches.length);
+            expect(swatches.slice(0, 2).map((s) => s.getAttribute('recent-color'))).toEqual([
+                'rgb(0, 0, 255)',
+                'rgb(255, 0, 0)',
+            ]);
+            swatches.forEach((swatch, index) => {
+                expect(swatch).toHaveClass('ag-recent-color');
+                expect(swatch.id).toBe(String(index));
+                expect(swatch).toHaveAttribute('tabindex', '0');
+                expect(swatch.style.width).toBe('15px');
+                expect(swatch.style.height).toBe('15px');
+            });
+            expect(swatches[0].style.backgroundColor).toBe('rgb(0, 0, 255)');
+
+            swatches[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+            expect(label.textContent).toBe('#FF0000');
+        });
+
         test('the slider values follow the colour', async () => {
             const picker = (await openFirstColourPicker(gridsManager)).picker;
             const { area, hue, alpha, input } = await openColourDialog(picker);
