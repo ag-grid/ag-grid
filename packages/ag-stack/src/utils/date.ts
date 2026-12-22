@@ -258,7 +258,7 @@ const CHAR_SPACE = 32;
 const CHAR_T = 84;
 const CHAR_Z = 90;
 
-/** The fields of the value last read by `readDateTime`, reused so that sorting allocates nothing per comparison. */
+/** The fields of the value last read by `readDateTime`, reused so that parsing allocates nothing. */
 const lastRead = { year: 0, month: 0, day: 0, hours: 0, minutes: 0, seconds: 0, ms: 0, local: false };
 
 function digitAt(value: string, index: number): number {
@@ -337,7 +337,9 @@ function readDateTime(value: string): number {
             if (digits === 0) {
                 return Number.NaN;
             }
-            ms *= digits === 1 ? 100 : digits === 2 ? 10 : 1;
+            for (; digits < 3; digits++) {
+                ms *= 10;
+            }
         }
         if (i < length) {
             const designator = value.charCodeAt(i);
@@ -385,8 +387,7 @@ function readDateTime(value: string): number {
     lastRead.local = local;
 
     const priorYear = year - 1;
-    const leapDaysBefore =
-        year > 0 ? Math.floor(priorYear / 4) - Math.floor(priorYear / 100) + Math.floor(priorYear / 400) + 1 : 0;
+    const leapDaysBefore = Math.floor(priorYear / 4) - Math.floor(priorYear / 100) + Math.floor(priorYear / 400) + 1;
     const epochDay =
         year * 365 + leapDaysBefore + DAYS_BEFORE_MONTH[month] + (month > 2 && leapYear ? 1 : 0) + day - 1 - EPOCH_DAY;
     return epochDay * MS_PER_DAY + ((hours * 60 + minutes - offsetMinutes) * 60 + seconds) * 1000 + ms;
@@ -434,13 +435,13 @@ export function _compareDateTimeInstants(valueA: string, valueB: string): number
     // local time order
     const bothDates = valueA.length === 10 && valueB.length === 10;
     if ((localA || localB) && !bothDates && Math.abs(timeA - timeB) <= MAX_LOCAL_OFFSET_SPAN) {
+        // `lastRead` still holds B
+        if (localB) {
+            timeB = lastReadLocalInstant();
+        }
         if (localA) {
             readDateTime(valueA);
             timeA = lastReadLocalInstant();
-        }
-        if (localB) {
-            readDateTime(valueB);
-            timeB = lastReadLocalInstant();
         }
     }
     return _defaultComparator(timeA, timeB);

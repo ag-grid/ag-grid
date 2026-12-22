@@ -230,6 +230,34 @@ describe('_parseDateTimeInstant', () => {
             expect(_parseDateTimeInstant(iso)).toBe(time);
         }
     });
+    it.each([
+        '2020-03-27',
+        '0000-02-29',
+        '2020-03-27T14:19',
+        '2020-03-27 14:19:34',
+        '2020-03-27T25:61:61',
+        '2020-03-27T14:19:34.5',
+        '2020-03-27T14:19:34Z',
+        '2020-03-27T14:19:34-07:00',
+        '',
+        '2020',
+        '2017-02-30',
+        '2020-03-27T',
+        '2020-03-27T14',
+        '2020-03-27T-1:-1:-1',
+        '2020-03-27T14:19:34.',
+        '2020-03-27T14:19:34+5',
+        '2025-05-23T11-08-35.rtf',
+    ])('accepts %s exactly when _parseDateTimeFromString does', (value) => {
+        expect(Number.isNaN(_parseDateTimeInstant(value))).toBe(_parseDateTimeFromString(value) == null);
+    });
+
+    it.each(['2020-03-27', '0087-01-01', '2020-03-27T14:19', '2020-03-27 14:19:34', '2020-03-27T25:61:61'])(
+        'reads %s as the same local time as _parseDateTimeFromString',
+        (value) => {
+            expect(_parseDateTimeInstant(value)).toBe(_parseDateTimeFromString(value)!.getTime());
+        }
+    );
 });
 
 describe('_compareDateTimeInstants', () => {
