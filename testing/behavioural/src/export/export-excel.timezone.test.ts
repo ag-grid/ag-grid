@@ -1,5 +1,4 @@
 import { TestGridsManager } from 'ag-test-utils';
-import { it } from 'vitest';
 import * as XLSX from 'xlsx';
 
 import type { ColDef, ExcelExportParams, GridApi, GridOptions } from 'ag-grid-community';

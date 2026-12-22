@@ -1,5 +1,4 @@
 import { TestGridsManager } from 'ag-test-utils';
-import { it } from 'vitest';
 
 import type { ColDef, GridApi } from 'ag-grid-community';
 import { AllCommunityModule, ClientSideRowModelModule } from 'ag-grid-community';
