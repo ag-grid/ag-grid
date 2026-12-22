@@ -50,7 +50,7 @@ import type { AgRichSelectListEvent } from './agRichSelectList';
 import { AgRichSelectList } from './agRichSelectList';
 import { AgRichSelectTooltipSource } from './agRichSelectTooltipSource';
 
-/** @internal */
+/** @internal Not for public use. Can change / be removed at any time. */
 export interface AgFieldPickerValueSelectedEvent extends AgEvent<'fieldPickerValueSelected'> {
     value: any;
     fromEnterKey: boolean;
@@ -58,17 +58,17 @@ export interface AgFieldPickerValueSelectedEvent extends AgEvent<'fieldPickerVal
     keyboardEvent?: KeyboardEvent;
 }
 
-/** @internal */
+/** @internal Not for public use. Can change / be removed at any time. */
 export interface AgRichSelectListRowSelectedEvent extends AgEvent<'richSelectListRowSelected'> {
     value: any;
     fromEnterKey: boolean;
 }
 
-/** @internal */
+/** @internal Not for public use. Can change / be removed at any time. */
 export type AgRichSelectEvent = AgRichSelectListEvent;
 
 /**
- * @internal
+ * @internal Not for public use. Can change / be removed at any time.
  * What a value renderer receives, for the selected value and for each list row.
  */
 export interface AgRichSelectRendererParams<TValue = any> {
@@ -79,7 +79,7 @@ export interface AgRichSelectRendererParams<TValue = any> {
     setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => void;
 }
 
-/** @internal */
+/** @internal Not for public use. Can change / be removed at any time. */
 export interface AgRichSelectCallbacks<TBeanCollection> {
     stopPropagationCallbacks: StopPropagationCallbacks;
     logError: (error: unknown) => void;
@@ -117,7 +117,7 @@ const AgRichSelectElement: AgElementParams<_AgWidgetSelectorType> = {
     ],
 };
 
-/** @internal */
+/** @internal Not for public use. Can change / be removed at any time. */
 export class AgRichSelect<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,
