@@ -1,5 +1,5 @@
-import type { UserCompDetails } from 'ag-grid-community';
-import { _createElement } from 'ag-grid-community';
+import type { ICellRendererComp, UserCompDetails } from 'ag-grid-community';
+import { InnerComponentFeature, _createElement } from 'ag-grid-community';
 
 import { AgAutocompleteRow } from '../autocomplete/agAutocompleteRow';
 
@@ -32,6 +32,7 @@ const deEmphasisePrefix = (label: HTMLElement, length: number): void => {
 export class AgSetValueAutocompleteRow extends AgAutocompleteRow {
     /** Decided when the row renders, not when the renderer arrives: a framework one lands a tick later. */
     private rendererOwnsLabel = false;
+    private rendererFeature?: InnerComponentFeature<unknown, ICellRendererComp>;
 
     constructor(
         value: string,
@@ -44,6 +45,24 @@ export class AgSetValueAutocompleteRow extends AgAutocompleteRow {
     }
 
     public postConstruct(): void {
+        const createCellRenderer = this.createCellRenderer;
+        if (createCellRenderer) {
+            const eLabel = this.getLabel();
+            this.rendererFeature = this.createManagedBean(
+                new InnerComponentFeature<unknown, ICellRendererComp>(eLabel, {
+                    getDetails: () => {
+                        const details = createCellRenderer();
+                        this.rendererOwnsLabel = details != null;
+                        return details;
+                    },
+                    renderFallback: () => super.render(),
+                    attach: (gui) => {
+                        eLabel.replaceChildren(gui);
+                        this.afterLabelRendered();
+                    },
+                })
+            );
+        }
         this.render();
     }
 
@@ -55,23 +74,12 @@ export class AgSetValueAutocompleteRow extends AgAutocompleteRow {
     }
 
     protected override render(): void {
-        const compDetails = this.createCellRenderer?.();
-        if (!compDetails) {
-            super.render();
+        const rendererFeature = this.rendererFeature;
+        if (rendererFeature) {
+            rendererFeature.refresh();
             return;
         }
-        const eLabel = this.getLabel();
-        eLabel.textContent = '';
-        this.rendererOwnsLabel = true;
-        compDetails.newAgStackInstance().then((comp) => {
-            if (!this.isAlive()) {
-                this.destroyBean(comp);
-                return;
-            }
-            this.addDestroyFunc(() => this.destroyBean(comp));
-            eLabel.appendChild(comp.getGui());
-            this.afterLabelRendered();
-        });
+        super.render();
     }
 
     protected override afterLabelRendered(): void {
