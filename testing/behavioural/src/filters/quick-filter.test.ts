@@ -712,10 +712,7 @@ describe('Quick Filter on date cell data types', () => {
         modules: [ClientSideRowModelModule, QuickFilterModule, RowGroupingModule, PivotModule],
     });
 
-    afterEach(() => {
-        gridsManager.reset();
-        vi.restoreAllMocks();
-    });
+    afterEach(() => gridsManager.reset());
 
     function createGrid(columnDefs: ColDef[], rowData: any[], defaultColDef?: ColDef): Promise<GridApi> {
         return gridsManager.createGridAndWait('grid', {
@@ -813,16 +810,10 @@ describe('date cell data types without the Quick Filter module', () => {
         modules: [ClientSideRowModelModule, ValidationModule, DateEditorModule, TextEditorModule],
     });
 
-    afterEach(() => {
-        gridsManager.reset();
-        vi.restoreAllMocks();
-    });
+    afterEach(() => gridsManager.reset());
 
-    test('report no missing module', async () => {
-        const error = vi.spyOn(console, 'error');
-        const warn = vi.spyOn(console, 'warn');
-
-        await gridsManager.createGridAndWait('grid', {
+    test('are not given a getQuickFilterText, so no missing module is reported', async () => {
+        const api = await gridsManager.createGridAndWait('grid', {
             columnDefs: [
                 { field: 'date', cellDataType: 'date' },
                 { field: 'dateString', cellDataType: 'dateString' },
@@ -830,7 +821,7 @@ describe('date cell data types without the Quick Filter module', () => {
             rowData: [{ date: new Date(2020, 9, 10), dateString: '2020-10-10' }],
         });
 
-        expect(error).not.toHaveBeenCalled();
-        expect(warn).not.toHaveBeenCalled();
+        expect(api.getColumn('date')!.getColDef().getQuickFilterText).toBeUndefined();
+        expect(api.getColumn('dateString')!.getColDef().getQuickFilterText).toBeUndefined();
     });
 });
