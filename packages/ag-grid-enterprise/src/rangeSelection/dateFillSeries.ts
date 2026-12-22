@@ -114,31 +114,32 @@ function isIsoDate(value: string, parser: (value: string) => Date | undefined): 
 const isValidDate = (value: unknown): value is Date => value instanceof Date && !Number.isNaN(value.getTime());
 
 /**
- * The fill value for a date-typed column: a range of dates continues as a series, and with `altStep` a single date
- * steps by a day. Returns `undefined` when the sources are not all dates of the column's type, so the fill copies.
+ * The next fill value for a date-typed column, given the `values` so far of which the first `sourceCount` are selected.
+ * Returns `undefined` when the sources are not all dates of the column's type, so the fill copies.
  */
 export function getDateFillValue(params: {
     dataTypeSvc:
         | Pick<DataTypeService, 'getDataTypeDefinition' | 'getDateParserFunction' | 'getDateFormatterFunction'>
         | undefined;
     column: AgColumn;
-    sources: { value: any; column: AgColumn }[];
-    position: number;
+    values: { value: any; column: AgColumn }[];
+    sourceCount: number;
     altStep?: number;
 }): any {
-    const { dataTypeSvc, column, sources, position, altStep } = params;
-    if ((altStep != null) !== (sources.length === 1)) {
+    const { dataTypeSvc, column, values: filled, sourceCount, altStep } = params;
+    if ((altStep != null) !== (sourceCount === 1)) {
         return undefined;
     }
     const definition = dataTypeSvc?.getDataTypeDefinition(column);
-    if (
-        !definition ||
-        !DATE_BASE_TYPES.has(definition.baseDataType) ||
-        sources.some((source) => dataTypeSvc!.getDataTypeDefinition(source.column) !== definition)
-    ) {
+    if (!definition || !DATE_BASE_TYPES.has(definition.baseDataType)) {
+        return undefined;
+    }
+    const sources = filled.slice(0, sourceCount);
+    if (sources.some((source) => dataTypeSvc!.getDataTypeDefinition(source.column) !== definition)) {
         return undefined;
     }
 
+    const position = filled.length;
     const values = sources.map(({ value }) => value);
     if (values.every(isValidDate)) {
         return extrapolate(localCalendar, values, position, altStep);

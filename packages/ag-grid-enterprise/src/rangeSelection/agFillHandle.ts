@@ -607,8 +607,8 @@ export class AgFillHandle extends AbstractSelectionHandle {
         const dateValue = getDateFillValue({
             dataTypeSvc,
             column: col,
-            sources: values.slice(0, initialValues.length),
-            position: values.length,
+            values,
+            sourceCount: initialValues.length,
             altStep: event.altKey ? step : undefined,
         });
         if (dateValue !== undefined) {

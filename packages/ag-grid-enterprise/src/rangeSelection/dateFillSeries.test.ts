@@ -12,14 +12,17 @@ describe('getDateFillValue dragging up or left', () => {
         getDateParserFunction: () => (value: string | undefined) => _parseDateTimeFromString(value) ?? undefined,
         getDateFormatterFunction: () => (value: Date | undefined) => _serialiseDate(value ?? null, false) ?? undefined,
     };
-    const fill = (values: string[], position: number, altStep?: number) =>
-        getDateFillValue({
+    /** The fill value at `position`, after the `sources` and the cells filled before it. */
+    const fill = (sources: string[], position: number, altStep?: number) => {
+        const filled = Array(position - sources.length).fill({ value: null, column });
+        return getDateFillValue({
             dataTypeSvc,
             column,
-            sources: values.map((value) => ({ value, column })),
-            position,
+            values: [...sources.map((value) => ({ value, column })), ...filled],
+            sourceCount: sources.length,
             altStep,
         });
+    };
 
     test('a series whose sources run backwards continues backwards', () => {
         expect(fill(['2020-10-11', '2020-10-10'], 2)).toBe('2020-10-09');
