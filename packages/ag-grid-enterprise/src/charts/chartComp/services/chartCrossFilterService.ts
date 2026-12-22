@@ -1,4 +1,8 @@
+import { _parseDateTimeFromString } from 'ag-stack';
+
 import type {
+    AgColumn,
+    DataTypeService,
     FilterModel,
     IMultiFilterModel,
     IProvidedFilter,
@@ -12,6 +16,7 @@ import type { MultiFilter } from '../../../multiFilter/multiFilter';
 import type { MultiFilterUi } from '../../../multiFilter/multiFilterUi';
 import type { SetFilter } from '../../../setFilter/setFilter';
 import type { SetFilterHandler } from '../../../setFilter/setFilterHandler';
+import { getColumnDateParser } from '../utils/dateParser';
 
 export class ChartCrossFilterService extends BeanStub implements NamedBean {
     beanName = 'chartCrossFilterSvc' as const;
@@ -40,7 +45,7 @@ export class ChartCrossFilterService extends BeanStub implements NamedBean {
 
     private updateFilters(filterModel: FilterModel, event: any, colId: string): void {
         const dataKey = extractFilterColId(event);
-        const rawValue = this.convertRawValue(colId, event.datum[dataKey]);
+        const rawValue = event.datum[dataKey];
         if (rawValue === undefined) {
             return;
         }
@@ -69,8 +74,13 @@ export class ChartCrossFilterService extends BeanStub implements NamedBean {
             const update = event.event.metaKey || event.event.ctrlKey;
 
             const setFilterModel = (setFilter.getFilterHandler() as SetFilterHandler).getCrossFilterModel(
-                (createKey, availableKeys, existingValues) =>
-                    getSetFilterModel(update, createKey(rawValue), availableKeys, existingValues)
+                (createKey, availableKeys, existingValues, allValues) =>
+                    getSetFilterModel(
+                        update,
+                        this.createKeys(colId, rawValue, createKey, allValues),
+                        availableKeys,
+                        existingValues
+                    )
             );
 
             const colFilterModel = processModel(setFilterModel);
@@ -80,15 +90,27 @@ export class ChartCrossFilterService extends BeanStub implements NamedBean {
         });
     }
 
-    private convertRawValue(colId: string, rawValue: any): any {
+    private createKeys(
+        colId: string,
+        rawValue: any,
+        createKey: (value: any) => string | null,
+        allValues: Map<string | null, any>
+    ): (string | null)[] {
         const { colModel, dataTypeSvc } = this.beans;
         const column = colModel.colsById[colId];
-        const colDef = column?.colDef;
-        if (colDef && dataTypeSvc && colDef.chartDataType === 'time' && colDef.cellDataType === 'dateString') {
-            // need to convert from `Date` back to `string`
-            return dataTypeSvc.getDateFormatterFunction(column)(rawValue as Date);
+        if (!(rawValue instanceof Date) || !column || !dataTypeSvc || !isDateStringColumn(column, dataTypeSvc)) {
+            return [createKey(rawValue)];
         }
-        return rawValue;
+        // the chart parsed the row strings into this Date, so match it back to the rows by time
+        const parseDate = getColumnDateParser(this.beans, column) ?? _parseDateTimeFromString;
+        const time = rawValue.getTime();
+        const keys: (string | null)[] = [];
+        allValues.forEach((value, key) => {
+            if (typeof value === 'string' && parseDate(value)?.getTime() === time) {
+                keys.push(key);
+            }
+        });
+        return keys.length ? keys : [createKey(dataTypeSvc.getDateFormatterFunction(column)(rawValue))];
     }
 }
 
@@ -121,49 +143,28 @@ function extractFilterColId(event: any): string {
     return event.xKey || event.calloutLabelKey;
 }
 
+function isDateStringColumn(column: AgColumn, dataTypeSvc: DataTypeService): boolean {
+    const baseDataType = dataTypeSvc.getBaseDataType(column);
+    return baseDataType === 'dateString' || baseDataType === 'dateTimeString';
+}
+
 function getSetFilterModel(
     update: boolean,
-    key: string | null,
+    keys: (string | null)[],
     availableKeySet: Set<string | null>,
     existingValues: SetFilterModelValue | undefined
 ): SetFilterModel {
-    let values: SetFilterModelValue;
-    if (update) {
-        if (availableKeySet.has(key) && (existingValues == null || existingValues.includes(key))) {
-            // exists in grid, so remove
-            values = [];
-            if (existingValues == null) {
-                for (const availableKey of availableKeySet) {
-                    if (availableKey !== key) {
-                        values.push(availableKey);
-                    }
-                }
-            } else {
-                for (const existingValue of existingValues) {
-                    if (existingValue !== key && availableKeySet.has(existingValue)) {
-                        values.push(existingValue);
-                    }
-                }
-            }
-        } else {
-            // add
-            if (existingValues == null) {
-                values = Array.from(availableKeySet);
-            } else {
-                values = [];
-                for (const existingValue of existingValues) {
-                    if (availableKeySet.has(existingValue)) {
-                        values.push(existingValue);
-                    }
-                }
-            }
-            values.push(key);
-        }
-    } else {
-        values = [key];
+    if (!update) {
+        return { filterType: 'set', values: keys };
     }
-    return {
-        filterType: 'set',
-        values,
-    };
+    const selectedValues =
+        existingValues == null
+            ? Array.from(availableKeySet)
+            : existingValues.filter((existingValue) => availableKeySet.has(existingValue));
+    const isSelected = (key: string | null) =>
+        availableKeySet.has(key) && (existingValues == null || existingValues.includes(key));
+    const values = keys.every(isSelected)
+        ? selectedValues.filter((value) => !keys.includes(value))
+        : selectedValues.concat(keys.filter((key) => !selectedValues.includes(key)));
+    return { filterType: 'set', values };
 }
