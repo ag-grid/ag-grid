@@ -1,9 +1,9 @@
 import type {
+    DetailCellRendererUserParams,
     FirstDataRenderedEvent,
     GridApi,
     GridOptions,
     ICellRendererParams,
-    IDetailCellRendererParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
@@ -44,7 +44,7 @@ const gridOptions: GridOptions<IAccount> = {
     masterDetail: true,
     detailRowHeight: 195,
     detailCellRendererParams: (params: ICellRendererParams) => {
-        const res = {} as IDetailCellRendererParams;
+        const res = {} as DetailCellRendererUserParams;
 
         // we use the same getDetailRowData for both options
         res.getDetailRowData = function (params) {

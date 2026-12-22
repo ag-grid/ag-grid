@@ -193,6 +193,8 @@ export interface Config {
  */
 export interface PropertyViewModel {
     displayNameSplit: string;
+    /** How an event is bound in the page's framework, e.g. `@cell-clicked` for `cellClicked` in Vue. */
+    frameworkEventName?: string;
     description?: string;
     isObject: boolean;
     typeUrl?: string;

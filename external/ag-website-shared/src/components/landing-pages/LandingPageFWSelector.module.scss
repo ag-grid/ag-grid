@@ -17,7 +17,7 @@
     svg {
         height: 24px;
         width: 24px;
-        fill: white;
+        fill: var(--color-white);
         opacity: 0.8;
         transition: none;
     }
@@ -43,7 +43,7 @@
 
 .option {
     --color-link: var(--color-fg-primary);
-    --color-link-hover: white;
+    --color-link-hover: var(--color-white);
 
     display: flex;
     position: relative;
@@ -54,10 +54,10 @@
     padding: calc((var(--height) - var(--icon-size)) / 2) var(--x-padding);
     text-decoration: none;
     outline: none;
-    background: rgba(0, 0, 0, 0.1);
+    background: color-mix(in srgb, var(--color-black) 10%, transparent);
     border-radius: var(--radius-md);
     transition: background-color 0.1s;
-    color: white;
+    color: var(--color-white);
 
     img {
         width: var(--icon-size);
@@ -74,14 +74,14 @@
     &:hover,
     &:focus-visible {
         text-decoration: none;
-        background: rgba(255, 255, 255, 0.1);
+        background: color-mix(in srgb, var(--color-white) 10%, transparent);
 
         a {
-            color: white;
+            color: var(--color-white);
         }
 
         svg {
-            fill: white;
+            fill: var(--color-white);
             transition: none;
         }
     }

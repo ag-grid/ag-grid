@@ -184,6 +184,11 @@
 
     @include ag.keyboard-focus((ag-virtual-list-item), 4px);
 
+    .ag-filter-virtual-list-item[role='listitem']:has(:focus-visible) .ag-checkbox-input-wrapper {
+        box-shadow: none;
+    }
+
+    .ag-filter-virtual-list-item[role='listitem']:has(:focus-visible),
     .ag-filter-virtual-list-item:focus-visible,
     .ag-column-select-virtual-list-item:focus-visible {
         box-shadow: inset var(--ag-list-item-focus-shadow);
@@ -764,15 +769,14 @@
     }
 
     .ag-rich-select-row-tick {
-        display: flex;
+        display: none;
         flex-shrink: 0;
         margin-inline-start: auto;
         padding-inline: var(--ag-grid-size);
-        visibility: hidden;
     }
 
     .ag-rich-select-row-selected .ag-rich-select-row-tick {
-        visibility: visible;
+        display: flex;
     }
 
     .ag-rich-select-row-selected {
@@ -1123,7 +1127,7 @@
     .ag-panel-title-bar {
         color: var(--ag-header-foreground-color);
         height: var(--ag-header-height);
-        padding: var(--ag-grid-size) var(--ag-cell-horizontal-padding);
+        padding: var(--ag-grid-size) var(--ag-panel-title-bar-horizontal-padding);
         border-bottom: var(--ag-borders) var(--ag-border-color);
     }
 

@@ -2,6 +2,7 @@ import type { AgEvent } from 'ag-stack';
 import { KeyCode, _clearElement, _setDisabled } from 'ag-stack';
 
 import type { FilterAction } from '../interfaces/iFilter';
+import { MessageTooltipSource } from '../tooltip/messageTooltipSource';
 import type { TooltipFeature } from '../tooltip/tooltipFeature';
 import type { ElementParams } from '../utils/element';
 import { _createElement } from '../utils/element';
@@ -37,6 +38,7 @@ export class FilterButtonComp extends Component<FilterAction> {
     private eApply?: HTMLElement;
 
     private validationTooltipFeature?: TooltipFeature;
+    private valid = true;
     private validationMessage: string | null = null;
     private readonly className: string;
 
@@ -116,20 +118,11 @@ export class FilterButtonComp extends Component<FilterAction> {
 
         this.eApply = eApplyButton;
 
-        const tooltip = this.validationTooltipFeature;
-
-        if (eApplyButton && !tooltip) {
-            const initialApplyButton = eApplyButton;
-            this.validationTooltipFeature = this.createOptionalManagedBean(
-                this.beans.tooltipSvc?.createTooltip({
-                    getGui: () => this.eApply ?? initialApplyButton,
-                    getLocation: () => 'filter',
-                    getTooltipShowDelayOverride: () => 1000,
-                })
-            );
-        } else if (!eApplyButton && tooltip) {
-            this.validationTooltipFeature = this.destroyBean(tooltip);
-        }
+        this.destroyBean(this.validationTooltipFeature);
+        this.validationTooltipFeature =
+            eApplyButton &&
+            this.beans.tooltipSvc?.createTooltip(new MessageTooltipSource(eApplyButton, 'filter', 1000));
+        this.updateValidity(this.valid, this.validationMessage);
 
         eGui.append(fragment);
     }
@@ -139,13 +132,14 @@ export class FilterButtonComp extends Component<FilterAction> {
     }
 
     public updateValidity(valid: boolean, message: string | null = null): void {
+        this.valid = valid;
+        this.validationMessage = message;
         const eApplyButton = this.eApply;
         if (!eApplyButton) {
             return;
         }
         _setDisabled(eApplyButton, !valid);
-        this.validationMessage = message;
-        this.validationTooltipFeature?.setTooltipAndRefresh(this.validationMessage);
+        this.validationTooltipFeature?.setTooltipAndRefresh(message);
     }
 
     private destroyListeners(): void {
@@ -157,6 +151,7 @@ export class FilterButtonComp extends Component<FilterAction> {
 
     public override destroy(): void {
         this.destroyListeners();
+        this.validationTooltipFeature = this.destroyBean(this.validationTooltipFeature);
         super.destroy();
     }
 }

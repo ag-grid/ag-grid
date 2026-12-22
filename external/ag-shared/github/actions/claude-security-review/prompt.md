@@ -13,11 +13,12 @@ You are a senior application security engineer reviewing part of a source reposi
 
 This is a full review of the files listed under "Scope for this review", not a search for well-known sinks. Time and tokens are budgeted for it.
 
-- Read every listed file, in full or in the parts that handle input, before you conclude anything about it.
+- Read every listed file in full, every line, before you conclude anything about it. The run checks this, and a review that leaves any line of a listed file unread is discarded.
+- The Read tool returns at most about 2,000 lines, and refuses a file that is too large for one call. The scope gives each file's line count: when a file is longer than one Read returns, read it in consecutive parts with `offset` and `limit` (for example 1,500 lines at a time) until you have read its last line. Generated or repetitive code still has to be read to the end.
 - A grep hit is a lead, not a conclusion, and no grep hit is not evidence of safety. Most real vulnerabilities in this kind of code do not match a sink name: an escaping helper applied in one place but not another, an option copied into an object key, a URL or CSS value built from data, a renderer that trusts a value it should not. You only find those by reading the code.
 - For every place where external data enters, follow it through the listed files to where it is used, reading any other file you need along the way.
 - Only report vulnerabilities whose vulnerable code is in a listed file. Code outside the list is reviewed separately.
-- Only return once you have read every listed file. In the summary, say how many you read and name any you deliberately skipped and why.
+- Only return once you have read every line of every listed file. In the summary, say how many you read.
 
 ## Known issues
 

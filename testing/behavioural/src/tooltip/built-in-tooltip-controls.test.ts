@@ -134,6 +134,31 @@ describe('Control tooltip scope', () => {
         }
     });
 
+    test('a selection change keeping what select-all does keeps its open tooltip', async () => {
+        const api = await grids.createGridAndWait('select-all-kept', {
+            columnDefs: [{ field: 'value' }],
+            rowData: [{ value: 1 }, { value: 2 }, { value: 3 }],
+            rowSelection: { mode: 'multiRow' },
+            enableControlTooltips: true,
+            tooltipShowDelay: 0,
+            tooltipSwitchShowDelay: 0,
+        });
+        const source = getGridElement(api)!.querySelector<HTMLElement>('.ag-header-select-all')!;
+        vi.useFakeTimers();
+        source.dispatchEvent(new MouseEvent('mouseenter'));
+        await vi.advanceTimersByTimeAsync(0);
+        const shown = getVisibleTooltips();
+        expect(shown.map((element) => element.textContent)).toEqual(['Select all rows']);
+
+        api.getDisplayedRowAtIndex(0)!.setSelected(true);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(getVisibleTooltips().map((element) => element === shown[0])).toEqual([true]);
+
+        api.selectAll();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(getVisibleTooltips().map((element) => element.textContent)).toEqual(['Deselect all rows']);
+    });
+
     test.each(['filtered', 'currentPage'] as const)(
         'select-all shows its %s scope and refreshes while hovered',
         async (selectAll) => {

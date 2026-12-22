@@ -1,8 +1,8 @@
 import type { AgBeanCollection, AgComponentSelector, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
-import { _getDocument, _setAriaHasPopup } from 'ag-stack';
+import { _createAgElement, _getDocument, _setAriaHasPopup } from 'ag-stack';
 
 import type { AgPickerFieldParams, _AgWidgetSelectorType } from 'ag-grid-community';
-import { AgPickerField, _createElement } from 'ag-grid-community';
+import { AgPickerField } from 'ag-grid-community';
 
 import { AgColor } from './agColor';
 import { AgColorPanel } from './agColorPanel';
@@ -62,11 +62,11 @@ export class AgColorPicker<
     }
 
     public override postConstruct() {
-        this.eDisplayFieldColor = _createElement({
+        this.eDisplayFieldColor = _createAgElement({
             tag: 'span',
             cls: 'ag-color-picker-color',
         });
-        this.eDisplayFieldText = _createElement({
+        this.eDisplayFieldText = _createAgElement({
             tag: 'span',
             cls: 'ag-color-picker-value',
         });

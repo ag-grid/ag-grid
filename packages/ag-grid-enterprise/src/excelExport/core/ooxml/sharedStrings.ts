@@ -7,7 +7,7 @@ export class SharedStringTable {
     private count = 0;
 
     public register(value: string): number {
-        ++this.count;
+        this.count++;
         const strings = this.strings;
         let index = strings.get(value);
         if (index === undefined) {
@@ -26,6 +26,7 @@ export class SharedStringTable {
         return this.strings.size;
     }
 
+    /** Creates an empty table whose remapper registers referenced strings in first-use order. */
     public createSubset(): { table: SharedStringTable; remap: (id: number) => number } {
         const values = Array.from(this.strings.keys());
         const table = new SharedStringTable();

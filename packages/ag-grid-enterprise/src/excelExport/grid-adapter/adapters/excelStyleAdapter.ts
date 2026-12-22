@@ -19,7 +19,9 @@ export class ExcelStyleAdapter implements GridStyleAdapter {
         private readonly beans: BeanCollection,
         styles: ExcelStyle[]
     ) {
-        styles.forEach(({ id }, index) => this.styleOrder.set(id, index));
+        for (let i = 0, len = styles.length; i < len; i++) {
+            this.styleOrder.set(styles[i].id, i);
+        }
     }
 
     public adapt(params: ExcelStyleInput): string[] {
@@ -48,13 +50,14 @@ export class ExcelStyleAdapter implements GridStyleAdapter {
             colDef,
             _addGridCommonParams(gos, { value, data: node.data, node, colDef, column, rowIndex }),
             (className: string) => {
-                if (styleOrder.has(className)) {
-                    applicableStyles.push(className);
+                if (!styleOrder.has(className)) {
+                    return;
                 }
+                applicableStyles.push(className);
             }
         );
         if (applicableStyles.length > 1) {
-            applicableStyles.sort((a, b) => (styleOrder.get(a) ?? -1) - (styleOrder.get(b) ?? -1));
+            applicableStyles.sort((left, right) => (styleOrder.get(left) ?? -1) - (styleOrder.get(right) ?? -1));
         }
         return applicableStyles;
     }

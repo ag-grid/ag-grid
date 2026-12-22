@@ -1,6 +1,4 @@
-import type { AfterGuiAttachedParams } from 'ag-stack';
-
-import type { AgPromise } from 'ag-grid-community';
+import type { AfterGuiAttachedParams, AgPromise } from 'ag-stack';
 
 export interface AgTabbedLayoutParams<TContainerType extends string> {
     items: AgTabbedItem<TContainerType>[];

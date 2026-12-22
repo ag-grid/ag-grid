@@ -40,6 +40,7 @@ export const AdvancedFilterModule: _ModuleWithApi<_AdvancedFilterGridApi> = {
         _SharedDragAndDropModule,
         _PopupModule,
         _FilterValueModule,
+        // TooltipModule, not TooltipCoreModule: apps registering this module rely on its default tooltips.
         TooltipModule,
     ],
     css: [advancedFilterCSS],

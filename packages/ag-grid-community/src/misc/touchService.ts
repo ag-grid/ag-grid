@@ -1,4 +1,5 @@
-import { _isEventFromThisInstance, _isEventSupported, _isIOSUserAgent } from 'ag-stack';
+import type { LongTapEvent, TapEvent, TouchListenerOptions } from 'ag-stack';
+import { TouchListener, _isEventFromThisInstance, _isEventSupported, _isIOSUserAgent } from 'ag-stack';
 
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
@@ -12,8 +13,6 @@ import type { AgColumnGroupHeader } from '../headerRendering/cells/columnGroup/a
 import type { GridHeaderCtrl } from '../headerRendering/gridHeaderCtrl';
 import type { CellCtrl } from '../rendering/cell/cellCtrl';
 import { _onCellDoubleClicked } from '../rendering/cell/cellMouseListenerFeature';
-import type { LongTapEvent, TapEvent, TouchListenerOptions } from '../widgets/touchListener';
-import { TouchListener } from '../widgets/touchListener';
 
 const _shouldOpenHeaderMenuOnLongTap = (
     enableMenu: boolean,

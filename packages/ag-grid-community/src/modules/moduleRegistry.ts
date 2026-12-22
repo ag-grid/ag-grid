@@ -11,7 +11,6 @@ type ModuleStore = {
     [modelType in RowModelType | 'all']?: RowModelModuleStore;
 };
 
-const allRegisteredModules = new Set<Module>();
 const globalModulesMap: ModuleStore = {};
 const gridModulesMap = new Map<string, ModuleStore>();
 let currentModuleVersion = '';
@@ -23,7 +22,6 @@ let isUmd = false;
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
 export function _resetModuleRegistry(): void {
-    allRegisteredModules.clear();
     for (const key of Object.keys(globalModulesMap) as (keyof ModuleStore)[]) {
         delete globalModulesMap[key];
     }
@@ -73,8 +71,6 @@ export function _registerModule(module: Module, gridId: string | undefined): voi
     runVersionChecks(module, gridId);
     const rowModels = module.rowModels ?? ['all'];
 
-    allRegisteredModules.add(module);
-
     let moduleStore: ModuleStore;
     if (gridId !== undefined) {
         areGridScopedModules = true;
@@ -119,10 +115,6 @@ export function _getRegisteredModules(gridId: string, rowModel: RowModelType): M
         ...Object.values(globalModulesMap[rowModel] ?? {}),
         ...Object.values(gridModules[rowModel] ?? {}),
     ];
-}
-
-export function _getAllRegisteredModules(): Set<Module> {
-    return new Set(allRegisteredModules);
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */

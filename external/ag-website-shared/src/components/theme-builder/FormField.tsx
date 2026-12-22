@@ -45,7 +45,15 @@ export const FormField = ({
                             linkSubject={label ?? undefined}
                         />
                     )}
-                    {onCloseClick && <CloseButton onClick={onCloseClick} />}
+                    {onCloseClick && (
+                        <CloseButton
+                            type="button"
+                            onClick={onCloseClick}
+                            aria-label={label ? `Remove ${label}` : 'Remove'}
+                        >
+                            <Close />
+                        </CloseButton>
+                    )}
                 </Label>
                 {labelControl}
             </LabelRow>
@@ -104,7 +112,18 @@ const LabelIcon = styled('span')`
     margin-right: 6px;
 `;
 
-const CloseButton = styled(Close)`
-    cursor: pointer;
-    margin-left: auto;
+// `&&&` outweighs the site's global button styles.
+const CloseButton = styled('button')`
+    &&& {
+        all: unset;
+        cursor: pointer;
+        display: flex;
+        margin-left: auto;
+
+        &:focus-visible {
+            outline: 2px solid var(--color-brand-500);
+            outline-offset: 2px;
+            border-radius: 2px;
+        }
+    }
 `;

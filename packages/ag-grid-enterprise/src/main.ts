@@ -32,7 +32,7 @@ export type {
     AgPanelOptions as _AgPanelOptions,
     AgPanelPostProcessPopupParams as _AgPanelPostProcessPopupParams,
 } from './agStack/agPanel';
-export type { IAgChartsExports as _IAgChartsExports } from './agStack/iAgChartsExports';
+export type { IAgChartsExports as _IAgChartsExports } from './charts/iAgChartsExports';
 export { AgMenuList as _AgMenuList } from './agStack/agMenuList';
 export { AgMenuItemComponent as _AgMenuItemComponent } from './agStack/agMenuItemComponent';
 export type {

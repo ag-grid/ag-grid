@@ -29,7 +29,7 @@ const gridOptions = {
             filter: 'agDateColumnFilter',
             filterParams: {
                 // pass in additional parameters to the Date Filter
-            },
+            } as DateFilterUserParams,
         },
     ],
 }
@@ -37,9 +37,9 @@ const gridOptions = {
 
 ## Date Filter Parameters
 
-Date Filters are configured through the `filterParams` attribute of the column definition (`IDateFilterParams` interface):
+Date Filters are configured through the `filterParams` attribute of the column definition (`DateFilterUserParams` interface):
 
-{% interfaceDocumentation interfaceName="IDateFilterParams" overrideSrc="filter-date/date-filter-params.json" config={"description":"", "sortAlphabetically":true} /%}
+{% interfaceDocumentation interfaceName="DateFilterUserParams" overrideSrc="filter-date/date-filter-params.json" config={"description":"", "sortAlphabetically":true} /%}
 
 ## Date Range
 
@@ -69,7 +69,7 @@ If you are not using Cell Data Types (and the cell value is not a `Date` object,
 
 A `comparator` set here also decides the column's comparisons in the [Advanced Filter](./filter-advanced-columns/#filter-parameters), under the Client-Side Row Model.
 
-{% interfaceDocumentation interfaceName="IDateFilterParams" names=["comparator"] config={"description":"", "overrideBottomMargin":"1rem"} /%}
+{% interfaceDocumentation interfaceName="DateFilterUserParams" names=["comparator"] config={"description":"", "overrideBottomMargin":"1rem"} /%}
 
 The `comparator` function takes two parameters. The first parameter is a JavaScript `Date` object for the selected date in the filter (with the time set to midnight). The second parameter is the current value of the cell in the row being evaluated. The function must return:
 
@@ -114,7 +114,7 @@ const gridOptions = {
                     }
                     return 0;
                 }
-            }
+            } as DateFilterUserParams
         }
     ]
 }
@@ -238,7 +238,7 @@ const columnDefs: ColDef[] = [
         // ... All other preset ranges
       ],
       // Other filter settings...
-    },
+    } as DateFilterUserParams,
   },
 ];
 ```
@@ -325,8 +325,8 @@ Applying the Date Filter is described in more detail in the following sections:
 
 If the row data contains blanks (i.e. `null`, `undefined`, or an empty or whitespace-only string), by default the row won't be included in filter results. To change this, use the filter params `includeBlanksInEquals`, `includeBlanksInNotEqual`, `includeBlanksInLessThan`, `includeBlanksInGreaterThan` and `includeBlanksInRange`. For example, the code snippet below configures a filter to include `null` for equals, but not for less than, greater than or in range (between):
 
-```js
-const filterParams = {
+```ts
+const filterParams: DateFilterUserParams = {
     includeBlanksInEquals: true,
     includeBlanksInNotEqual: false,
     includeBlanksInLessThan: false,

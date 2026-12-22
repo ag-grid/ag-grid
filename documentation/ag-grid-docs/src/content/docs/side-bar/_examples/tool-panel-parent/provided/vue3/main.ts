@@ -3,6 +3,7 @@ import { createApp, defineComponent, onMounted, ref, shallowRef, useTemplateRef 
 import {
     ClientSideRowModelModule,
     type ColDef,
+    type ColumnsToolPanelUserParams,
     type GridApi,
     type GridReadyEvent,
     ModuleRegistry,
@@ -103,7 +104,11 @@ const VueExample = defineComponent({
             labelKey: 'columns',
             iconKey: 'columnsToolPanel',
             toolPanel: 'agColumnsToolPanel',
-            toolPanelParams: { suppressRowGroups: true, suppressValues: true, suppressPivotMode: true },
+            toolPanelParams: {
+                suppressRowGroups: true,
+                suppressValues: true,
+                suppressPivotMode: true,
+            } as ColumnsToolPanelUserParams,
             parent: popupContentRef.value,
         });
 

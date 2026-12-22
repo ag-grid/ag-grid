@@ -45,7 +45,19 @@ const contentTypesFactory = {
             PartName: `/xl/comments${i + 1}.xml`,
         }));
 
+        let pivotCount = 0;
         for (const sheet of sheets) {
+            if (sheet.resources.pivot) {
+                pivotCount++;
+                for (const type of ['pivotTable', 'pivotCacheDefinition', 'pivotCacheRecords']) {
+                    const folder = type === 'pivotTable' ? 'pivotTables' : 'pivotCache';
+                    tableDocs.push({
+                        name: 'Override',
+                        ContentType: `application/vnd.openxmlformats-officedocument.spreadsheetml.${type}+xml`,
+                        PartName: `/xl/${folder}/${type}${pivotCount}.xml`,
+                    });
+                }
+            }
             const { references, table } = sheet.resources;
             if (!references.has('tablePart') || !table) {
                 continue;

@@ -5,6 +5,7 @@ import type {
     GridApi,
     GridOptions,
     GridReadyEvent,
+    SetFilterUserParams,
     ValueFormatterParams,
 } from 'ag-grid-community';
 import {
@@ -73,7 +74,7 @@ const gridOptions: GridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 valueFormatter: (params: ValueFormatterParams) => `${params.value}`,
-            },
+            } as SetFilterUserParams,
             sort: 'asc',
         },
         {

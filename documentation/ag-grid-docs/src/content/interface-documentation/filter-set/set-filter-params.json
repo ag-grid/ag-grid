@@ -1,6 +1,6 @@
 {
     "_config_": {},
-    "ISetFilterParams": {
+    "SetFilterUserParams": {
         "preservePreviousValues": {
             "more": {
                 "name": "Preserving Previous Values",

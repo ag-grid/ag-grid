@@ -1,3 +1,4 @@
+import type { ITooltipFeature } from 'ag-stack';
 import {
     RefPlaceholder,
     _addManagedElementListeners,
@@ -25,7 +26,6 @@ import type {
     ISetFilterCellRendererParams,
     ISetFilterParams,
     SetFilterModel,
-    TooltipFeature,
     TooltipSourceParams,
     ValueFormatterParams,
 } from 'ag-grid-community';
@@ -37,12 +37,11 @@ import {
     _createElement,
     _createIcon,
     _getCellRendererDetails,
-    _isAutomaticTooltipEnabled,
-    _resolveTextTooltip,
 } from 'ag-grid-community';
 
 import type { SetFilterModelTreeItem } from './iSetDisplayValueModel';
 import type { SetFilterLocaleTextKey } from './localeText';
+import { SetFilterListItemTooltipSource } from './setFilterListItemTooltipSource';
 import { setFilterFormattedValue } from './setFilterUtils';
 
 export interface SetFilterListItemSelectionChangedEvent<
@@ -115,7 +114,7 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
 
     private readonly focusWrapper: HTMLElement;
     private readonly value: V | null | (() => string);
-    private readonly params: ISetFilterParams<any, V> & FilterDisplayParams<any, any, SetFilterModel>;
+    public readonly params: ISetFilterParams<any, V> & FilterDisplayParams<any, any, SetFilterModel>;
     private readonly translate: (key: SetFilterLocaleTextKey) => string;
     private readonly valueFormatter?: (params: ValueFormatterParams) => string;
     private readonly isTree?: boolean;
@@ -134,10 +133,10 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     private cellRendererParams: ISetFilterCellRendererParams;
     private cellRendererComponent?: ICellRendererComp;
     private destroyCellRendererComponent?: () => void;
-    private tooltipFeature?: TooltipFeature;
-    private shouldDisplayTooltip?: () => boolean;
+    private tooltipFeature?: ITooltipFeature;
+    public rendererTooltipShouldDisplay?: () => boolean;
     private rendererSetTooltip = false;
-    private rendererTooltipValue?: string;
+    public rendererTooltipValue?: string;
     private readonly rendererGuard = new ComponentInstanceGuard();
     private rendererClaim?: ComponentInstanceClaim;
     private pendingCellRendererClaim?: ComponentInstanceClaim;
@@ -164,54 +163,7 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     }
 
     public postConstruct(): void {
-        this.tooltipFeature = this.createOptionalManagedBean(
-            this.beans.tooltipSvc?.createTooltip({
-                getGui: () => this.focusWrapper,
-                getLocation: () => 'setFilterValue',
-                getTextElement: () => {
-                    if (this.params.cellRenderer && !this.isKeyOnly) {
-                        return undefined;
-                    }
-                    const eGui = this.eCheckbox.getGui();
-                    return (
-                        eGui.querySelector<HTMLElement>('.ag-set-filter-item-missing-value') ??
-                        eGui.querySelector<HTMLElement>('.ag-label') ??
-                        undefined
-                    );
-                },
-                getTooltip: () => {
-                    const { colDef, column } = this.params;
-                    const params: TooltipSourceParams & { level?: number } = {
-                        colDef,
-                        column: column as AgColumn,
-                        value: this.cellRendererParams?.value,
-                        valueFormatted: this.formattedValue ?? undefined,
-                    };
-                    if (this.isTree) {
-                        params.level = this.depth;
-                    }
-                    const tooltip = {
-                        value: this.rendererTooltipValue,
-                        params,
-                        componentDefinition: colDef,
-                        shouldDisplay: this.shouldDisplayTooltip,
-                    };
-                    if (!this.rendererSetTooltip && this.hasDefaultTooltip()) {
-                        const value = this.getDefaultTooltipText(this.cellRendererParams?.value, this.formattedValue);
-                        // Missing-value information belongs to the tooltip, not its source text.
-                        return {
-                            ..._resolveTextTooltip(this.gos, {
-                                ...tooltip,
-                                value,
-                                automatic: this.params.showTooltips === undefined,
-                            }),
-                            value,
-                        };
-                    }
-                    return _resolveTextTooltip(this.gos, tooltip);
-                },
-            })
-        );
+        this.beans.tooltipSourceSvc?.addDeferredTooltip(this, this.focusWrapper);
 
         this.addDestroyFunc(() => this.destroyCellRendererComponent?.());
 
@@ -219,7 +171,7 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
 
         this.eCheckbox
             .setLabelEllipsis(true)
-            // A flat option carries the name, so the label is not read again; the checkbox stays named by it.
+            // aria-labelledby still names the checkbox while the hidden label prevents duplicate announcements
             .setLabelAriaHidden(!this.isTree)
             .setValue(this.isSelected, true)
             .setDisabled(!!this.params.readOnly)
@@ -248,15 +200,64 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
         }
 
         if (this.params.readOnly) {
-            // Don't add event listeners if we're read-only.
+            // disabled checkboxes cannot receive focus, so keep the row keyboard navigable
+            if (!this.isTree) {
+                this.focusWrapper.tabIndex = -1;
+            }
             return;
         }
 
         this.eCheckbox.onValueChange((value) => this.onCheckboxChanged(!!value));
     }
 
+    public createTooltip(): void {
+        this.tooltipFeature = this.beans.tooltipSvc?.addTooltip(
+            this,
+            new SetFilterListItemTooltipSource(this.beans, this, this.focusWrapper)
+        );
+    }
+
+    public getTooltipTextElement(): HTMLElement | undefined {
+        if (this.params.cellRenderer && !this.isKeyOnly) {
+            return undefined;
+        }
+        const eGui = this.eCheckbox.getGui();
+        return (
+            eGui.querySelector<HTMLElement>('.ag-set-filter-item-missing-value') ??
+            eGui.querySelector<HTMLElement>('.ag-label') ??
+            undefined
+        );
+    }
+
+    public getTooltipSourceValue(): any {
+        return this.formattedValue ?? this.cellRendererParams?.value;
+    }
+
+    /** The value, marked when missing; undefined when a renderer set its own tooltip or the list shows none. */
+    public getDefaultTooltipText(): string | null | undefined {
+        if (this.rendererSetTooltip || !this.hasDefaultTooltip()) {
+            return undefined;
+        }
+        const text = this.formattedValue ?? _toStringOrNull(this.cellRendererParams?.value);
+        return this.isMissing ? this.withNotInCurrentData(text ?? '') : text;
+    }
+
+    public getTooltipParams(): TooltipSourceParams & { level?: number } {
+        const { colDef, column } = this.params;
+        const params: TooltipSourceParams & { level?: number } = {
+            colDef,
+            column: column as AgColumn,
+            value: this.cellRendererParams?.value,
+            valueFormatted: this.formattedValue ?? undefined,
+        };
+        if (this.isTree) {
+            params.level = this.depth;
+        }
+        return params;
+    }
+
     public override getFocusableElement(): HTMLElement {
-        return this.focusWrapper;
+        return this.isTree || this.params.readOnly ? this.focusWrapper : this.eCheckbox.getInputElement();
     }
 
     private setupExpansion(): void {
@@ -314,6 +315,10 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     }
 
     private onCheckboxChanged(isSelected: boolean): void {
+        // clicking the label toggles the checkbox without focusing it
+        if (!this.isTree) {
+            this.eCheckbox.getInputElement().focus({ preventScroll: true });
+        }
         this.isSelected = isSelected;
 
         const event: SetFilterListItemSelectionChangedEvent = {
@@ -378,27 +383,24 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
         _setAriaDescribedBy(ariaEl, this.eCheckbox.getInputElement().id);
     }
 
-    /** The class and the aria label; the default tooltip reads `isMissing` when it is reset. */
     private applyMissing(): void {
         const isMissing = this.isMissing;
         this.toggleCss('ag-set-filter-item-missing', isMissing);
-        const ariaEl = this.getAriaElement();
-        if (this.isTree && (isMissing || !this.cellRendererComponent)) {
-            this.setupFixedAriaLabels(this.formattedValue);
-        } else if (this.isTree) {
-            // A tree item drawn by a renderer has no fixed label of its own, only the one saying it is missing.
-            _setAriaLabel(ariaEl, null);
-            _setAriaDescribedBy(ariaEl);
-        } else {
-            this.refreshFlatAriaLabel();
-        }
-    }
 
-    /** Named explicitly, as browsers differ on naming an option from content through its labelled checkbox. */
-    private refreshFlatAriaLabel(): void {
-        const content = this.labelContent;
-        const textLabel = typeof content === 'string' && content !== '' ? content : null;
-        _setAriaLabel(this.getAriaElement(), this.isMissing ? this.getMissingAriaLabel() : textLabel);
+        if (!this.isTree) {
+            this.eCheckbox.setInputAriaLabel(isMissing ? this.getMissingAriaLabel() : null);
+            return;
+        }
+
+        if (isMissing || !this.cellRendererComponent) {
+            this.setupFixedAriaLabels(this.formattedValue);
+            return;
+        }
+
+        // clear the missing-value label so the rendered content can name the tree item
+        const ariaElement = this.getAriaElement();
+        _setAriaLabel(ariaElement, null);
+        _setAriaDescribedBy(ariaElement);
     }
 
     /** The configured label replaces `ariaNotInCurrentData`, so the name holds the text shown. */
@@ -434,9 +436,10 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     }
 
     private refreshAriaChecked(): void {
-        const ariaEl = this.getAriaElement();
-
-        _setAriaChecked(ariaEl, this.eCheckbox.getValue());
+        if (!this.isTree) {
+            return;
+        }
+        _setAriaChecked(this.getAriaElement(), this.eCheckbox.getValue());
     }
 
     private refreshAriaExpanded(): void {
@@ -554,7 +557,7 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
                 if (rendererClaim.isCurrent()) {
                     this.rendererSetTooltip = true;
                     this.rendererTooltipValue = value;
-                    this.shouldDisplayTooltip = shouldDisplayTooltip;
+                    this.rendererTooltipShouldDisplay = shouldDisplayTooltip;
                     this.tooltipFeature?.refreshTooltip();
                 }
             },
@@ -562,7 +565,7 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
         if (resetTooltip) {
             this.rendererSetTooltip = false;
             this.rendererTooltipValue = undefined;
-            this.shouldDisplayTooltip = undefined;
+            this.rendererTooltipShouldDisplay = undefined;
             this.tooltipFeature?.refreshTooltip();
         }
     }
@@ -572,14 +575,9 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
         return (
             params.showTooltips === true ||
             (params.showTooltips === undefined &&
-                _isAutomaticTooltipEnabled(this.gos) &&
+                this.gos.get('tooltipShowMode') === 'auto' &&
                 (!params.cellRenderer || this.isKeyOnly))
         );
-    }
-
-    private getDefaultTooltipText(value: V | null | (() => string), formattedValue: string | null): string | null {
-        const text = formattedValue ?? _toStringOrNull(value);
-        return this.isMissing ? this.withNotInCurrentData(text ?? '') : text;
     }
 
     private getFormattedValue(column: AgColumn, value: any) {
@@ -634,9 +632,6 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     private setCheckboxLabel(content: HTMLElement | string): void {
         this.labelContent = content;
         this.refreshCheckboxLabel();
-        if (!this.isTree) {
-            this.refreshFlatAriaLabel();
-        }
     }
 
     private refreshCheckboxLabel(): void {
@@ -664,6 +659,7 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     public override destroy(): void {
         this.rendererGuard.invalidate();
         this.pendingCellRendererClaim = undefined;
+        this.beans.tooltipSourceSvc?.removeTooltip(this.focusWrapper);
         super.destroy();
     }
 

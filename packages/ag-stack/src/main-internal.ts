@@ -1,5 +1,10 @@
 export { Direction } from './constants/direction';
-export type { HorizontalDirection, VerticalDirection } from './constants/direction';
+export type {
+    HorizontalDirection,
+    VerticalDirection,
+    VerticalSection,
+    VerticalSectionMap,
+} from './constants/direction';
 export { _normaliseQwertyAzerty } from './constants/keyCode';
 export { AgAbstractBean } from './core/agAbstractBean';
 export { createBeanGraph } from './core/agBeanGraph';
@@ -66,7 +71,7 @@ export type {
     AgPropertyValueChangedListener,
     IPropertiesService,
 } from './interfaces/iProperties';
-export type { ComponentTooltipSource, ITooltipFeature, TooltipCtrl, TooltipDetails } from './interfaces/iTooltip';
+export type { ITooltipFeature, TooltipCtrl, TooltipDetails } from './interfaces/iTooltip';
 export { AgPopupComponent } from './popup/agPopupComponent';
 export { BasePopupService } from './popup/basePopupService';
 export {
@@ -80,9 +85,8 @@ export {
 export type { Alignment, Anchor } from './popup/popupPositionUtils';
 export {
     isTooltipPosition as _isTooltipPosition,
-    TOOLTIP_POSITIONS as _TOOLTIP_POSITIONS,
+    getTooltipPositions as _getTooltipPositions,
 } from './popup/tooltipPositionUtils';
-export type { TooltipSidePlacement } from './popup/tooltipPositionUtils';
 export { AgPositionableFeature } from './rendering/agPositionableFeature';
 export type { PositionableOptions, ResizableSides, ResizableStructure } from './rendering/agPositionableFeature';
 export { AutoScrollService } from './rendering/autoScrollService';
@@ -116,6 +120,7 @@ export {
 } from './theming/styledRoot';
 export type { _ThemeHooks, _ThemeType } from './theming/themeHooks';
 export { _asThemeImpl, createSharedTheme, ThemeImpl } from './theming/themeImpl';
+export type { SharedThemeOptions } from './theming/themeImpl';
 export type { ThemeLogger } from './theming/themeLogger';
 export {
     colorValueToCss,
@@ -125,7 +130,7 @@ export {
     imageValueToCss,
     paramValueToCss,
 } from './theming/themeTypeUtils';
-export type { ParamType } from './theming/themeTypeUtils';
+export type { AdditionalParamTypes, ParamType, ParamValueToCss } from './theming/themeTypeUtils';
 export { _themePartFeatures } from './theming/themeTypes';
 export {
     accentColor,
@@ -137,12 +142,11 @@ export {
     foregroundMix,
     paramToVariableName,
 } from './theming/themeUtils';
-export { AgHighlightTooltipFeature } from './tooltip/agHighlightTooltipFeature';
-export type { HighlightTooltipEvent, HighlightTooltipEventType } from './tooltip/agHighlightTooltipFeature';
 export { AgTooltipComponent } from './tooltip/agTooltipComponent';
 export { AgTooltipFeature } from './tooltip/agTooltipFeature';
-export { BaseTooltipStateManager } from './tooltip/baseTooltipStateManager';
-export type { BaseTooltipParams } from './tooltip/baseTooltipStateManager';
+export type { TooltipSourceEntry } from './tooltip/baseTooltipService';
+export { BaseTooltipService } from './tooltip/baseTooltipService';
+export type { BaseTooltipParams } from './tooltip/baseTooltipService';
 export {
     _getAriaCheckboxStateName,
     _getAriaDescribedBy,
@@ -272,6 +276,7 @@ export {
     _areEventsNear,
     _getFirstActiveTouch,
     _isElementInEventPath,
+    _isElementOnListenerPath,
     _isEventFromThisInstance,
     _isEventSupported,
     addTempEventHandlers,
@@ -319,6 +324,7 @@ export {
     _translateTokens,
 } from './utils/locale';
 export type { LocaleTokenValues } from './utils/locale';
+export { _clamp } from './utils/number';
 export { _isPromise } from './utils/promise';
 export {
     _camelCaseToHumanText,

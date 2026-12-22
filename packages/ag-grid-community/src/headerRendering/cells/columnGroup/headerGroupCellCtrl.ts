@@ -16,14 +16,12 @@ import type { IRangeHighlightFeature } from '../../../interfaces/IRangeService';
 import { ColumnHighlightPosition } from '../../../interfaces/iColumn';
 import type { UserCompDetails } from '../../../interfaces/iUserCompDetails';
 import { CSS_COLUMN_HEADER_EDIT_HIGHLIGHTED } from '../../../styling/columnHeaderEditCss';
-import type { ComponentTooltip } from '../../../tooltip/headerTooltipSource';
-import type { TooltipFeature } from '../../../tooltip/tooltipFeature';
 import { ManagedFocusFeature } from '../../../widgets/managedFocusFeature';
 import { createHeaderMenuSource } from '../../headerUtils';
 import type { IAbstractHeaderCellComp } from '../abstractCell/abstractHeaderCellCtrl';
 import { AbstractHeaderCellCtrl } from '../abstractCell/abstractHeaderCellCtrl';
 import { _getHeaderClassesFromColDef } from '../cssClassApplier';
-import type { AgColumnGroupHeader, IHeaderGroupComp, IHeaderGroupParams } from './agColumnGroupHeader';
+import type { IHeaderGroupComp, IHeaderGroupParams } from './agColumnGroupHeader';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface IHeaderGroupCellComp extends IAbstractHeaderCellComp {
@@ -62,10 +60,7 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
 > {
     private expandable: boolean;
     private displayName: string | null;
-    private userCompDetails: UserCompDetails | undefined;
-    private tooltipFeature: TooltipFeature | undefined;
-    /** Tooltip supplied by a custom header component via `setTooltip`. */
-    private componentTooltip: ComponentTooltip = {};
+    public userCompDetails: UserCompDetails | undefined;
     private readonly headerCompGuard = new ComponentInstanceGuard();
     /** The features {@link wireLeafFeatures} wired for the leaves at `leavesVersion`, with their resize decision. */
     private leafBean: EmptyBean | undefined;
@@ -84,7 +79,7 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         compBean: BeanStub<any> | undefined
     ): void {
         const { column, beans } = this;
-        const { colNames, rangeSvc } = beans;
+        const { colNames, rangeSvc, tooltipSvc } = beans;
         this.comp = comp;
         compBean = setupCompBean(this, compBean);
         this.setGui(eGui, compBean);
@@ -96,7 +91,9 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
 
         this.addClasses();
         this.setupExpandable(compBean); // draws the header styles, which follow the expanded state
-        this.setupTooltip();
+        if (tooltipSvc?.browserTooltips) {
+            beans.tooltipSourceSvc?.addHeaderTooltip(this);
+        }
         this.refreshAnnouncement();
 
         this.setupAutoHeight({
@@ -128,7 +125,6 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
     protected override releaseComp(): void {
         this.leafBean = this.destroyBean(this.leafBean);
         this.headerCompGuard.invalidate();
-        this.clearComponentTooltip();
         this.userCompDetails = undefined;
         super.releaseComp();
     }
@@ -330,7 +326,8 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
             setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => {
                 gos.assertModuleRegistered('Tooltip', 3);
                 if (componentClaim.isCurrent()) {
-                    this.setComponentTooltip(value, shouldDisplayTooltip);
+                    this.componentTooltip = { value, shouldDisplay: shouldDisplayTooltip };
+                    this.tooltipFeature?.refreshTooltip();
                 }
             },
             showColumnMenu: (buttonElement, onClosedCallback) =>
@@ -400,35 +397,8 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         });
     }
 
-    public getTooltipTextElement(): HTMLElement | undefined {
-        const headerComp = this.comp?.getUserCompInstance();
-        const compDetails = this.userCompDetails;
-        if (
-            !compDetails ||
-            compDetails.componentFromFramework ||
-            compDetails.componentClass !== headerComp?.constructor ||
-            compDetails.params.innerHeaderGroupComponent
-        ) {
-            return undefined;
-        }
-        return (headerComp as AgColumnGroupHeader).getTooltipTextElement?.();
-    }
-
-    private setupTooltip(): void {
-        this.tooltipFeature = this.beans.tooltipSvc?.setupHeaderGroupTooltip(
-            this,
-            this.tooltipFeature,
-            () => this.componentTooltip
-        );
-    }
-
-    private setComponentTooltip(value?: string, shouldDisplayTooltip?: () => boolean): void {
-        this.componentTooltip = { value, shouldDisplay: shouldDisplayTooltip };
-        this.tooltipFeature?.refreshTooltip();
-    }
-
-    private clearComponentTooltip(): void {
-        this.componentTooltip = {};
+    public getUserCompInstance(): IHeaderGroupComp | undefined {
+        return this.comp?.getUserCompInstance();
     }
 
     private setupExpandable(compBean: BeanStub): void {
@@ -463,7 +433,7 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
         const compDetails = _getHeaderGroupCompDetails(this.beans.userCompFactory, this.createUserCompParams());
         // refresh in place with the params init got; recreate only if it cannot
         if (!compDetails || !this.comp.getUserCompInstance()?.refresh?.(compDetails.params)) {
-            this.clearComponentTooltip();
+            this.componentTooltip = undefined;
             this.setupUserComp(compDetails);
         }
         this.tooltipFeature?.refreshTooltip();
@@ -615,10 +585,5 @@ export class HeaderGroupCellCtrl extends AbstractHeaderCellCtrl<
             this.gos.get('suppressMovableColumns') ||
             this.column.getLeafColumns().some((column) => column.colDef.suppressMovable || column.colDef.lockPosition)
         );
-    }
-
-    public override destroy(): void {
-        this.tooltipFeature = this.destroyBean(this.tooltipFeature);
-        super.destroy();
     }
 }

@@ -6,8 +6,10 @@ import * as XLSX from 'xlsx';
 test('generates a compressed workbook in a dedicated worker without a Grid', async ({ page }) => {
     const { outputFiles } = await build({
         stdin: {
-            contents: `import { createReport } from './test/workbookFixture';
-                createReport().writeCompressed().then(blob => postMessage(blob), error => postMessage(String(error)));`,
+            contents: `import { createReport, pivotFixture } from './test/workbookFixture';
+                const book = createReport();
+                book.addPivotReport(pivotFixture, [['A', true, 7], ['A', true, 2]]);
+                book.writeCompressed().then(blob => postMessage(blob), error => postMessage(String(error)));`,
             resolveDir: path.resolve(__dirname, '../src/excelExport/core'),
         },
         tsconfig: path.resolve(__dirname, '../tsconfig.excel.worker.json'),
@@ -31,7 +33,9 @@ test('generates a compressed workbook in a dedicated worker without a Grid', asy
     }, outputFiles[0].text);
     const data = new Uint8Array(bytes);
     const report = XLSX.read(data, { type: 'array' });
-    expect(report.SheetNames).toEqual(['Sales', 'Summary']);
+    expect(report.SheetNames).toEqual(['Sales', 'Summary', 'Report', 'Data']);
+    expect(report.Sheets.Report.B3.v).toBe(9);
+    expect(report.Sheets.Data.C3.v).toBe(2);
     expect(report.Sheets.Sales.A2.v).toBe('North & West');
     expect(report.Sheets.Summary.A1.f).toBe('Sales!B2');
 
@@ -40,6 +44,10 @@ test('generates a compressed workbook in a dedicated worker without a Grid', asy
         expect.arrayContaining([
             'Root Entry/xl/worksheets/_rels/sheet1.xml.rels',
             'Root Entry/xl/tables/table1.xml',
+            'Root Entry/xl/tables/table2.xml',
+            'Root Entry/xl/pivotTables/pivotTable1.xml',
+            'Root Entry/xl/pivotCache/pivotCacheDefinition1.xml',
+            'Root Entry/xl/pivotCache/pivotCacheRecords1.xml',
             'Root Entry/xl/comments1.xml',
             'Root Entry/xl/drawings/vmlDrawing1.vml',
             'Root Entry/xl/drawings/drawing1.xml',

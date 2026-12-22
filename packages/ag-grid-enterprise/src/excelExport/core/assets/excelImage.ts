@@ -3,87 +3,17 @@ import type { ResolvedWorksheet } from '../workbookTypes';
 import { DEFAULT_BASE_COLUMN_WIDTH, DEFAULT_ROW_HEIGHT } from './excelConstants';
 import { getExcelColumnWidth, pixelsToEMU } from './excelUtils';
 
-// OOXML col@width already includes padding; it is not Excel's displayed character count.
-// With the writer's integer widths and seven-pixel digit width, the OOXML pixel formula
-// trunc(((256 * width + trunc(128 / 7)) / 256) * 7) simplifies to width * 7. Do not add 5.
-const columnWidthToEMU = (width?: number): number => pixelsToEMU(getExcelColumnWidth(width) * 7);
-const pointsToEMU = (points: number): number => Math.round(points * 12700);
-
-function createAxis(sizes: number[], defaultSize: number) {
-    const positions = [0];
-    for (let i = 0, len = sizes.length; i < len; ++i) {
-        positions.push(positions[i] + sizes[i]);
-    }
-    const count = sizes.length;
-    const end = positions[count];
-
-    return {
-        position(index: number): number {
-            return index <= count ? positions[index] : end + (index - count) * defaultSize;
-        },
-        marker(position: number): { index: number; offset: number } {
-            if (position >= end) {
-                const extraCells = Math.floor((position - end) / defaultSize);
-                return { index: count + extraCells, offset: position - end - extraCells * defaultSize };
-            }
-
-            // Resolve offsets across cells without rescanning preceding rows for every image.
-            let low = 0;
-            let high = count;
-            while (low < high) {
-                const mid = Math.ceil((low + high) / 2);
-                if (positions[mid] <= position) {
-                    low = mid;
-                } else {
-                    high = mid - 1;
-                }
-            }
-            return { index: low, offset: position - positions[low] };
-        },
-    };
-}
-
-const finite = (value: number | undefined, fallback: number): number =>
-    value != null && Number.isFinite(value) ? value : fallback;
-
-function resolveAxis(
-    axis: ReturnType<typeof createAxis>,
-    index: number,
-    offset: number,
-    size: number | undefined,
-    endMarker?: ImageMarker
-) {
-    const start = axis.position(index);
-    const end = axis.position(index + 1);
-    let origin = Math.max(0, start + pixelsToEMU(offset));
-    if (size === undefined && origin >= end) {
-        origin = start;
-    }
-    // Consecutive zero-height rows share a coordinate but not an anchor.
-    const from = origin === start ? { index, offset: 0 } : axis.marker(origin);
-    const limit = size === undefined ? end : origin + pixelsToEMU(size);
-    let to = limit === end ? { index: index + 1, offset: 0 } : axis.marker(limit);
-
-    if (size !== undefined && endMarker && from.index === index) {
-        const target = endMarker.index;
-        const residual = pixelsToEMU(endMarker.offset);
-        if (residual >= 0 && residual < axis.position(target + 1) - axis.position(target)) {
-            to = { index: target, offset: residual };
-        }
-    }
-    return { origin, size: limit - origin, from, to };
-}
-
+/** Resolves one-based image placements against the final worksheet dimensions and returns drawing anchors in EMUs. */
 export function resolveExcelImages(images: WorksheetImage[], worksheet: ResolvedWorksheet): DrawingImage[] {
     if (!images.length) {
         return [];
     }
 
     const { columns, rows } = worksheet.table;
-    // Keep nominal sizes for hidden cells, so their images reappear when the outline is expanded.
+    // keep nominal sizes for hidden cells, so their images reappear when the outline is expanded.
     const horizontal = createAxis(
         columns.map((column) => columnWidthToEMU(column.width)),
-        // Unlike col@width, sheetFormatPr@baseColWidth excludes the five-pixel padding.
+        // unlike col@width, sheetFormatPr@baseColWidth excludes the five-pixel padding.
         pixelsToEMU(DEFAULT_BASE_COLUMN_WIDTH * 7 + 5)
     );
     const vertical = createAxis(
@@ -125,3 +55,73 @@ export function resolveExcelImages(images: WorksheetImage[], worksheet: Resolved
         };
     });
 }
+
+function createAxis(sizes: number[], defaultSize: number) {
+    const positions = [0];
+    for (let i = 0, len = sizes.length; i < len; i++) {
+        positions.push(positions[i] + sizes[i]);
+    }
+    const count = sizes.length;
+    const end = positions[count];
+
+    return {
+        position(index: number): number {
+            return index <= count ? positions[index] : end + (index - count) * defaultSize;
+        },
+        marker(position: number): { index: number; offset: number } {
+            if (position >= end) {
+                const extraCells = Math.floor((position - end) / defaultSize);
+                return { index: count + extraCells, offset: position - end - extraCells * defaultSize };
+            }
+
+            // resolve offsets across cells without rescanning preceding rows for every image.
+            let low = 0;
+            let high = count;
+            while (low < high) {
+                const mid = Math.ceil((low + high) / 2);
+                if (positions[mid] <= position) {
+                    low = mid;
+                } else {
+                    high = mid - 1;
+                }
+            }
+            return { index: low, offset: position - positions[low] };
+        },
+    };
+}
+
+function resolveAxis(
+    axis: ReturnType<typeof createAxis>,
+    index: number,
+    offset: number,
+    size: number | undefined,
+    endMarker?: ImageMarker
+) {
+    const start = axis.position(index);
+    const end = axis.position(index + 1);
+    let origin = Math.max(0, start + pixelsToEMU(offset));
+    if (size === undefined && origin >= end) {
+        origin = start;
+    }
+    // consecutive zero-height rows share a coordinate but not an anchor.
+    const from = origin === start ? { index, offset: 0 } : axis.marker(origin);
+    const limit = size === undefined ? end : origin + pixelsToEMU(size);
+    let to = limit === end ? { index: index + 1, offset: 0 } : axis.marker(limit);
+
+    if (size !== undefined && endMarker && from.index === index) {
+        const target = endMarker.index;
+        const residual = pixelsToEMU(endMarker.offset);
+        if (residual >= 0 && residual < axis.position(target + 1) - axis.position(target)) {
+            to = { index: target, offset: residual };
+        }
+    }
+    return { origin, size: limit - origin, from, to };
+}
+
+// the OOXML column width includes padding. For integer widths and a seven-pixel digit,
+// the pixel formula reduces to width * 7 without another five pixels of padding.
+const columnWidthToEMU = (width?: number): number => pixelsToEMU(getExcelColumnWidth(width) * 7);
+const pointsToEMU = (points: number): number => Math.round(points * 12700);
+
+const finite = (value: number | undefined, fallback: number): number =>
+    value != null && Number.isFinite(value) ? value : fallback;

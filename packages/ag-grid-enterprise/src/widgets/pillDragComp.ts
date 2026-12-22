@@ -1,4 +1,4 @@
-import { RefPlaceholder, _addManagedElementListeners, _setAriaLabel, _setDisplayed } from 'ag-stack';
+import { RefPlaceholder, TouchListener, _addManagedElementListeners, _setAriaLabel, _setDisplayed } from 'ag-stack';
 
 import type {
     AgEvent,
@@ -9,13 +9,8 @@ import type {
     DropTarget,
     ElementParams,
     GridDragSource,
-    HeaderTooltipCallbackParams,
-    ResolvedTooltip,
-    TooltipFeature,
-    TooltipLocation,
-    TooltipSourceParams,
 } from 'ag-grid-community';
-import { Component, KeyCode, TouchListener, _addGridCommonParams, _createIconNoSpan } from 'ag-grid-community';
+import { Component, KeyCode, _createIconNoSpan } from 'ag-grid-community';
 
 type PillDragCompEvent = 'columnRemove';
 
@@ -43,10 +38,8 @@ export abstract class PillDragComp<TItem> extends Component<PillDragCompEvent> {
 
     protected abstract getDisplayName(): string;
     protected abstract getAriaDisplayName(): string;
-    protected abstract getTooltip(params: HeaderTooltipCallbackParams): ResolvedTooltip;
     protected abstract createGetDragItem(): () => DragItem<TItem>;
     protected abstract getDragSourceType(): DragSourceType;
-    private tooltipFeature?: TooltipFeature;
 
     constructor(
         private readonly dragSourceDropTarget: DropTarget,
@@ -75,27 +68,6 @@ export abstract class PillDragComp<TItem> extends Component<PillDragCompEvent> {
             eButton.appendChild(_createIconNoSpan('cancel', beans)!);
         }
 
-        this.tooltipFeature = this.createOptionalManagedBean(
-            beans.tooltipSvc?.createTooltip({
-                getGui: () => this.getGui(),
-                getPositionElement: () => eText,
-                getTextElement: () => eText,
-                getLocation: () => this.getTooltipLocation(),
-                getTooltip: () => {
-                    const params = { ...this.getTooltipParams(), value: this.getDisplayName() };
-                    return {
-                        ...this.getTooltip(
-                            _addGridCommonParams<HeaderTooltipCallbackParams>(this.gos, {
-                                location: this.getTooltipLocation(),
-                                ...params,
-                            })
-                        ),
-                        params,
-                    };
-                },
-            })
-        );
-
         this.setupComponents();
 
         if (!this.ghost && this.isDraggable()) {
@@ -104,7 +76,6 @@ export abstract class PillDragComp<TItem> extends Component<PillDragCompEvent> {
 
         this.setupAria();
 
-        this.setupTooltip();
         this.activateTabIndex();
 
         this.refreshDraggable();
@@ -136,24 +107,6 @@ export abstract class PillDragComp<TItem> extends Component<PillDragCompEvent> {
             const deleteAria = translate('ariaDropZoneColumnComponentDescription', 'Press DELETE to remove');
             ariaInstructions.push(deleteAria);
         }
-    }
-
-    private setupTooltip(): void {
-        const refresh = () => {
-            this.tooltipFeature?.refreshTooltip();
-        };
-
-        refresh();
-
-        this.addManagedEventListeners({ newColumnsLoaded: refresh });
-    }
-
-    protected getTooltipLocation(): TooltipLocation {
-        return 'UNKNOWN';
-    }
-
-    protected getTooltipParams(): TooltipSourceParams {
-        return {};
     }
 
     protected getDragSourceId(): string | undefined {
@@ -196,7 +149,6 @@ export abstract class PillDragComp<TItem> extends Component<PillDragCompEvent> {
     protected refreshDisplay(): void {
         this.eText.textContent = this.getDisplayValue();
         this.setupAria();
-        this.tooltipFeature?.refreshTooltip();
     }
 
     protected isRemovable(): boolean {

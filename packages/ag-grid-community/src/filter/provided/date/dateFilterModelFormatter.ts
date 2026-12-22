@@ -61,7 +61,7 @@ export class DateFilterModelFormatter extends SimpleFilterModelFormatter<
         }
 
         if (isRange) {
-            return `${formattedFrom()}-${formattedTo()}`;
+            return this.formatFloatingRange(formattedFrom(), formattedTo());
         }
 
         if (dateFrom != null) {
@@ -69,6 +69,6 @@ export class DateFilterModelFormatter extends SimpleFilterModelFormatter<
         }
 
         // cater for when the type doesn't need a value
-        return `${type}`;
+        return translateFilterOptionKey(this, type);
     }
 }

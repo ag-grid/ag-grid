@@ -125,7 +125,7 @@ inputs:
         required: false
         default: 'medium'
     slack-bot-oauth-token:
-        description: 'Slack bot token used to post the report. The action fails before reviewing if it is missing, since Slack is the only destination for findings.'
+        description: 'Slack bot token used to post the report. Without a findings repo the action fails before reviewing if it is missing, since Slack is then the only destination for findings. With one, leave it empty to skip the Slack report.'
         required: true
     slack-channel:
         description: 'Slack channel for the report. Findings are undisclosed vulnerabilities, so this should be a private channel.'
@@ -155,10 +155,14 @@ runs:
                 echo "::error::No Anthropic API key configured (set ANTHROPIC_API_KEY secret)"
                 exit 1
               fi
-              # Slack is the only place findings go, so don't spend a review that can't be reported
+              # Without a findings repo Slack is the only place findings go, so don't spend a review that can't be reported.
+              # With one, the findings are tracked there and the Slack report can be switched off by passing no token.
               if [ -z "${SLACK_BOT_OAUTH_TOKEN:-}" ]; then
-                echo "::error::No Slack token configured (set SLACK_BOT_OAUTH_TOKEN secret) - the findings would have nowhere to go"
-                exit 1
+                if [ -z "${FINDINGS_REPO}" ]; then
+                  echo "::error::No Slack token configured (set SLACK_BOT_OAUTH_TOKEN secret) - the findings would have nowhere to go"
+                  exit 1
+                fi
+                echo "::warning::No Slack token: findings are tracked in ${FINDINGS_REPO} but no report is posted to Slack"
               fi
               if [ -n "${FINDINGS_REPO}" ] && { [ -z "${FINDINGS_APP_ID:-}" ] || [ -z "${FINDINGS_APP_PRIVATE_KEY:-}" ]; }; then
                 echo "::error::findings-repo is set but findings-app-id or findings-app-private-key is empty"

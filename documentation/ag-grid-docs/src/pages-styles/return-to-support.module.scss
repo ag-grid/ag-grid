@@ -412,7 +412,7 @@
         color: var(--color-white);
     }
     svg {
-        fill: white;
+        fill: var(--color-white);
     }
 }
 .rtsChartsCtaImage {
@@ -590,7 +590,7 @@
     padding: 4px;
     border-radius: 24px;
     fill: var(--color-bg-primary);
-    background: rgb(33, 159, 33);
+    background: var(--color-positive);
     #{$selector-darkmode} & {
         background: var(--color-button-tertiary-fg);
     }
@@ -609,11 +609,7 @@
     height: 32px;
     padding: 4px;
     border-radius: 24px;
-    fill: rgb(212, 19, 19);
-
-    #{$selector-darkmode} & {
-        fill: rgb(242, 71, 71);
-    }
+    fill: var(--color-negative);
 
     transition: all 0.3s;
     opacity: 1;

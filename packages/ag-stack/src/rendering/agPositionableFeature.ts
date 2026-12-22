@@ -167,15 +167,10 @@ export class AgPositionableFeature<
         const isElementVisible = _isVisible(this.element);
         if (isElementVisible) {
             const boundaryEl = this.findBoundaryElement();
-            const offsetParentComputedStyles = window.getComputedStyle(boundaryEl);
-            if (offsetParentComputedStyles.minWidth != null) {
-                const paddingWidth = boundaryEl.offsetWidth - this.element.offsetWidth;
-                computedMinWidth = Number.parseInt(offsetParentComputedStyles.minWidth, 10) - paddingWidth;
-            }
-
-            if (offsetParentComputedStyles.minHeight != null) {
-                computedMinHeight = this.getCssMinHeight(boundaryEl);
-            }
+            const cssMinWidth = Number.parseInt(window.getComputedStyle(boundaryEl).minWidth, 10) || 0; // interprets "auto" as 0
+            const paddingWidth = boundaryEl.offsetWidth - this.element.offsetWidth;
+            computedMinWidth = cssMinWidth - paddingWidth;
+            computedMinHeight = this.getCssMinHeight(boundaryEl);
         }
 
         this.minHeight = minHeight || computedMinHeight;

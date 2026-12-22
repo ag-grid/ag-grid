@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 import type {
     ColDef,
+    DetailCellRendererUserParams,
     FirstDataRenderedEvent,
     GetDetailRowDataParams,
     GetRowIdParams,
@@ -86,7 +87,7 @@ const GridExample = () => {
                 // params.successCallback([]);
                 params.successCallback(params.data.callRecords);
             },
-        };
+        } as DetailCellRendererUserParams<IAccount, ICallRecord>;
     }, []);
 
     const onGridReady = useCallback((params: GridReadyEvent) => {

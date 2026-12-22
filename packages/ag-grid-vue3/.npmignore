@@ -15,7 +15,6 @@ tsconfig.spec.json
 tsconfig.types.json
 tsconfig.types.watch.json
 tsconfig.watch.json
-tslint.json
 vue.config.js
 !dist
 !dist/types/src

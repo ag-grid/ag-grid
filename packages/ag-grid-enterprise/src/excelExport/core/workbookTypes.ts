@@ -6,6 +6,7 @@ import type {
     ImageResource,
     WorksheetImage,
 } from './drawingTypes';
+import type { PivotResource } from './pivotTable';
 import type { CellFont } from './worksheetStyle';
 
 export type WorkbookMetadata = Record<string, string | number | boolean>;
@@ -76,7 +77,7 @@ export interface WorkbookOptions {
 }
 
 export type WorksheetReference = 'drawing' | 'legacyDrawing' | 'legacyDrawingHF' | 'tablePart';
-export type WorksheetTargets = Partial<Record<WorksheetReference | 'comments', string>>;
+export type WorksheetTargets = Partial<Record<WorksheetReference | 'comments' | 'pivotTable', string>>;
 
 export interface WorksheetResources {
     references: Map<WorksheetReference, `rId${number}`>;
@@ -86,6 +87,7 @@ export interface WorksheetResources {
     headerFooterMedia: ImageResource[];
     comments: WorksheetComment[];
     table?: OoxmlTable;
+    pivot?: PivotResource;
 }
 
 /** Identity is the record itself, never its XML content or output position. */
@@ -123,6 +125,8 @@ export interface WorksheetRow {
 }
 
 export interface WorksheetCell {
+    /** Absolute zero-based column in a sparse row. */
+    columnIndex?: number;
     data?: { type: 'str' | 's' | 'f' | 'inlineStr' | 'n' | 'b' | 'd' | 'e' | 'empty'; value: string | null };
     styleId?: string;
     ref?: string;
@@ -133,6 +137,7 @@ export interface WorksheetCell {
 }
 
 export interface OoxmlTable {
+    recordCountColumn?: number;
     name: string;
     displayName: string;
     columns: string[];

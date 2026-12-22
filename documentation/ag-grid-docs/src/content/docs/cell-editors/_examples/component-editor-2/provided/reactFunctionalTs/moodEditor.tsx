@@ -5,19 +5,20 @@ import type { CustomCellEditorProps } from 'ag-grid-react';
 export default memo(({ value, onValueChange, stopEditing }: CustomCellEditorProps) => {
     const isHappy = (value: string) => value === 'Happy';
 
-    const refContainer = useRef<HTMLDivElement>(null);
+    const refHappy = useRef<HTMLImageElement>(null);
+    const refSad = useRef<HTMLImageElement>(null);
 
     const checkAndToggleMoodIfLeftRight = (event: any) => {
         if (['ArrowLeft', 'ArrowRight'].indexOf(event.key) > -1) {
-            const isLeft = event.key === 'ArrowLeft';
-            onValueChange(isLeft ? 'Happy' : 'Sad');
+            onValueChange(isHappy(value) ? 'Sad' : 'Happy');
             event.stopPropagation();
         }
     };
 
+    // keep focus on the chosen face, so screen readers announce each change of mood
     useEffect(() => {
-        refContainer.current?.focus();
-    }, []);
+        (value === 'Happy' ? refHappy : refSad).current?.focus();
+    }, [value]);
 
     useEffect(() => {
         window.addEventListener('keydown', checkAndToggleMoodIfLeftRight);
@@ -59,18 +60,24 @@ export default memo(({ value, onValueChange, stopEditing }: CustomCellEditorProp
     const sadStyle = !isHappy(value) ? selected : unselected;
 
     return (
-        <div
-            ref={refContainer}
-            style={mood}
-            tabIndex={1} // important - without this the key presses wont be caught
-        >
+        <div style={mood} role="radiogroup" aria-label="Mood">
             <img
+                ref={refHappy}
                 src="https://www.ag-grid.com/example-assets/smileys/happy.png"
+                alt="Happy"
+                role="radio"
+                aria-checked={isHappy(value)}
+                tabIndex={isHappy(value) ? 0 : -1}
                 onClick={() => onClick(true)}
                 style={happyStyle}
             />
             <img
+                ref={refSad}
                 src="https://www.ag-grid.com/example-assets/smileys/sad.png"
+                alt="Sad"
+                role="radio"
+                aria-checked={!isHappy(value)}
+                tabIndex={isHappy(value) ? -1 : 0}
                 onClick={() => onClick(false)}
                 style={sadStyle}
             />

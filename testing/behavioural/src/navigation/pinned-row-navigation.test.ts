@@ -1,7 +1,7 @@
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
-import { ClientSideRowModelModule, KeyCode, PinnedRowModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, KeyCode, PinnedRowModule, ScrollApiModule } from 'ag-grid-community';
 
 import {
     dispatchKeyDown,
@@ -34,7 +34,7 @@ const pinnedBottomRowData: RowData[] = [{ a: 'bp0', b: 'bp0b' }];
 
 describe('Pinned Row Navigation', () => {
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, PinnedRowModule],
+        modules: [ClientSideRowModelModule, PinnedRowModule, ScrollApiModule],
     });
 
     let api: GridApi<RowData>;
@@ -101,6 +101,31 @@ describe('Pinned Row Navigation', () => {
     });
 
     describe('ctrl+arrow stays within its section', () => {
+        test.each(['top', 'bottom'] as const)('ctrl+left/right checks navigability on the pinned %s row', (pinned) => {
+            api.setGridOption('defaultColDef', { suppressNavigable: ({ node }) => !node.rowPinned });
+            api.setFocusedCell(0, 'b', pinned);
+            dispatchKeyDown(KeyCode.LEFT, { ctrlKey: true });
+            expect(getActiveCellColId()).toBe('a');
+            expect(getFocusedRowPinned(api)).toBe(pinned);
+
+            dispatchKeyDown(KeyCode.RIGHT, { metaKey: true });
+            expect(getActiveCellColId()).toBe('b');
+            expect(getFocusedRowPinned(api)).toBe(pinned);
+        });
+
+        test.each(['top', 'bottom'] as const)('ctrl+up on the pinned %s row preserves body scroll', (pinned) => {
+            const rows = Array.from({ length: 50 }, (_, i) => ({ a: `a${i}`, b: `b${i}` }));
+            api.setGridOption('rowData', rows);
+            api.ensureIndexVisible(rows.length - 1, 'bottom');
+            api.setFocusedCell(0, 'a', pinned);
+            const before = api.getVerticalPixelRange().top;
+            expect(before).toBeGreaterThan(0);
+
+            dispatchKeyDown(KeyCode.UP, { ctrlKey: true });
+            expect(getFocusedRowPinned(api)).toBe(pinned);
+            expect(api.getVerticalPixelRange().top).toBe(before);
+        });
+
         test('ctrl+up from body row moves to first body row, not pinned top', () => {
             api.setFocusedCell(1, 'a');
             dispatchKeyDown(KeyCode.UP, { ctrlKey: true });

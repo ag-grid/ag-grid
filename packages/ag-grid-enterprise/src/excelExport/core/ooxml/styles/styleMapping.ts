@@ -23,13 +23,16 @@ const fillPatterns: Record<CellFill['pattern'], string> = {
     Gray0625: 'gray0625',
 };
 
+export const ARGB_BLACK = 'FF000000';
+
+const continuousWeights = ['hair', 'thin', 'medium', 'thick'] as const;
+
 export function getFillPattern(pattern: CellFill['pattern']): string {
-    // JavaScript callers can supply native OOXML pattern names outside the public union.
+    // allow JavaScript callers to supply native OOXML pattern names outside the public union.
     return pattern ? (fillPatterns[pattern] ?? pattern) : 'none';
 }
 
-export const ARGB_BLACK = 'FF000000';
-
+/** Adds an opaque alpha channel to RGB colours and preserves an existing alpha channel. */
 export function toArgb(color?: string): string | undefined {
     if (color == null) {
         return color;
@@ -38,7 +41,9 @@ export function toArgb(color?: string): string | undefined {
     return hex.length === 6 ? 'FF' + hex : hex;
 }
 
-const continuousWeights = ['hair', 'thin', 'medium', 'thick'] as const;
+export function toOoxmlBorder(border?: CellBorder): OoxmlBorder {
+    return border ? { style: getBorderStyle(border), color: toArgb(border.color) } : {};
+}
 
 function getBorderStyle({ lineStyle, weight }: CellBorder): string {
     switch (lineStyle) {
@@ -61,8 +66,4 @@ function getBorderStyle({ lineStyle, weight }: CellBorder): string {
         default:
             return 'thin';
     }
-}
-
-export function toOoxmlBorder(border?: CellBorder): OoxmlBorder {
-    return border ? { style: getBorderStyle(border), color: toArgb(border.color) } : {};
 }

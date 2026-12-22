@@ -230,6 +230,77 @@ describe('Focus Overrides', () => {
         `);
     });
 
+    describe('tabToNextCell returning false', () => {
+        let tabDefaultPrevented: boolean[];
+        const recordTab = (event: KeyboardEvent) => {
+            if (event.key === 'Tab') {
+                tabDefaultPrevented.push(event.defaultPrevented);
+            }
+        };
+
+        beforeEach(() => {
+            tabDefaultPrevented = [];
+            document.addEventListener('keydown', recordTab);
+        });
+
+        afterEach(() => {
+            document.removeEventListener('keydown', recordTab);
+        });
+
+        test('Tab moves focus to the first control of the pagination panel', async () => {
+            const api = await gridsManager.createGridAndWait<RowData>(
+                'myGrid',
+                {
+                    columnDefs,
+                    rowData,
+                    pagination: true,
+                    paginationPageSize: 5,
+                    paginationPageSizeSelector: [5, 10],
+                    tabToNextCell: () => false,
+                },
+                { modules: [PaginationModule] }
+            );
+            const pageSizeSelector = (getGridElement(api) as HTMLElement).querySelector<HTMLElement>(
+                '.ag-paging-page-size .ag-picker-field-wrapper'
+            );
+            expect(pageSizeSelector).toBeTruthy();
+
+            api.setFocusedCell(0, 'country');
+            await asyncSetTimeout(0);
+
+            await userEvent.setup().tab();
+
+            expect(pageSizeSelector).toHaveFocus();
+            expect(tabDefaultPrevented).toEqual([true]);
+        });
+
+        test('Tab is left to the browser when no grid container follows the cells', async () => {
+            const host = document.createElement('div');
+            const gridDiv = document.createElement('div');
+            const belowInput = document.createElement('input');
+            host.append(gridDiv, belowInput);
+            document.body.appendChild(host);
+
+            try {
+                const api = await gridsManager.createGridAndWait<RowData>(gridDiv, {
+                    columnDefs,
+                    rowData,
+                    tabToNextCell: () => false,
+                });
+
+                api.setFocusedCell(0, 'country');
+                await asyncSetTimeout(0);
+
+                await userEvent.setup().tab();
+
+                expect(tabDefaultPrevented).toEqual([false]);
+                expect(belowInput).toHaveFocus();
+            } finally {
+                host.remove();
+            }
+        });
+    });
+
     test('navigateToNextCell override reroutes arrow navigation target', async () => {
         const navigateToNextCell = vi.fn((params: NavigateToNextCellParams<RowData>) => {
             if (params.key === 'ArrowRight') {

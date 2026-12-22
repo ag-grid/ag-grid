@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, NumberFilterUserParams, SetFilterUserParams } from 'ag-grid-community';
 import { ModuleRegistry, NumberFilterModule, createGrid, enableDevValidations } from 'ag-grid-community';
 import {
     ColumnMenuModule,
@@ -43,7 +43,7 @@ const columnDefs: ColDef[] = [
         filterParams: {
             filterOptions: ['equals', 'lessThan', 'greaterThan'],
             maxNumConditions: 1,
-        },
+        } as NumberFilterUserParams,
     },
     {
         field: 'country',
@@ -52,7 +52,7 @@ const columnDefs: ColDef[] = [
         rowGroup: true,
         hide: true,
         filter: 'agSetColumnFilter',
-        filterParams: { values: countries },
+        filterParams: { values: countries } as SetFilterUserParams,
     },
     {
         field: 'year',
@@ -63,7 +63,7 @@ const columnDefs: ColDef[] = [
         filter: 'agSetColumnFilter',
         filterParams: {
             values: ['2000', '2002', '2004', '2006', '2008', '2010', '2012'],
-        },
+        } as SetFilterUserParams,
     },
     { field: 'sport', enableRowGroup: true, enablePivot: true, filter: false },
     { field: 'gold', aggFunc: 'sum', filter: false, enableValue: true },

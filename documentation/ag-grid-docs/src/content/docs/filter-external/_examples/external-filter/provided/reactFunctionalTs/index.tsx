@@ -3,7 +3,7 @@
 import React, { StrictMode, useCallback, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import type { ColDef, IDateFilterParams, IRowNode } from 'ag-grid-community';
+import type { ColDef, DateFilterUserParams, IRowNode } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     DateFilterModule,
@@ -39,7 +39,7 @@ const asDate = (dateAsString: string): Date => {
     );
 };
 
-const dateFilterParams: IDateFilterParams = {
+const dateFilterParams: DateFilterUserParams = {
     comparator: (filterLocalDateAtMidnight: Date, cellValue: string) => {
         const cellDate = asDate(cellValue);
 

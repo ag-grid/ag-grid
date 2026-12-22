@@ -1,4 +1,4 @@
-import type { IComponent, ITooltipFeature } from 'ag-stack';
+import type { IComponent } from 'ag-stack';
 import { RefPlaceholder, _addManagedElementListeners, _exists, _setDisplayed, _toString } from 'ag-stack';
 
 import { _setColGroupOpen } from '../../../columns/columnGroups/columnGroupState';
@@ -7,6 +7,9 @@ import type { UserComponentFactory } from '../../../components/framework/userCom
 import type { AgColumnGroup } from '../../../entities/agColumnGroup';
 import type { ColumnGroup } from '../../../interfaces/iColumn';
 import type { AgGridCommon } from '../../../interfaces/iCommon';
+import type { ControlTooltipHost } from '../../../tooltip/controlTooltipSource';
+import type { BuiltInTooltipControl, TooltipLocation } from '../../../tooltip/tooltipComponent';
+import type { TooltipSourceParams } from '../../../tooltip/tooltipFeature';
 import type { ElementParams } from '../../../utils/element';
 import { _isStopPropagationForAgGrid, _stopPropagationForAgGrid } from '../../../utils/gridEvent';
 import type { IconName } from '../../../utils/icon';
@@ -14,7 +17,9 @@ import { _createIconNoSpan } from '../../../utils/icon';
 import { Component } from '../../../widgets/component';
 import { GroupStickyLabelFeature } from './groupStickyLabelFeature';
 
-export interface IHeaderGroupParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext> {
+/** To type the options you set in `colGroupDef.headerGroupComponentParams` for the provided header group, use `HeaderGroupUserParams`. */
+export interface IHeaderGroupParams<TData = any, TContext = any>
+    extends AgGridCommon<TData, TContext>, HeaderGroupUserParams {
     /** The column group the header is for. */
     columnGroup: ColumnGroup;
     /**
@@ -45,11 +50,6 @@ export interface IHeaderGroupParams<TData = any, TContext = any> extends AgGridC
      * Note that this only works with the new column menu.
      */
     showColumnMenuAfterMouseClick: (mouseEvent: MouseEvent | Touch, onClosedCallback?: () => void) => void;
-
-    /** The component to use for inside the header group (replaces the text value and leaves the remainder of the Grid's original component). */
-    innerHeaderGroupComponent?: any;
-    /** Additional params to customise to the `innerHeaderGroupComponent`. */
-    innerHeaderGroupComponentParams?: any;
     /**
      * The header the grid provides.
      * The custom group header component is a child of the grid provided header.
@@ -58,6 +58,17 @@ export interface IHeaderGroupParams<TData = any, TContext = any> extends AgGridC
      * eg add ARIA tags, or add keyboard event listener (as focus goes here when navigating to the header).
      */
     eGridHeader: HTMLElement;
+}
+
+/**
+ * Options for the provided header group component that you set in `colGroupDef.headerGroupComponentParams`.
+ * A custom `innerHeaderGroupComponent` receives these merged with the grid-supplied fields, as `IHeaderGroupParams`.
+ */
+export interface HeaderGroupUserParams {
+    /** The component to use for inside the header group (replaces the text value and leaves the remainder of the Grid's original component). */
+    innerHeaderGroupComponent?: any;
+    /** Additional params to customise to the `innerHeaderGroupComponent`. */
+    innerHeaderGroupComponentParams?: any;
 }
 
 export interface IHeaderGroup<TData = any, TContext = any> {
@@ -89,7 +100,7 @@ const HeaderGroupCompElement: ElementParams = {
     ],
 };
 
-export class AgColumnGroupHeader extends Component implements IHeaderGroupComp {
+export class AgColumnGroupHeader extends Component implements IHeaderGroupComp, ControlTooltipHost {
     public params: IHeaderGroupParams;
 
     private readonly agOpened: HTMLElement = RefPlaceholder;
@@ -99,8 +110,6 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp {
     private innerHeaderGroupComponent: IInnerHeaderGroupComponent | undefined;
     private innerHeaderGroupComponentClass: unknown;
     private isLoadingInnerComponent: boolean = false;
-    private expandTooltips?: ITooltipFeature[];
-    private tooltipExpanded?: boolean;
 
     constructor() {
         super(HeaderGroupCompElement);
@@ -212,25 +221,10 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp {
 
         _addManagedElementListeners(this, this.getGui(), { dblclick: expandAction });
 
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        tooltipSourceSvc?.addControlTooltip(this, agOpened, 'groupExpand');
+        tooltipSourceSvc?.addControlTooltip(this, agClosed, 'groupExpand');
         this.updateIconVisibility();
-        for (const { element, expanded, key, defaultValue } of [
-            { element: agOpened, expanded: true, key: 'tooltipCollapseGroup', defaultValue: 'Collapse column group' },
-            { element: agClosed, expanded: false, key: 'tooltipExpandGroup', defaultValue: 'Expand column group' },
-        ]) {
-            const tooltip = this.addTooltip({
-                control: 'groupExpand',
-                getGui: () => element,
-                getLocation: () => 'headerGroup',
-                getTooltip: () => ({
-                    value: this.tooltipExpanded === expanded ? this.getLocaleTextFunc()(key, defaultValue) : undefined,
-                    params: { column: this.params.columnGroup },
-                }),
-            });
-            if (tooltip) {
-                this.expandTooltips ??= [];
-                this.expandTooltips.push(tooltip);
-            }
-        }
 
         const providedColumnGroup = columnGroup.getProvidedColumnGroup();
         const updateIcon = this.updateIconVisibility.bind(this);
@@ -238,6 +232,26 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp {
             expandedChanged: updateIcon,
             expandableChanged: updateIcon,
         });
+    }
+
+    public getTooltipLocation(): TooltipLocation {
+        return 'headerGroup';
+    }
+
+    public getControlTooltip(_control: BuiltInTooltipControl, icon: HTMLElement): string | undefined {
+        const columnGroup = this.params.columnGroup;
+        const expanded = icon === this.agOpened;
+        if (!columnGroup.isExpandable() || columnGroup.isExpanded() !== expanded) {
+            return undefined;
+        }
+        const translate = this.getLocaleTextFunc();
+        return expanded
+            ? translate('tooltipCollapseGroup', 'Collapse column group')
+            : translate('tooltipExpandGroup', 'Expand column group');
+    }
+
+    public getTooltipParams(): TooltipSourceParams {
+        return { column: this.params.columnGroup };
     }
 
     private addTouchAndClickListeners(eElement: HTMLElement, action: (event: MouseEvent) => void): void {
@@ -251,16 +265,13 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp {
             agClosed,
             params: { columnGroup },
         } = this;
-        const expanded = columnGroup.isExpandable() ? columnGroup.isExpanded() : undefined;
-        _setDisplayed(agOpened, expanded === true);
-        _setDisplayed(agClosed, expanded === false);
-        if (this.tooltipExpanded !== expanded) {
-            this.tooltipExpanded = expanded;
-            for (const tooltip of this.expandTooltips ?? []) {
-                tooltip.attemptToHideTooltip();
-                tooltip.refreshTooltip();
-            }
-        }
+        const expandable = columnGroup.isExpandable();
+        const expanded = columnGroup.isExpanded();
+        _setDisplayed(agOpened, expandable && expanded);
+        _setDisplayed(agClosed, expandable && !expanded);
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        tooltipSourceSvc?.refreshControlTooltip(agOpened);
+        tooltipSourceSvc?.refreshControlTooltip(agClosed);
     }
 
     private addInIcon(iconName: IconName, element: HTMLElement): void {
@@ -295,6 +306,9 @@ export class AgColumnGroupHeader extends Component implements IHeaderGroupComp {
     }
 
     public override destroy(): void {
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        tooltipSourceSvc?.removeTooltip(this.agOpened);
+        tooltipSourceSvc?.removeTooltip(this.agClosed);
         super.destroy();
 
         if (this.innerHeaderGroupComponent) {

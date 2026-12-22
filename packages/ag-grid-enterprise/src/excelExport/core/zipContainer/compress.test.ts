@@ -13,7 +13,7 @@ describe('ZIP compression', () => {
     test.each([0, 65535, 65536, 65537, 196615])('round trips %i bytes across stream chunks', async (length) => {
         const bytes = new Uint8Array(length);
         let seed = 0x12345678;
-        for (let i = 0; i < length; ++i) {
+        for (let i = 0; i < length; i++) {
             seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
             bytes[i] = seed >>> 24;
         }

@@ -1,6 +1,6 @@
 export class WorkbookError extends Error {
     public constructor(
-        public readonly reason: 'sheetData' | 'sheetSelection' | 'state' | 'empty',
+        public readonly reason: 'sheetData' | 'sheetSelection' | 'state' | 'empty' | 'pivot' | 'pivotData',
         public readonly state?: string
     ) {
         super(state ? `${reason}:${state}` : reason);

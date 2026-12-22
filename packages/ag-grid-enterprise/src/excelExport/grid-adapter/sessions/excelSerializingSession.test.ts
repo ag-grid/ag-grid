@@ -7,12 +7,6 @@ import type { PreparedExcelWorksheet } from '../adapters/excelWorksheetAdapter';
 import type { ExcelGridSessionConfig } from './excelSerializingSession';
 import { ExcelSerializingSession } from './excelSerializingSession';
 
-const readComments = async (workbook: Workbook): Promise<string> => {
-    const bytes = await workbook.write({ author: 'Workbook Author' }).arrayBuffer();
-    const zip = XLSX.CFB.read(new Uint8Array(bytes), { type: 'array' });
-    return new TextDecoder().decode(XLSX.CFB.find(zip, '/xl/comments1.xml').content);
-};
-
 const stubParams = (overrides: Partial<ExcelGridSessionConfig> = {}): ExcelGridSessionConfig => ({
     baseExcelStyles: [],
     styleAdapter: { adapt: () => [] },
@@ -86,6 +80,12 @@ const noteServiceStub = (note?: { text: string; author?: string }) =>
         hasDataSource: () => true,
         getNote: () => note,
     }) as any;
+
+const readComments = async (workbook: Workbook): Promise<string> => {
+    const bytes = await workbook.write({ author: 'Workbook Author' }).arrayBuffer();
+    const zip = XLSX.CFB.read(new Uint8Array(bytes), { type: 'array' });
+    return new TextDecoder().decode(XLSX.CFB.find(zip, '/xl/comments1.xml').content);
+};
 
 describe('Excel serialising session', () => {
     it('hands off one worksheet without sharing sheet state or mutating the export configuration', () => {
@@ -190,7 +190,7 @@ describe('Excel serialising session', () => {
 
         const worksheetXml = session.parse();
 
-        // Shared string cells must have a numeric `<v>` index.
+        // shared string cells must have a numeric `<v>` index.
         expect(worksheetXml).toMatch(/t="s"[^>]*>\s*<v>0<\/v>/);
         expect(worksheetXml).not.toMatch(/t="s"[^>]*>\s*<v>\s*<\/v>/);
     });
@@ -271,12 +271,12 @@ describe('Excel serialising session', () => {
             { athlete: 'Missy Franklin' },
         ];
 
-        rowData.forEach((data) => {
+        for (const data of rowData) {
             const node = { data, group: false, footer: false } as any;
             const row = session.onNewBodyRow(node);
             row.onColumn(athleteCol, 0, node);
             row.onColumn(countryCol, 1, node);
-        });
+        }
 
         const worksheetXml = session.parse();
 
@@ -645,7 +645,7 @@ describe('excel styles', () => {
         } as any;
         session.prepare([colStub]);
 
-        // Trigger header rows
+        // trigger header rows
         const columnGroup = {} as any;
         session
             .onNewHeaderGroupingRow()
@@ -695,7 +695,7 @@ describe('excel styles', () => {
         session.addCustomContent([{ cells: [{ data: { type: 'n', value: '1' } }] }]);
         const worksheetXml = session.parse();
 
-        // When table is skipped, there should be no tableParts rel
+        // a skipped table must not leave a tableParts relationship
         expect(worksheetXml).not.toContain('tableParts');
         expect(warnSpy).toHaveBeenCalledWith(163, { featureName: 'pivot mode' });
     });

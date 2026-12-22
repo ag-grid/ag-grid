@@ -1,21 +1,28 @@
 import type {
     AgBeanCollection,
     AgComponent,
-    AgCoreBean,
+    AgEvent,
+    AgPromise,
     BaseEvents,
     BaseProperties,
     ICommonSource,
+    IComponent,
+    IMenuConfigParams,
+    IMenuItem,
     IPropertiesService,
     ITooltipFeature,
     StopPropagationCallbacks,
-    TooltipCtrl,
+    TapEvent,
     WithoutCommon,
 } from 'ag-stack';
 import {
     AgAbstractBean,
     FAST_TEST_TIMINGS,
+    KeyCode,
+    TouchListener,
     _addManagedElementListeners,
     _addSpaceKeyAction,
+    _createAgElement,
     _setAriaDisabled,
     _setAriaExpanded,
     _setAriaHasPopup,
@@ -23,11 +30,9 @@ import {
     _setAriaRole,
 } from 'ag-stack';
 
-import type { AgEvent, AgPromise, IComponent, IMenuConfigParams, IMenuItem, TapEvent } from 'ag-grid-community';
-import { KeyCode, TouchListener, _createElement } from 'ag-grid-community';
-
 import { AgMenuList } from './agMenuList';
 import { AgMenuPanel } from './agMenuPanel';
+import { MenuItemTooltipSource } from './menuItemTooltipSource';
 
 /** Hovering a menu item activates it only after a pause, so a cursor crossing the menu doesn't flicker. */
 const ACTIVATION_DELAY = FAST_TEST_TIMINGS ? 0 : 80;
@@ -189,7 +194,7 @@ export class AgMenuItemComponent<
     private contextParams: WithoutCommon<TCommon, TMenuActionParams>;
     private menuItemComp: IComponent<AgMenuItemParams<TMenuActionParams, TCommon>> & IMenuItem;
     private isActive = false;
-    private isMouseActivation = false;
+    public isMouseActivation = false;
     private shouldDisplayTooltipOnFocus?: () => boolean;
     private hideSubMenu: (() => void) | null;
     private subMenuIsOpen = false;
@@ -197,7 +202,6 @@ export class AgMenuItemComponent<
     private activateTimeoutId: number;
     private deactivateTimeoutId: number;
     private parentComponent?: AgComponent<TBeanCollection, TProperties, TGlobalEvents, any>;
-    private tooltip?: string;
     private tooltipFeature?: ITooltipFeature;
     private suppressRootStyles: boolean = true;
     private suppressAria: boolean = true;
@@ -293,7 +297,7 @@ export class AgMenuItemComponent<
         this.subMenuIsOpening = true;
 
         const isPanel = !!this.childComponent;
-        const ePopup = _createElement({ tag: 'div', cls: 'ag-menu', role: isPanel ? 'dialog' : 'presentation' });
+        const ePopup = _createAgElement({ tag: 'div', cls: 'ag-menu', role: isPanel ? 'dialog' : 'presentation' });
         this.eSubMenuGui = ePopup;
         let destroySubMenu: () => void;
         let afterGuiAttached = () => {
@@ -671,30 +675,15 @@ export class AgMenuItemComponent<
     }
 
     private refreshTooltip(tooltip?: string, shouldDisplayTooltip?: () => boolean): void {
-        this.tooltip = tooltip;
-
         this.tooltipFeature = this.destroyBean(this.tooltipFeature);
 
         if (!tooltip || !this.menuItemComp) {
             return;
         }
 
-        const tooltipFeature = this.beans.registry.createDynamicBean<ITooltipFeature & AgCoreBean<TBeanCollection>>(
-            'tooltipFeature',
-            false,
-            {
-                getGui: () => this.getGui(),
-                getTooltip: () => ({ value: this.tooltip }),
-                getLocation: () => 'menu',
-                shouldDisplayTooltip,
-                shouldDisplayTooltipOnFocus: () =>
-                    !this.isMouseActivation && this.shouldDisplayTooltipOnFocus?.() !== false,
-            } satisfies TooltipCtrl<'menu', { value: string | undefined }>
+        this.tooltipFeature = this.beans.tooltipSvc?.createTooltip(
+            new MenuItemTooltipSource(this, tooltip, shouldDisplayTooltip, this.shouldDisplayTooltipOnFocus)
         );
-
-        if (tooltipFeature) {
-            this.tooltipFeature = this.createBean(tooltipFeature);
-        }
     }
 
     public override destroy(): void {

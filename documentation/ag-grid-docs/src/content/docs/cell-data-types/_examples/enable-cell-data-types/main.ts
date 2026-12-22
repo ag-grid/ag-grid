@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { CheckboxCellRendererUserParams, GridApi, GridOptions } from 'ag-grid-community';
 import {
     BigIntFilterModule,
     CheckboxEditorModule,
@@ -51,7 +51,12 @@ const gridOptions: GridOptions<IOlympicDataTypes> = {
         { field: 'age', minWidth: 100 },
         { field: 'medalsBigInt', headerName: 'Total (BigInt)', minWidth: 160, cellDataType: 'bigint' },
         { field: 'hasGold', minWidth: 100, headerName: 'Gold' },
-        { field: 'hasSilver', minWidth: 100, headerName: 'Silver', cellRendererParams: { disabled: true } },
+        {
+            field: 'hasSilver',
+            minWidth: 100,
+            headerName: 'Silver',
+            cellRendererParams: { disabled: true } as CheckboxCellRendererUserParams,
+        },
         { field: 'dateObject', headerName: 'Date' },
         { field: 'dateTime', headerName: 'DateTime', cellDataType: 'dateTime', minWidth: 250 },
         { field: 'date', headerName: 'Date (String)' },

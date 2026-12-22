@@ -1,6 +1,6 @@
 {
     "_config_": {},
-    "INumberFilterParams": {
+    "NumberFilterUserParams": {
         "filterOptions": {
             "more": {
                 "url": "./filter-number/#number-filter-options",

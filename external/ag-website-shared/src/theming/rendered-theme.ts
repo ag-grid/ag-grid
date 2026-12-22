@@ -5,7 +5,7 @@ import { allParamModels } from './ParamModel';
 import type { PartModel } from './PartModel';
 import { FeatureModel } from './PartModel';
 import { enabledAdvancedParamsAtom } from './advanced-params';
-import { getRenderedBaseThemeAtom } from './base-theme';
+import { getEffectiveParts, getRenderedBaseThemeAtom } from './base-theme';
 import { getReinterpretationElement } from './utils';
 
 export type RenderedThemeInfo = {
@@ -31,12 +31,13 @@ const renderedThemeInfoAtom = atom((get): RenderedThemeInfo => {
     const enabledAdvancedParams = get(enabledAdvancedParamsAtom);
 
     let theme = get(getRenderedBaseThemeAtom());
+    const baseParts = getEffectiveParts(theme);
 
     const usedParts: PartModel[] = [];
     for (const featureName of renderedFeatureNames) {
         const feature = FeatureModel.for(featureName);
         const partModel = get(feature.selectedPartAtom);
-        if (partModel.part !== feature.defaultPart.part) {
+        if (!baseParts.has(partModel.part)) {
             usedParts.push(partModel);
             theme = theme.withPart(partModel.part);
         }

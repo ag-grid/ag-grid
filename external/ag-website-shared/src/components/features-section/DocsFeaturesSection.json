@@ -111,7 +111,7 @@
             },
             {
                 "title": "Localisation",
-                "description": "Support for 31 languages and integration with localisation engines.",
+                "description": "Support for 47 languages and integration with localisation engines.",
                 "link": "./localisation/"
             },
             {
@@ -132,7 +132,7 @@
         "enterprise": [
             {
                 "title": "Advanced Chart Types",
-                "description": "Access to 20+ additional chart types, including Range, Heatmap, Sankey and more.",
+                "description": "Access to 30+ additional chart types, including Range, Heatmap, Sankey and more.",
                 "link": "/gallery/#maps"
             },
             {

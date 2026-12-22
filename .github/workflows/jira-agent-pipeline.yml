@@ -33,12 +33,16 @@ on:
                     - triage
                     - build
                     - pr-iterate
+            agent_timeout_minutes:
+                description: 'Agent time limit in minutes for a forced stage (empty = 60)'
+                type: string
+                required: false
     workflow_run:
         # React to main CI finishing on an agent branch. The `branches:` filter
         # keeps non-agent PRs out of this workflow's run history.
         workflows: [CI]
         types: [completed]
-        branches: ['ghabot-ag-*']
+        branches: ['ghabot-ag-*', 'ghabot-dm-*']
 
     # A merged agent PR: re-point the ticket's PR-pinned repro Plunkers at the
     # staging CDN before the per-PR gh-pages preview is removed. Base-filtered to
@@ -82,7 +86,10 @@ jobs:
     # `continue-on-error` bootstrap plus the unique-per-run fallback below.
     concurrency-key:
         # Nothing on the pull_request path needs a ticket-scoped concurrency group.
-        if: github.event_name != 'pull_request'
+        # A fork PR branch can share a ghabot-ag-* name, so only this repo's own runs count.
+        if: |
+            github.event_name != 'pull_request' &&
+            (github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository)
         runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions:
@@ -128,7 +135,8 @@ jobs:
         if: |
             (github.event_name == 'repository_dispatch' && github.event.action == 'jira-resume') ||
             (github.event_name == 'workflow_dispatch'   && inputs.stage == 'resume') ||
-            (github.event_name == 'workflow_run'        && github.event.workflow_run.conclusion == 'failure')
+            (github.event_name == 'workflow_run'        && github.event.workflow_run.conclusion == 'failure' &&
+             github.event.workflow_run.head_repository.full_name == github.repository)
         runs-on: ubuntu-latest
         # GitHub Packages' npm registry resolves @ag-grid/dev-prompts@latest with
         # highly variable latency (observed 4s-7m across ag-grid/ag-charts/ag-studio
@@ -149,7 +157,7 @@ jobs:
             ci_failure_run_url: ${{ steps.cifail.outputs.run_url }}
             issue_key: ${{ steps.resume.outputs.issue_key || steps.cifail.outputs.issue_key }}
             # Per-effort agent wall clock, read from AI model effort.
-            agent_timeout_minutes: ${{ steps.resume.outputs.agent_timeout_minutes }}
+            agent_timeout_minutes: ${{ steps.resume.outputs.agent_timeout_minutes || steps.cifail.outputs.agent_timeout_minutes }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -207,7 +215,7 @@ jobs:
              (github.event_name == 'workflow_dispatch' && inputs.stage != 'resume'))
         runs-on: ubuntu-latest
         # Scaled to the ticket's resolved AI model effort; 60 when unset.
-        timeout-minutes: ${{ fromJSON(needs.preflight.outputs.agent_timeout_minutes || '60') }}
+        timeout-minutes: ${{ fromJSON(needs.preflight.outputs.agent_timeout_minutes || needs.ci-success-handler.outputs.agent_timeout_minutes || inputs.agent_timeout_minutes || '60') }}
         permissions:
             contents: read
             packages: read
@@ -308,6 +316,7 @@ jobs:
                   issue_key: ${{ steps.route.outputs.issue_key || needs.ci-success-handler.outputs.issue_key || env.ISSUE_KEY }}
                   ci_failure_run_url: ${{ needs.preflight.outputs.ci_failure_run_url }}
                   recycle_from: ${{ steps.route.outputs.prior_pr_outcome }}
+                  agent_timeout_minutes: ${{ needs.preflight.outputs.agent_timeout_minutes || needs.ci-success-handler.outputs.agent_timeout_minutes || inputs.agent_timeout_minutes || '60' }}
                   jira_agent_app_id: ${{ vars.JIRA_AGENT_APP_ID }}
                   jira_agent_app_private_key: ${{ secrets.JIRA_AGENT_APP_PRIVATE_KEY }}
                   anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -332,6 +341,7 @@ jobs:
         if: |
             !cancelled() &&
             github.event_name == 'workflow_run' &&
+            github.event.workflow_run.head_repository.full_name == github.repository &&
             (github.event.workflow_run.conclusion == 'success' ||
              github.event.workflow_run.conclusion == 'cancelled')
         runs-on: ubuntu-latest
@@ -347,6 +357,7 @@ jobs:
             issue_key: ${{ steps.handler.outputs.issue_key }}
             # Green CI held on open P0/P1 review findings; routed into agent-run.
             dispatch_pr_iterate: ${{ steps.handler.outputs.dispatch_pr_iterate }}
+            agent_timeout_minutes: ${{ steps.handler.outputs.agent_timeout_minutes }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:

@@ -1,6 +1,6 @@
 {
     "_config_": {},
-    "IGroupCellRendererParams": {
+    "GroupCellRendererUserParams": {
         "checkbox": {
             "interfaceHierarchyOverrides": {
                 "exclude": ["GroupCheckboxSelectionCallbackParams"],

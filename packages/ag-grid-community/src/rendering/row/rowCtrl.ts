@@ -1,6 +1,7 @@
 import {
     _addOrRemoveAttribute,
     _batchCall,
+    _clamp,
     _escapeString,
     _exists,
     _getActiveDomElement,
@@ -56,7 +57,6 @@ import type { UserCompDetails } from '../../interfaces/iUserCompDetails';
 import type { GetNoteParams } from '../../interfaces/notes';
 import { calculateRowLevel } from '../../styling/rowStyleService';
 import { _isStopPropagationForAgGrid } from '../../utils/gridEvent';
-import { _clamp } from '../../utils/number';
 import type { Component } from '../../widgets/component';
 import { CellCtrl } from '../cell/cellCtrl';
 import type { ICellRenderer, ICellRendererParams } from '../cellRenderers/iCellRenderer';

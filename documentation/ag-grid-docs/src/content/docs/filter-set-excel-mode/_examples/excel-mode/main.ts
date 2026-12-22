@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, ISetFilterParams } from 'ag-grid-community';
+import type { GridApi, GridOptions, SetFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     LocaleModule,
@@ -39,7 +39,7 @@ const gridOptions: GridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 excelMode: 'windows',
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
         },
         {
             headerName: 'Excel (Mac)',
@@ -47,7 +47,7 @@ const gridOptions: GridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 excelMode: 'mac',
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
         },
     ],
     defaultColDef: {

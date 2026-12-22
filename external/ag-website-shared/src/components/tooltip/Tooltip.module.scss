@@ -52,7 +52,7 @@
         --tooltip-background: var(--color-bg-secondary);
 
         color: var(--color-fg-primary);
-        box-shadow: 0 -4px 16px 0 rgba(0, 0, 0, 0.4);
+        box-shadow: 0 -4px 16px 0 color-mix(in srgb, var(--color-black) 40%, transparent);
     }
 }
 

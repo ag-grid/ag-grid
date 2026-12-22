@@ -3,7 +3,7 @@ import type { XmlTreeElement } from '../assets/xmlFactory';
 import sheetsFactory from './sheets';
 
 const workbookFactory = {
-    getTemplate(names: string[], activeTab: number): XmlTreeElement {
+    getTemplate(names: string[], activeTab: number, cacheIds: string[] = []): XmlTreeElement {
         return {
             name: 'workbook',
             properties: {
@@ -34,6 +34,17 @@ const workbookFactory = {
                     ],
                 },
                 sheetsFactory.getTemplate(names),
+                ...(cacheIds.length
+                    ? [
+                          {
+                              name: 'pivotCaches',
+                              children: cacheIds.map((id, cacheId) => ({
+                                  name: 'pivotCache',
+                                  properties: { rawMap: { cacheId, 'r:id': id } },
+                              })),
+                          },
+                      ]
+                    : []),
             ],
         };
     },

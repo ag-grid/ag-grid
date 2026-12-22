@@ -459,6 +459,53 @@ describe('Automatic truncated-text tooltips', () => {
         });
     });
 
+    test('a full-width group row previews its truncated formatted group value', async () => {
+        const grid = (
+            await createGrid({
+                columnDefs: [
+                    {
+                        field: 'value',
+                        rowGroup: true,
+                        hide: true,
+                        valueFormatter: (params) => `Country ${params.value}`,
+                    },
+                    { field: 'other' },
+                ],
+                rowData: [{ value: 'Australia', other: 'Other value' }],
+                groupDisplayType: 'groupRows',
+            })
+        ).grid;
+        const label = grid.querySelector<HTMLElement>('.ag-group-value')!;
+        setTruncated(label, true);
+        await hover(label.closest<HTMLElement>('.ag-full-width-row')!);
+        expect(getVisibleTooltips().map((element) => element.textContent)).toEqual(['Country Australia']);
+    });
+
+    test.each(['standard', 'auto'] as const)(
+        'a single group column with only a leaf tooltip shows it on leaf rows, and on group rows only the automatic preview (%s)',
+        async (mode) => {
+            const grid = (
+                await createGrid({
+                    tooltipShowMode: mode,
+                    columnDefs: [{ field: 'country', rowGroup: true, hide: true }, { field: 'value' }],
+                    autoGroupColumnDef: { tooltip: 'Leaf' },
+                    rowData: [{ country: 'Australia', value: 1 }],
+                    groupDefaultExpanded: -1,
+                })
+            ).grid;
+            const shown: string[][] = [];
+            for (const level of [0, 1]) {
+                const cell = grid.querySelector<HTMLElement>(`.ag-row-level-${level} [col-id="ag-Grid-AutoColumn"]`)!;
+                setTruncated(cell.querySelector<HTMLElement>('.ag-group-value') ?? cell, true);
+                await hover(cell);
+                shown.push(getVisibleTooltips().map((element) => element.textContent ?? ''));
+                fireEvent.mouseLeave(cell);
+                await vi.advanceTimersByTimeAsync(1000);
+            }
+            expect(shown).toEqual(mode === 'standard' ? [[], ['Leaf']] : [['Australia'], ['Leaf']]);
+        }
+    );
+
     test.each(
         (['auto', 'standard', 'whenTruncated', 'whenDifferent'] as const).flatMap((mode) =>
             [undefined, false, true].map((showTooltips) => ({ mode, showTooltips }))

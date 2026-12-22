@@ -22,13 +22,124 @@ export interface PreprocessedZipFile {
     isCompressed: boolean;
 }
 
-/**
- * It encodes any string in UTF-8 format
- * taken from https://github.com/mathiasbynens/utf8.js
- * @param {string} s
- * @returns {string}
- */
-function _utf8_encode(s: string | null): string {
+/** Builds both ZIP headers for an entry at the given byte offset, using the uncompressed bytes for its checksum. */
+export const getHeaders = (
+    currentFile: ZipFile,
+    isCompressed: boolean,
+    offset: number,
+    rawSize: number,
+    rawContent: string | Uint8Array,
+    deflatedSize: number | undefined
+): ZipFileHeader => {
+    const { content, path, created: creationDate } = currentFile;
+
+    const time = convertTime(creationDate);
+    const dt = convertDate(creationDate);
+
+    const crcFlag = getCrcFromCrc32Table(rawContent);
+    const zipSize = deflatedSize ?? rawSize;
+
+    const utfPath = _utf8_encode(path);
+    const isUTF8 = utfPath !== path;
+
+    let extraFields = '';
+    if (isUTF8) {
+        const uExtraFieldPath = convertDecToHex(1, 1) + convertDecToHex(getCrcFromCrc32Table(utfPath), 4) + utfPath;
+        extraFields = '\x75\x70' + convertDecToHex(uExtraFieldPath.length, 2) + uExtraFieldPath;
+    }
+
+    const commonHeader =
+        '\x14\x00' + // version needed to extract
+        (isUTF8 ? '\x00\x08' : '\x00\x00') + // language encoding flag (EFS)
+        convertDecToHex(isCompressed ? 8 : 0, 2) + // compression method (ECMA-376 Part 2)
+        convertDecToHex(time, 2) + // last modified time
+        convertDecToHex(dt, 2) + // last modified date
+        convertDecToHex(zipSize ? crcFlag : 0, 4) +
+        convertDecToHex(deflatedSize ?? rawSize, 4) + // compressed size
+        convertDecToHex(rawSize, 4) + // uncompressed size
+        convertDecToHex(utfPath.length, 2) + // file name length
+        convertDecToHex(extraFields.length, 2); // extra field length
+
+    const localFileHeader = 'PK\x03\x04' + commonHeader + utfPath + extraFields;
+    const centralDirectoryHeader =
+        'PK\x01\x02' + // central header
+        '\x14\x00' +
+        commonHeader + // file header
+        '\x00\x00' +
+        '\x00\x00' +
+        '\x00\x00' +
+        (content ? '\x00\x00\x00\x00' : '\x10\x00\x00\x00') + // external file attributes
+        convertDecToHex(offset, 4) + // relative offset of local header
+        utfPath + // file name
+        extraFields; // extra field
+
+    return {
+        localFileHeader: Uint8Array.from(localFileHeader, (character) => character.charCodeAt(0)),
+        centralDirectoryHeader: Uint8Array.from(centralDirectoryHeader, (character) => character.charCodeAt(0)),
+    };
+};
+
+/** Decodes the entry and deflates non-empty files, retaining the original bytes for the checksum. */
+export const preprocessFileForZip = async (currentFile: ZipFile): Promise<PreprocessedZipFile> => {
+    const { content } = currentFile;
+
+    const { size: rawSize, content: rawContent } = !content
+        ? { size: 0, content: Uint8Array.from([]) }
+        : getDecodedContent(content);
+
+    let deflatedContent: Uint8Array<ArrayBuffer> | undefined;
+    let deflatedSize: number | undefined;
+    let deflationPerformed = false;
+
+    const shouldDeflate = currentFile.type === 'file' && rawContent && rawSize > 0;
+    if (shouldDeflate) {
+        const result = await deflateLocalFile(rawContent);
+        deflatedContent = result.content;
+        deflatedSize = result.size;
+        deflationPerformed = true;
+    }
+
+    return {
+        rawContent,
+        rawSize,
+        deflatedContent,
+        deflatedSize,
+        isCompressed: deflationPerformed,
+    };
+};
+
+/** Builds an uncompressed ZIP entry at the given byte offset. */
+export const getHeaderAndContent = (currentFile: ZipFile, offset: number): ProcessedZipFile => {
+    const { content } = currentFile;
+
+    const { content: rawContent } = !content ? { content: Uint8Array.from([]) } : getDecodedContent(content);
+
+    const headers = getHeaders(currentFile, false, offset, rawContent.length, rawContent, undefined);
+
+    return {
+        ...headers,
+        content: rawContent,
+        isCompressed: false,
+    };
+};
+
+/** Encodes the ZIP trailer from the entry count, central directory size and directory offset in bytes. */
+export const buildCentralDirectoryEnd = (tLen: number, cLen: number, lLen: number): Uint8Array<ArrayBuffer> => {
+    const str =
+        'PK\x05\x06' + // central folder end
+        '\x00\x00' +
+        '\x00\x00' +
+        convertDecToHex(tLen, 2) + // total number of entries in the central folder
+        convertDecToHex(tLen, 2) + // total number of entries in the central folder
+        convertDecToHex(cLen, 4) + // size of the central folder
+        convertDecToHex(lLen, 4) + // central folder start offset
+        '\x00\x00';
+
+    return Uint8Array.from(str, (character) => character.charCodeAt(0));
+};
+
+// encode UTF-8 using the algorithm from https://github.com/mathiasbynens/utf8.js
+function _utf8_encode(input: string | null): string {
     const stringFromCharCode = String.fromCharCode;
 
     function ucs2decode(string: string | null): number[] {
@@ -66,9 +177,10 @@ function _utf8_encode(s: string | null): string {
     }
 
     function checkScalarValue(point: number) {
-        if (point >= 0xd800 && point <= 0xdfff) {
-            throw new ZipEncodingError(point);
+        if (point < 0xd800 || point > 0xdfff) {
+            return;
         }
+        throw new ZipEncodingError(point);
     }
 
     function createByte(point: number, shift: number) {
@@ -101,75 +213,14 @@ function _utf8_encode(s: string | null): string {
         return symbol;
     }
 
-    const codePoints = ucs2decode(s);
-    const length = codePoints.length;
-    let index = -1;
-    let codePoint;
     let byteString = '';
 
-    while (++index < length) {
-        codePoint = codePoints[index];
+    for (const codePoint of ucs2decode(input)) {
         byteString += encodeCodePoint(codePoint);
     }
 
     return byteString;
 }
-
-export const getHeaders = (
-    currentFile: ZipFile,
-    isCompressed: boolean,
-    offset: number,
-    rawSize: number,
-    rawContent: string | Uint8Array,
-    deflatedSize: number | undefined
-): ZipFileHeader => {
-    const { content, path, created: creationDate } = currentFile;
-
-    const time = convertTime(creationDate);
-    const dt = convertDate(creationDate);
-
-    const crcFlag = getCrcFromCrc32Table(rawContent);
-    const zipSize = deflatedSize ?? rawSize;
-
-    const utfPath = _utf8_encode(path);
-    const isUTF8 = utfPath !== path;
-
-    let extraFields = '';
-    if (isUTF8) {
-        const uExtraFieldPath = convertDecToHex(1, 1) + convertDecToHex(getCrcFromCrc32Table(utfPath), 4) + utfPath;
-        extraFields = '\x75\x70' + convertDecToHex(uExtraFieldPath.length, 2) + uExtraFieldPath;
-    }
-
-    const commonHeader =
-        '\x14\x00' + // version needed to extract
-        (isUTF8 ? '\x00\x08' : '\x00\x00') + // Language encoding flag (EFS) (12th bit turned on)
-        convertDecToHex(isCompressed ? 8 : 0, 2) + // As per ECMA-376 Part 2 specs
-        convertDecToHex(time, 2) + // last modified time
-        convertDecToHex(dt, 2) + // last modified date
-        convertDecToHex(zipSize ? crcFlag : 0, 4) +
-        convertDecToHex(deflatedSize ?? rawSize, 4) + // compressed size
-        convertDecToHex(rawSize, 4) + // uncompressed size
-        convertDecToHex(utfPath.length, 2) + // file name length
-        convertDecToHex(extraFields.length, 2); // extra field length
-
-    const localFileHeader = 'PK\x03\x04' + commonHeader + utfPath + extraFields;
-    const centralDirectoryHeader =
-        'PK\x01\x02' + // central header
-        '\x14\x00' +
-        commonHeader + // file header
-        '\x00\x00' +
-        '\x00\x00' +
-        '\x00\x00' +
-        (content ? '\x00\x00\x00\x00' : '\x10\x00\x00\x00') + // external file attributes
-        convertDecToHex(offset, 4) + // relative offset of local header
-        utfPath + // file name
-        extraFields; // extra field
-
-    return {
-        localFileHeader: Uint8Array.from(localFileHeader, (c) => c.charCodeAt(0)),
-        centralDirectoryHeader: Uint8Array.from(centralDirectoryHeader, (c) => c.charCodeAt(0)),
-    };
-};
 
 const getDecodedContent = (
     content: string | Uint8Array<ArrayBuffer>
@@ -181,7 +232,7 @@ const getDecodedContent = (
     // base64 content is passed as string
     if (typeof content === 'string') {
         const base64String = atob(content.split(';base64,')[1]);
-        contentToUse = Uint8Array.from(base64String, (c) => c.charCodeAt(0));
+        contentToUse = Uint8Array.from(base64String, (character) => character.charCodeAt(0));
     } else {
         contentToUse = content;
     }
@@ -190,60 +241,4 @@ const getDecodedContent = (
         size: contentToUse.length,
         content: contentToUse,
     };
-};
-
-export const preprocessFileForZip = async (currentFile: ZipFile): Promise<PreprocessedZipFile> => {
-    const { content } = currentFile;
-
-    const { size: rawSize, content: rawContent } = !content
-        ? { size: 0, content: Uint8Array.from([]) }
-        : getDecodedContent(content);
-
-    let deflatedContent: Uint8Array<ArrayBuffer> | undefined;
-    let deflatedSize: number | undefined;
-    let deflationPerformed = false;
-
-    const shouldDeflate = currentFile.type === 'file' && rawContent && rawSize > 0;
-    if (shouldDeflate) {
-        const result = await deflateLocalFile(rawContent);
-        deflatedContent = result.content;
-        deflatedSize = result.size;
-        deflationPerformed = true;
-    }
-
-    return {
-        rawContent,
-        rawSize,
-        deflatedContent,
-        deflatedSize,
-        isCompressed: deflationPerformed,
-    };
-};
-
-export const getHeaderAndContent = (currentFile: ZipFile, offset: number): ProcessedZipFile => {
-    const { content } = currentFile;
-
-    const { content: rawContent } = !content ? { content: Uint8Array.from([]) } : getDecodedContent(content);
-
-    const headers = getHeaders(currentFile, false, offset, rawContent.length, rawContent, undefined);
-
-    return {
-        ...headers,
-        content: rawContent,
-        isCompressed: false,
-    };
-};
-
-export const buildCentralDirectoryEnd = (tLen: number, cLen: number, lLen: number): Uint8Array<ArrayBuffer> => {
-    const str =
-        'PK\x05\x06' + // central folder end
-        '\x00\x00' +
-        '\x00\x00' +
-        convertDecToHex(tLen, 2) + // total number of entries in the central folder
-        convertDecToHex(tLen, 2) + // total number of entries in the central folder
-        convertDecToHex(cLen, 4) + // size of the central folder
-        convertDecToHex(lLen, 4) + // central folder start offset
-        '\x00\x00';
-
-    return Uint8Array.from(str, (c) => c.charCodeAt(0));
 };

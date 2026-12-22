@@ -1,5 +1,5 @@
 import { AgAbstractBean } from '../core/agAbstractBean';
-import { _isFocusableFormField, _simulatedSetInnerText, _throttleToFrame } from './dom';
+import { _createAgElement, _isFocusableFormField, _simulatedSetInnerText, _throttleToFrame } from './dom';
 
 /** No document override, so `_getWindow` falls back to the global window whose frames the tests capture. */
 class ThrottledBean extends AgAbstractBean<any, any, any, any> {
@@ -202,5 +202,19 @@ describe('_simulatedSetInnerText', () => {
         _simulatedSetInnerText(el, text);
 
         expect(el.innerHTML).toBe(html);
+    });
+});
+
+describe('_createAgElement', () => {
+    test('a button does not submit a host form', () => {
+        const button = _createAgElement<HTMLButtonElement>({ tag: 'button' });
+
+        expect(button.type).toBe('button');
+    });
+
+    test('an explicit button type wins over the default', () => {
+        const button = _createAgElement<HTMLButtonElement>({ tag: 'button', attrs: { type: 'submit' } });
+
+        expect(button.type).toBe('submit');
     });
 });

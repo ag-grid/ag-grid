@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, HeaderUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -59,7 +59,7 @@ const gridOptions: GridOptions<IOlympicData> = {
         filter: true,
         headerComponentParams: {
             innerHeaderComponent: CustomInnerHeader,
-        },
+        } as HeaderUserParams,
     },
 };
 

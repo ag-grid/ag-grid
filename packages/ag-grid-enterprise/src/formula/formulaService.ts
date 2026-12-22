@@ -1,4 +1,4 @@
-import { _isExpressionString, _parseBigIntOrNull } from 'ag-stack';
+import { _getLocaleTextFunc, _isExpressionString, _parseBigIntOrNull } from 'ag-stack';
 
 import type {
     AgColumn,
@@ -617,6 +617,13 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
         return errorId != null
             ? new FormulaError(errorId, cell.errorVariableValues ?? undefined, errorType)
             : new FormulaError(cell.errorMessage, errorType);
+    }
+
+    public getFormulaErrorMessage(column: AgColumn, node: RowNode): string | undefined {
+        if (!column.calculated && !(column.allowFormula && this.active)) {
+            return undefined;
+        }
+        return this.getFormulaError(column, node)?.getTranslatedMessage(_getLocaleTextFunc(this.beans.localeSvc));
     }
 
     public isFormulaErrorValue(column: AgColumn, node: RowNode | null, value: unknown): boolean {

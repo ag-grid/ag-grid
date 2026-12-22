@@ -1,28 +1,28 @@
 import type { XmlTreeElement } from '../assets/xmlFactory';
 import type { WorksheetComment } from '../workbookTypes';
 
-const parseCellRef = (ref: string): { row: number; column: number } => {
-    let column = 0;
-    let index = 0;
-
-    while (index < ref.length) {
-        const code = ref.charCodeAt(index);
-
-        if (code < 65 || code > 90) {
-            break;
-        }
-
-        column = column * 26 + (code - 64);
-        index++;
-    }
-
-    const row = Number(ref.slice(index));
-
-    return {
-        row: row - 1,
-        column: column - 1,
-    };
+const noteVmlDrawingFactory = {
+    getTemplate(comments: WorksheetComment[]): XmlTreeElement {
+        return {
+            name: 'xml',
+            properties: {
+                prefixedAttributes: [
+                    {
+                        prefix: 'xmlns:',
+                        map: {
+                            v: 'urn:schemas-microsoft-com:vml',
+                            o: 'urn:schemas-microsoft-com:office:office',
+                            x: 'urn:schemas-microsoft-com:office:excel',
+                        },
+                    },
+                ],
+            },
+            children: [getShapeLayout(), getShapeType(), ...comments.map((comment, idx) => getShape(comment, idx))],
+        };
+    },
 };
+
+export default noteVmlDrawingFactory;
 
 const getShapeLayout = (): XmlTreeElement => ({
     name: 'o:shapelayout',
@@ -101,49 +101,6 @@ const getShapeType = (): XmlTreeElement => ({
     ],
 });
 
-const getAnchor = (comment: WorksheetComment): string => {
-    const { row, column } = parseCellRef(comment.ref);
-
-    return `${column + 1},0,${row + 1},0,${column + 3},20,${row + 5},20`;
-};
-
-const getClientData = (comment: WorksheetComment): XmlTreeElement => {
-    const { row, column } = parseCellRef(comment.ref);
-
-    return {
-        name: 'x:ClientData',
-        properties: {
-            rawMap: {
-                ObjectType: 'Note',
-            },
-        },
-        children: [
-            {
-                name: 'x:MoveWithCells',
-            },
-            {
-                name: 'x:SizeWithCells',
-            },
-            {
-                name: 'x:Anchor',
-                textNode: getAnchor(comment),
-            },
-            {
-                name: 'x:AutoFill',
-                textNode: 'False',
-            },
-            {
-                name: 'x:Row',
-                textNode: String(row),
-            },
-            {
-                name: 'x:Column',
-                textNode: String(column),
-            },
-        ],
-    };
-};
-
 const getShape = (comment: WorksheetComment, idx: number): XmlTreeElement => ({
     name: 'v:shape',
     properties: {
@@ -216,25 +173,68 @@ const getShape = (comment: WorksheetComment, idx: number): XmlTreeElement => ({
     ],
 });
 
-const noteVmlDrawingFactory = {
-    getTemplate(comments: WorksheetComment[]): XmlTreeElement {
-        return {
-            name: 'xml',
-            properties: {
-                prefixedAttributes: [
-                    {
-                        prefix: 'xmlns:',
-                        map: {
-                            v: 'urn:schemas-microsoft-com:vml',
-                            o: 'urn:schemas-microsoft-com:office:office',
-                            x: 'urn:schemas-microsoft-com:office:excel',
-                        },
-                    },
-                ],
+const getClientData = (comment: WorksheetComment): XmlTreeElement => {
+    const { row, column } = parseCellRef(comment.ref);
+
+    return {
+        name: 'x:ClientData',
+        properties: {
+            rawMap: {
+                ObjectType: 'Note',
             },
-            children: [getShapeLayout(), getShapeType(), ...comments.map((comment, idx) => getShape(comment, idx))],
-        };
-    },
+        },
+        children: [
+            {
+                name: 'x:MoveWithCells',
+            },
+            {
+                name: 'x:SizeWithCells',
+            },
+            {
+                name: 'x:Anchor',
+                textNode: getAnchor(comment),
+            },
+            {
+                name: 'x:AutoFill',
+                textNode: 'False',
+            },
+            {
+                name: 'x:Row',
+                textNode: String(row),
+            },
+            {
+                name: 'x:Column',
+                textNode: String(column),
+            },
+        ],
+    };
 };
 
-export default noteVmlDrawingFactory;
+const getAnchor = (comment: WorksheetComment): string => {
+    const { row, column } = parseCellRef(comment.ref);
+
+    return `${column + 1},0,${row + 1},0,${column + 3},20,${row + 5},20`;
+};
+
+const parseCellRef = (ref: string): { row: number; column: number } => {
+    let column = 0;
+    let index = 0;
+
+    while (index < ref.length) {
+        const code = ref.charCodeAt(index);
+
+        if (code < 65 || code > 90) {
+            break;
+        }
+
+        column = column * 26 + (code - 64);
+        index++;
+    }
+
+    const row = Number(ref.slice(index));
+
+    return {
+        row: row - 1,
+        column: column - 1,
+    };
+};

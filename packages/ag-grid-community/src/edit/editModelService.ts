@@ -1,3 +1,5 @@
+import { _getLocaleTextFunc } from 'ag-stack';
+
 import type { NamedBean } from '../context/bean';
 import { BeanStub } from '../context/beanStub';
 import type { AgColumn } from '../entities/agColumn';
@@ -18,6 +20,7 @@ import type {
 import type { EditPosition, EditRowPosition } from '../interfaces/iEditService';
 import type { IRowNode } from '../interfaces/iRowNode';
 import { UNEDITED } from './utils/editors';
+import { _formatValidationMessages } from './utils/validationMessages';
 
 export class EditModelService extends BeanStub implements NamedBean {
     public beanName = 'editModelSvc' as const;
@@ -385,6 +388,15 @@ export class EditModelService extends BeanStub implements NamedBean {
      */
     public hasValidationErrors(position?: EditPosition): boolean {
         return this.rowValidations.hasRowValidation(position) || this.cellValidations.hasCellValidation(position);
+    }
+
+    /** The cell's validation errors, else its row's, as one inline message; undefined for none. */
+    public getValidationMessage(position: Required<EditPosition>): string | undefined {
+        const cellErrors = this.cellValidations.getCellValidation(position)?.errorMessages;
+        const errors = cellErrors?.length ? cellErrors : this.rowValidations.getRowValidation(position)?.errorMessages;
+        return errors?.length
+            ? _formatValidationMessages(errors, _getLocaleTextFunc(this.beans.localeSvc), 'inline')
+            : undefined;
     }
 
     public getCellValidationModel(): EditCellValidationModel {

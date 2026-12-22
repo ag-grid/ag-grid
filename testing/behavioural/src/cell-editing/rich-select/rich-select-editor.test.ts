@@ -1,10 +1,18 @@
 import { fireEvent, waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
 import { AgAbstractBean } from 'ag-stack';
-import { GridRows, TestGridsManager, asyncSetTimeout, fakeElementAttribute, getAllRows } from 'ag-test-utils';
+import {
+    GridRows,
+    TestGridsManager,
+    asyncSetTimeout,
+    fakeElementAttribute,
+    getAllRows,
+    getRevealedElements,
+    installFocusScroll,
+} from 'ag-test-utils';
 import { onTestFinished } from 'vitest';
 
-import { getGridElement } from 'ag-grid-community';
+import { CustomEditorModule, getGridElement } from 'ag-grid-community';
 import type { GridApi, GridOptions } from 'ag-grid-community';
 import { RichSelectModule } from 'ag-grid-enterprise';
 
@@ -70,7 +78,7 @@ function getHighlightedRow(popup: HTMLElement): HTMLElement | undefined {
 describe('Rich Select cell editor', () => {
     const gridMgr = new TestGridsManager({
         includeDefaultModules: true,
-        modules: [RichSelectModule],
+        modules: [CustomEditorModule, RichSelectModule],
     });
 
     beforeEach(() => {
@@ -109,6 +117,43 @@ describe('Rich Select cell editor', () => {
         await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('Alpha'));
     });
 
+    class InputEditor {
+        private readonly eGui = document.createElement('input');
+
+        public init(params: { value: string }): void {
+            this.eGui.value = params.value;
+        }
+
+        public getGui(): HTMLElement {
+            return this.eGui;
+        }
+
+        public getValue(): string {
+            return this.eGui.value;
+        }
+    }
+
+    test.each([
+        ['a Rich Select', 'agRichSelectCellEditor'],
+        ['a custom editor the grid focuses', InputEditor],
+    ])('Tab while editing scrolls %s in the next row into view', async (_, cellEditor) => {
+        const api = await createGrid({
+            columnDefs: [{ ...baseColDef(), cellEditor }],
+            rowData: [{ a: 'Alpha' }, { a: 'Beta' }],
+            domLayout: 'autoHeight',
+        });
+        api.setFocusedCell(0, 'a');
+        api.startEditingCell({ rowIndex: 0, colKey: 'a' });
+        const nextCell = getGridElement(api)!.querySelector<HTMLElement>('[row-index="1"] [col-id="a"]')!;
+        await asyncSetTimeout(0);
+        onTestFinished(installFocusScroll());
+
+        await userEvent.tab();
+
+        await waitFor(() => expect(nextCell.contains(document.activeElement)).toBe(true));
+        expect(getRevealedElements().some((element) => nextCell.contains(element))).toBe(true);
+    });
+
     test('every list item has a tick, for the selected item to show', async () => {
         const api = await createGrid({ columnDefs: [baseColDef()], rowData: [{ a: 'Beta' }] });
         const gridDiv = getGridElement(api)! as HTMLElement;
@@ -119,6 +164,27 @@ describe('Rich Select cell editor', () => {
             expect(row.querySelector('.ag-rich-select-row-tick')).not.toBeNull();
         }
     });
+
+    test.each([false, true])(
+        'suppressSelectionCheckmark preserves selection (multiSelect: %s)',
+        async (multiSelect) => {
+            const selected = multiSelect ? ['Alpha', 'Beta'] : ['Beta'];
+            const api = await createGrid({
+                columnDefs: [{ ...baseColDef({ multiSelect, suppressSelectionCheckmark: true }), cellDataType: false }],
+                rowData: [{ a: multiSelect ? selected : selected[0] }],
+            });
+            const gridDiv = getGridElement(api)! as HTMLElement;
+            const popup = await openEditor(api, gridDiv, 0, 'a');
+
+            await waitFor(() => expect(getRowLabels(popup)).toEqual(['Alpha', 'Beta', 'Gamma']));
+            expect(popup.querySelector('.ag-rich-select-row-tick')).toBeNull();
+            for (const row of getRows(popup)) {
+                const isSelected = selected.includes(row.textContent ?? '');
+                expect(row.classList.contains('ag-rich-select-row-selected')).toBe(isSelected);
+                expect(row.parentElement?.getAttribute('aria-selected')).toBe(String(isSelected));
+            }
+        }
+    );
 
     class AsyncRenderer {
         private readonly eGui = document.createElement('b');
@@ -998,6 +1064,31 @@ describe('Rich Select cell editor', () => {
                 resolveValues(['Newark', 'New York', 'New Delhi']);
 
                 await waitFor(() => expect(getHighlightedRow(popup)?.textContent?.trim()).toBe('New Delhi'));
+            });
+
+            test('the pause after a character typed while the values load is timed from its key press', async () => {
+                vi.useFakeTimers({ toFake: ['Date'] });
+                let resolveValues!: (values: string[]) => void;
+                const api = await createGrid({
+                    columnDefs: [
+                        baseColDef({ values: () => new Promise<string[]>((resolve) => (resolveValues = resolve)) }),
+                    ],
+                    rowData: [{ id: '0', a: 'Ant' }],
+                    getRowId: (p) => p.data.id,
+                });
+                const gridDiv = getGridElement(api)! as HTMLElement;
+                const popup = await openEditor(api, gridDiv, 0, 'a');
+                const highlighted = () => getHighlightedRow(popup)?.textContent?.trim();
+
+                pressKey(gridDiv, 'b');
+                vi.setSystemTime(Date.now() + 900);
+                resolveValues(['Ant', 'Bloom', 'Lemur']);
+                await waitFor(() => expect(highlighted()).toBe('Bloom'));
+
+                vi.setSystemTime(Date.now() + 200);
+                pressKey(gridDiv, 'l');
+
+                expect(highlighted()).toBe('Lemur');
             });
         });
 

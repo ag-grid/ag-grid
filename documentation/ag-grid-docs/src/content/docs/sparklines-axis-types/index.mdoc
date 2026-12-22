@@ -38,7 +38,7 @@ The Category Axis is the default axis. X values will be plotted on a band scale 
 will be evenly spaced out along the axis making it ideal for small datasets with discrete values or
 categories.
 
-The Category Axis is configured through the [Chart Category Axis Options](https://www.ag-grid.com/charts/javascript/axes-types/#reference-AgCategoryAxisOptions) as follows:
+The Category Axis is configured through the {% link href="https://www.ag-grid.com/charts/{% $framework %}/axes-types/#reference-AgCategoryAxisOptions" %}Chart Category Axis Options{% /link %} as follows:
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -53,7 +53,7 @@ const gridOptions = {
                         type: 'category'
                     }
                 }
-            },
+            } as SparklineCellRendererUserParams,
         },
         // other column definitions ...
     ],
@@ -76,7 +76,7 @@ The Number Axis is used as a value axis. When the Number Axis is used, the dista
 depends on the magnitude of the X values. X values must be `number` values as they are plotted on a continuous scale
 with numeric intervals.
 
-The Number Axis is configured through the [Chart Number Axis Options](https://www.ag-grid.com/charts/javascript/axes-types/#reference-AgNumberAxisOptions) as follows:
+The Number Axis is configured through the {% link href="https://www.ag-grid.com/charts/{% $framework %}/axes-types/#reference-AgNumberAxisOptions" %}Chart Number Axis Options{% /link %} as follows:
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -91,7 +91,7 @@ const gridOptions = {
                         type: 'number'
                     }
                 }
-            },
+            } as SparklineCellRendererUserParams,
         },
         // other column definitions ...
     ],
@@ -115,7 +115,7 @@ The Time Axis is similar to the [Number Axis](./sparklines-axis-types/#number-ax
 to plot continuous values. X values can be `number` or `Date` objects, where `number` values are interpreted as
 timestamps derived from Unix time.
 
-The Time Axis is configured through the [Chart Time Axis Options](https://www.ag-grid.com/charts/javascript/axes-types/#reference-AgTimeAxisOptions) as follows:
+The Time Axis is configured through the {% link href="https://www.ag-grid.com/charts/{% $framework %}/axes-types/#reference-AgTimeAxisOptions" %}Chart Time Axis Options{% /link %} as follows:
 
 ```{% frameworkTransform=true %}
 const gridOptions = {
@@ -130,7 +130,7 @@ const gridOptions = {
                         type: 'time'
                     }
                 }
-            },
+            } as SparklineCellRendererUserParams,
         },
         // other column definitions ...
     ],

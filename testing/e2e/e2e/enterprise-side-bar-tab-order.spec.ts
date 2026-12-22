@@ -80,6 +80,19 @@ for (const enableRtl of [false, true]) {
     }
 }
 
+test('Shift+Tab enters the left sidebar without skipping the splitter when tabToNextCell returns false', async ({
+    page,
+}) => {
+    const { grid, cell, withApi } = await mountPanelGrid(page);
+    await withApi((api) => {
+        api.setSideBarPosition('left');
+        api.setGridOption('tabToNextCell', () => false);
+    });
+    await cell(0, 'name').click();
+    await page.keyboard.press('Shift+Tab');
+    await expect(grid.getByRole('separator', { name: 'Resize Custom panel panel', exact: true })).toBeFocused();
+});
+
 test('changing sidebar position preserves splitter focus and updates its neighbours', async ({ page }) => {
     const { grid, headerCell } = await mountPanelGrid(page);
     const splitter = grid.getByRole('separator', { name: 'Resize Custom panel panel', exact: true });

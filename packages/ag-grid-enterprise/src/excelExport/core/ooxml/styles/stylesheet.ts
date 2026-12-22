@@ -21,10 +21,6 @@ import type {
 } from './styleTypes';
 import { getXfKey } from './xf';
 
-function sameBorder(a: OoxmlBorder | undefined, b: OoxmlBorder): boolean {
-    return a?.style === b.style && a?.color === b.color;
-}
-
 export class Stylesheet {
     private readonly fontIds: Map<string, number>;
     private readonly cellXfIds: Map<string, number>;
@@ -62,10 +58,11 @@ export class Stylesheet {
         this.registeredCellStyles.length = 0;
     }
 
+    /** Maps worksheet style IDs to cell format indices shared across the workbook. */
     public registerStyles(styles: readonly WorksheetStyle[]): ReadonlyMap<string, number> {
         const stylesMap = new Map<string, number>();
-        for (let i = 0, len = styles.length; i < len; ++i) {
-            this.registerStyle(styles[i], stylesMap);
+        for (const style of styles) {
+            this.registerStyle(style, stylesMap);
         }
         return stylesMap;
     }
@@ -115,31 +112,8 @@ export class Stylesheet {
         };
     }
 
-    private registerFill(fill: CellFill): number {
-        const registeredFills = this.registeredFills;
-        const convertedPattern = getFillPattern(fill.pattern);
-        const convertedFillColor = toArgb(fill.color);
-        const convertedPatternColor = toArgb(fill.patternColor);
-
-        let pos = registeredFills.findIndex((currentFill) => {
-            const { patternType, fgRgb, bgRgb } = currentFill;
-
-            return !(patternType != convertedPattern || fgRgb != convertedFillColor || bgRgb != convertedPatternColor);
-        });
-
-        if (pos === -1) {
-            pos = registeredFills.length;
-            registeredFills.push({
-                patternType: convertedPattern,
-                fgRgb: convertedFillColor,
-                bgRgb: convertedPatternColor,
-            });
-        }
-
-        return pos;
-    }
-
-    private registerNumberFmt(format: string): number {
+    /** Reuses a built-in or registered number format before allocating a custom ID. */
+    public registerNumberFmt(format: string): number {
         if (numberFormatMap[format]) {
             return numberFormatMap[format];
         }
@@ -152,38 +126,6 @@ export class Stylesheet {
             registeredNumberFmts.push({ formatCode: format, numFmtId: pos });
         } else {
             pos = registeredNumberFmts[pos].numFmtId;
-        }
-
-        return pos;
-    }
-
-    private registerBorders(borders: CellBorders): number {
-        const left = toOoxmlBorder(borders.borderLeft);
-        const right = toOoxmlBorder(borders.borderRight);
-        const top = toOoxmlBorder(borders.borderTop);
-        const bottom = toOoxmlBorder(borders.borderBottom);
-        const existing = this.registeredBorders.findIndex(
-            (entry) =>
-                sameBorder(entry.left, left) &&
-                sameBorder(entry.right, right) &&
-                sameBorder(entry.top, top) &&
-                sameBorder(entry.bottom, bottom)
-        );
-        if (existing !== -1) {
-            return existing;
-        }
-        return this.registeredBorders.push({ left, right, top, bottom, diagonal: {} }) - 1;
-    }
-
-    private registerFont(font: CellFont): number {
-        const { fontIds, registeredFonts } = this;
-        const convertedFont = toOoxmlFont(font);
-        const key = getFontKey(convertedFont);
-        let pos = fontIds.get(key);
-        if (pos === undefined) {
-            pos = registeredFonts.length;
-            registeredFonts.push(convertedFont);
-            fontIds.set(key, pos);
         }
 
         return pos;
@@ -241,4 +183,64 @@ export class Stylesheet {
         }
         stylesMap.set(id, pos);
     }
+
+    private registerFill(fill: CellFill): number {
+        const registeredFills = this.registeredFills;
+        const convertedPattern = getFillPattern(fill.pattern);
+        const convertedFillColor = toArgb(fill.color);
+        const convertedPatternColor = toArgb(fill.patternColor);
+
+        let pos = registeredFills.findIndex((currentFill) => {
+            const { patternType, fgRgb, bgRgb } = currentFill;
+
+            return !(patternType != convertedPattern || fgRgb != convertedFillColor || bgRgb != convertedPatternColor);
+        });
+
+        if (pos === -1) {
+            pos = registeredFills.length;
+            registeredFills.push({
+                patternType: convertedPattern,
+                fgRgb: convertedFillColor,
+                bgRgb: convertedPatternColor,
+            });
+        }
+
+        return pos;
+    }
+
+    private registerBorders(borders: CellBorders): number {
+        const left = toOoxmlBorder(borders.borderLeft);
+        const right = toOoxmlBorder(borders.borderRight);
+        const top = toOoxmlBorder(borders.borderTop);
+        const bottom = toOoxmlBorder(borders.borderBottom);
+        const existing = this.registeredBorders.findIndex(
+            (entry) =>
+                sameBorder(entry.left, left) &&
+                sameBorder(entry.right, right) &&
+                sameBorder(entry.top, top) &&
+                sameBorder(entry.bottom, bottom)
+        );
+        if (existing !== -1) {
+            return existing;
+        }
+        return this.registeredBorders.push({ left, right, top, bottom, diagonal: {} }) - 1;
+    }
+
+    private registerFont(font: CellFont): number {
+        const { fontIds, registeredFonts } = this;
+        const convertedFont = toOoxmlFont(font);
+        const key = getFontKey(convertedFont);
+        let pos = fontIds.get(key);
+        if (pos === undefined) {
+            pos = registeredFonts.length;
+            registeredFonts.push(convertedFont);
+            fontIds.set(key, pos);
+        }
+
+        return pos;
+    }
+}
+
+function sameBorder(left: OoxmlBorder | undefined, right: OoxmlBorder): boolean {
+    return left?.style === right.style && left?.color === right.color;
 }

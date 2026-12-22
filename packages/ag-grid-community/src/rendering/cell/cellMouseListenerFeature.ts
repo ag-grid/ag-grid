@@ -193,7 +193,8 @@ function onMouseDown(beans: BeanCollection, cellCtrl: CellCtrl, mouseEvent: Mous
         const forceBrowserFocus =
             (_isBrowserSafari() || shouldFocus) && !editing && !_isFocusableFormField(target) && !containsWidget;
 
-        cellCtrl.focusCell({ forceBrowserFocus, sourceEvent: mouseEvent });
+        // scrolling mid-press would move the pressed element from under the pointer, so its click would be lost
+        cellCtrl.focusCell({ forceBrowserFocus, preventScrollOnBrowserFocus: true, sourceEvent: mouseEvent });
     }
 
     // if shift clicking, and a range exists, we keep the focus on the cell that started the

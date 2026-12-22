@@ -29,7 +29,7 @@ import {
     _skipFocusableContainerListenerForAgGrid,
 } from 'ag-grid-community';
 
-import { findFocusableElementBeforeTabGuard, isTargetUnderManagedComponent } from '../misc/enterpriseFocusUtils';
+import { findFocusableElementBeforeTabGuard, isTargetUnderManagedComponent } from '../agStack/agFocusUtils';
 import agSideBarCSS from './agSideBar.css';
 import type { AgSideBarButtons, SideBarButtonClickedEvent } from './agSideBarButtons';
 import { AgSideBarButtonsSelector } from './agSideBarButtons';

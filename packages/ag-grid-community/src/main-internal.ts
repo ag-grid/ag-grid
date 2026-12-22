@@ -172,7 +172,10 @@ export {
     _clearFloatingFilterModel,
     _getFloatingFilterAriaLabel,
 } from './filter/floating/floatingFilterUtils';
-export { _addFloatingFilterValueTooltip } from './filter/floating/provided/floatingFilterValueTooltip';
+export {
+    _addFloatingFilterValueTooltip,
+    type FloatingFilterValueTooltipSource as _FloatingFilterValueTooltipSource,
+} from './filter/floating/floatingFilterValueTooltipSource';
 export { _isUseApplyButton } from './filter/provided/providedFilterUtils';
 export {
     _ADVANCED_FILTER_ONLY_OPTIONS,
@@ -355,12 +358,7 @@ export type { IUserColumnsService } from './interfaces/iUserColumns';
 export type { IMenuFactory, ShowMenuAfterButtonClickOptions } from './interfaces/iMenuFactory';
 export type { IMultiFilterService } from './interfaces/iMultiFilterService';
 export type { ISetFilterService } from './interfaces/iSetFilterService';
-export type {
-    HorizontalSection,
-    HorizontalSectionMap,
-    VerticalSection,
-    VerticalSectionMap,
-} from './interfaces/iGridSection';
+export type { HorizontalSection, HorizontalSectionMap } from './interfaces/iGridSection';
 export type { IPinnedSectionCompHost } from './interfaces/iPinnedSectionCompHost';
 export type { IPinnedRowModel } from './interfaces/iPinnedRowModel';
 export type { IPivotColDefService } from './interfaces/iPivotColDefService';
@@ -448,27 +446,20 @@ export {
     themeAlpineParams as _themeAlpineParams,
     themeBalhamParams as _themeBalhamParams,
     themeMaterialParams as _themeMaterialParams,
+    themeOpalParams as _themeOpalParams,
     themeQuartzParams as _themeQuartzParams,
 } from './theming/parts/theme/themes';
+export type { ControlTooltipHost } from './tooltip/controlTooltipSource';
+export type { HeaderTooltipSourceParams } from './tooltip/columnHeaderTooltipSource';
 export {
-    _getCellTooltipComponentDefinition,
-    _getHeaderTooltipComponentDefinition,
-    _isAutomaticTooltipEnabled,
-    _resolveTextTooltip,
     type TooltipFeature,
     type TooltipSource,
     type TooltipSourceParams,
     type ResolvedTooltip,
+    type TooltipCallbackValues,
 } from './tooltip/tooltipFeature';
-export {
-    _getLegacyTooltipFieldValue,
-    _isCellTooltipConfigured,
-    _resolveCellTooltipValue,
-    _resolveGroupTooltipValue,
-    _resolveHeaderTooltipValue,
-    _resolveHeaderTooltip,
-    type LegacyTooltipFieldResolution,
-} from './tooltip/tooltipValueUtils';
+export { MessageTooltipSource as _MessageTooltipSource } from './tooltip/messageTooltipSource';
+export { TextTooltipSource as _TextTooltipSource } from './tooltip/textTooltipSource';
 export type { ChangedCellsPath, ChangedPath, ChangedRowsPath, IChangedPathFactory } from './utils/changedPath';
 export { _forEachChangedGroupDepthFirst } from './utils/changedPath';
 
@@ -490,7 +481,7 @@ export { _createIcon, _createIconNoSpan } from './utils/icon';
 export { _setAgPackageInfo } from './logVersion';
 export { _consoleError, _warnOnce } from './utils/log';
 export { _isProtoPollutionKey, _mergeDeep, _mergedEqual } from './utils/mergeDeep';
-export { _clamp, _formatNumberCommas, _isFiniteNumber, _toFiniteNumber } from './utils/number';
+export { _formatNumberCommas, _isFiniteNumber, _toFiniteNumber } from './utils/number';
 export { _selectAllCells } from './utils/selection';
 export { _getValueUsingDotPath } from './utils/value';
 export type { LogService } from './validation/logService';
@@ -577,6 +568,7 @@ export {
     SharedDragAndDropModule as _SharedDragAndDropModule,
 } from './dragAndDrop/dragModule';
 export { EditCoreModule as _EditCoreModule } from './edit/editModule';
+export { TooltipCoreModule as _TooltipCoreModule } from './tooltip/tooltipModule';
 export { SharedExportModule as _SharedExportModule } from './export/exportModule';
 export {
     ColumnFilterModule as _ColumnFilterModule,

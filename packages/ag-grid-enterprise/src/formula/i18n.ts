@@ -78,8 +78,6 @@ const FORMULA_ERRORS: Record<number, FormulaErrorDefinition> = {
     ],
     43: ['formulaFunctionRequiresAtLeastOneValue', '${variable}: requires at least one value.'],
     44: ['formulaFunctionAllValuesMustBeNumbers', '${variable}: all values must be numbers.', '#VALUE!'],
-    45: ['formulaFunctionArgumentMustBeRange', '${function}: ${argument} argument must be a range.', '#VALUE!'],
-    46: ['formulaFunctionArgumentMustBeValue', '${function}: ${argument} argument must be a value.', '#VALUE!'],
     47: ['formulaFunctionRangesHaveDifferentSizes', '${variable}: ranges have different sizes.', '#VALUE!'],
     48: ['formulaFunctionValuesMustBeNumeric', '${variable}: values must be numeric.', '#VALUE!'],
     49: ['formulaFunctionValuesMustBeIntegers', '${variable}: values must be integers.', '#VALUE!'],

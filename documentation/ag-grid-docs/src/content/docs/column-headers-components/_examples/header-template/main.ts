@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, HeaderUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -48,11 +48,11 @@ const gridOptions: GridOptions<IOlympicData> = {
                         <span data-ref="eSortAbsoluteDesc" class="ag-header-icon ag-sort-absolute-descending-icon ag-hidden"></span>
                         <span data-ref="eSortMixed" class="ag-header-icon ag-sort-mixed-icon ag-hidden"></span>
                         <span data-ref="eSortNone" class="ag-header-icon ag-sort-none-icon ag-hidden"></span>
-                        ** <span data-ref="eText" class="ag-header-cell-text" role="columnheader"></span>
+                        ** <span data-ref="eText" class="ag-header-cell-text"></span>
                         <span data-ref="eFilter" class="ag-header-icon ag-filter-icon"></span>
                     </div>
                 </div>`,
-        },
+        } as HeaderUserParams,
     },
 };
 
