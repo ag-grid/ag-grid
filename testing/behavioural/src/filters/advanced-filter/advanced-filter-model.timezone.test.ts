@@ -15,16 +15,6 @@ import { describeInTimezones } from '../../timezone-test-utils';
  * exact instant.
  */
 
-/** The `filter` values set on each model, all meaning 2020-10-10 23:30 one way or another, plus a date and seconds. */
-const FILTERS = [
-    '2020-10-10',
-    '2020-10-10T23:30:00',
-    '2020-10-10 23:30:00',
-    '2020-10-10T23:30:00Z',
-    '2020-10-10T23:30:00+05:00',
-    '2020-10-10T23:30:15',
-];
-
 /** Rows whose `date`/`dateTime` value is after local midnight of the 10th. */
 const AFTER_MIDNIGHT: Record<TestTimezone, number[]> = {
     UTC: [0, 1, 2, 3, 5],

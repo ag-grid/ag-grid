@@ -177,10 +177,10 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
                 this.bindBigIntParser(column, params)
             );
         },
-        date: (model) => this.formatDateOperand(model, false),
-        dateTime: (model) => this.formatDateOperandAsColumn(model, false),
-        dateString: (model) => this.formatDateOperand(model, true),
-        dateTimeString: (model) => this.formatDateOperandAsColumn(model, true),
+        date: (model) => this.formatDateOperand(model, false, true),
+        dateTime: (model) => this.formatDateOperand(model, false, false),
+        dateString: (model) => this.formatDateOperand(model, true, true),
+        dateTimeString: (model) => this.formatDateOperand(model, true, false),
         boolean: () => null,
         object: () => null,
         text: () => null,
@@ -300,29 +300,35 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
         return reread != null && String(reread) === String(parsed) ? formatted : rawValue;
     }
 
-    /** A date operand as the column formats it, which drops the time for `date` and `dateString`. */
-    private formatDateOperandAsColumn(model: { filter?: string | number; colId: string }, isString: boolean) {
+    /**
+     * A date operand as the column formats it, which drops the time for `date` and `dateString`. With `keepTime`,
+     * a time the model holds is written instead wherever the expression reads it back.
+     */
+    private formatDateOperand(
+        model: { filter?: string | number; colId: string },
+        isString: boolean,
+        keepTime: boolean
+    ): string | null {
         const column = this.colModel.getNonPivotCol(model.colId);
         if (!column) {
             return null;
         }
-        const date = _parseDateTimeFromString(_toStringOrNull(model.filter) ?? '');
-        if (isString) {
-            const dateString = this.dataTypeSvc?.getDateFormatterFunction(column)(date ?? undefined) ?? model.filter;
-            return this.valueSvc.formatValue(column, null, dateString);
-        }
-        return this.valueSvc.formatValue(column, null, date, undefined, true);
-    }
-
-    /** A `date` or `dateString` operand, keeping a time the model holds wherever the expression reads it back. */
-    private formatDateOperand(model: { filter?: string | number; colId: string }, isString: boolean) {
-        const text = this.formatDateOperandAsColumn(model, isString);
-        const column = this.colModel.getNonPivotCol(model.colId);
-        const date = _parseDateTimeFromString(_toStringOrNull(model.filter) ?? '');
-        if (!column || !date || _parseDateTimeFromString(_serialiseDate(date, false))?.getTime() === date.getTime()) {
-            return text;
-        }
-        if (text != null && this.readsBackAs(column, isString, text, date)) {
+        const filter = model.filter;
+        const date = _parseDateTimeFromString(_toStringOrNull(filter) ?? '');
+        const valueSvc = this.valueSvc;
+        const text = isString
+            ? valueSvc.formatValue(
+                  column,
+                  null,
+                  this.dataTypeSvc?.getDateFormatterFunction(column)(date ?? undefined) ?? filter
+              )
+            : valueSvc.formatValue(column, null, date, undefined, true);
+        if (
+            !keepTime ||
+            !date ||
+            _parseDateTimeFromString(_serialiseDate(date, false))?.getTime() === date.getTime() ||
+            (text != null && this.readsBackAs(column, isString, text, date))
+        ) {
             return text;
         }
         const withTime = _serialiseDate(date, true)!;
@@ -332,11 +338,11 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
     /** `YYYY-MM-DD` where the expression written from it reads back to `date`, else `YYYY-MM-DDTHH:mm:ss`. */
     private serialiseDateOperand(column: AgColumn, date: Date | null, isString: boolean): string | null {
         const dateOnly = _serialiseDate(date, false);
-        if (dateOnly == null || Number.isNaN(date!.getTime())) {
+        if (!date || Number.isNaN(date.getTime())) {
             return dateOnly;
         }
-        const text = this.formatDateOperand({ filter: dateOnly, colId: column.getColId() }, isString);
-        return text != null && this.readsBackAs(column, isString, text, date!) ? dateOnly : _serialiseDate(date, true);
+        const text = this.formatDateOperand({ filter: dateOnly!, colId: column.getColId() }, isString, true);
+        return text != null && this.readsBackAs(column, isString, text, date) ? dateOnly : _serialiseDate(date, true);
     }
 
     /** Whether operand `text` evaluates to `date`, read as `colFilterExpressionParser` reads an operand. */
