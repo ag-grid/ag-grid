@@ -131,10 +131,8 @@ describeInTimezones('AI toolkit date schema', () => {
                 enableAdvancedFilter: true,
             });
 
-        // AG-19890
         for (const type of DATE_TYPES) {
-            const check = type === 'dateTimeString' ? it.fails : it;
-            check(type + ': the filter pattern and description', async () => {
+            it(type + ': the filter pattern and description', async () => {
                 const api = await createGrid();
                 const schema = JSON.parse(JSON.stringify(api.getStructuredSchema()));
                 expect(schema.$defs[`${type}AdvancedFilterModel`].properties.filter).toMatchObject(
@@ -142,7 +140,7 @@ describeInTimezones('AI toolkit date schema', () => {
                 );
             });
 
-            check(type + ': written model matches its own schema', async () => {
+            it(type + ': written model matches its own schema', async () => {
                 const api = await createGrid();
                 const operand = type === 'date' || type === 'dateString' ? '2020-10-10' : '2020-10-10T23:30:00';
                 await AdvancedFilterHarness.get(api).applyExpression(`[${COLUMN_NAMES[type]}] = "${operand}"`);
@@ -174,6 +172,22 @@ describeInTimezones('AI toolkit date schema', () => {
                     type: 'equals',
                     filter: '2020-10-10T23:30:00',
                 });
+            }
+        );
+
+        test.each(['dateTime', 'dateTimeString'] as const)(
+            '%s: a model in the schema format is read back unchanged',
+            async (type) => {
+                const api = await createGrid();
+                const model = { filterType: type, colId: type, type: 'equals', filter: '2020-10-10T23:30:00' } as const;
+                api.setAdvancedFilterModel(model);
+                api.onFilterChanged();
+                await asyncSetTimeout(0);
+                expect(displayedRows(api)).toBe(1);
+                expect(api.getAdvancedFilterModel()).toEqual(model);
+                const schema = JSON.parse(JSON.stringify(api.getStructuredSchema()));
+                const { pattern } = schema.$defs[type + 'AdvancedFilterModel'].properties.filter;
+                expect(model.filter).toMatch(new RegExp(pattern));
             }
         );
     });
