@@ -178,7 +178,7 @@ export class ChartDatasource extends BeanStub {
 
                     // when grouping we also need to build up multi category labels for charts
                     if (grouping) {
-                        const valueString = valueObject?.toString ? String(valueObject.toString()) : ' ';
+                        const valueString = this.getGroupLabel(rowNode, column, valueObject);
 
                         // traverse parents to extract group label path
                         const labels = this.getGroupLabels(rowNode, valueString, groupColumn);
@@ -207,14 +207,14 @@ export class ChartDatasource extends BeanStub {
 
                         // keep track of group node indexes, so they can be padded when other groups are expanded
                         if (rowNode.group) {
-                            groupNodeIndexes[labels.toString()] = i - numRemovedNodes;
+                            groupNodeIndexes[rowNode.id!] = i - numRemovedNodes;
                         }
 
                         // if node (group or leaf) has parents then it is expanded and should be removed
-                        const groupKey = labels.slice(1, labels.length).toString();
+                        const parentId = labels.length > 1 ? rowNode.parent?.id : undefined;
 
-                        if (groupKey) {
-                            groupsToRemove[groupKey] = groupNodeIndexes[groupKey];
+                        if (parentId != null) {
+                            groupsToRemove[parentId] = groupNodeIndexes[parentId];
                         }
                     } else {
                         // leaf nodes can be directly added to dimension columns
@@ -471,8 +471,7 @@ export class ChartDatasource extends BeanStub {
                     // just like we do for the initialLabel
                     if (groupColumn) {
                         const valueObject = rowNode.getDataValue(groupColumn, 'data');
-                        const valueString = valueObject?.toString ? String(valueObject.toString()) : ' ';
-                        labels.push(valueString);
+                        labels.push(this.getGroupLabel(rowNode, groupColumn, valueObject));
                     }
                 } else {
                     labels.push(rowNode.key!);
@@ -480,6 +479,20 @@ export class ChartDatasource extends BeanStub {
             }
         }
         return labels;
+    }
+
+    private getGroupLabel(rowNode: RowNode, column: AgColumn, valueObject: any): string {
+        if (valueObject instanceof Date) {
+            // the auto group column has no date formatter, so format with the row group column it displays
+            const { rowGroupColumn } = rowNode;
+            const formatColumn =
+                rowGroupColumn && column.isRowGroupDisplayed(rowGroupColumn.colId) ? rowGroupColumn : column;
+            const formatted = this.beans.valueSvc.formatValue(formatColumn, rowNode, valueObject);
+            if (formatted) {
+                return formatted;
+            }
+        }
+        return valueObject?.toString ? String(valueObject.toString()) : ' ';
     }
 
     /** cross filtering only */
