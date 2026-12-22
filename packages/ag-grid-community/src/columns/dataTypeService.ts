@@ -602,11 +602,11 @@ export class DataTypeService extends BeanStub implements NamedBean {
     }
 
     private isCellDataTypeExplicit(column: AgColumn): boolean {
-        let cellDataType = column.getUserProvidedColDef()?.cellDataType;
-        if (cellDataType === undefined) {
-            cellDataType = this.gos.get('defaultColDef')?.cellDataType;
-        }
-        return typeof cellDataType === 'string';
+        const cellDataType = column.getUserProvidedColDef()?.cellDataType;
+        // an explicit null means infer, not inherit
+        return cellDataType === undefined
+            ? typeof this.gos.get('defaultColDef')?.cellDataType === 'string'
+            : typeof cellDataType === 'string';
     }
 
     public validateColDef(colDef: ColDef, userColDef?: ColDef, defaultColDef?: ColDef, colId?: string): void {
