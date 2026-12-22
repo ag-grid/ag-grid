@@ -1,18 +1,14 @@
 import { AgChartsEnterpriseModule } from 'ag-charts-enterprise';
 import { TestGridsManager, canvasPolyfill } from 'ag-test-utils';
+import { it } from 'vitest';
 
 import { AllCommunityModule, ClientSideRowModelModule, setupAgTestIds } from 'ag-grid-community';
 import { CellSelectionModule, IntegratedChartsModule, RowGroupingModule } from 'ag-grid-enterprise';
 
-import { DATE_STRINGS, TO_STRING_ZONE, local } from '../date-lock-in-utils';
+import { DATE_STRINGS, local } from '../date-lock-in-utils';
 import { describeInTimezones } from '../timezone-test-utils';
 
-/**
- * Locks in the category labels a range chart gets today from a row group column grouped by a date. The chart plots the
- * auto group column on a grouped category axis.
- */
-
-describeInTimezones('date lock-in: range chart of date row groups', (timezone) => {
+describeInTimezones('date lock-in: range chart of date row groups', () => {
     const gridsManager = new TestGridsManager({
         modules: [
             AllCommunityModule,
@@ -54,15 +50,14 @@ describeInTimezones('date lock-in: range chart of date row groups', (timezone) =
         };
     }
 
-    test.each(['date', 'dateTime'])('%s groups: labels are Date.toString(), not the group cell text', async (type) => {
+    // AG-19880
+    it.fails.each(['date', 'dateTime'])('%s groups: labels match the group cell text', async (type) => {
         const { xAxis, labels } = await groupedChart(type, [local(2020, 10, 10, 23, 30), local(2020, 10, 11)]);
-        const zone = TO_STRING_ZONE[timezone];
 
-        // current behaviour: the label carries the zone name.
         expect(xAxis).toBe('grouped-category');
         expect(labels).toEqual([
-            [`Sat Oct 10 2020 23:30:00 ${zone}`, ' '],
-            [`Sun Oct 11 2020 00:00:00 ${zone}`, ' '],
+            [type === 'date' ? '2020-10-10' : '2020-10-10T23:30:00', ' '],
+            [type === 'date' ? '2020-10-11' : '2020-10-11T00:00:00', ' '],
         ]);
     });
 

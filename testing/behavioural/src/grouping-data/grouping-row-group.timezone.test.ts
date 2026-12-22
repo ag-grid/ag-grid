@@ -1,4 +1,5 @@
 import { TestGridsManager } from 'ag-test-utils';
+import { it } from 'vitest';
 
 import type { GridApi, RowNode } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
@@ -8,12 +9,6 @@ import type { DateType } from '../date-lock-in-utils';
 import { DATE_STRINGS, local } from '../date-lock-in-utils';
 import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
-
-/**
- * Locks in how row grouping keys date values today, in every test zone. `date` and `dateTime` group by the keyCreator's
- * local date (and time), so a `Date` built from a UTC instant lands in a different group per zone. The string types
- * group by the raw string: an offset or `Z` makes its own group.
- */
 
 interface GroupSummary {
     key: string | null;
@@ -123,10 +118,13 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
         const api = await createGroupedGrid('date', values);
 
         expect(groupSummaries(api)).toEqual(DATE_GROUPS[timezone]);
-        // current behaviour: a group's value is its first leaf's Date, time and all.
-        const firstGroup = api.getDisplayedRowAtIndex(0)!;
-        expect((firstGroup as RowNode).groupValue).toBe(values[0]);
-        expect(api.getRowNode('row-group-v-2020-10-10')).toBe(firstGroup);
+        expect(api.getRowNode('row-group-v-2020-10-10')).toBe(api.getDisplayedRowAtIndex(0));
+    });
+
+    // AG-19888
+    it.fails('date group value is the day at local midnight', async () => {
+        const api = await createGroupedGrid('date', dateValues());
+        expect((api.getDisplayedRowAtIndex(0) as RowNode).groupValue).toEqual(local(2020, 10, 10));
     });
 
     test('dateTime groups by the local date and time', async () => {
@@ -137,14 +135,12 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
         expect((api.getDisplayedRowAtIndex(0) as RowNode).groupValue).toBe(values[0]);
     });
 
-    test('dateString groups by the raw string', async () => {
-        const api = await createGroupedGrid('dateString', ['2020-10-10', '2020-10-11', DATE_STRINGS.utc]);
-
-        // current behaviour: a date-time string in a dateString column is its own group, not 2020-10-10's.
+    // AG-19892
+    it.fails('dateString groups by day', async () => {
+        const api = await createGroupedGrid('dateString', ['2020-10-10', '2020-10-11', '2020-10-10T00:00:00Z']);
         expect(groupSummaries(api)).toEqual([
-            { key: '2020-10-10', display: '2020-10-10', leaves: ['0'] },
+            { key: '2020-10-10', display: '2020-10-10', leaves: ['0', '2'] },
             { key: '2020-10-11', display: '2020-10-11', leaves: ['1'] },
-            { key: DATE_STRINGS.utc, display: DATE_STRINGS.utc, leaves: ['2'] },
         ]);
     });
 
@@ -160,9 +156,21 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
         ];
         const api = await createGroupedGrid('dateTimeString', strings);
 
-        // current behaviour: the same wall-clock time written two ways is two groups, and `Z` and an offset are kept.
         expect(groupSummaries(api)).toEqual(
             strings.map((value, index) => ({ key: value, display: value, leaves: [String(index)] }))
         );
+    });
+    // AG-19892
+    it.fails('dateTimeString combines equivalent instants', async () => {
+        const values = [
+            DATE_STRINGS.utc,
+            '2020-10-10T23:30:00.000Z',
+            '2020-10-11T04:30:00+05:00',
+            '2020-10-11T00:30:00+01:00',
+            '2020-10-10T16:30:00-07:00',
+            '2020-10-11T08:30:00+09:00',
+        ];
+        const api = await createGroupedGrid('dateTimeString', values);
+        expect(groupSummaries(api).map((group) => group.leaves)).toEqual([['0', '1', '2', '3', '4', '5']]);
     });
 });

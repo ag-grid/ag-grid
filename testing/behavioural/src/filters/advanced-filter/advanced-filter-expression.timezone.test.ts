@@ -1,4 +1,5 @@
 import { AdvancedFilterHarness, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { it } from 'vitest';
 
 import type { GridApi } from 'ag-grid-community';
 import { ClientSideRowModelModule, DateFilterModule, TextFilterModule } from 'ag-grid-community';
@@ -8,12 +9,6 @@ import type { DateType } from '../../date-lock-in-utils';
 import { DATE_STRINGS, DATE_TYPES, local } from '../../date-lock-in-utils';
 import type { TestTimezone } from '../../timezone-test-utils';
 import { describeInTimezones } from '../../timezone-test-utils';
-
-/**
- * Locks in how Advanced Filter expressions typed by the user filter date columns, and the models they write, today in
- * every test zone. The operand is read as local wall-clock time (a `Z` or offset is dropped); the model is written as
- * local `yyyy-MM-dd`, or `yyyy-MM-ddTHH:mm:ss` for the time types, while the expression text keeps the operand typed.
- */
 
 const COLUMN_NAMES: Record<DateType, string> = {
     date: 'Date',
@@ -42,9 +37,9 @@ const AT_2330: Record<TestTimezone, number[]> = {
 
 /** For each type: the rows an operand of 2020-10-10 23:30 lets through, and the `filter` the model is written with. */
 const AT_2330_BY_TYPE: Record<DateType, { rows: (timezone: TestTimezone) => number[]; written: string }> = {
-    date: { rows: (timezone) => AT_2330[timezone], written: '2020-10-10' },
+    date: { rows: (timezone) => AT_2330[timezone], written: '2020-10-10T23:30:00' },
     dateTime: { rows: (timezone) => AT_2330[timezone], written: '2020-10-10T23:30:00' },
-    dateString: { rows: () => [1, 2, 3, 4, 5, 6, 7], written: '2020-10-10' },
+    dateString: { rows: () => [1, 2, 3, 4, 5, 6, 7], written: '2020-10-10T23:30:00' },
     dateTimeString: { rows: () => [1, 2, 3, 4, 5, 6, 7], written: '2020-10-10T23:30:00' },
 };
 
@@ -108,30 +103,32 @@ describeInTimezones('Advanced Filter date expressions', (timezone) => {
         });
     });
 
-    test.each(DATE_TYPES)('%s: a 23:30 operand drops the Z and offset and matches local 23:30', async (type) => {
-        const api = await createGrid();
-        const { rows, written } = AT_2330_BY_TYPE[type];
-        for (const operand of TIME_OPERANDS) {
-            expect(await applyExpression(api, type, operand)).toEqual({
-                rows: rows(timezone),
-                model: { filterType: type, colId: type, type: 'equals', filter: written },
-            });
-        }
-    });
-
-    test.each(['date', 'dateString'] as const)(
-        '%s: the model written from a time operand filters differently when set back',
+    // AG-19882
+    for (const type of DATE_TYPES) {
+        const check = type === 'date' || type === 'dateString' ? it.fails : it;
+        check(`${type}: a 23:30 operand drops the Z and offset and matches local 23:30`, async () => {
+            const api = await createGrid();
+            const { rows, written } = AT_2330_BY_TYPE[type];
+            for (const operand of TIME_OPERANDS) {
+                expect(await applyExpression(api, type, operand)).toEqual({
+                    rows: rows(timezone),
+                    model: { filterType: type, colId: type, type: 'equals', filter: written },
+                });
+            }
+        });
+    }
+    // AG-19882
+    it.fails.each(['date', 'dateString'] as const)(
+        '%s: the model written from a time operand preserves the time and matching rows when set back',
         async (type) => {
             const api = await createGrid();
             const fromExpression = await applyExpression(api, type, '2020-10-10T23:30:00');
             api.setAdvancedFilterModel(fromExpression.model);
             api.onFilterChanged();
             await asyncSetTimeout(0);
-            // current behaviour: the expression compares with 23:30, but the model it writes drops the time, so
-            // setting that model back compares with midnight and lets through different rows.
             expect(fromExpression.rows).toEqual(AT_2330_BY_TYPE[type].rows(timezone));
-            expect(rowsPassing(api)).toEqual(type === 'date' ? [4] : [0]);
-            expect(AdvancedFilterHarness.get(api).value).toBe(`[${COLUMN_NAMES[type]}] = "2020-10-10"`);
+            expect(rowsPassing(api)).toEqual(fromExpression.rows);
+            expect(AdvancedFilterHarness.get(api).value).toBe(`[${COLUMN_NAMES[type]}] = "2020-10-10T23:30:00"`);
         }
     );
 });

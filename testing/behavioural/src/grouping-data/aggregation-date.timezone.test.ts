@@ -1,4 +1,5 @@
 import { TestGridsManager, waitForEvent } from 'ag-test-utils';
+import { it } from 'vitest';
 
 import type { GridApi } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
@@ -8,12 +9,6 @@ import type { DateType } from '../date-lock-in-utils';
 import { DATE_STRINGS, DATE_TYPES, local } from '../date-lock-in-utils';
 import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
-
-/**
- * Locks in group aggregation and status bar aggregation over date cells today, in every test zone. `min` and `max`
- * compare `Date`s by instant and parse strings with the column's date parser, which drops any offset or `Z`; the
- * result is the original value. `avg` and `sum` ignore dates.
- */
 
 const AGG_FUNCS = ['min', 'max', 'first', 'last', 'count', 'avg', 'sum'] as const;
 
@@ -90,18 +85,17 @@ describeInTimezones('date lock-in: aggregation', (timezone) => {
         expect(raw.first).toBe(values[0]);
         expect(raw.last).toBe(values[2]);
         expect(raw.count).toEqual({ value: 3 });
-        // current behaviour: `avg` counts no dates, and `sum` ignores them.
-        expect(raw.avg).toEqual({ count: 0, value: null });
+
         expect(raw.sum).toBeNull();
 
         const dateTime = type === 'dateTime';
-        expect(formatted).toEqual({
+        expect(formatted).toMatchObject({
             min: dateTime ? '2020-10-10T00:00:00' : '2020-10-10',
             max: FORMATTED_MAX[timezone][type],
             first: dateTime ? '2020-10-10T23:30:00' : '2020-10-10',
             last: dateTime ? '2020-10-10T00:00:00' : '2020-10-10',
             count: '3',
-            avg: '',
+
             sum: null,
         });
     });
@@ -129,25 +123,27 @@ describeInTimezones('date lock-in: aggregation', (timezone) => {
         });
     });
 
-    test('dateTimeString compares offset strings as local wall-clock times', async () => {
+    // AG-19888
+    it.fails('dateTimeString compares offset strings by instant', async () => {
         const { raw } = await aggregate('dateTimeString', [
             DATE_STRINGS.utc,
             DATE_STRINGS.positiveOffset,
             DATE_STRINGS.negativeOffset,
-            '2020-10-10T22:00:00',
         ]);
 
-        // current behaviour: the offsets are dropped, so the three 23:30 strings tie and the first wins `max`. By
-        // instant, `+05:00` is the earliest of all four and `-07:00` the latest.
-        expect(raw).toEqual({
-            min: '2020-10-10T22:00:00',
-            max: DATE_STRINGS.utc,
+        expect(raw).toMatchObject({
+            min: DATE_STRINGS.positiveOffset,
+            max: DATE_STRINGS.negativeOffset,
             first: DATE_STRINGS.utc,
-            last: '2020-10-10T22:00:00',
-            count: { value: 4 },
-            avg: { count: 0, value: null },
-            sum: null,
+            last: DATE_STRINGS.negativeOffset,
+            count: { value: 3 },
         });
+    });
+
+    // AG-19888
+    it.fails('shows the average date', async () => {
+        const { formatted } = await aggregate('date', [local(2020, 10, 9), local(2020, 10, 11)]);
+        expect(formatted.avg).toBe('2020-10-10');
     });
 
     test.each(DATE_TYPES)('status bar only counts %s cells', async (type) => {
@@ -168,7 +164,6 @@ describeInTimezones('date lock-in: aggregation', (timezone) => {
         api.addCellRange({ rowStartIndex: 0, rowEndIndex: values.length - 1, columns: ['v'] });
         await selectionChanged;
 
-        // current behaviour: dates count towards Count only; Average, Min, Max and Sum stay hidden.
         expect(statusBarItems(api)).toEqual({ Average: null, Count: '3', Min: null, Max: null, Sum: null });
     });
 });

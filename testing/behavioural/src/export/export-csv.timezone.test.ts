@@ -1,15 +1,11 @@
 import { TestGridsManager } from 'ag-test-utils';
+import { it } from 'vitest';
 
 import type { ColDef, GridApi } from 'ag-grid-community';
 import { AllCommunityModule, ClientSideRowModelModule } from 'ag-grid-community';
 
-import { DATE_STRINGS, TO_STRING_ZONE, local } from '../date-lock-in-utils';
+import { DATE_STRINGS, local } from '../date-lock-in-utils';
 import { describeInTimezones } from '../timezone-test-utils';
-
-/**
- * Locks in what CSV export writes for each date cell data type today, in every test zone. By default every type is
- * written as its value formatter shows it: `date` and `dateTime` as local wall-clock time, the string types unchanged.
- */
 
 /** Dates first, then strings, so the two Date types sit side by side. */
 const COLUMNS = ['date', 'dateTime', 'dateString', 'dateTimeString'] as const;
@@ -18,7 +14,7 @@ const HEADER = '"Date","Date Time","Date String","Date Time String"';
 
 const csv = (...rows: string[][]) => [HEADER, ...rows.map((row) => row.map((v) => `"${v}"`).join(','))].join('\r\n');
 
-describeInTimezones('date lock-in: CSV export', (timezone) => {
+describeInTimezones('date lock-in: CSV export', () => {
     const gridsManager = new TestGridsManager({ modules: [AllCommunityModule, ClientSideRowModelModule] });
 
     afterEach(() => gridsManager.reset());
@@ -51,7 +47,6 @@ describeInTimezones('date lock-in: CSV export', (timezone) => {
     test('writes the formatted value: local date and time for Dates, strings unchanged', async () => {
         const api = await createGrid();
 
-        // current behaviour: the `Z` and the offset are written as they are, not converted.
         expect(api.getDataAsCsv()).toBe(
             csv(
                 ['2020-10-10', '2020-10-10T23:30:15', '2020-10-10', '2020-10-10T23:30:00'],
@@ -61,22 +56,21 @@ describeInTimezones('date lock-in: CSV export', (timezone) => {
         );
     });
 
-    test('with useValueFormatterForExport false, writes Date.toString() for Dates', async () => {
+    // AG-19887
+    it.fails('with useValueFormatterForExport false, writes ISO instants for Dates', async () => {
         const api = await createGrid({ useValueFormatterForExport: false });
-        const zone = TO_STRING_ZONE[timezone];
 
-        // current behaviour: the zone's name ends up in the file.
         expect(api.getDataAsCsv()).toBe(
             csv(
                 [
-                    `Sat Oct 10 2020 23:30:15 ${zone}`,
-                    `Sat Oct 10 2020 23:30:15 ${zone}`,
+                    local(2020, 10, 10, 23, 30, 15).toISOString(),
+                    local(2020, 10, 10, 23, 30, 15).toISOString(),
                     '2020-10-10',
                     '2020-10-10T23:30:00',
                 ],
                 [
-                    `Sun Oct 11 2020 00:00:00 ${zone}`,
-                    `Sun Oct 11 2020 00:00:00 ${zone}`,
+                    local(2020, 10, 11).toISOString(),
+                    local(2020, 10, 11).toISOString(),
                     '2020-10-11',
                     '2020-10-10T23:30:00+05:00',
                 ],

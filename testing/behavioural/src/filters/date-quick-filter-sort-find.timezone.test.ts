@@ -1,4 +1,5 @@
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { it } from 'vitest';
 
 import type { GridApi } from 'ag-grid-community';
 import { AllCommunityModule, ClientSideRowModelModule } from 'ag-grid-community';
@@ -9,79 +10,9 @@ import { local } from '../date-lock-in-utils';
 import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
 
-/**
- * Locks in how the quick filter, sorting and Find treat the four date cell data types. The quick filter searches a
- * Date as `Date.toString()`, Find searches the local formatted value, and date-time strings sort as plain text.
- */
-
 type Rows = Record<string, string[]>;
 
 const QUICK_FILTER_TEXTS = ['2020-10-10', 'Oct 10 2020', 'Oct 11 2020', '23:30', 'T23:30', 'GMT', 'GMT+1300', 'Z'];
-
-/** Rows `local` (local 2020-10-10 23:30) and `utc` (2020-10-10T23:30Z) that each quick filter text keeps. */
-const QUICK_FILTER_DATE: Record<TestTimezone, Rows> = {
-    UTC: {
-        '2020-10-10': [],
-        'Oct 10 2020': ['local', 'utc'],
-        'Oct 11 2020': [],
-        '23:30': ['local', 'utc'],
-        'T23:30': [],
-        GMT: ['local', 'utc'],
-        'GMT+1300': [],
-        Z: [],
-    },
-    'America/New_York': {
-        '2020-10-10': [],
-        'Oct 10 2020': ['local', 'utc'],
-        'Oct 11 2020': [],
-        '23:30': ['local'],
-        'T23:30': [],
-        GMT: ['local', 'utc'],
-        'GMT+1300': [],
-        Z: [],
-    },
-    'Europe/London': {
-        '2020-10-10': [],
-        'Oct 10 2020': ['local', 'utc'],
-        'Oct 11 2020': ['utc'],
-        '23:30': ['local'],
-        'T23:30': [],
-        GMT: ['local', 'utc'],
-        'GMT+1300': [],
-        Z: [],
-    },
-    'Asia/Kolkata': {
-        '2020-10-10': [],
-        'Oct 10 2020': ['local'],
-        'Oct 11 2020': ['utc'],
-        '23:30': ['local'],
-        'T23:30': [],
-        GMT: ['local', 'utc'],
-        'GMT+1300': [],
-        Z: [],
-    },
-    'Pacific/Auckland': {
-        '2020-10-10': [],
-        'Oct 10 2020': ['local'],
-        'Oct 11 2020': ['utc'],
-        '23:30': ['local'],
-        'T23:30': [],
-        GMT: ['local', 'utc'],
-        'GMT+1300': ['local', 'utc'],
-        // current behaviour: `Z` matches the zone name in "New Zealand Daylight Time".
-        Z: ['local', 'utc'],
-    },
-    'America/Santiago': {
-        '2020-10-10': [],
-        'Oct 10 2020': ['local', 'utc'],
-        'Oct 11 2020': [],
-        '23:30': ['local'],
-        'T23:30': [],
-        GMT: ['local', 'utc'],
-        'GMT+1300': [],
-        Z: [],
-    },
-};
 
 /** String columns: `local` holds '2020-10-10' or '2020-10-10T23:30:00', `utc` '2020-10-11' or '2020-10-10T23:30:00Z'. */
 const QUICK_FILTER_STRING: Record<'dateString' | 'dateTimeString', Rows> = {
@@ -177,12 +108,31 @@ describeInTimezones('date lock-in: quick filter, sort and find on dates', (timez
         return results;
     }
 
-    test.each(['date', 'dateTime'] as const)('quick filter on a %s column searches Date.toString()', async (type) => {
-        const results = await quickFilterResults(type, [local(2020, 10, 10, 23, 30), new Date('2020-10-10T23:30:00Z')]);
+    // AG-19883
+    it.fails.each(['date', 'dateTime'] as const)(
+        'quick filter on a %s column searches the displayed value',
+        async (type) => {
+            const results = await quickFilterResults(type, [
+                local(2020, 10, 10, 23, 30),
+                new Date('2020-10-10T23:30:00Z'),
+            ]);
 
-        // current behaviour: ISO text never matches a Date, and the matches depend on the zone's name and offset.
-        expect(results).toEqual(QUICK_FILTER_DATE[timezone]);
-    });
+            const day = ['Asia/Kolkata', 'Pacific/Auckland', 'Europe/London'].includes(timezone)
+                ? ['local']
+                : ['local', 'utc'];
+            const time = type === 'date' ? [] : timezone === 'UTC' ? ['local', 'utc'] : ['local'];
+            expect(results).toEqual({
+                '2020-10-10': day,
+                'Oct 10 2020': [],
+                'Oct 11 2020': [],
+                '23:30': time,
+                'T23:30': time,
+                GMT: [],
+                'GMT+1300': [],
+                Z: [],
+            });
+        }
+    );
 
     test.each([
         ['dateString', ['2020-10-10', '2020-10-11']],
@@ -191,27 +141,28 @@ describeInTimezones('date lock-in: quick filter, sort and find on dates', (timez
         expect(await quickFilterResults(type, [...values])).toEqual(QUICK_FILTER_STRING[type]);
     });
 
-    test('sorting compares Date instants, and date strings as plain text', async () => {
-        const dateTimeStrings = [
-            '2020-10-10T23:30:00+05:00',
-            '2020-10-10T20:00:00Z',
-            '2020-10-10T22:00:00-07:00',
-            '2020-10-10 21:00:00',
-            '2020-10-10',
-            '2020-10-09T23:59:59',
-        ];
+    // AG-19884
+    it.fails('sorts dateTimeString values by instant', async () => {
+        const api = await createGrid(
+            'dateTimeString',
+            ['2020-10-10T23:00:00-05:00', '2020-10-10T20:00:00Z', '2020-10-10T22:00:00-07:00', '2020-10-11T01:00:00Z'],
+            ['04', '20', '05', '01']
+        );
+        api.applyColumnState({ state: [{ colId: 'v', sort: 'asc' }] });
+        expect(displayedIds(api)).toEqual(['20', '01', '04', '05']);
+    });
+
+    test('sorting compares Date instants and dateString dates', async () => {
         const dateStrings = ['2020-10-10', '2020-09-30', '2020-10-01', '2020-10-10', '2020-10-02', '2020-10-09'];
         const api = await gridsManager.createGridAndWait('sort', {
             columnDefs: [
-                { field: 'dateTimeString', cellDataType: 'dateTimeString' },
                 { field: 'dateString', cellDataType: 'dateString' },
                 { field: 'date', cellDataType: 'date' },
                 { field: 'dateTime', cellDataType: 'dateTime' },
             ],
-            rowData: dateTimeStrings.map((dateTimeString, i) => ({
+            rowData: dateStrings.map((dateString, i) => ({
                 id: `r${i}`,
-                dateTimeString,
-                dateString: dateStrings[i],
+                dateString,
                 date: new Date(INSTANTS[i % 5]),
                 dateTime: new Date(INSTANTS[i % 5]),
             })),
@@ -223,8 +174,6 @@ describeInTimezones('date lock-in: quick filter, sort and find on dates', (timez
             return displayedIds(api);
         };
 
-        // current behaviour: offsets are ignored; '2020-10-10T23:30:00+05:00' (18:30Z) sorts last.
-        expect(sortedBy('dateTimeString')).toEqual(['r5', 'r4', 'r3', 'r1', 'r2', 'r0']);
         expect(sortedBy('dateString')).toEqual(['r1', 'r2', 'r4', 'r5', 'r0', 'r3']);
         expect(sortedBy('date')).toEqual(['r0', 'r5', 'r1', 'r2', 'r3', 'r4']);
         expect(sortedBy('dateTime')).toEqual(['r0', 'r5', 'r1', 'r2', 'r3', 'r4']);
@@ -259,8 +208,6 @@ describeInTimezones('date lock-in: quick filter, sort and find on dates', (timez
                 results[text] = matched;
             }
 
-            // current behaviour: Date columns are searched by their local formatted value, so the day matched follows
-            // the zone.
             expect(results).toEqual(expectedFind(type, timezone));
         }
     );

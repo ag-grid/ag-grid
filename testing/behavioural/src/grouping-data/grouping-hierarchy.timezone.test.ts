@@ -1,4 +1,5 @@
 import { TestGridsManager } from 'ag-test-utils';
+import { it } from 'vitest';
 
 import type { GridApi, IRowNode } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
@@ -8,12 +9,6 @@ import type { DateType } from '../date-lock-in-utils';
 import { DATE_STRINGS, DST_TIMES, local } from '../date-lock-in-utils';
 import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
-
-/**
- * Locks in the date group hierarchy (`groupHierarchy: ['year', 'month', 'day', 'hour', 'minute']`) today, in every test
- * zone. Every level reads the local date parts; strings go through the column's date parser first, which drops any
- * offset or `Z`. Below the hierarchy levels, the source column still groups by its own key.
- */
 
 const HIERARCHY = ['year', 'month', 'day', 'hour', 'minute'] as const;
 
@@ -59,20 +54,20 @@ const DST_PATHS: Record<TestTimezone, { gap: GroupPath; overlap: GroupPath } | n
     UTC: null,
     'Asia/Kolkata': null,
     'America/New_York': {
-        gap: '2020 / 3 / 08 / 03 / :30 / 2020-03-08T02:30:00',
+        gap: '2020 / 03 / 08 / 03 / :30 / 2020-03-08T02:30:00',
         overlap: '2020 / 11 / 01 / 01 / :30 / 2020-11-01T01:30:00',
     },
     'Europe/London': {
-        gap: '2020 / 3 / 29 / 02 / :30 / 2020-03-29T01:30:00',
+        gap: '2020 / 03 / 29 / 02 / :30 / 2020-03-29T01:30:00',
         overlap: '2020 / 10 / 25 / 01 / :30 / 2020-10-25T01:30:00',
     },
     'Pacific/Auckland': {
-        gap: '2020 / 9 / 27 / 03 / :30 / 2020-09-27T02:30:00',
-        overlap: '2020 / 4 / 05 / 02 / :30 / 2020-04-05T02:30:00',
+        gap: '2020 / 09 / 27 / 03 / :30 / 2020-09-27T02:30:00',
+        overlap: '2020 / 04 / 05 / 02 / :30 / 2020-04-05T02:30:00',
     },
     'America/Santiago': {
-        gap: '2020 / 9 / 06 / 01 / :30 / 2020-09-06T00:30:00',
-        overlap: '2020 / 4 / 04 / 23 / :30 / 2020-04-04T23:30:00',
+        gap: '2020 / 09 / 06 / 01 / :30 / 2020-09-06T00:30:00',
+        overlap: '2020 / 04 / 04 / 23 / :30 / 2020-04-04T23:30:00',
     },
 };
 
@@ -137,7 +132,6 @@ describeInTimezones('date lock-in: group hierarchy', (timezone) => {
     test('dateString parses each string and drops its Z', async () => {
         const api = await createHierarchyGrid('dateString', ['2020-10-10', '2020-10-11', DATE_STRINGS.utc]);
 
-        // current behaviour: a `Z` string is read as local 23:30, the same in every zone.
         expect(leafPaths(api)).toEqual({
             0: '2020 / 10 / 10 / 00 / :00 / 2020-10-10',
             1: '2020 / 10 / 11 / 00 / :00 / 2020-10-11',
@@ -157,8 +151,6 @@ describeInTimezones('date lock-in: group hierarchy', (timezone) => {
         ];
         const api = await createHierarchyGrid('dateTimeString', strings);
 
-        // current behaviour: `Z`, `+05:00` and `-07:00` all land in local hour 23 of 10 October, yet the source column
-        // still splits them into one group per string below it.
         expect(leafPaths(api)).toEqual({
             0: `2020 / 10 / 10 / 23 / :30 / ${DATE_STRINGS.noOffset}`,
             1: `2020 / 10 / 10 / 23 / :30 / ${DATE_STRINGS.spaceSeparator}`,
@@ -170,14 +162,13 @@ describeInTimezones('date lock-in: group hierarchy', (timezone) => {
         });
     });
 
-    test('dateTimeString moves a DST gap time forward and keeps an overlap time', async () => {
-        const dstTimes = DST_TIMES[timezone];
-        if (!dstTimes) {
-            return;
-        }
-        const api = await createHierarchyGrid('dateTimeString', [dstTimes.gap, dstTimes.overlap]);
+    // AG-19888
+    const dstTimes = DST_TIMES[timezone];
+    if (dstTimes) {
+        it.fails('dateTimeString pads the month, moves a DST gap time forward and keeps an overlap time', async () => {
+            const api = await createHierarchyGrid('dateTimeString', [dstTimes.gap, dstTimes.overlap]);
 
-        // current behaviour: the month is not zero-padded, while the day and hour are.
-        expect(leafPaths(api)).toEqual({ 0: DST_PATHS[timezone]!.gap, 1: DST_PATHS[timezone]!.overlap });
-    });
+            expect(leafPaths(api)).toEqual({ 0: DST_PATHS[timezone]!.gap, 1: DST_PATHS[timezone]!.overlap });
+        });
+    }
 });

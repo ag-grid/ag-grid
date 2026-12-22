@@ -1,4 +1,5 @@
 import { TestGridsManager } from 'ag-test-utils';
+import { it } from 'vitest';
 
 import type { GridApi } from 'ag-grid-community';
 import { AllCommunityModule, ClientSideRowModelModule } from 'ag-grid-community';
@@ -6,11 +7,6 @@ import { AllCommunityModule, ClientSideRowModelModule } from 'ag-grid-community'
 import { DST_TIMES, local } from '../date-lock-in-utils';
 import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
-
-/**
- * Locks in the Date Filter's relative date presets, which run from local midnight to local midnight around now, and
- * its models across each zone's DST changes.
- */
 
 /** Rows `i0` to `i4`, each an instant. */
 const INSTANTS = [
@@ -103,61 +99,73 @@ describeInTimezones('date lock-in: date filter presets and DST', (timezone) => {
         expect(passingPerPreset(api, type)).toEqual(PASSING_STRING_COLUMN[timezone]);
     });
 
-    test('models across the DST changes are read as local wall-clock times', async () => {
-        const dst = DST_TIMES[timezone];
-        if (!dst) {
-            return;
-        }
-        const [gapDay, gapTime] = dst.gap.split('T');
-        const [overlapDay, overlapTime] = dst.overlap.split('T');
-        const [gapYear, gapMonth, gapDate] = gapDay.split('-').map(Number);
-        const [overlapYear, overlapMonth, overlapDate] = overlapDay.split('-').map(Number);
-        const overlapFirst = local(overlapYear, overlapMonth, overlapDate, Number(overlapTime.slice(0, 2)), 30);
-        const rows = [
-            // In Santiago local midnight on the gap day does not exist and this lands on 01:00.
-            { id: 'gapMidnight', dateTime: local(gapYear, gapMonth, gapDate), dateTimeString: `${gapDay}T00:00:00` },
-            {
-                id: 'gap',
-                dateTime: local(gapYear, gapMonth, gapDate, Number(gapTime.slice(0, 2)), 30),
-                dateTimeString: dst.gap,
-            },
-            { id: 'nextDay', dateTime: local(gapYear, gapMonth, gapDate + 1), dateTimeString: `${gapDay}T23:59:59` },
-            { id: 'overlap', dateTime: overlapFirst, dateTimeString: dst.overlap },
-            // The same wall-clock time an hour later, after the clocks go back.
-            { id: 'overlapRepeat', dateTime: new Date(overlapFirst.getTime() + 3_600_000), dateTimeString: null },
-        ];
-        const api = await gridsManager.createGridAndWait('dst', {
-            columnDefs: (['dateTime', 'dateTimeString'] as const).map((type) => ({
-                field: type,
-                cellDataType: type,
-                filter: 'agDateColumnFilter',
-            })),
-            rowData: rows,
-            getRowId: (params) => params.data.id,
-        });
-        const models = {
-            equalsGap: { type: 'equals', dateFrom: dst.gap },
-            equalsOverlap: { type: 'equals', dateFrom: dst.overlap },
-            equalsGapDay: { type: 'equals', dateFrom: gapDay },
-            inRangeGapDay: { type: 'inRange', dateFrom: gapDay, dateTo: `${gapDay} 23:59:59` },
-        };
-
+    // AG-19882
+    const dst = DST_TIMES[timezone];
+    if (dst) {
         for (const colId of ['dateTime', 'dateTimeString']) {
-            const passing = Object.fromEntries(
-                Object.entries(models).map(([name, model]) => {
-                    api.setFilterModel({ [colId]: { filterType: 'date', ...model } });
-                    return [name, passingIds(api)];
-                })
-            );
+            const check = colId === 'dateTime' ? it.fails : it;
+            check(colId + ': models across the DST changes are read as local wall-clock times', async () => {
+                const [gapDay, gapTime] = dst.gap.split('T');
+                const [overlapDay, overlapTime] = dst.overlap.split('T');
+                const [gapYear, gapMonth, gapDate] = gapDay.split('-').map(Number);
+                const [overlapYear, overlapMonth, overlapDate] = overlapDay.split('-').map(Number);
+                const overlapFirst = local(overlapYear, overlapMonth, overlapDate, Number(overlapTime.slice(0, 2)), 30);
+                const rows = [
+                    // In Santiago local midnight on the gap day does not exist and this lands on 01:00.
+                    {
+                        id: 'gapMidnight',
+                        dateTime: local(gapYear, gapMonth, gapDate),
+                        dateTimeString: `${gapDay}T00:00:00`,
+                    },
+                    {
+                        id: 'gap',
+                        dateTime: local(gapYear, gapMonth, gapDate, Number(gapTime.slice(0, 2)), 30),
+                        dateTimeString: dst.gap,
+                    },
+                    {
+                        id: 'nextDay',
+                        dateTime: local(gapYear, gapMonth, gapDate + 1),
+                        dateTimeString: `${gapDay}T23:59:59`,
+                    },
+                    { id: 'overlap', dateTime: overlapFirst, dateTimeString: dst.overlap },
+                    // The same wall-clock time an hour later, after the clocks go back.
+                    {
+                        id: 'overlapRepeat',
+                        dateTime: new Date(overlapFirst.getTime() + 3_600_000),
+                        dateTimeString: null,
+                    },
+                ];
+                const api = await gridsManager.createGridAndWait('dst', {
+                    columnDefs: (['dateTime', 'dateTimeString'] as const).map((type) => ({
+                        field: type,
+                        cellDataType: type,
+                        filter: 'agDateColumnFilter',
+                    })),
+                    rowData: rows,
+                    getRowId: (params) => params.data.id,
+                });
+                const models = {
+                    equalsGap: { type: 'equals', dateFrom: dst.gap },
+                    equalsOverlap: { type: 'equals', dateFrom: dst.overlap },
+                    equalsGapDay: { type: 'equals', dateFrom: gapDay },
+                    inRangeGapDay: { type: 'inRange', dateFrom: gapDay, dateTo: `${gapDay} 23:59:59` },
+                };
 
-            expect(passing).toEqual({
-                // The gap time in the model moves forward by the hour skipped, as the data does.
-                equalsGap: ['gap'],
-                // current behaviour: an overlap time matches only its first occurrence.
-                equalsOverlap: ['overlap'],
-                equalsGapDay: ['gapMidnight'],
-                inRangeGapDay: ['gap'],
+                const passing = Object.fromEntries(
+                    Object.entries(models).map(([name, model]) => {
+                        api.setFilterModel({ [colId]: { filterType: 'date', ...model } });
+                        return [name, passingIds(api)];
+                    })
+                );
+
+                expect(passing).toEqual({
+                    // The gap time in the model moves forward by the hour skipped, as the data does.
+                    equalsGap: ['gap'],
+                    equalsOverlap: colId === 'dateTime' ? ['overlap', 'overlapRepeat'] : ['overlap'],
+                    equalsGapDay: ['gapMidnight'],
+                    inRangeGapDay: ['gap'],
+                });
             });
         }
-    });
+    }
 });

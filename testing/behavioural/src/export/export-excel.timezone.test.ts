@@ -1,19 +1,14 @@
 import { TestGridsManager } from 'ag-test-utils';
+import { it } from 'vitest';
 import * as XLSX from 'xlsx';
 
 import type { ColDef, ExcelExportParams, GridApi, GridOptions } from 'ag-grid-community';
 import { AllCommunityModule, ClientSideRowModelModule } from 'ag-grid-community';
 import { ExcelExportModule, PivotModule } from 'ag-grid-enterprise';
 
-import { DATE_STRINGS, TO_STRING_ZONE, local } from '../date-lock-in-utils';
+import { DATE_STRINGS, local } from '../date-lock-in-utils';
 import { readExcelWorkbook } from '../export/excelWorkbookTestUtils';
 import { describeInTimezones } from '../timezone-test-utils';
-
-/**
- * Locks in what Excel export writes for each date cell data type today, in every test zone. Body cells read from the
- * sheet XML as the grid wrote it: `[cell type, text]`, shared strings resolved. A body Date is written as a shared
- * string of its formatted text. A native PivotTable writes dates as serial numbers of the local wall-clock time.
- */
 
 /** Dates first, then strings, so the two Date types sit side by side. */
 const COLUMNS = ['date', 'dateTime', 'dateString', 'dateTimeString'] as const;
@@ -21,7 +16,7 @@ const COLUMNS = ['date', 'dateTime', 'dateString', 'dateTimeString'] as const;
 /** Excel serials of local `2020-10-10T23:30:15`, `2020-10-10T23:30`, `2020-10-10` and `2020-10-11`. */
 const SERIAL = { withSeconds: 44114.97934027778, withMinutes: 44114.979166666664, oct10: 44114, oct11: 44115 };
 
-describeInTimezones('date lock-in: Excel export', (timezone) => {
+describeInTimezones('date lock-in: Excel export', () => {
     const gridsManager = new TestGridsManager({
         modules: [AllCommunityModule, ClientSideRowModelModule, ExcelExportModule, PivotModule],
     });
@@ -73,7 +68,6 @@ describeInTimezones('date lock-in: Excel export', (timezone) => {
     test('writes each body date as a shared string of its formatted value', async () => {
         const api = await createGrid();
 
-        // current behaviour: date rows hold text, not Excel dates; a null Date writes no cell.
         expect(await bodyCells(api)).toEqual([
             [
                 ['s', '2020-10-10'],
@@ -94,20 +88,20 @@ describeInTimezones('date lock-in: Excel export', (timezone) => {
         ]);
     });
 
-    test('with useValueFormatterForExport false, writes Date.toString() for Dates', async () => {
+    // AG-19887
+    it.fails('with useValueFormatterForExport false, writes ISO instants for Dates', async () => {
         const api = await createGrid({ useValueFormatterForExport: false });
-        const zone = TO_STRING_ZONE[timezone];
 
         expect(await bodyCells(api)).toEqual([
             [
-                ['s', `Sat Oct 10 2020 23:30:15 ${zone}`],
-                ['s', `Sat Oct 10 2020 23:30:15 ${zone}`],
+                ['s', local(2020, 10, 10, 23, 30, 15).toISOString()],
+                ['s', local(2020, 10, 10, 23, 30, 15).toISOString()],
                 ['s', '2020-10-10'],
                 ['s', '2020-10-10T23:30:00'],
             ],
             [
-                ['s', `Sun Oct 11 2020 00:00:00 ${zone}`],
-                ['s', `Sun Oct 11 2020 00:00:00 ${zone}`],
+                ['s', local(2020, 10, 11).toISOString()],
+                ['s', local(2020, 10, 11).toISOString()],
                 ['s', '2020-10-11'],
                 ['s', '2020-10-10T23:30:00+05:00'],
             ],
@@ -118,25 +112,23 @@ describeInTimezones('date lock-in: Excel export', (timezone) => {
         ]);
     });
 
-    test('an Excel style with dataType DateTime writes a d cell, Dates as Date.toString()', async () => {
+    // AG-19887
+    it.fails('an Excel style with dataType DateTime writes ISO dates in d cells', async () => {
         const api = await createGrid(
             { cellClass: 'dateTimeStyle' },
             { excelStyles: [{ id: 'dateTimeStyle', dataType: 'DateTime', numberFormat: { format: 'yyyy-mm-dd' } }] }
         );
-        const zone = TO_STRING_ZONE[timezone];
 
-        // current behaviour: a `d` cell should hold ISO 8601 text, but a Date is written with its zone name; a string
-        // keeps its `Z` or offset.
         expect(await bodyCells(api)).toEqual([
             [
-                ['d', `Sat Oct 10 2020 23:30:15 ${zone}`],
-                ['d', `Sat Oct 10 2020 23:30:15 ${zone}`],
+                ['d', local(2020, 10, 10, 23, 30, 15).toISOString()],
+                ['d', local(2020, 10, 10, 23, 30, 15).toISOString()],
                 ['d', '2020-10-10'],
                 ['d', '2020-10-10T23:30:00'],
             ],
             [
-                ['d', `Sun Oct 11 2020 00:00:00 ${zone}`],
-                ['d', `Sun Oct 11 2020 00:00:00 ${zone}`],
+                ['d', local(2020, 10, 11).toISOString()],
+                ['d', local(2020, 10, 11).toISOString()],
                 ['d', '2020-10-11'],
                 ['d', '2020-10-10T23:30:00+05:00'],
             ],
@@ -198,7 +190,6 @@ describeInTimezones('date lock-in: Excel export', (timezone) => {
                 .map((row, index) => ({ ...row, country: `C${index}` })),
         });
 
-        // current behaviour: the same serials in every zone; the `+05:00` offset is dropped.
         const values = [
             ['C0', SERIAL.withSeconds, SERIAL.withSeconds, SERIAL.oct10, SERIAL.withMinutes],
             ['C1', SERIAL.oct11, SERIAL.oct11, SERIAL.oct11, SERIAL.withMinutes],

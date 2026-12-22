@@ -1,4 +1,5 @@
 import { TestGridsManager } from 'ag-test-utils';
+import { it } from 'vitest';
 
 import type { GridApi } from 'ag-grid-community';
 import { ClientSideRowModelModule, isColumnGroup } from 'ag-grid-community';
@@ -8,12 +9,6 @@ import type { DateType } from '../date-lock-in-utils';
 import { DATE_STRINGS, local } from '../date-lock-in-utils';
 import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
-
-/**
- * Locks in pivoting on a date column today, in every test zone. The pivot key is the column's keyCreator value: the
- * local date for `date`, the local date-time for `dateTime`, and the raw string for the string types. Each pivot column
- * sums `n`, where row `i` has `n = i + 1`.
- */
 
 /** One pivot result column: its pivot key (also its column group's header) and the summed `n` of its rows. */
 type PivotTotal = [pivotKey: string, total: number];
@@ -131,15 +126,11 @@ describeInTimezones('date lock-in: pivot keys', (timezone) => {
         expect(pivotTotals(api)).toEqual(DATE_TIME_TOTALS[timezone]);
     });
 
-    test('dateString pivots on the raw string', async () => {
-        const api = await createPivotGrid('dateString', ['2020-10-10', '2020-10-11', DATE_STRINGS.utc]);
+    // AG-19892
+    it.fails('dateString pivots by day', async () => {
+        const api = await createPivotGrid('dateString', ['2020-10-10', '2020-10-11', '2020-10-10T00:00:00Z']);
 
-        // current behaviour: a `Z` string gets its own pivot column instead of joining a date.
-        expect(pivotTotals(api)).toEqual([
-            pivotTotal('2020-10-10', 1),
-            pivotTotal(DATE_STRINGS.utc, 3),
-            pivotTotal('2020-10-11', 2),
-        ]);
+        expect(pivotTotals(api)).toEqual([pivotTotal('2020-10-10', 4), pivotTotal('2020-10-11', 2)]);
     });
 
     test('dateTimeString pivots on the raw string, one column per spelling', async () => {
@@ -153,7 +144,6 @@ describeInTimezones('date lock-in: pivot keys', (timezone) => {
             '2020-10-11T00:00:00',
         ]);
 
-        // current behaviour: the same wall-clock time spelt six ways gives six columns, sorted as plain strings.
         expect(pivotTotals(api)).toEqual([
             pivotTotal(DATE_STRINGS.spaceSeparator, 2),
             pivotTotal(DATE_STRINGS.noOffset, 1),
@@ -163,5 +153,18 @@ describeInTimezones('date lock-in: pivot keys', (timezone) => {
             pivotTotal(DATE_STRINGS.utc, 3),
             pivotTotal('2020-10-11T00:00:00', 7),
         ]);
+    });
+    // AG-19892
+    it.fails('dateTimeString combines equivalent instants', async () => {
+        const values = [
+            DATE_STRINGS.utc,
+            '2020-10-10T23:30:00.000Z',
+            '2020-10-11T04:30:00+05:00',
+            '2020-10-11T00:30:00+01:00',
+            '2020-10-10T16:30:00-07:00',
+            '2020-10-11T08:30:00+09:00',
+        ];
+        const api = await createPivotGrid('dateTimeString', values);
+        expect(pivotTotals(api).map(([, total]) => total)).toEqual([21]);
     });
 });
