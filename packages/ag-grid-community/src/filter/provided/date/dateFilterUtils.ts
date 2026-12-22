@@ -4,7 +4,7 @@ import type { DataTypeService } from '../../../columns/dataTypeService';
 import type { Tuple } from '../iSimpleFilter';
 import type { OptionsFactory } from '../optionsFactory';
 import { getNumberOfInputs } from '../simpleFilterUtils';
-import type { DateFilterModel, IDateFilterParams } from './iDateFilter';
+import type { DateFilterModel, DateFilterParams } from './iDateFilter';
 
 export function mapValuesFromDateFilterModel(
     filterModel: DateFilterModel | null,
@@ -28,9 +28,9 @@ export function mapValuesFromDateFilterModel(
 /** Serialises a date filter value into the model format, honouring `includeTime`, the cell data type and `useIsoSeparator`. */
 export function serialiseDateFilterValue(
     date: Date | null,
-    params: Pick<IDateFilterParams, 'includeTime' | 'useIsoSeparator' | 'colDef'>,
+    params: Pick<DateFilterParams, 'includeTime' | 'useIsoSeparator' | 'colDef'>,
     dataTypeSvc: DataTypeService | undefined
 ): string | null {
-    const includeTime = params.includeTime ?? dataTypeSvc?.getDateIncludesTimeFlag(params.colDef?.cellDataType) ?? true;
+    const includeTime = params.includeTime ?? dataTypeSvc?.getDateIncludesTimeFlag(params.colDef.cellDataType) ?? true;
     return _serialiseDate(date, includeTime, params.useIsoSeparator ? 'T' : ' ');
 }
