@@ -4,6 +4,8 @@ import type { Cell, CellRef, FormulaNode } from '../ast/utils';
 import { FormulaError } from '../ast/utils';
 import type { CellFormula } from '../cellFormula';
 import { getFormulaRowByIndex, getFormulaRowIndex, isFormulaRowAvailable } from '../rowAccess';
+import { IF } from './logic/functions';
+import { DATE_VALUE_FUNCTIONS } from './supportedFuncs';
 
 /**
  * This file contains utils for resolving formula AST to values
@@ -25,32 +27,6 @@ export interface FormulaResolver {
     ensureCellFormula(row: RowNode, col: AgColumn): CellFormula | null;
     resolveAddrRef(addr: Addr, datesAsValues?: boolean): unknown;
 }
-
-/** Operations that read a string-date cell as a Date; all others see the cell's text. */
-const DATE_VALUE_OPERATIONS = new Set<string>([
-    '+',
-    '-',
-    '*',
-    '/',
-    '^',
-    '%',
-    'SUM',
-    'ADD',
-    'PRODUCT',
-    'POWER',
-    'ROUND',
-    'MIN',
-    'MAX',
-    'AVERAGE',
-    'MEDIAN',
-    'COUNT',
-    '=',
-    '<>',
-    '>',
-    '>=',
-    '<',
-    '<=',
-]);
 
 /** Mark `(r, c)` as visiting. Throws FormulaError(51) if already visiting (cycle). */
 export function formulaVisitorSetVisiting(ctx: FormulaVisitorContext, r: RowNode, c: AgColumn): void {
@@ -141,8 +117,7 @@ export function evalAst(
         throw new FormulaError(27, [node.operation]);
     }
 
-    const operation = node.operation;
-    const datesAsValues = operation === 'IF' ? inheritedDatesAsValues : DATE_VALUE_OPERATIONS.has(operation);
+    const datesAsValues = fn === IF ? inheritedDatesAsValues : DATE_VALUE_FUNCTIONS.has(fn);
     const { args, values } = makeArgIterables(beans, node.operands, resolver, caller, datesAsValues);
     return fn({ row: caller.row, column: caller.column, args, values });
 }
@@ -411,7 +386,7 @@ function buildRangeArgLazy(
     beans: BeanCollection,
     cell: Cell,
     resolver: FormulaResolver,
-    caller: { row: RowNode; column: AgColumn } | undefined,
+    caller: { row: RowNode; column: AgColumn },
     datesAsValues: boolean
 ): RangeParam {
     const r1 = resolveRowIndex(beans, cell.row, caller);

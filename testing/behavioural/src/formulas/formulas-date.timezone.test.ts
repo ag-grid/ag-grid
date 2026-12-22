@@ -136,6 +136,7 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
             ...stringDateColumns(),
             numeric: { value: '5', cellDataType: 'text' },
             sum: { value: `=SUM(${DS},1)` },
+            lowerCaseSum: { value: `=sum(${DS},1)` },
             average: { value: `=AVERAGE(${DS},${DS2})` },
             count: { value: `=COUNT(${DS},${DTS})` },
             minRange: { value: `=MIN(${range})` },
@@ -143,6 +144,7 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
         });
 
         expect(raw('sum')).toEqual(local(2020, 10, 11));
+        expect(raw('lowerCaseSum')).toEqual(local(2020, 10, 11));
         expect(raw('average')).toBeInstanceOf(Date);
         expect(raw('count')).toBe(2);
         expect(raw('minRange')).toEqual(local(2020, 10, 10));
@@ -167,6 +169,7 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
                 custom: { value: '11/10/2020', cellDataType: 'dmy' },
                 customPlusOne: { value: '=REF(COLUMN("custom"),ROW("r"))+1', cellDataType: 'dmy' },
                 chained: { value: '=REF(COLUMN("customPlusOne"),ROW("r"))+1' },
+                customEqualsText: { value: '=REF(COLUMN("custom"),ROW("r"))="11/10/2020"' },
             },
             { dmy }
         );
@@ -176,6 +179,7 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
         expect(raw('dtsPlusOne')).toBe('2020-10-11T23:30:00');
         expect(raw('customPlusOne')).toBe('12/10/2020');
         expect(raw('chained')).toEqual(local(2020, 10, 13));
+        expect(raw('customEqualsText')).toBe(true);
     });
 
     it('comparisons treat string dates as dates and text uses still see the string', async () => {
