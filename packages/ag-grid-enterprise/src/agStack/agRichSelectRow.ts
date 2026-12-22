@@ -10,6 +10,7 @@ import type {
 } from 'ag-stack';
 import {
     AgAbstractComponent,
+    AgInnerComponentFeature,
     ComponentInstanceGuard,
     _clearElement,
     _createAgElement,
@@ -21,8 +22,8 @@ import {
 
 import type { AgRichSelectParams } from 'ag-grid-community';
 
-import type { AgRichSelectCallbacks } from './agRichSelect';
-import { _bindCellRendererToHtmlElement, resolveRichSelectValueFormatter } from './agRichSelect';
+import type { AgRichSelectCallbacks, AgRichSelectRendererParams } from './agRichSelect';
+import { resolveRichSelectValueFormatter } from './agRichSelect';
 import { AgRichSelectTooltipSource } from './agRichSelectTooltipSource';
 
 interface AgRichSelectRowHost<TValue> {
@@ -51,7 +52,17 @@ export class AgRichSelectRow<
     private parsedValue: string | null;
     private readonly tooltipSource = new AgRichSelectTooltipSource(this, 'richSelectListItem');
     private tooltipFeature?: ITooltipFeature;
-    private cellRenderer?: IComponent<any>;
+    private readonly eContent: HTMLElement = _createAgElement({ tag: 'div', cls: 'ag-rich-select-row-content' });
+    private rendererFeature?: AgInnerComponentFeature<
+        TBeanCollection,
+        TProperties,
+        TGlobalEvents,
+        TPropertiesService,
+        any,
+        IComponent<any>
+    >;
+    private rendererClaim: ComponentInstanceClaim;
+    private formattedValue: string;
     private readonly rendererGuard = new ComponentInstanceGuard();
     private readonly valueFormatter: (value: TValue | TValue[] | null | undefined) => string;
 
@@ -65,6 +76,25 @@ export class AgRichSelectRow<
 
     public postConstruct(): void {
         this.tooltipFeature = this.beans.tooltipSvc?.addTooltip(this, this.tooltipSource);
+        const eContent = this.eContent;
+        this.getGui().appendChild(eContent);
+        this.appendSelectedTick();
+        const { getValueRendererDetails } = this.richSelectCallbacks;
+        if (getValueRendererDetails) {
+            this.rendererFeature = this.createManagedBean(
+                new AgInnerComponentFeature<
+                    TBeanCollection,
+                    TProperties,
+                    TGlobalEvents,
+                    TPropertiesService,
+                    any,
+                    IComponent<any>
+                >(eContent, {
+                    getDetails: () => getValueRendererDetails(this.beans, this.getRendererParams()),
+                    renderFallback: () => this.populateWithoutRenderer(this.value, this.formattedValue),
+                })
+            );
+        }
     }
 
     public setState(value: TValue): void {
@@ -72,20 +102,17 @@ export class AgRichSelectRow<
         const tooltipSource = this.tooltipSource;
         this.value = value;
         tooltipSource.valueFormatted = formattedValue;
-        const rendererClaim = this.rendererGuard.claim();
-        this.cellRenderer = this.destroyBean(this.cellRenderer);
+        this.formattedValue = formattedValue;
+        this.rendererClaim = this.rendererGuard.claim();
         tooltipSource.shouldDisplay = undefined;
         this.tooltipFeature?.setTooltipAndRefresh(null);
-        const eGui = this.getGui();
-        _clearElement(eGui);
-        const eContent = _createAgElement({ tag: 'div', cls: 'ag-rich-select-row-content' });
-        eGui.appendChild(eContent);
 
-        const rendererSuccessful = this.populateWithRenderer(value, formattedValue, rendererClaim, eContent);
-        if (!rendererSuccessful) {
-            this.populateWithoutRenderer(value, formattedValue, eContent);
+        const rendererFeature = this.rendererFeature;
+        if (rendererFeature) {
+            rendererFeature.refresh();
+        } else {
+            this.populateWithoutRenderer(value, formattedValue);
         }
-        this.appendSelectedTick();
     }
 
     private appendSelectedTick(): void {
@@ -107,7 +134,7 @@ export class AgRichSelectRow<
     public highlightString(matchString: string): void {
         const { parsedValue, richSelectCallbacks } = this;
 
-        if (richSelectCallbacks.createValueRenderer || !_exists(parsedValue)) {
+        if (richSelectCallbacks.getValueRendererDetails || !_exists(parsedValue)) {
             return;
         }
 
@@ -160,7 +187,9 @@ export class AgRichSelectRow<
         this.tooltipFeature?.setTooltipFocused(highlighted);
     }
 
-    private populateWithoutRenderer(value: any, valueFormatted: any, eContent: HTMLElement) {
+    private populateWithoutRenderer(value: any, valueFormatted: any) {
+        const eContent = this.eContent;
+        _clearElement(eContent);
         const span = _createAgElement({ tag: 'span' });
         span.style.overflow = 'hidden';
         span.style.textOverflow = 'ellipsis';
@@ -184,16 +213,12 @@ export class AgRichSelectRow<
         span.textContent = _exists(value) ? value : '\u00A0';
     }
 
-    private populateWithRenderer(
-        value: TValue,
-        valueFormatted: string,
-        rendererClaim: ComponentInstanceClaim,
-        eContent: HTMLElement
-    ): boolean {
+    private getRendererParams(): AgRichSelectRendererParams<TValue> {
+        const { value, formattedValue, rendererClaim } = this;
         const richSelect = this.getParentComponent()?.getParentComponent() as AgRichSelectRowHost<TValue> | undefined;
-        const cellRendererPromise = this.richSelectCallbacks.createValueRenderer?.(this.beans, {
+        return {
             value,
-            valueFormatted,
+            valueFormatted: formattedValue,
             getValue: () => richSelect?.getValue(),
             setValue: (value: TValue[] | TValue | null) => {
                 richSelect?.setValue(value, true);
@@ -204,25 +229,11 @@ export class AgRichSelectRow<
                     this.tooltipFeature?.setTooltipAndRefresh(value);
                 }
             },
-        });
-
-        if (cellRendererPromise) {
-            _bindCellRendererToHtmlElement(cellRendererPromise, eContent, (childComponent) => {
-                if (!this.isAlive() || !rendererClaim.isCurrent()) {
-                    this.destroyBean(childComponent);
-                    return false;
-                }
-                this.cellRenderer = childComponent;
-                return true;
-            });
-            return true;
-        }
-        return false;
+        };
     }
 
     public override destroy(): void {
         this.rendererGuard.invalidate();
-        this.cellRenderer = this.destroyBean(this.cellRenderer);
         super.destroy();
     }
 }
