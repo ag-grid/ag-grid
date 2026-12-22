@@ -184,6 +184,11 @@
 
     @include ag.keyboard-focus((ag-virtual-list-item), 4px);
 
+    .ag-filter-virtual-list-item[role='listitem']:has(:focus-visible) .ag-checkbox-input-wrapper {
+        box-shadow: none;
+    }
+
+    .ag-filter-virtual-list-item[role='listitem']:has(:focus-visible),
     .ag-filter-virtual-list-item:focus-visible,
     .ag-column-select-virtual-list-item:focus-visible {
         box-shadow: inset var(--ag-list-item-focus-shadow);
