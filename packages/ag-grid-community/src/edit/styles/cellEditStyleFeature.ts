@@ -22,5 +22,5 @@ export function _applyCellEditStyles(beans: BeanCollection, cellCtrl: CellCtrl):
 
 function applyBatchingStyle(beans: BeanCollection, cellCtrl: CellCtrl, newState?: boolean): void {
     cellCtrl.comp.toggleCss('ag-cell-editing', newState ?? false);
-    cellCtrl.comp.toggleCss('ag-cell-batch-edit', (newState && beans.editSvc?.isBatchEditing()) ?? false);
+    cellCtrl.toggleMarker('ag-cell-batch-edit', (newState && beans.editSvc?.isBatchEditing()) ?? false);
 }

@@ -49,6 +49,7 @@ import { _isManualPinnedRow } from '../../pinnedRowModel/pinnedRowUtils';
 import type { CheckboxSelectionComponent } from '../../selection/checkboxSelectionComponent';
 import { CSS_CALCULATED_COLUMN, CSS_CALCULATED_COLUMN_HIGHLIGHTED } from '../../styling/calculatedColumnCss';
 import type { TooltipFeature } from '../../tooltip/tooltipFeature';
+import { _createElement, _toggleMarker } from '../../utils/element';
 import { _isCellFocusSuppressed } from '../../utils/gridFocus';
 import type { ICellRenderer, ICellRendererParams } from '../cellRenderers/iCellRenderer';
 import type { DndSourceComp } from '../dndSourceComp';
@@ -80,7 +81,6 @@ export interface ICellComp {
     setIncludeSelection(include: boolean): void;
     setIncludeRowDrag(include: boolean): void;
     setIncludeDndSource(include: boolean): void;
-    setRowResizerElement(element: HTMLElement | null): void;
 
     getCellEditor(): ICellEditor | null;
     getCellRenderer(): ICellRenderer | null;
@@ -114,6 +114,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
     private drawnColDef: ColDef | null = null;
 
     public eGui: HTMLElement;
+    public eDecorations: HTMLElement | undefined;
 
     public comp: ICellComp;
     public compBean: BeanStub | undefined = undefined;
@@ -280,6 +281,9 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
     ): void {
         this.comp = comp;
         this.eGui = eCell;
+        if (this.eDecorations) {
+            eCell.appendChild(this.eDecorations);
+        }
         this.drawnAriaColIndex = -1;
         this.drawnAriaColSpan = 1;
         this.printLayout = printLayout;
@@ -335,12 +339,24 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         }
     }
 
+    /** Draws `element` over the cell. */
+    public addDecoration(element: HTMLElement): void {
+        this.eDecorations ??= this.eGui.appendChild(_createElement({ tag: 'div', cls: 'ag-decorations' }));
+        this.eDecorations.appendChild(element);
+    }
+
+    /** Add or remove a marker-type cell decoration */
+    public toggleMarker(cls: string, on: boolean): void {
+        this.comp.toggleCss(cls, on);
+        _toggleMarker(this.eDecorations, cls, on, (eMarker) => this.addDecoration(eMarker));
+    }
+
     private checkFormulaError() {
         const formula = this.beans.formula;
         if (!formula || (!formula.active && !this.isCalculatedColumn())) {
             return;
         }
-        this.eGui.classList.toggle('formula-error', this.hasFormulaError());
+        this.toggleMarker('formula-error', this.hasFormulaError());
     }
 
     private hasFormulaError(): boolean {

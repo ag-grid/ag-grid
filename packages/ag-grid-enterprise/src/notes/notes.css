@@ -1,4 +1,4 @@
-.ag-has-cell-notes::after {
+.ag-has-cell-notes-marker {
     content: '';
     position: absolute;
     top: 0;

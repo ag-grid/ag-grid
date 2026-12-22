@@ -10,7 +10,7 @@ import type {
     Note,
     RowCtrl,
 } from 'ag-grid-community';
-import { _interpretAsRightClick, _isStopPropagationForAgGrid } from 'ag-grid-community';
+import { _interpretAsRightClick, _isStopPropagationForAgGrid, _toggleMarker } from 'ag-grid-community';
 
 import { AgNotesPopup } from './agNotesPopup';
 import type { INotePopupOwner, INotesFeatureSupport, NoteTarget } from './notesShared';
@@ -310,7 +310,7 @@ export class AgNotesFeature extends BaseNotesFeature {
 
     protected refreshHasNotesStyling(): void {
         const hasNote = !!this.notesSvc.getNoteAccess(this.getPosition())?.note;
-        this.ctrl.comp.toggleCss(CSS_HAS_CELL_NOTES, hasNote && !this.ctrl.isNoteHoverSuppressed());
+        this.ctrl.toggleMarker(CSS_HAS_CELL_NOTES, hasNote && !this.ctrl.isNoteHoverSuppressed());
     }
 
     private getPosition() {
@@ -360,7 +360,9 @@ export class AgFullWidthRowNotesFeature extends BaseNotesFeature {
         for (const target of this.ctrl.getTargets()) {
             const noteParams = this.getNoteParamsForTarget(target);
             const hasNote = !!this.notesSvc.getNoteAccess(noteParams)?.note;
-            target.element.classList.toggle(CSS_HAS_CELL_NOTES, hasNote);
+            const { element } = target;
+            element.classList.toggle(CSS_HAS_CELL_NOTES, hasNote);
+            _toggleMarker(element, CSS_HAS_CELL_NOTES, hasNote, (eMarker) => element.append(eMarker));
         }
     }
 
