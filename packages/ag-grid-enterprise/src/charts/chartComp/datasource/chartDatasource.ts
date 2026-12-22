@@ -488,8 +488,8 @@ export class ChartDatasource extends BeanStub {
             const formatColumn =
                 rowGroupColumn && column.isRowGroupDisplayed(rowGroupColumn.colId) ? rowGroupColumn : column;
             const formatted = this.beans.valueSvc.formatValue(formatColumn, rowNode, valueObject);
-            if (formatted) {
-                return formatted;
+            if (formatted != null) {
+                return formatted || ' ';
             }
         }
         return valueObject?.toString ? String(valueObject.toString()) : ' ';

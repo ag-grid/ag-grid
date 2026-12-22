@@ -174,6 +174,20 @@ describeInTimezones('date lock-in: range chart of date row groups', () => {
         expect(labels).toEqual([['day 10'], ['day 11']]);
     });
 
+    test('custom valueFormatter returning an empty string for a date: label is blank', async () => {
+        const { labels } = await groupedChart(
+            'date',
+            [local(2020, 10, 10), local(2020, 10, 11)],
+            {
+                valueFormatter: ({ value }) => (value?.getDate() === 10 ? 'day 10' : ''),
+                keyCreator: ({ value }) => (value ? String(value.getDate()) : ''),
+            },
+            {}
+        );
+
+        expect(labels).toEqual([['day 10'], [' ']]);
+    });
+
     test('two expanded date groups formatted alike: both group rows are removed', async () => {
         const { labels } = await groupedChart('date', [local(2020, 10, 10), local(2020, 10, 11)], {
             valueFormatter: ({ value }) => (value ? `${value.getFullYear()}-${value.getMonth() + 1}` : ''),
