@@ -1,5 +1,4 @@
 import { TestGridsManager } from 'ag-test-utils';
-import { it } from 'vitest';
 
 import type { GridApi, IRowNode } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
@@ -162,10 +161,19 @@ describeInTimezones('date lock-in: group hierarchy', (timezone) => {
         });
     });
 
-    // AG-19888
+    test.each([
+        { type: 'date', value: local(2020, 3, 8, 3, 5), path: '2020 / 03 / 08 / 03 / :05 / 2020-03-08' },
+        { type: 'dateTime', value: local(2020, 3, 8, 3, 5), path: '2020 / 03 / 08 / 03 / :05 / 2020-03-08T03:05:00' },
+        { type: 'dateString', value: '2020-03-08', path: '2020 / 03 / 08 / 00 / :00 / 2020-03-08' },
+    ] as const)('$type pads a single-digit month', async ({ type, value, path }) => {
+        const api = await createHierarchyGrid(type, [value]);
+
+        expect(leafPaths(api)).toEqual({ 0: path });
+    });
+
     const dstTimes = DST_TIMES[timezone];
     if (dstTimes) {
-        it.fails('dateTimeString pads the month, moves a DST gap time forward and keeps an overlap time', async () => {
+        test('dateTimeString pads the month, moves a DST gap time forward and keeps an overlap time', async () => {
             const api = await createHierarchyGrid('dateTimeString', [dstTimes.gap, dstTimes.overlap]);
 
             expect(leafPaths(api)).toEqual({ 0: DST_PATHS[timezone]!.gap, 1: DST_PATHS[timezone]!.overlap });

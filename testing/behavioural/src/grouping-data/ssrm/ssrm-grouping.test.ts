@@ -661,3 +661,45 @@ describe('SSRM custom group column naming its grouped column', () => {
         await waitFor(() => expect(requests.sort()).toEqual(['["Italy"]', '["Spain"]', '[]']));
     });
 });
+
+describe('SSRM group hierarchy on a date column', () => {
+    const gridManager = new TestGridsManager({
+        modules: [RowGroupingModule, ServerSideRowModelModule],
+    });
+
+    afterEach(() => gridManager.reset());
+
+    test('the month group key and the groupKeys requested under it are two-digit', async () => {
+        const requests: string[][] = [];
+        const api = gridManager.createGrid(null, {
+            columnDefs: [
+                {
+                    field: 'date',
+                    cellDataType: 'date',
+                    rowGroup: true,
+                    groupHierarchy: ['year', 'month'],
+                },
+            ],
+            rowModelType: 'serverSide',
+            getRowId: ({ data }) => data.id,
+            serverSideDatasource: {
+                getRows: ({ request, success }) => {
+                    const { groupKeys } = request;
+                    requests.push(groupKeys);
+                    success({
+                        rowData: [{ id: `level-${groupKeys.length}`, date: new Date(2020, 2, 8) }],
+                        rowCount: 1,
+                    });
+                },
+            },
+        });
+
+        await waitFor(() => expect(api.getRowNode('level-0')).toBeDefined());
+        api.getRowNode('level-0')!.setExpanded(true);
+        await waitFor(() => expect(api.getRowNode('level-1')).toBeDefined());
+        expect(api.getRowNode('level-1')!.key).toBe('03');
+        api.getRowNode('level-1')!.setExpanded(true);
+
+        await waitFor(() => expect(requests).toContainEqual(['2020', '03']));
+    });
+});
