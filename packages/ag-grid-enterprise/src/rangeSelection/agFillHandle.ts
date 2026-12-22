@@ -513,7 +513,7 @@ export class AgFillHandle extends AbstractSelectionHandle {
         }
     }
 
-    /** Returns a copy of the source Date when the target is a `date`/`dateTime` column, as the formatter round trip loses time and milliseconds. */
+    /** A copy of the source `Date` for a `date`/`dateTime` target, which the formatter round trip would truncate. */
     private getDateToCopy(
         col: AgColumn,
         value: unknown,
