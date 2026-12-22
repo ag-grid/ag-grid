@@ -143,11 +143,12 @@ export class DataTypeService extends BeanStub implements NamedBean {
         const col = column as AgColumn;
         // a definition from `getColumnDefs()` set again with another data type still carries this callback
         const baseDataType = this.getBaseDataType(col);
-        if (!baseDataType || !isDateValueOfBaseDataType(baseDataType, value)) {
+        // a missing date is formatted too, as the cell shows whatever the formatter gives it (e.g. a placeholder)
+        if (!baseDataType || (value != null && !isDateValueOfBaseDataType(baseDataType, value))) {
             return value;
         }
-        // a string from a `filterValueGetter` cannot be told apart from date text
-        if (typeof value === 'string' && this.beans.filterValueSvc?.getFilterValueGetter(col)) {
+        // a string or missing value from a `filterValueGetter` cannot be told apart from what the cell displays
+        if ((value == null || typeof value === 'string') && this.beans.filterValueSvc?.getFilterValueGetter(col)) {
             return value;
         }
         return this.beans.valueSvc.formatValue(col, node, value) ?? value;

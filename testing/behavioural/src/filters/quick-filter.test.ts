@@ -755,6 +755,38 @@ describe('Quick Filter on date cell data types', () => {
         }
     );
 
+    test.each([
+        ['date', new Date(2020, 9, 10)],
+        ['dateString', '2020-10-10'],
+    ] as const)(
+        'a %s cell with no value is searched by the text its valueFormatter displays',
+        async (cellDataType, v) => {
+            const valueFormatter = ({ value }: any) => (value == null ? 'Unknown' : 'A date');
+            const api = await createGrid(
+                [{ field: 'v', cellDataType, valueFormatter }],
+                [{ id: 'set', v }, { id: 'null', v: null }, { id: 'missing' }]
+            );
+
+            expect(quickFilterIds(api, 'Unknown')).toEqual(['null', 'missing']);
+        }
+    );
+
+    test('a missing value from a filterValueGetter on a date column is not searched by the formatted text', async () => {
+        const api = await createGrid(
+            [
+                {
+                    field: 'v',
+                    cellDataType: 'date',
+                    valueFormatter: ({ value }: any) => (value == null ? 'Unknown' : 'A date'),
+                    filterValueGetter: () => null,
+                },
+            ],
+            [{ id: 'a', v: null }]
+        );
+
+        expect(quickFilterIds(api, 'Unknown')).toEqual([]);
+    });
+
     test('a dateString cell holding an invalid date is not searched by its raw text', async () => {
         const api = await createGrid(
             [{ field: 'v', cellDataType: 'dateString' }],
