@@ -10,6 +10,7 @@ import { DATE_STRINGS, local } from '../date-lock-in-utils';
 import { describeInTimezones } from '../timezone-test-utils';
 
 const GROUP_COL_ID = 'ag-Grid-AutoColumn';
+const COLLAPSED: GridOptions = { groupDefaultExpanded: 0 };
 
 describeInTimezones('date lock-in: range chart of date row groups', () => {
     const gridsManager = new TestGridsManager({
@@ -54,7 +55,7 @@ describeInTimezones('date lock-in: range chart of date row groups', () => {
         cellDataType: string,
         values: unknown[],
         whenColDef: ColDef = {},
-        gridOptions: GridOptions = { groupDefaultExpanded: -1 }
+        gridOptions: GridOptions = {}
     ) {
         return chartLabels(
             {
@@ -63,6 +64,7 @@ describeInTimezones('date lock-in: range chart of date row groups', () => {
                     { field: 'gold', aggFunc: 'sum' },
                 ],
                 rowData: values.map((when, index) => ({ when, gold: index + 1 })),
+                groupDefaultExpanded: -1,
                 ...gridOptions,
             },
             [GROUP_COL_ID, 'gold']
@@ -80,7 +82,7 @@ describeInTimezones('date lock-in: range chart of date row groups', () => {
     });
 
     it.each(['date', 'dateTime'])('collapsed %s groups: labels match the group cell text', async (type) => {
-        const { labels } = await groupedChart(type, [local(2020, 10, 10, 23, 30), local(2020, 10, 11)], {}, {});
+        const { labels } = await groupedChart(type, [local(2020, 10, 10, 23, 30), local(2020, 10, 11)], {}, COLLAPSED);
 
         expect(labels).toEqual(
             type === 'date' ? [['2020-10-10'], ['2020-10-11']] : [['2020-10-10T23:30:00'], ['2020-10-11T00:00:00']]
@@ -93,6 +95,7 @@ describeInTimezones('date lock-in: range chart of date row groups', () => {
             [local(2020, 10, 10), local(2020, 10, 11)],
             {},
             {
+                ...COLLAPSED,
                 isGroupOpenByDefault: ({ key }) => key === '2020-10-10',
             }
         );
@@ -168,7 +171,7 @@ describeInTimezones('date lock-in: range chart of date row groups', () => {
             'date',
             [local(2020, 10, 10), local(2020, 10, 11)],
             { valueFormatter: ({ value }) => (value ? `day ${value.getDate()}` : '') },
-            {}
+            COLLAPSED
         );
 
         expect(labels).toEqual([['day 10'], ['day 11']]);
@@ -182,7 +185,7 @@ describeInTimezones('date lock-in: range chart of date row groups', () => {
                 valueFormatter: ({ value }) => (value?.getDate() === 10 ? 'day 10' : ''),
                 keyCreator: ({ value }) => (value ? String(value.getDate()) : ''),
             },
-            {}
+            COLLAPSED
         );
 
         expect(labels).toEqual([['day 10'], [' ']]);
@@ -201,7 +204,7 @@ describeInTimezones('date lock-in: range chart of date row groups', () => {
     });
 
     test('blank date group: label stays blank', async () => {
-        const { labels } = await groupedChart('date', [local(2020, 10, 10), null], {}, {});
+        const { labels } = await groupedChart('date', [local(2020, 10, 10), null], {}, COLLAPSED);
 
         expect(labels).toEqual([['2020-10-10'], [' ']]);
     });
