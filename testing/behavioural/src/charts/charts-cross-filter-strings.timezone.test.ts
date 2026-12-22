@@ -202,20 +202,20 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         expect(displayedRowCount(api)).toBe(1);
     });
 
-    test('dateString with chartDataType time and a keyCreator, column chart: selects the clicked row key', async () => {
+    test('dateTimeString with chartDataType time and a keyCreator, column chart: selects the clicked row key', async () => {
         const { api, clickPoint } = await crossFilterChart(
             {
-                cellDataType: 'dateString',
+                cellDataType: 'dateTimeString',
                 chartDataType: 'time',
                 filterParams: { keyCreator: (params: any) => `key-${params.value}` },
             },
-            ['2020-10-10', '2020-10-11'],
+            ['2020-10-10T10:00:00', '2020-10-11T10:00:00'],
             'column'
         );
         clickPoint(1);
         await asyncSetTimeout(0);
 
-        expect(filterValues(api)).toEqual(['key-2020-10-11']);
+        expect(filterValues(api)).toEqual(['key-2020-10-11T10:00:00']);
         expect(displayedRowCount(api)).toBe(1);
     });
 
