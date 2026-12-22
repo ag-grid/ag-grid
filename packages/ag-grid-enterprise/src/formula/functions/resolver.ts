@@ -23,8 +23,34 @@ export type FormulaVisitorContext = Map<RowNode, Set<AgColumn>>;
  */
 export interface FormulaResolver {
     ensureCellFormula(row: RowNode, col: AgColumn): CellFormula | null;
-    resolveAddrRef(addr: Addr): unknown;
+    resolveAddrRef(addr: Addr, datesAsValues?: boolean): unknown;
 }
+
+/** Operations that read a string-date cell as a Date; all others see the cell's text. */
+const DATE_VALUE_OPERATIONS = new Set<string>([
+    '+',
+    '-',
+    '*',
+    '/',
+    '^',
+    '%',
+    'SUM',
+    'ADD',
+    'PRODUCT',
+    'POWER',
+    'ROUND',
+    'MIN',
+    'MAX',
+    'AVERAGE',
+    'MEDIAN',
+    'COUNT',
+    '=',
+    '<>',
+    '>',
+    '>=',
+    '<',
+    '<=',
+]);
 
 /** Mark `(r, c)` as visiting. Throws FormulaError(51) if already visiting (cycle). */
 export function formulaVisitorSetVisiting(ctx: FormulaVisitorContext, r: RowNode, c: AgColumn): void {
@@ -89,7 +115,8 @@ export function evalAst(
     beans: BeanCollection,
     node: FormulaNode,
     resolver: FormulaResolver,
-    caller: { row: RowNode; column: AgColumn }
+    caller: { row: RowNode; column: AgColumn },
+    inheritedDatesAsValues = false
 ): unknown {
     if (node.type === 'operand') {
         const v = node.value;
@@ -114,7 +141,9 @@ export function evalAst(
         throw new FormulaError(27, [node.operation]);
     }
 
-    const { args, values } = makeArgIterables(beans, node.operands, resolver, caller);
+    const operation = node.operation;
+    const datesAsValues = operation === 'IF' ? inheritedDatesAsValues : DATE_VALUE_OPERATIONS.has(operation);
+    const { args, values } = makeArgIterables(beans, node.operands, resolver, caller, datesAsValues);
     return fn({ row: caller.row, column: caller.column, args, values });
 }
 
@@ -122,7 +151,8 @@ function operandToArg(
     beans: BeanCollection,
     node: FormulaNode,
     resolver: FormulaResolver,
-    caller: { row: RowNode; column: AgColumn }
+    caller: { row: RowNode; column: AgColumn },
+    datesAsValues: boolean
 ): FormulaParam {
     if (node.type === 'operand') {
         const v = node.value;
@@ -132,18 +162,18 @@ function operandToArg(
 
         if (isRangeCell(v)) {
             // return a range iterable with range context
-            return buildRangeArgLazy(beans, v, resolver, caller);
+            return buildRangeArgLazy(beans, v, resolver, caller, datesAsValues);
         }
 
         const addr = resolveRefToAddress(beans, v, caller);
         if (!addr) {
             throw new FormulaError(26);
         }
-        return { kind: 'value', value: resolver.resolveAddrRef(addr) };
+        return { kind: 'value', value: resolver.resolveAddrRef(addr, datesAsValues) };
     }
 
     // nested op -> scalar
-    const val = evalAst(beans, node, resolver, caller);
+    const val = evalAst(beans, node, resolver, caller, datesAsValues);
     return { kind: 'value', value: val };
 }
 
@@ -158,7 +188,8 @@ class ParamsIterator implements Iterator<FormulaParam> {
         private readonly beans: BeanCollection,
         private readonly operandNodes: FormulaNode[],
         private readonly resolver: FormulaResolver,
-        private readonly caller: { row: RowNode; column: AgColumn }
+        private readonly caller: { row: RowNode; column: AgColumn },
+        private readonly datesAsValues: boolean
     ) {}
 
     next(): IteratorResult<FormulaParam> {
@@ -168,7 +199,13 @@ class ParamsIterator implements Iterator<FormulaParam> {
             return this.res;
         }
         this.res.done = false;
-        this.res.value = operandToArg(this.beans, this.operandNodes[this.i++], this.resolver, this.caller);
+        this.res.value = operandToArg(
+            this.beans,
+            this.operandNodes[this.i++],
+            this.resolver,
+            this.caller,
+            this.datesAsValues
+        );
         return this.res;
     }
 
@@ -187,7 +224,8 @@ class ValuesIterator implements Iterator<unknown> {
         private readonly beans: BeanCollection,
         private readonly operandNodes: FormulaNode[],
         private readonly resolver: FormulaResolver,
-        private readonly caller: { row: RowNode; column: AgColumn }
+        private readonly caller: { row: RowNode; column: AgColumn },
+        private readonly datesAsValues: boolean
     ) {}
 
     next(): IteratorResult<unknown> {
@@ -209,7 +247,13 @@ class ValuesIterator implements Iterator<unknown> {
                 return this.res;
             }
 
-            const arg = operandToArg(this.beans, this.operandNodes[this.i++], this.resolver, this.caller);
+            const arg = operandToArg(
+            this.beans,
+            this.operandNodes[this.i++],
+            this.resolver,
+            this.caller,
+            this.datesAsValues
+        );
 
             if (arg.kind === 'value') {
                 this.res.done = false;
@@ -235,16 +279,17 @@ function makeArgIterables(
     beans: BeanCollection,
     operandNodes: FormulaNode[],
     resolver: FormulaResolver,
-    caller: { row: RowNode; column: AgColumn }
+    caller: { row: RowNode; column: AgColumn },
+    datesAsValues: boolean
 ): { args: Iterable<FormulaParam>; values: Iterable<unknown> } {
     const args: Iterable<FormulaParam> = {
         [Symbol.iterator](): Iterator<FormulaParam> {
-            return new ParamsIterator(beans, operandNodes, resolver, caller);
+            return new ParamsIterator(beans, operandNodes, resolver, caller, datesAsValues);
         },
     };
     const values: Iterable<unknown> = {
         [Symbol.iterator](): Iterator<unknown> {
-            return new ValuesIterator(beans, operandNodes, resolver, caller);
+            return new ValuesIterator(beans, operandNodes, resolver, caller, datesAsValues);
         },
     };
     return { args, values };
@@ -305,7 +350,8 @@ class RangeValuesIterator implements Iterator<unknown> {
         private readonly rowEndIndex: number,
         private readonly colStart: AgColumn,
         private readonly colEnd: AgColumn,
-        private readonly resolver: FormulaResolver
+        private readonly resolver: FormulaResolver,
+        private readonly datesAsValues: boolean
     ) {}
 
     private initColsOnce() {
@@ -351,7 +397,7 @@ class RangeValuesIterator implements Iterator<unknown> {
                 this.currentRowIndex++;
             }
 
-            this.res.value = this.resolver.resolveAddrRef({ row, column: col });
+            this.res.value = this.resolver.resolveAddrRef({ row, column: col }, this.datesAsValues);
             return this.res;
         }
 
@@ -365,7 +411,8 @@ function buildRangeArgLazy(
     beans: BeanCollection,
     cell: Cell,
     resolver: FormulaResolver,
-    caller?: { row: RowNode; column: AgColumn }
+    caller: { row: RowNode; column: AgColumn } | undefined,
+    datesAsValues: boolean
 ): RangeParam {
     const r1 = resolveRowIndex(beans, cell.row, caller);
     const r2 = cell.endRow ? resolveRowIndex(beans, cell.endRow, caller) : r1;
@@ -382,7 +429,7 @@ function buildRangeArgLazy(
         colStart: c1,
         colEnd: c2,
         [Symbol.iterator](): Iterator<unknown> {
-            return new RangeValuesIterator(beans, rowStart, rowEnd, c1, c2, resolver);
+            return new RangeValuesIterator(beans, rowStart, rowEnd, c1, c2, resolver, datesAsValues);
         },
     };
 }

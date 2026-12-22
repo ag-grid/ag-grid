@@ -768,6 +768,9 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
             const asNumber = Number(value);
             return Number.isFinite(asNumber) ? asNumber : value;
         }
+        if ((baseDataType === 'dateString' || baseDataType === 'dateTimeString') && value instanceof Date) {
+            return this.beans.dataTypeSvc!.getDateFormatterFunction(cell.column)(value) ?? value;
+        }
         return value;
     }
 
@@ -810,9 +813,10 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
      * `CellFormula` itself if it holds an error — the outer catch decomposes it, avoiding a
      * FormulaError allocation on the eval hot path.
      */
-    public resolveAddrRef(addr: Addr): unknown {
+    public resolveAddrRef(addr: Addr, datesAsValues?: boolean): unknown {
         const { row, column } = addr;
         const cachedRefFormula = this.ensureCellFormula(row, column);
+        let value: unknown;
         if (cachedRefFormula) {
             if (!cachedRefFormula.isValueReady()) {
                 throw new FormulaError(53);
@@ -820,9 +824,23 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
             if (cachedRefFormula.errorType) {
                 throw cachedRefFormula;
             }
-            return cachedRefFormula.getValue();
+            value = cachedRefFormula.getValue();
+        } else {
+            value = this.fetchRawValue(column, row);
         }
-        return this.fetchRawValue(column, row);
+        if (datesAsValues && typeof value === 'string') {
+            return this.parseStringDate(column, value);
+        }
+        return value;
+    }
+
+    private parseStringDate(column: AgColumn, value: string): unknown {
+        const dataTypeSvc = this.beans.dataTypeSvc;
+        const baseDataType = dataTypeSvc?.getBaseDataType(column);
+        if (baseDataType !== 'dateString' && baseDataType !== 'dateTimeString') {
+            return value;
+        }
+        return dataTypeSvc!.getDateParserFunction(column)(value) ?? value;
     }
 
     private makeFormulaFrame(address: Addr): FormulaFrame {
