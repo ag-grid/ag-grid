@@ -341,38 +341,6 @@ body {
     }
 }
 
-.sponsorshipInner {
-    margin-bottom: $spacing-size-20;
-
-    @media screen and (min-width: $breakpoint-sponsorship-large) {
-        display: flex;
-        justify-content: center;
-        gap: $spacing-size-8;
-    }
-
-    > div {
-        text-align: center;
-        margin-bottom: $spacing-size-10;
-        list-style: var(--text-lh-ratio-tight);
-
-        @media screen and (min-width: $breakpoint-sponsorship-large) {
-            text-align: unset;
-        }
-    }
-
-    > div h3 {
-        max-width: 12em;
-        margin-left: auto;
-        margin-right: auto;
-        font-weight: var(--text-regular);
-
-        @media screen and (min-width: $breakpoint-sponsorship-large) {
-            margin-left: unset;
-            margin-right: unset;
-        }
-    }
-}
-
 .projectsList {
     display: flex;
     flex-direction: column;

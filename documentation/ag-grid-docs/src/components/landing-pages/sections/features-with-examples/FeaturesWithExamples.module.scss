@@ -170,23 +170,6 @@
     }
 }
 
-.docsLink {
-    display: inline-flex;
-    align-items: center;
-    gap: $spacing-size-2;
-    margin-top: $spacing-size-4;
-    color: var(--color-link);
-    font-weight: var(--text-regular);
-    font-size: var(--text-fs-base);
-    text-decoration: none;
-    transition: color 0.2s ease;
-
-    &:hover {
-        color: var(--color-link-hover);
-        text-decoration: underline;
-    }
-}
-
 .buttonContainer {
     width: 100%;
     display: flex;
