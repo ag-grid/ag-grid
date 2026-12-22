@@ -282,17 +282,17 @@ function readDateTime(value: string): number {
     lastRead.local = false;
     const length = value.length;
     if (length < 10 || value.charCodeAt(4) !== 45 || value.charCodeAt(7) !== 45) {
-        return NaN;
+        return Number.NaN;
     }
     const year = readNumber(value, 0, 4);
     const month = readNumber(value, 5, 2);
     const day = readNumber(value, 8, 2);
     if (year < 0 || month < 1 || month > 12 || day < 1) {
-        return NaN;
+        return Number.NaN;
     }
     const leapYear = isLeapYear(year);
     if (day > DAYS_IN_MONTH[month] + (month === 2 && leapYear ? 1 : 0)) {
-        return NaN;
+        return Number.NaN;
     }
 
     let hours = 0;
@@ -304,18 +304,18 @@ function readDateTime(value: string): number {
     if (length > 10) {
         const separator = value.charCodeAt(10);
         if ((separator !== 84 && separator !== 32) || value.charCodeAt(13) !== 58) {
-            return NaN;
+            return Number.NaN;
         }
         hours = readNumber(value, 11, 2);
         minutes = readNumber(value, 14, 2);
         if (hours < 0 || minutes < 0) {
-            return NaN;
+            return Number.NaN;
         }
         let i = 16;
         if (value.charCodeAt(i) === 58) {
             seconds = readNumber(value, i + 1, 2);
             if (seconds < 0) {
-                return NaN;
+                return Number.NaN;
             }
             i += 3;
         }
@@ -327,7 +327,7 @@ function readDateTime(value: string): number {
                 }
             }
             if (digits === 0) {
-                return NaN;
+                return Number.NaN;
             }
             ms *= digits === 1 ? 100 : digits === 2 ? 10 : 1;
         }
@@ -347,12 +347,12 @@ function readDateTime(value: string): number {
                     i += 2;
                 }
                 if (offsetHours < 0 || offsetMins < 0) {
-                    return NaN;
+                    return Number.NaN;
                 }
                 offsetMinutes = (designator === 43 ? 1 : -1) * (offsetHours * 60 + offsetMins);
             }
             if (i !== length) {
-                return NaN;
+                return Number.NaN;
             }
             local = false;
         }
@@ -402,7 +402,7 @@ function lastReadLocalInstant(): number {
  */
 export function _parseDateTimeInstant(value?: string | null): number {
     if (typeof value !== 'string') {
-        return NaN;
+        return Number.NaN;
     }
     const time = readDateTime(value);
     return lastRead.local ? lastReadLocalInstant() : time;

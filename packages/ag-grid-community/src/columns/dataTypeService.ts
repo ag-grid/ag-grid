@@ -1056,7 +1056,7 @@ function getDateStringComparator(dateParser: ((value: string | undefined) => Dat
     }
     let comparator = dateParserComparators.get(dateParser);
     if (!comparator) {
-        const toTime = (value: string) => dateParser(value)?.getTime() ?? NaN;
+        const toTime = (value: string) => dateParser(value)?.getTime() ?? Number.NaN;
         comparator = markDateStringComparator((valueA: any, valueB: any) =>
             typeof valueA === 'string' && typeof valueB === 'string'
                 ? _defaultComparator(toTime(valueA), toTime(valueB))
