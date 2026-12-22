@@ -22,4 +22,4 @@ export const gridThemeLogger: ThemeLogger = {
  * Create a custom theme containing core grid styles but no parts.
  */
 export const createTheme = (): Theme<CoreParams> =>
-    createSharedTheme<CoreParams>(gridThemeLogger).withParams(coreDefaults);
+    createSharedTheme<CoreParams>({ themeLogger: gridThemeLogger }).withParams(coreDefaults);
