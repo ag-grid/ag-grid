@@ -207,7 +207,7 @@
     margin-right: $spacing-size-6;
     background-color: var(--color-util-brand-50);
     padding: $spacing-size-3;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-black) 4%, transparent);
     position: relative;
     z-index: 1;
 
@@ -584,7 +584,11 @@
         height: 100%;
         z-index: 0;
         pointer-events: none;
-        background: radial-gradient(circle at 50% 100%, #0e44917d 0%, var(--color-bg-primary) 50%);
+        background: radial-gradient(
+            circle at 50% 100%,
+            color-mix(in srgb, var(--color-util-brand-500) 49%, transparent) 0%,
+            var(--color-bg-primary) 50%
+        );
         opacity: 0.13;
     }
 
@@ -625,7 +629,7 @@
     padding: 12px 28px;
     border: 2px solid var(--color-brand-200);
     border-radius: 10px;
-    background: #fff;
+    background: var(--color-white);
     color: var(--color-brand-500);
     font-weight: bold;
     font-size: 18px;
@@ -635,7 +639,7 @@
         background 0.15s,
         border 0.15s,
         color 0.15s;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-black) 4%, transparent);
     word-break: break-all;
     max-width: 100%;
     text-align: center;
@@ -848,8 +852,8 @@
     height: 180px;
     object-fit: cover;
     border-radius: 18px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-    background: #f5f7fa;
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--color-black) 8%, transparent);
+    background: var(--color-bg-image-placeholder);
 
     @media (max-width: $breakpoint-about-large) {
         height: 80px;
@@ -976,74 +980,74 @@
 }
 
 .principleColor1 {
-    background: rgba(244, 63, 94, 0.05);
+    background: color-mix(in srgb, var(--color-accent-rose) 5%, transparent);
 
     path {
-        fill: rgb(244, 63, 94);
+        fill: var(--color-accent-rose);
     }
 
     #{$selector-darkmode} & {
-        background: rgba(244, 63, 94, 0.22);
+        background: color-mix(in srgb, var(--color-accent-rose) 22%, transparent);
     }
 }
 
 .principleColor2 {
-    background: rgba(245, 158, 11, 0.05);
+    background: color-mix(in srgb, var(--color-accent-amber) 5%, transparent);
 
     path {
-        fill: rgb(245, 158, 11);
+        fill: var(--color-accent-amber);
     }
 
     #{$selector-darkmode} & {
-        background: rgba(245, 158, 11, 0.22);
+        background: color-mix(in srgb, var(--color-accent-amber) 22%, transparent);
     }
 }
 
 .principleColor3 {
-    background: rgba(16, 185, 129, 0.05);
+    background: color-mix(in srgb, var(--color-accent-emerald) 5%, transparent);
 
     path {
-        fill: rgb(16, 185, 129);
+        fill: var(--color-accent-emerald);
     }
 
     #{$selector-darkmode} & {
-        background: rgba(16, 185, 129, 0.22);
+        background: color-mix(in srgb, var(--color-accent-emerald) 22%, transparent);
     }
 }
 
 .principleColor4 {
-    background: rgba(139, 92, 246, 0.05);
+    background: color-mix(in srgb, var(--color-accent-violet) 5%, transparent);
 
     path {
-        fill: rgb(139, 92, 246);
+        fill: var(--color-accent-violet);
     }
 
     #{$selector-darkmode} & {
-        background: rgba(139, 92, 246, 0.22);
+        background: color-mix(in srgb, var(--color-accent-violet) 22%, transparent);
     }
 }
 
 .principleColor5 {
-    background: rgba(59, 130, 246, 0.05);
+    background: color-mix(in srgb, var(--color-accent-blue) 5%, transparent);
 
     path {
-        fill: rgb(59, 130, 246);
+        fill: var(--color-accent-blue);
     }
 
     #{$selector-darkmode} & {
-        background: rgba(59, 130, 246, 0.22);
+        background: color-mix(in srgb, var(--color-accent-blue) 22%, transparent);
     }
 }
 
 .principleColor6 {
-    background: rgba(20, 184, 166, 0.05);
+    background: color-mix(in srgb, var(--color-accent-teal) 5%, transparent);
 
     path {
-        fill: rgb(20, 184, 166);
+        fill: var(--color-accent-teal);
     }
 
     #{$selector-darkmode} & {
-        background: rgba(20, 184, 166, 0.22);
+        background: color-mix(in srgb, var(--color-accent-teal) 22%, transparent);
     }
 }
 
@@ -1109,7 +1113,7 @@
     padding: 12px 28px;
     border: 2px solid var(--color-brand-200);
     border-radius: 10px;
-    background: #fff;
+    background: var(--color-white);
     color: var(--color-brand-500);
     font-weight: bold;
     font-size: 18px;
@@ -1119,7 +1123,7 @@
         background 0.15s,
         border 0.15s,
         color 0.15s;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-black) 4%, transparent);
 
     &:hover,
     &:focus {

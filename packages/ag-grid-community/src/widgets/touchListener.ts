@@ -4,6 +4,7 @@ import {
     LocalEventService,
     _areEventsNear,
     _getFirstActiveTouch,
+    _isElementOnListenerPath,
     addTempEventHandlers,
     clearTempEventHandlers,
     preventEventDefault,
@@ -247,15 +248,16 @@ export class TouchListener implements IEventEmitter<TouchListenerEvent> {
         this.cancel();
     }
 
-    private suppressLateNativeMenu(event: Event): void {
-        if (this.longTapFired && this.touchStart && event.composedPath().includes(this.touchStart.target)) {
-            preventEventDefault(event);
-            event.stopImmediatePropagation();
+    private suppressLateNativeMenu(event: MouseEvent): void {
+        if (!this.longTapFired || !this.isOnTouchedElement(event)) {
+            return;
         }
+        preventEventDefault(event);
+        event.stopImmediatePropagation();
     }
 
-    private onContextMenu(event: Event): void {
-        if (!this.touchStart || !event.composedPath().includes(this.touchStart.target)) {
+    private onContextMenu(event: MouseEvent): void {
+        if (!this.isOnTouchedElement(event)) {
             return;
         }
         const state = getTouchListenerState(event);
@@ -267,6 +269,12 @@ export class TouchListener implements IEventEmitter<TouchListenerEvent> {
             state.contextMenuSuppressed = true;
             preventEventDefault(event);
         }
+    }
+
+    /** Whether a document listener sees `event`, a context menu, raised at the element the held touch started on. */
+    private isOnTouchedElement(event: MouseEvent): boolean {
+        const touchStart = this.touchStart;
+        return !!touchStart && _isElementOnListenerPath(touchStart.target as Element, event, event);
     }
 
     private canHandleLongTap(): boolean {

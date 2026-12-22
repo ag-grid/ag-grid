@@ -86,6 +86,8 @@ export interface IFormulaService extends Bean {
     resolveValue(col: AgColumn, row: RowNode): unknown;
     getDataSourceFormula(row: RowNode, col: AgColumn): string | undefined;
     getFormulaError(col: AgColumn, row: RowNode): Error | null;
+    /** The translated error of a formula or calculated cell; undefined for none. */
+    getFormulaErrorMessage(col: AgColumn, row: RowNode): string | undefined;
     isFormulaErrorValue(col: AgColumn, row: IRowNode | null, value: unknown): boolean;
     normaliseFormula(value: string, shorthand: boolean): string | null;
     validateExpression(expression: string): Error | null;

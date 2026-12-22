@@ -97,7 +97,7 @@ AG Grid is a sophisticated TypeScript monorepo providing a high-performance data
 
 - **packages/ag-grid-community/**: MIT licensed version - core grid functionality
 - **packages/ag-grid-enterprise/**: Commercial version with advanced features
-- **packages/ag-grid-react/angular/vue3/**: Framework wrappers
+- **packages/ag-grid-react/**, **packages/ag-grid-angular/**, **packages/ag-grid-vue3/**: Framework wrappers
 - **community-modules/locale/**: Internationalization support
 - **community-modules/styles/**: Grid styling and themes
 - **documentation/ag-grid-docs/**: Astro documentation site

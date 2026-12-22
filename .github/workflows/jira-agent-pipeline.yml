@@ -38,7 +38,7 @@ on:
         # keeps non-agent PRs out of this workflow's run history.
         workflows: [CI]
         types: [completed]
-        branches: ['ghabot-ag-*']
+        branches: ['ghabot-ag-*', 'ghabot-dm-*']
 
     # A merged agent PR: re-point the ticket's PR-pinned repro Plunkers at the
     # staging CDN before the per-PR gh-pages preview is removed. Base-filtered to
@@ -82,7 +82,10 @@ jobs:
     # `continue-on-error` bootstrap plus the unique-per-run fallback below.
     concurrency-key:
         # Nothing on the pull_request path needs a ticket-scoped concurrency group.
-        if: github.event_name != 'pull_request'
+        # A fork PR branch can share a ghabot-ag-* name, so only this repo's own runs count.
+        if: |
+            github.event_name != 'pull_request' &&
+            (github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository)
         runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions:
@@ -128,7 +131,8 @@ jobs:
         if: |
             (github.event_name == 'repository_dispatch' && github.event.action == 'jira-resume') ||
             (github.event_name == 'workflow_dispatch'   && inputs.stage == 'resume') ||
-            (github.event_name == 'workflow_run'        && github.event.workflow_run.conclusion == 'failure')
+            (github.event_name == 'workflow_run'        && github.event.workflow_run.conclusion == 'failure' &&
+             github.event.workflow_run.head_repository.full_name == github.repository)
         runs-on: ubuntu-latest
         # GitHub Packages' npm registry resolves @ag-grid/dev-prompts@latest with
         # highly variable latency (observed 4s-7m across ag-grid/ag-charts/ag-studio
@@ -308,6 +312,7 @@ jobs:
                   issue_key: ${{ steps.route.outputs.issue_key || needs.ci-success-handler.outputs.issue_key || env.ISSUE_KEY }}
                   ci_failure_run_url: ${{ needs.preflight.outputs.ci_failure_run_url }}
                   recycle_from: ${{ steps.route.outputs.prior_pr_outcome }}
+                  agent_timeout_minutes: ${{ needs.preflight.outputs.agent_timeout_minutes || '60' }}
                   jira_agent_app_id: ${{ vars.JIRA_AGENT_APP_ID }}
                   jira_agent_app_private_key: ${{ secrets.JIRA_AGENT_APP_PRIVATE_KEY }}
                   anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -332,6 +337,7 @@ jobs:
         if: |
             !cancelled() &&
             github.event_name == 'workflow_run' &&
+            github.event.workflow_run.head_repository.full_name == github.repository &&
             (github.event.workflow_run.conclusion == 'success' ||
              github.event.workflow_run.conclusion == 'cancelled')
         runs-on: ubuntu-latest

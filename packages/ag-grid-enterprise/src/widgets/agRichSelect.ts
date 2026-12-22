@@ -1,4 +1,4 @@
-import type { IAriaAnnouncementService, VerticalDirection, _SpaceKeyAction } from 'ag-stack';
+import type { IAriaAnnouncementService, ITooltipFeature, VerticalDirection, _SpaceKeyAction } from 'ag-stack';
 import {
     AgTypeAhead,
     RefPlaceholder,
@@ -32,7 +32,6 @@ import type {
     IRichCellEditorRendererParams,
     RichSelectListRowSelectedEvent,
     RichSelectParams,
-    TooltipFeature,
     UserCompDetails,
     UserComponentFactory,
     WithoutGridCommon,
@@ -58,6 +57,7 @@ import { AgPillContainer } from './AgPillContainer';
 import agRichSelectCSS from './agRichSelect.css';
 import type { AgRichSelectListEvent } from './agRichSelectList';
 import { AgRichSelectList } from './agRichSelectList';
+import { RichSelectTooltipSource } from './richSelectTooltipSource';
 
 const ON_SEARCH_CALLBACK_DEBOUNCE_DELAY = 300;
 type AgRichSelectEvent = AgRichSelectListEvent;
@@ -110,7 +110,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     private searchStrings?: string[];
     private searchString = '';
     private readonly typeAhead: AgTypeAhead;
-    private pendingTypeAheadChars: string[] = [];
+    private pendingTypeAheadChars: { char: string; typedAt: number }[] = [];
     private listComponent: AgRichSelectList<TValue> | undefined;
     private spaceKeyAction: _SpaceKeyAction;
     private pillContainer: AgPillContainer<TValue> | null;
@@ -128,12 +128,11 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     private ariaDeselectAllItems: string;
     private ariaDeleteSelection: string;
     private skipWrapperAnnouncement?: boolean = false;
-    private tooltipFeature?: TooltipFeature;
-    private shouldDisplayTooltip?: () => boolean;
+    private readonly tooltipSource = new RichSelectTooltipSource<TValue>(this, 'richSelectValue');
+    private tooltipFeature?: ITooltipFeature;
     private selectedValueRenderer?: ICellRendererComp;
     private readonly selectedValueRendererGuard = new ComponentInstanceGuard();
     private readonly valueFormatter: (value: TValue | TValue[] | null | undefined) => string;
-    private valueFormatted: string | undefined;
 
     constructor(config: RichSelectParams<TValue>) {
         const valueFormatter = resolveRichSelectValueFormatter<TValue>(config?.valueFormatter);
@@ -183,14 +182,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     }
 
     public override postConstruct(): void {
-        this.tooltipFeature = this.createOptionalManagedBean(
-            this.beans.tooltipSvc?.createTooltip({
-                getGui: () => this.getGui(),
-                getLocation: () => 'richSelectValue',
-                getTooltip: () => ({ sourceValues: { value: this.value, valueFormatted: this.valueFormatted } }),
-                shouldDisplayTooltip: () => this.shouldDisplayTooltip?.() ?? true,
-            })
-        );
+        this.tooltipFeature = this.beans.tooltipSvc?.addTooltip(this, this.tooltipSource);
         super.postConstruct();
         this.spaceKeyAction = _addSpaceKeyAction(this, this.getAriaElement());
         this.createListComponent();
@@ -300,11 +292,11 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         } = config;
 
         const valueFormatted = this.valueFormatter(value);
-        this.valueFormatted = valueFormatted;
+        this.tooltipSource.valueFormatted = valueFormatted;
         const isTypingMultiSelect = !!(allowTyping && multiSelect);
         const rendererClaim = this.selectedValueRendererGuard.claim();
         this.destroySelectedValueRenderer();
-        this.shouldDisplayTooltip = undefined;
+        this.tooltipSource.shouldDisplay = undefined;
         this.tooltipFeature?.setTooltipAndRefresh(null);
 
         if (allowTyping) {
@@ -350,7 +342,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
                     setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => {
                         gos.assertModuleRegistered('Tooltip', 3);
                         if (rendererClaim.isCurrent()) {
-                            this.shouldDisplayTooltip = shouldDisplayTooltip;
+                            this.tooltipSource.shouldDisplay = shouldDisplayTooltip;
                             this.tooltipFeature?.setTooltipAndRefresh(value);
                         }
                     },
@@ -389,8 +381,11 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
                 }
             }
 
-            this.shouldDisplayTooltip = _isElementOverflowingCallback(() => this.eDisplayField);
-            this.tooltipFeature?.setTooltipAndRefresh(valueFormatted ?? null);
+            const tooltipFeature = this.tooltipFeature;
+            if (tooltipFeature) {
+                this.tooltipSource.shouldDisplay = _isElementOverflowingCallback(() => this.eDisplayField);
+                tooltipFeature.setTooltipAndRefresh(valueFormatted ?? null);
+            }
         }
     }
 
@@ -749,20 +744,21 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
         );
     }
 
-    public typeAheadCharacter(char: string): void {
+    public typeAheadCharacter(char: string, typedAt: number = Date.now()): void {
         const { listComponent, searchStrings } = this;
         if (!listComponent) {
             return;
         }
         if (!searchStrings) {
-            this.pendingTypeAheadChars.push(char);
+            this.pendingTypeAheadChars.push({ char, typedAt });
             return;
         }
         const matchIdx = this.typeAhead.type(
             char,
             searchStrings.length,
             (idx) => searchStrings[idx],
-            listComponent.getHighlightedIndex()
+            listComponent.getHighlightedIndex(),
+            typedAt
         );
         if (matchIdx == null || matchIdx === -1) {
             return;
@@ -775,10 +771,11 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
     }
 
     private applyPendingTypeAhead(): void {
-        const chars = this.pendingTypeAheadChars;
+        const pending = this.pendingTypeAheadChars;
         this.pendingTypeAheadChars = [];
-        for (let i = 0, len = chars.length; i < len; ++i) {
-            this.typeAheadCharacter(chars[i]);
+        for (let i = 0, len = pending.length; i < len; ++i) {
+            const { char, typedAt } = pending[i];
+            this.typeAheadCharacter(char, typedAt);
         }
     }
 

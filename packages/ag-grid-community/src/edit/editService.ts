@@ -12,7 +12,7 @@ import type { GridOptionsService } from '../gridOptionsService';
 import { _addGridCommonParams, _isClientSideRowModel } from '../gridOptionsUtils';
 import type { CellRange, IRangeService } from '../interfaces/IRangeService';
 import type { EditStrategyType } from '../interfaces/editStrategyType';
-import type { AgBaseCellEditor, EditingCellPosition, ICellEditorParams } from '../interfaces/iCellEditor';
+import type { AgBaseCellEditor, EditingCellPosition, ICellEditor, ICellEditorParams } from '../interfaces/iCellEditor';
 import type { CellPosition } from '../interfaces/iCellPosition';
 import type { RefreshCellsParams } from '../interfaces/iCellsParams';
 import type { Column } from '../interfaces/iColumn';
@@ -32,7 +32,9 @@ import type { CellValueChange } from '../interfaces/iUndoRedo';
 import type { UserCompDetails } from '../interfaces/iUserCompDetails';
 import { CellCtrl } from '../rendering/cell/cellCtrl';
 import type { RowCtrl } from '../rendering/row/rowCtrl';
+import type { TooltipFeature } from '../tooltip/tooltipFeature';
 import type { ValueService } from '../valueService/valueService';
+import { CellEditorTooltipSource } from './cellEditorTooltipSource';
 import { PopupEditorWrapper } from './cellEditors/popupEditorWrapper';
 import type { EditModelService } from './editModelService';
 import type { BaseEditStrategy } from './strategy/baseEditStrategy';
@@ -1355,6 +1357,27 @@ export class EditService extends BeanStub implements NamedBean {
             this.pendingEditorAttachValidation.set(cellCtrl, { compDetails, validationCache: augmentedCache });
         }
         return augmentedCache;
+    }
+
+    /** The editor's validation tooltip, on its validation element, else a non-popup editor's cell. */
+    public createEditorTooltip(ctrl: CellCtrl, editor: ICellEditor): TooltipFeature | undefined {
+        const beans = this.beans;
+        const eGui = editor.getValidationElement?.(true) ?? (!editor.isPopup?.() && ctrl.eGui);
+        if (!eGui) {
+            return undefined;
+        }
+        const tooltipSvc = beans.tooltipSvc!;
+        // The cell's tooltip is created first, as sources on one element are routed in registration order.
+        if (eGui === ctrl.eGui) {
+            beans.tooltipSourceSvc?.addCellTooltip(ctrl);
+        }
+        const feature = tooltipSvc.createTooltip(new CellEditorTooltipSource(beans, ctrl, eGui));
+        // An application can mount its element in a shadow root or outside the grid.
+        const stopListening = tooltipSvc.listenOutsideRoot(eGui);
+        if (stopListening) {
+            feature.addDestroyFunc(stopListening);
+        }
+        return feature;
     }
 
     /** Calls through to standalone method for treeshaking via the editService */

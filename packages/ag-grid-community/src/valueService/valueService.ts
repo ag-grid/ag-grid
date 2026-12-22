@@ -1,4 +1,4 @@
-import { _hasOwn, _isExpressionString } from 'ag-stack';
+import { _getOwn, _hasOwn, _isExpressionString } from 'ag-stack';
 
 import type { GridApi } from '../api/gridApi';
 import type { ColumnModel } from '../columns/columnModel';
@@ -555,7 +555,7 @@ export class ValueService extends BeanStub implements NamedBean {
         } else {
             const refData = column.refData;
             if (refData) {
-                return refData[value] || '';
+                return _getOwn(refData, value) || '';
             }
         }
         // if we don't do this, then arrays get displayed as 1,2,3, but we want 1, 2, 3 (i.e. with spaces)

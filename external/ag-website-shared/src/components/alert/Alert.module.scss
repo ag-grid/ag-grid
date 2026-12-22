@@ -43,7 +43,7 @@
 
 .alert.idea {
     :global(.icon) {
-        fill: orange;
+        fill: var(--color-util-warning-500);
     }
 }
 

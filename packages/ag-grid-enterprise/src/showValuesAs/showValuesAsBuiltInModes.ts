@@ -1,4 +1,5 @@
-import { _getLocaleTextFunc } from 'ag-stack';
+import type { LocaleTextFunc } from 'ag-stack';
+import { _getLocaleTextFunc, _translateTokens } from 'ag-stack';
 
 import type {
     BeanCollection,
@@ -24,8 +25,8 @@ const clampPrecision = (precision: number | undefined): number =>
 /** Text shown by the built-in formatters when a mode is selected but not applicable in the current view. */
 const NOT_APPLICABLE_TEXT = '#N/A';
 
-/** Default percentage formatter: `showValuesAsDef.precision` decimals (default 2). Shared. */
-const showValuesAsPercentFormatter = (params: ShowValuesAsFormatterParams): string => {
+/** Default percentage formatter: `showValuesAsDef.precision` decimals (default 2), in the locale's number format. */
+const formatPercent = (params: ShowValuesAsFormatterParams, translate: LocaleTextFunc): string => {
     if (params.notApplicable) {
         return NOT_APPLICABLE_TEXT;
     }
@@ -33,7 +34,9 @@ const showValuesAsPercentFormatter = (params: ShowValuesAsFormatterParams): stri
     if (typeof value !== 'number' || !Number.isFinite(value)) {
         return '';
     }
-    return `${(value * 100).toFixed(clampPrecision(params.precision))}%`;
+    const decimalSeparator = translate('decimalSeparator', '.');
+    const digits = (value * 100).toFixed(clampPrecision(params.precision)).replace('.', () => decimalSeparator);
+    return _translateTokens(translate, 'showValuesAsPercentValue', '${value}%', { value: digits });
 };
 
 const num = (p: ShowValuesAsTransformParams): number | null => numericOrNull(p.rawValue);
@@ -48,10 +51,10 @@ const whenParentHierarchy = (p: ShowValuesAsApplicabilityParams): ShowValuesAsAp
 const whenPivot = (p: ShowValuesAsApplicabilityParams): ShowValuesAsApplicability =>
     p.pivotActive ? true : 'inapplicable';
 
-const pct = (transform: (p: ShowValuesAsTransformParams) => number | null): ShowValuesAsModeDef => ({
-    transform,
-    formatter: showValuesAsPercentFormatter,
-});
+const pct = (
+    transform: (p: ShowValuesAsTransformParams) => number | null,
+    formatter: (params: ShowValuesAsFormatterParams) => string
+): ShowValuesAsModeDef => ({ transform, formatter });
 
 /**
  * The built-in "Show Values As" modes as a base {@link ShowValuesAsModeDef}, deep-merged under the user's
@@ -66,16 +69,18 @@ export const makeBuiltinShowValuesAsModesDef = (
     // here, beside the mode, so locale tooling can discover them.
     // Resolves the current locale func fresh (not captured), so a label callback follows a runtime locale change.
     const tr = (key: string, defaultValue: string): string => _getLocaleTextFunc(beans.localeSvc)(key, defaultValue);
+    const percentFormatter = (params: ShowValuesAsFormatterParams): string =>
+        formatPercent(params, _getLocaleTextFunc(beans.localeSvc));
     const modes: Record<ShowValuesAsBuiltInType, ShowValuesAsModeDef> = {
         percentOfGrandTotal: {
-            ...pct((p) => ratio(num(p), p.grandTotal())),
+            ...pct((p) => ratio(num(p), p.grandTotal()), percentFormatter),
             defaultAggFunc: 'sum',
             displayName: () => tr('percentOfGrandTotal', '% of Grand Total'),
             description: () =>
                 tr('percentOfGrandTotalDescription', "Each value as a percentage of the column's grand total."),
         },
         percentOfColumnTotal: {
-            ...pct((p) => ratio(num(p), p.columnTotal())),
+            ...pct((p) => ratio(num(p), p.columnTotal()), percentFormatter),
             defaultAggFunc: 'sum',
             displayName: () => tr('percentOfColumnTotal', '% of Column Total'),
             description: () =>
@@ -85,7 +90,7 @@ export const makeBuiltinShowValuesAsModesDef = (
                 ),
         },
         percentOfRowTotal: {
-            ...pct((p) => ratio(num(p), p.rowTotal())),
+            ...pct((p) => ratio(num(p), p.rowTotal()), percentFormatter),
             displayName: () => tr('percentOfRowTotal', '% of Row Total'),
             description: () =>
                 tr(
@@ -95,7 +100,7 @@ export const makeBuiltinShowValuesAsModesDef = (
             applicability: whenPivot,
         },
         percentOfParentRowTotal: {
-            ...pct((p) => ratio(num(p), p.parentTotal())),
+            ...pct((p) => ratio(num(p), p.parentTotal()), percentFormatter),
             defaultAggFunc: 'sum',
             displayName: () => tr('percentOfParentRowTotal', '% of Parent Row Total'),
             description: () =>
@@ -103,7 +108,7 @@ export const makeBuiltinShowValuesAsModesDef = (
             applicability: whenParentHierarchy,
         },
         percentOfParentColumnTotal: {
-            ...pct((p) => ratio(num(p), p.parentColumnTotal())),
+            ...pct((p) => ratio(num(p), p.parentColumnTotal()), percentFormatter),
             displayName: () => tr('percentOfParentColumnTotal', '% of Parent Column Total'),
             description: () =>
                 tr('percentOfParentColumnTotalDescription', 'Each value as a percentage of its parent pivot column.'),

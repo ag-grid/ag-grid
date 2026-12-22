@@ -1,3 +1,4 @@
+import type { ITooltipFeature } from 'ag-stack';
 import {
     RefPlaceholder,
     _removeAriaExpanded,
@@ -16,12 +17,12 @@ import type {
     FieldPickerValueSelectedEvent,
     FieldValueEvent,
     GridDragSource,
-    TooltipFeature,
 } from 'ag-grid-community';
 import {
     DragSourceType,
     KeyCode,
     TabGuardComp,
+    _MessageTooltipSource,
     _createElement,
     _createIconNoSpan,
     _stopPropagationForAgGrid,
@@ -115,9 +116,7 @@ export class AdvancedFilterBuilderItemComp extends TabGuardComp<AdvancedFilterBu
     private readonly eRemoveButton: HTMLElement = RefPlaceholder;
 
     private ePillWrapper: JoinPillWrapperComp | ConditionPillWrapperComp;
-    private validationTooltipFeature?: TooltipFeature;
-    private moveUpDisabled: boolean = false;
-    private moveDownDisabled: boolean = false;
+    private validationTooltipFeature?: ITooltipFeature;
 
     constructor(
         public readonly item: AdvancedFilterBuilderItem,
@@ -193,8 +192,6 @@ export class AdvancedFilterBuilderItemComp extends TabGuardComp<AdvancedFilterBu
         this.updateTreeLines(treeLines, showStartTreeLine);
         this.updateAriaExpanded();
         if (showMove) {
-            this.moveUpDisabled = !!disableMoveUp;
-            this.moveDownDisabled = !!disableMoveDown;
             this.eMoveUpButton.classList.toggle('ag-advanced-filter-builder-item-button-disabled', disableMoveUp);
             this.eMoveDownButton.classList.toggle('ag-advanced-filter-builder-item-button-disabled', disableMoveDown);
             _setAriaDisabled(this.eMoveUpButton, !!disableMoveUp);
@@ -242,13 +239,9 @@ export class AdvancedFilterBuilderItemComp extends TabGuardComp<AdvancedFilterBu
 
     private setupValidation(): void {
         this.eValidation.appendChild(_createIconNoSpan('advancedFilterBuilderInvalid', this.beans)!);
-        this.validationTooltipFeature = this.createOptionalManagedBean(
-            this.beans.tooltipSvc?.createTooltip({
-                getGui: () => this.eValidation,
-                getLocation: () => 'advancedFilter',
-                getTooltip: () => ({ value: this.ePillWrapper.getValidationMessage() }),
-                getTooltipShowDelayOverride: () => 1000,
-            })
+        this.validationTooltipFeature = this.beans.tooltipSvc?.addTooltip(
+            this,
+            new _MessageTooltipSource(this.eValidation, 'advancedFilter', 1000)
         );
         this.updateValidity();
     }
@@ -334,7 +327,7 @@ export class AdvancedFilterBuilderItemComp extends TabGuardComp<AdvancedFilterBu
 
     private updateValidity(): void {
         _setVisible(this.eValidation, !this.item.valid);
-        this.validationTooltipFeature?.refreshTooltip();
+        this.validationTooltipFeature?.setTooltipAndRefresh(this.ePillWrapper.getValidationMessage());
         this.updateAriaLabel();
     }
 

@@ -52,7 +52,7 @@ import type { ChartCrossFilterService } from './services/chartCrossFilterService
 import type { ChartMenuService } from './services/chartMenuService';
 import { CHART_TOOL_PANEL_MENU_OPTIONS } from './services/chartMenuService';
 import { ChartOptionsService } from './services/chartOptionsService';
-import type { ChartTranslationKey, ChartTranslationService } from './services/chartTranslationService';
+import type { ChartTranslationService } from './services/chartTranslationService';
 import { getSeriesType, isHierarchical } from './utils/seriesTypeMapper';
 
 export interface GridChartParams {
@@ -209,7 +209,7 @@ export class GridChartComp extends Component {
             chartOptionsToRestore: params.chartOptionsToRestore,
             chartPaletteToRestore: params.chartPaletteToRestore,
             seriesChartTypes: chartController.getSeriesChartTypes(),
-            translate: (toTranslate: ChartTranslationKey) => this.chartTranslation.translate(toTranslate),
+            translate: (toTranslate, variableValues) => this.chartTranslation.translate(toTranslate, variableValues),
             context: _addGridCommonParams(gos, {}),
             enableRtl: gos.get('enableRtl'),
         };

@@ -2,7 +2,7 @@ import { suite, vi } from 'vitest';
 
 import type { CellClassRules, ColDef, ColGroupDef, ExcelExportParams, GridApi } from 'ag-grid-community';
 import { CellStyleModule, ClientSideRowModelModule, CsvExportModule } from 'ag-grid-community';
-import { ExcelExportModule } from 'ag-grid-enterprise';
+import { ExcelExportModule, PivotModule } from 'ag-grid-enterprise';
 
 import { excelStyles } from '../../../../documentation/ag-grid-docs/src/components/example-grid/config/excelStyles';
 import { createRowItem, months } from '../../../../documentation/ag-grid-docs/src/components/example-grid/data';
@@ -59,13 +59,23 @@ suite('Excel export (demo data and styles)', () => {
     });
 
     for (const rowCount of [10_000, 100_000]) {
-        for (const variant of ['csv', 'plain', 'styles', 'styles + images', 'compressed + styles + images']) {
+        for (const variant of [
+            'csv',
+            'plain',
+            'styles',
+            'styles + images',
+            'compressed + styles + images',
+            'native PivotTable',
+            'compressed native PivotTable',
+        ]) {
             let api: GridApi;
             let output: string | Blob | undefined;
             let resolveDownload: ((blob: Blob) => void) | undefined;
             const images = variant.includes('images');
             const compressed = variant.startsWith('compressed');
+            const pivot = variant.includes('PivotTable');
             const params: ExcelExportParams = {
+                exportAsExcelPivotTable: pivot,
                 headerRowHeight: 40,
                 rowHeight: 30,
                 fontSize: 14,
@@ -101,14 +111,28 @@ suite('Excel export (demo data and styles)', () => {
                           output = variant === 'csv' ? api.getDataAsCsv() : api.getDataAsExcel(params);
                       },
                 {
+                    ...(pivot && rowCount === 100_000 ? { warmupCalls: 2, time: 5_000 } : {}),
                     setup: async () => {
                         await gridsManager.reset();
                         const rowData = Array.from({ length: rowCount }, (_, row) => createRowItem(row, 22, 9, 22));
-                        api = gridsManager.createGrid('export', {
-                            columnDefs,
-                            rowData,
-                            excelStyles: variant === 'plain' ? [] : excelStyles,
-                        });
+                        api = gridsManager.createGrid(
+                            'export',
+                            {
+                                ...(pivot && { pivotMode: true }),
+                                columnDefs: pivot
+                                    ? [
+                                          { field: 'country', rowGroup: true },
+                                          { field: 'language', pivot: true },
+                                          { field: 'bankBalance', aggFunc: 'avg' },
+                                          { field: 'totalWinnings', aggFunc: 'sum' },
+                                          ...months.map((field) => ({ field, aggFunc: 'sum' })),
+                                      ]
+                                    : columnDefs,
+                                rowData,
+                                excelStyles: variant === 'plain' ? [] : excelStyles,
+                            },
+                            pivot ? { modules: [PivotModule] } : undefined
+                        );
                         api.flushAllAnimationFrames();
                         if (compressed) {
                             vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {

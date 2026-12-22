@@ -159,6 +159,10 @@ const GTM_UTM_WEBHOOK_HASH = "'sha256-7f34QP24yF/YC+G6zSHRCBZrBez6xFf6GbcGIXkZ4K
 // and the old hash is confirmed unused. AG-3390.
 const GTM_UTM_WEBHOOK_CAPTURING_PHASE_HASH = "'sha256-7slCn/usH14D/QjSBhHPAkSInIZY56XqT8LTtYE71U8='";
 
+// The two UTM tags above, updated to record referrers. Drop the old hashes once these are live.
+const GTM_UTM_CAPTURE_REFERRER_HASH = "'sha256-2Dwh88tmhjfs4eExVkRTFxxyu9sC8w8wrwk8fvfK9q0='";
+const GTM_UTM_WEBHOOK_REFERRER_HASH = "'sha256-5PV4HkvyGt/sNNONRAxXGC7mQ6kwlqFcYPvtb1o/1S4='";
+
 // Inline script used by the contact form.
 const CONTACT_FORM_SCRIPT_HASH = "'sha256-D3cdipua6lhS2IQ0W0AlSNVVsS+2b/sXycSE8m8PkxY='";
 
@@ -183,6 +187,8 @@ const SITE_SCRIPT_HASHES = [
     GTM_UTM_CAPTURE_HASH,
     GTM_UTM_WEBHOOK_HASH,
     GTM_UTM_WEBHOOK_CAPTURING_PHASE_HASH,
+    GTM_UTM_CAPTURE_REFERRER_HASH,
+    GTM_UTM_WEBHOOK_REFERRER_HASH,
     CONTACT_FORM_SCRIPT_HASH,
     GTM_PROMO_TRACKING_HASH,
     ...WEBSITE_MONITORING_GTM_SCRIPTS.map(hashInlineScript),
@@ -450,7 +456,17 @@ const BLOG_SCRIPT_HOSTS = [
     MAILCHIMP_JSONP_HOST,
 ];
 
-const BLOG_STYLE_HOSTS = [MAILCHIMP_STYLE_HOST]; // Mailchimp embed stylesheet
+// Ghost Admin (/blog/ghost/) loads its editor and settings fonts from Bunny Fonts. The
+// settings screen is a lazy-loaded chunk whose preload fails when that stylesheet is
+// blocked, so without these the whole settings page fails to open.
+const BUNNY_FONTS_HOST = 'https://fonts.bunny.net';
+
+const BLOG_STYLE_HOSTS = [
+    MAILCHIMP_STYLE_HOST, // Mailchimp embed stylesheet
+    BUNNY_FONTS_HOST,
+];
+
+const BLOG_FONT_HOSTS = [BUNNY_FONTS_HOST];
 
 const BLOG_FRAME_HOSTS = [
     // The apex, listed explicitly: CSP host wildcards do not match a bare domain, so
@@ -648,6 +664,7 @@ export function getCspDirectives(options: CspOptions): CspDirectives {
         // evaluates strings as JavaScript.
         directives['script-src'].push(UNSAFE_INLINE, ...BLOG_SCRIPT_HOSTS);
         directives['style-src'].push(...BLOG_STYLE_HOSTS);
+        directives['font-src'].push(...BLOG_FONT_HOSTS);
         directives['frame-src'].push(AG_GRID_HOSTS, ...BLOG_FRAME_HOSTS);
     } else if (env === 'dev') {
         // Dev server (Vite/Astro) injects its own inline scripts for HMR/hydration

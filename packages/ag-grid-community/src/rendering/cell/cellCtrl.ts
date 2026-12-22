@@ -206,8 +206,9 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
 
     private addFeatures(compBean: BeanStub): void {
         const { beans } = this;
-
-        this.enableTooltipFeature();
+        if (beans.tooltipSvc?.browserTooltips) {
+            beans.tooltipSourceSvc?.addCellTooltip(this);
+        }
 
         const { rangeSvc } = beans;
         const cellSelectionEnabled = rangeSvc && _isCellSelectionEnabled(beans.gos);
@@ -230,10 +231,6 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         this.notesFeature = context.destroyBean(this.notesFeature);
 
         this.disableTooltipFeature();
-    }
-
-    private enableTooltipFeature(): void {
-        this.tooltipFeature = this.beans.tooltipSvc?.enableCellTooltipFeature(this);
     }
 
     private disableTooltipFeature() {
@@ -259,7 +256,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         if (this.editorTooltipFeature) {
             this.disableEditorTooltipFeature();
         }
-        this.editorTooltipFeature = this.beans.tooltipSvc?.setupCellEditorTooltip(this, editor);
+        this.editorTooltipFeature = this.editSvc?.createEditorTooltip(this, editor);
 
         // Cell identity lets a delayed framework editor consume only its own preflight validation snapshot.
         this.editSvc?.populateModelValidationErrors(this);
@@ -278,6 +275,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         startEditing: boolean,
         compBean: BeanStub | undefined
     ): void {
+        this.releaseComp(); // unsetComp ignores an earlier mount's comp, so each mount releases what the last left
         this.comp = comp;
         this.eGui = eCell;
         this.drawnAriaColIndex = -1;
@@ -318,7 +316,6 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
             this.beans.cellStyles?.setupCellCustomStyle(this);
             this.editSvc?.applyCellEditStyles(this);
         }
-        this.tooltipFeature?.refreshTooltip();
         this.rangeFeature?.setComp(comp);
         this.rowResizeFeature?.refreshRowResizer();
 
@@ -1144,7 +1141,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
     private releaseComp(): void {
         const eGui = this.eGui;
         if (eGui == null) {
-            return; // never mounted
+            return; // never mounted; an unmount keeps eGui for its readers, so a later release repeats
         }
         _setDomData(this.beans.gos, eGui, DOM_DATA_KEY_CELL_CTRL, null);
         this.removeFeatures();

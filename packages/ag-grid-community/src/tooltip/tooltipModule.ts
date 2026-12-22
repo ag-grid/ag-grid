@@ -1,12 +1,26 @@
-import { AgHighlightTooltipFeature, AgTooltipComponent, AgTooltipFeature } from 'ag-stack';
+import { AgTooltipComponent } from 'ag-stack';
 
 import type { _ModuleWithoutApi } from '../interfaces/iModule';
 import { VERSION } from '../version';
 import { PopupModule } from '../widgets/popupModule';
 import tooltipCSS from './tooltip.css';
 import { TooltipService } from './tooltipService';
-import { TooltipStateManager } from './tooltipStateManager';
-import { TooltipTouchCoordinator } from './tooltipTouchCoordinator';
+import { TooltipSourceService } from './tooltipSourceService';
+
+/**
+ * Shows the tooltips features create themselves, such as validation messages.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export const TooltipCoreModule: _ModuleWithoutApi = {
+    moduleName: 'TooltipCore',
+    version: VERSION,
+    beans: [TooltipService],
+    userComponents: {
+        agTooltipComponent: AgTooltipComponent,
+    },
+    dependsOn: [PopupModule],
+    css: [tooltipCSS],
+};
 
 /**
  * @feature Tooltips
@@ -15,19 +29,12 @@ import { TooltipTouchCoordinator } from './tooltipTouchCoordinator';
 export const TooltipModule: _ModuleWithoutApi = {
     moduleName: 'Tooltip',
     version: VERSION,
-    beans: [TooltipService, TooltipTouchCoordinator],
-    dynamicBeans: {
-        tooltipFeature: AgTooltipFeature as any,
-        highlightTooltipFeature: AgHighlightTooltipFeature as any,
-        tooltipStateManager: TooltipStateManager as any,
-    },
+    beans: [TooltipSourceService],
     userComponents: {
-        agTooltipComponent: AgTooltipComponent,
         agBuiltInTooltipComponent: {
             classImp: AgTooltipComponent,
             processParams: (params) => ({ ...params, value: params.text }),
         },
     },
-    dependsOn: [PopupModule],
-    css: [tooltipCSS],
+    dependsOn: [TooltipCoreModule],
 };

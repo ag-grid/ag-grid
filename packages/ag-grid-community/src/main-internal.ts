@@ -172,7 +172,10 @@ export {
     _clearFloatingFilterModel,
     _getFloatingFilterAriaLabel,
 } from './filter/floating/floatingFilterUtils';
-export { _addFloatingFilterValueTooltip } from './filter/floating/provided/floatingFilterValueTooltip';
+export {
+    _addFloatingFilterValueTooltip,
+    type FloatingFilterValueTooltipSource as _FloatingFilterValueTooltipSource,
+} from './filter/floating/floatingFilterValueTooltipSource';
 export { _isUseApplyButton } from './filter/provided/providedFilterUtils';
 export {
     _ADVANCED_FILTER_ONLY_OPTIONS,
@@ -450,25 +453,17 @@ export {
     themeMaterialParams as _themeMaterialParams,
     themeQuartzParams as _themeQuartzParams,
 } from './theming/parts/theme/themes';
+export type { ControlTooltipHost } from './tooltip/controlTooltipSource';
+export type { HeaderTooltipSourceParams } from './tooltip/columnHeaderTooltipSource';
 export {
-    _getCellTooltipComponentDefinition,
-    _getHeaderTooltipComponentDefinition,
-    _isAutomaticTooltipEnabled,
-    _resolveTextTooltip,
     type TooltipFeature,
     type TooltipSource,
     type TooltipSourceParams,
     type ResolvedTooltip,
+    type TooltipCallbackValues,
 } from './tooltip/tooltipFeature';
-export {
-    _getLegacyTooltipFieldValue,
-    _isCellTooltipConfigured,
-    _resolveCellTooltipValue,
-    _resolveGroupTooltipValue,
-    _resolveHeaderTooltipValue,
-    _resolveHeaderTooltip,
-    type LegacyTooltipFieldResolution,
-} from './tooltip/tooltipValueUtils';
+export { MessageTooltipSource as _MessageTooltipSource } from './tooltip/messageTooltipSource';
+export { TextTooltipSource as _TextTooltipSource } from './tooltip/textTooltipSource';
 export type { ChangedCellsPath, ChangedPath, ChangedRowsPath, IChangedPathFactory } from './utils/changedPath';
 export { _forEachChangedGroupDepthFirst } from './utils/changedPath';
 
@@ -577,6 +572,7 @@ export {
     SharedDragAndDropModule as _SharedDragAndDropModule,
 } from './dragAndDrop/dragModule';
 export { EditCoreModule as _EditCoreModule } from './edit/editModule';
+export { TooltipCoreModule as _TooltipCoreModule } from './tooltip/tooltipModule';
 export { SharedExportModule as _SharedExportModule } from './export/exportModule';
 export {
     ColumnFilterModule as _ColumnFilterModule,
