@@ -28,6 +28,8 @@ import type {
     ColumnTreeBuild,
     HeaderPosition,
     ICalculatedColumnsService,
+    IDeferredColumnStaging,
+    MenuItemDef,
     NamedBean,
     RefreshCalculatedColumnsParams,
     UserColumnProperty,
@@ -40,6 +42,7 @@ import {
     BeanStub,
     _addColumnDefaultAndTypes,
     _addGridCommonParams,
+    _createIconNoSpan,
     _isCalculatedColumnsEnabled,
     _mergedEqual,
     _normaliseCalculatedExpression,
@@ -135,6 +138,8 @@ type CalculatedColumnDialogContext = {
     liveApply: boolean;
     mapper: CalculatedColumnReferenceMapper;
     initialHeaderName?: string;
+    /** Set when the dialog edits for a deferred Columns Tool Panel, which keeps its updates until Apply. */
+    staging?: IDeferredColumnStaging;
 };
 
 type ProcessColDef = NonNullable<CalculatedColumnsOptions['processColDef']>;
@@ -147,6 +152,7 @@ type ColDefProcessor = {
 
 type OpenCalculatedColumnDialog = {
     dialog: Dialog;
+    staging: IDeferredColumnStaging | undefined;
     highlight: boolean;
     readOnly: boolean;
     refreshValidation: () => void;
@@ -298,7 +304,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
                 this.getExpressionError(column)
             );
             const context = this.createDialogContext(colId, true, null);
-            const result = this.validateDialogDraft(this.toDraft(column, context.mapper), context, true);
+            const result = this.validateDialogDraft(this.toDraft(column, context), context, true);
             const ownEntry = this.getOwnEntry(colId);
             if (_mergedEqual(ownEntry?.expressionError, result.expressionError)) {
                 continue;
@@ -346,7 +352,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
      *  the created/changed/removed events all read this, so `processColDef` output never shows as, or hides, a user
      *  edit. Validation state events read the built expression instead, as that is the one the grid evaluates. */
     private getResolvedAuthoredColDef(column: AgColumn): ColDef {
-        return this.userColsSvc.records.get(column.colId)?.resolvedAuthoredColDef ?? column.colDef;
+        return this.userColsSvc.getRecord(column.colId)?.resolvedAuthoredColDef ?? column.colDef;
     }
 
     /** The expression as the dialog shows it, with references by header name, after the dialog's field label. */
@@ -390,54 +396,152 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         }
     }
 
-    private updateCalculatedColumn(
-        column: ColKey,
+    /** The dialog's update to the column `colId`, kept by a deferred Columns Tool Panel when it opened the dialog. */
+    private applyDialogUpdate(
+        colId: string,
         colDef: CalculatedColumnUpdate,
         expressionError?: CalculatedExpressionError
     ): void {
+        const staging = this.openDialogsByColId.get(colId)?.staging;
+        if (!staging) {
+            this.updateCalculatedColumn(colId, colDef, expressionError);
+            return;
+        }
+        const column = this.getDialogColumn(colId);
+        if (column) {
+            staging.stageCalculatedColumnUpdate(column, colDef, expressionError);
+        }
+    }
+
+    public getEditMenuItem(
+        column: AgColumn | null,
+        getEventSource: () => HTMLElement,
+        staging?: IDeferredColumnStaging
+    ): MenuItemDef | null {
+        if (!this.isEnabled() || !column?.calculated) {
+            return null;
+        }
+        const beans = this.beans;
+        const headerPosition = beans.focusSvc.focusedHeader ?? { headerRowIndex: 0, column };
+        const localeTextFunc = this.getLocaleTextFunc();
+        return {
+            name: column.colDef.calculatedColumnReadOnly
+                ? localeTextFunc('calculatedColumnView', 'View Calculated Column')
+                : localeTextFunc('calculatedColumnEdit', 'Edit Calculated Column'),
+            icon: _createIconNoSpan('calculatedColumnEdit', beans, null),
+            action: () =>
+                this.openCalculatedColumnDialog(column, 'edit', true, { getEventSource, headerPosition }, staging),
+        };
+    }
+
+    public updateCalculatedColumn(
+        colId: string,
+        colDef: CalculatedColumnUpdate,
+        expressionError: CalculatedExpressionError | undefined
+    ): void {
+        this.userColsSvc.applyKeepingStagedChanges(() =>
+            this.applyCalculatedColumnUpdate(colId, colDef, expressionError)
+        );
+    }
+
+    public isUpdateChanging(
+        column: AgColumn,
+        colDef: CalculatedColumnUpdate,
+        expressionError: CalculatedExpressionError | undefined
+    ): boolean {
+        return this.resolveUpdate(column, colDef, expressionError).changed;
+    }
+
+    public buildStagedColDef(
+        column: AgColumn,
+        update: CalculatedColumnUpdate | undefined,
+        expressionError: CalculatedExpressionError | undefined,
+        getStagedColDef: (column: AgColumn) => ColDef | undefined
+    ): ColDef | undefined {
+        const colId = column.colId;
+        const record = this.userColsSvc.getRecord(colId);
+        const anchorColId = record?.anchorColId;
+        // processColDef builds a created column from the column it was made beside
+        const source = anchorColId == null ? null : this.getDialogColumn(anchorColId);
+        const sourceColDef = source ? getStagedColDef(source) : undefined;
+        if (!update && !sourceColDef) {
+            return undefined;
+        }
+        const resolved = update ? this.resolveUpdate(column, update, expressionError) : undefined;
+        // the build processes a created column's definition; a declared one's is built as stored
+        if (!record) {
+            return resolved?.merged;
+        }
+        let builtColDef: ColDef;
+        const nextRecord = resolved
+            ? { ...record, colDef: resolved.nextColDef, expressionError: resolved.nextExpressionError }
+            : { ...record };
+        const process = this.createColDefProcessor(this.beans.colModel.colDefBuild!);
+        if (source && sourceColDef) {
+            // processColDef reads the source as Apply makes it: the same column, holding its staged colDef
+            const sourceLiveColDef = source.colDef;
+            source.colDef = sourceColDef;
+            try {
+                builtColDef = process(nextRecord, colId, nextRecord.colDef);
+            } finally {
+                source.colDef = sourceLiveColDef;
+            }
+        } else {
+            builtColDef = process(nextRecord, colId, nextRecord.colDef);
+        }
+        return _addColumnDefaultAndTypes(this.beans, builtColDef, colId, false);
+    }
+
+    public flushStagedDialogEdits(): void {
+        for (const [colId, openDialog] of this.openDialogsByColId) {
+            if (!openDialog.staging) {
+                continue;
+            }
+            this.flushLiveApplyUpdate(colId);
+        }
+    }
+
+    public closeStagedDialogs(): void {
+        for (const [colId, openDialog] of this.openDialogsByColId) {
+            if (!openDialog.staging) {
+                continue;
+            }
+            this.closeCalculatedColumnDialog(colId);
+        }
+    }
+
+    /** The calculated column an update can change, else `null`. */
+    private getUpdatableColumn(column: ColKey): AgColumn | null {
         if (!this.isEnabled()) {
+            return null;
+        }
+        const targetColumn = this.beans.colModel.getCol(column);
+        return targetColumn?.calculated && !targetColumn.colDef.calculatedColumnReadOnly ? targetColumn : null;
+    }
+
+    private applyCalculatedColumnUpdate(
+        column: ColKey,
+        colDef: CalculatedColumnUpdate,
+        expressionError: CalculatedExpressionError | undefined
+    ): void {
+        const targetColumn = this.getUpdatableColumn(column);
+        if (!targetColumn) {
             return;
         }
         const source: ColumnEventType = 'calculatedColumn';
-        const { colModel } = this.beans;
-        const targetColumn = colModel.getCol(column);
-        if (!targetColumn?.calculated || targetColumn.colDef.calculatedColumnReadOnly) {
-            return;
-        }
-        const current = this.getResolvedAuthoredColDef(targetColumn);
+        const colModel = this.beans.colModel;
+        const targetColId = targetColumn.colId;
+        const previousState = this.validationStatesByColId.get(targetColId);
+        const { current, ownEntry, nextColDef, nextExpressionError, changed } = this.resolveUpdate(
+            targetColumn,
+            colDef,
+            expressionError
+        );
         const oldColDef = pickUserOwnedProperties(current);
         const oldExpressionValidation = this.getExpressionValidation(
             current.calculatedExpression ?? '',
             this.getExpressionError(targetColumn)
         );
-        const safeColDef: CalculatedColumnUpdate = { ...colDef };
-        // the dialog shows a resolved title/type; do not persist these defaults on unrelated edits.
-        if (safeColDef.headerName === this.getDraftHeaderName(targetColumn)) {
-            delete safeColDef.headerName;
-        }
-        if (safeColDef.cellDataType === current.cellDataType) {
-            delete safeColDef.cellDataType;
-        }
-        const calcExpr = _normaliseCalculatedExpression(safeColDef.calculatedExpression);
-        if (calcExpr !== undefined) {
-            safeColDef.calculatedExpression = calcExpr;
-        }
-
-        const targetColId = targetColumn.colId;
-        const previousState = this.validationStatesByColId.get(targetColId);
-        const ownEntry = this.getOwnEntry(targetColId);
-        const savedError = ownEntry?.expressionError;
-        const nextExpressionError = calcExpr === undefined ? savedError : expressionError;
-        const nextColDef = this.getUpdatedCalculatedColDef(targetColumn, safeColDef, ownEntry);
-        // built as `current` is: without an authored definition, a copy's column holds its initial aggregation
-        const record = this.userColsSvc.records.get(targetColId);
-        const builtColDef =
-            record !== undefined && record.resolvedAuthoredColDef === undefined
-                ? withInitialAggregation(nextColDef, getInitialAggregation(record))
-                : nextColDef;
-        // Error-only changes also invalidate evaluated values and update persisted state.
-        const merged = _addColumnDefaultAndTypes(this.beans, builtColDef, targetColId, false);
-        const changed = !_mergedEqual(merged, current) || !_mergedEqual(nextExpressionError, savedError);
         // Skip when unchanged: a redundant override entry would needlessly re-apply on every later rebuild.
         if (changed) {
             if (ownEntry?.declared === false) {
@@ -462,6 +566,46 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             const expression = nextColumn.colDef.calculatedExpression ?? '';
             this.dispatchValidationChange(nextColumn, expression, previousState, state, source);
         }
+    }
+
+    /** What `colDef` and `expressionError` make of `targetColumn`'s definition and error, and whether it changes. */
+    private resolveUpdate(
+        targetColumn: AgColumn,
+        colDef: CalculatedColumnUpdate,
+        expressionError: CalculatedExpressionError | undefined
+    ) {
+        const current = this.getResolvedAuthoredColDef(targetColumn);
+        const safeColDef: CalculatedColumnUpdate = { ...colDef };
+        // the dialog shows a resolved title/type; do not persist these defaults on unrelated edits.
+        if (safeColDef.headerName === this.getDraftHeaderName(targetColumn, undefined)) {
+            delete safeColDef.headerName;
+        }
+        if (safeColDef.cellDataType === current.cellDataType) {
+            delete safeColDef.cellDataType;
+        }
+        const calcExpr = _normaliseCalculatedExpression(safeColDef.calculatedExpression);
+        if (calcExpr !== undefined) {
+            safeColDef.calculatedExpression = calcExpr;
+        }
+
+        const targetColId = targetColumn.colId;
+        const ownEntry = this.getOwnEntry(targetColId);
+        const savedError = ownEntry?.expressionError;
+        const nextExpressionError = calcExpr === undefined ? savedError : expressionError;
+        const nextColDef = this.getUpdatedCalculatedColDef(targetColumn, safeColDef, ownEntry);
+        // built as `current` is: without an authored definition, a copy's column holds its initial aggregation
+        const record = this.userColsSvc.records.get(targetColId);
+        const builtColDef =
+            record !== undefined && record.resolvedAuthoredColDef === undefined
+                ? withInitialAggregation(nextColDef, getInitialAggregation(record))
+                : nextColDef;
+        // Error-only changes also invalidate evaluated values and update persisted state.
+        const merged = _addColumnDefaultAndTypes(this.beans, builtColDef, targetColId, false);
+        // compared as calculated columns, which are never edited or pasted into whatever their definition says
+        const changed =
+            !_mergedEqual(toCalculatedColDef(merged, targetColId), toCalculatedColDef(current, targetColId)) ||
+            !_mergedEqual(nextExpressionError, savedError);
+        return { current, ownEntry, nextColDef, nextExpressionError, merged, changed };
     }
 
     private getFormulaError(expression: string): FormulaError | null {
@@ -504,7 +648,8 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         column: AgColumn | null | undefined,
         mode: 'add' | 'edit',
         focus = true,
-        restoreFocusParams?: CalculatedColumnDialogRestoreFocusParams
+        restoreFocusParams?: CalculatedColumnDialogRestoreFocusParams,
+        staging?: IDeferredColumnStaging
     ): void {
         if (!this.isEnabled()) {
             return;
@@ -552,13 +697,13 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             return;
         }
         // Built once and shared by toDraft + showDialog — both need the same column snapshot.
-        const context = this.createDialogContext(column.colId, liveApply, null);
-        const draft = this.toDraft(column, context.mapper);
+        const context = this.createDialogContext(column.colId, liveApply, null, staging);
+        const draft = this.toDraft(column, context);
         this.showDialog(
             draft,
             (nextDraft) => {
                 const { colId: _, ...update } = this.toColDef(nextDraft);
-                this.updateCalculatedColumn(column.colId, update);
+                this.applyDialogUpdate(column.colId, update);
             },
             context,
             column,
@@ -572,13 +717,24 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
     public duplicateCalculatedColumn(
         column: AgColumn,
         initialState: ColDef,
-        initialColumnState: ColDef
+        initialColumnState: ColDef,
+        stagedColId: string | undefined
     ): AgColumn | undefined {
-        const colId = this.userColsSvc.createUniqueColId(this);
-        const properties = pickUserOwnedProperties(this.getResolvedAuthoredColDef(column));
-        const colDef = toCalculatedColDef(properties, colId);
+        const colId = stagedColId ?? this.userColsSvc.createUniqueColId(this);
+        const colDef = this.copyColDef(column, colId);
         const expressionError = this.getExpressionError(column);
         return this.addUserCalculatedColumn(colId, colDef, column, expressionError, initialState, initialColumnState);
+    }
+
+    public createStagedCopy(column: AgColumn): AgColumn {
+        const userColsSvc = this.userColsSvc;
+        const colId = userColsSvc.createUniqueColId(this);
+        const colDef = this.toAddedColDef(this.copyColDef(column, colId), column);
+        return userColsSvc.stage(this, colId, colDef, column, undefined, this.getExpressionError(column));
+    }
+
+    private copyColDef(column: AgColumn, colId: string): ColDef {
+        return toCalculatedColDef(pickUserOwnedProperties(this.getResolvedAuthoredColDef(column)), colId);
     }
 
     // Adds a created calculated column beside `anchorColumn` and builds it; that build raises its created event.
@@ -590,20 +746,34 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         initialState?: ColDef,
         initialColumnState?: ColDef
     ): AgColumn | undefined {
+        const userColsSvc = this.userColsSvc;
+        const colModel = this.beans.colModel;
+        userColsSvc.applyKeepingStagedChanges(() => {
+            const record = userColsSvc.add(
+                this,
+                colId,
+                this.toAddedColDef(colDef, anchorColumn),
+                anchorColumn,
+                undefined
+            );
+            record.expressionError = expressionError;
+            record.initialState = initialState;
+            record.initialColumnState = initialColumnState;
+            // set before the build: the first one holding the column, maybe one this waits behind, raises its events
+            this.opCols.set(colId, 'calculatedColumn');
+            colModel.rebuildCols('calculatedColumn');
+        });
+        return colModel.colsById[colId] ?? undefined;
+    }
+
+    /** `colDef` as a column added beside `anchorColumn` keeps it: editable, shown with the anchor in its group. */
+    private toAddedColDef(colDef: ColDef, anchorColumn: AgColumn | null | undefined): ColDef {
         const nextColDef = { ...colDef, calculatedColumnReadOnly: false };
         const columnGroupShow = anchorColumn?.colDef.columnGroupShow;
         if (columnGroupShow != null) {
             nextColDef.columnGroupShow = columnGroupShow;
         }
-        const record = this.userColsSvc.add(this, colId, withSavedPropertiesFirst(nextColDef), anchorColumn, undefined);
-        record.expressionError = expressionError;
-        record.initialState = initialState;
-        record.initialColumnState = initialColumnState;
-        // the build that holds it tells it, after this one as it may be staged behind the build calling this
-        this.opCols.set(colId, 'calculatedColumn');
-        const colModel = this.beans.colModel;
-        colModel.rebuildCols('calculatedColumn');
-        return colModel.colsById[colId] ?? undefined;
+        return withSavedPropertiesFirst(nextColDef);
     }
 
     public removeCalculatedColumn(column: AgColumn | null | undefined): void {
@@ -613,21 +783,35 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         if (!column?.calculated || column.colDef.calculatedColumnReadOnly) {
             return;
         }
+        this.removeColumn(column);
+    }
+
+    public applyStagedRemoval(column: AgColumn): void {
+        if (!this.isEnabled()) {
+            return;
+        }
+        this.removeColumn(column);
+    }
+
+    private removeColumn(column: AgColumn): void {
         const source: ColumnEventType = 'calculatedColumn';
         const colId = column.colId;
         this.closeCalculatedColumnDialog(colId);
         const userColsSvc = this.userColsSvc;
-        if (!userColsSvc.remove(colId)) {
-            // a removal of a declared column is saved, so it stays removed across restores
-            userColsSvc.setDeclaredEntry(colId, { kind: this, declared: true, removed: true });
-        }
-        this.opCols.set(colId, source);
-        this.beans.colModel.rebuildCols(source);
+        userColsSvc.applyKeepingStagedChanges(() => {
+            if (!userColsSvc.remove(colId)) {
+                // a removal of a declared column is saved, so it stays removed across restores
+                userColsSvc.setDeclaredEntry(colId, { kind: this, declared: true, removed: true });
+            }
+            this.opCols.set(colId, source);
+            this.beans.colModel.rebuildCols(source);
+        });
     }
 
-    /** This kind's entry for `colId`: a column the user created or changed. */
+    /** This kind's entry for `colId`: a column the user created, changed, or a deferred Columns Tool Panel stages. */
     private getOwnEntry(colId: string): UserColumnRecord | DeclaredColumnEntry | undefined {
-        const entry = this.userColsSvc.entries.get(colId);
+        const userColsSvc = this.userColsSvc;
+        const entry = userColsSvc.entries.get(colId) ?? userColsSvc.staged.get(colId);
         return entry?.kind === this ? entry : undefined;
     }
 
@@ -728,7 +912,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             if (keptAutoCols !== null && autoCol?.colKind === 'auto-group') {
                 return keptAutoCols.has(autoCol) ? autoCol : null;
             }
-            return userColsSvc.records.get(colId)?.instance ?? null;
+            return userColsSvc.getRecord(colId)?.instance ?? null;
         };
         const processor: ColDefProcessor = {
             processColDef,
@@ -835,13 +1019,15 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
     private createDialogContext(
         colId: string,
         liveApply: boolean,
-        sourceColumn: AgColumn | null
+        sourceColumn: AgColumn | null,
+        staging?: IDeferredColumnStaging
     ): CalculatedColumnDialogContext {
         const beans = this.beans;
-        const calculatedColumn = beans.colModel.getCol(colId) ?? null;
+        const calculatedColumn = this.getDialogColumn(colId);
         const isColumnReferenceable = this.getOptions()?.isColumnReferenceable;
         const originalError = calculatedColumn && this.getExpressionError(calculatedColumn);
-        const mapper = createCalculatedColumnReferenceMapper(beans, beans.colModel.colDefList, colId, {
+        const columns = staging?.getPrimaryColumns() ?? beans.colModel.colDefList;
+        const mapper = createCalculatedColumnReferenceMapper(beans, columns, colId, {
             originalExpression: calculatedColumn
                 ? (this.getResolvedAuthoredColDef(calculatedColumn).calculatedExpression ?? '')
                 : undefined,
@@ -860,14 +1046,24 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
                           })
                       )
                 : undefined,
+            staging,
         });
         return {
             colId,
             sourceColumn,
             liveApply,
             mapper,
-            initialHeaderName: calculatedColumn ? this.getDraftHeaderName(calculatedColumn) : undefined,
+            initialHeaderName: calculatedColumn
+                ? (staging?.getStagedHeaderName(calculatedColumn) ??
+                  this.getDraftHeaderName(calculatedColumn, staging?.getStagedCalculatedColumnUpdate(calculatedColumn)))
+                : undefined,
+            staging,
         };
+    }
+
+    /** The column a dialog edits: the grid's, else a copy a deferred Columns Tool Panel stages, else none yet. */
+    private getDialogColumn(colId: string): AgColumn | null {
+        return this.beans.colModel.getCol(colId) ?? this.userColsSvc.staged.get(colId)?.instance ?? null;
     }
 
     private validateDialogDraft(
@@ -881,7 +1077,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             revalidate ? 'revalidate' : undefined
         );
         const restricted = error?.type === 'restricted';
-        const column = this.beans.colModel.getCol(colId) ?? null;
+        const column = this.getDialogColumn(colId);
         const getValidationErrors = this.getOptions()?.getValidationErrors;
         const savedError = column && this.getExpressionError(column);
         const savedCustomError =
@@ -1106,6 +1302,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         state.close = () => dialog.close();
         this.openDialogsByColId.set(colId, {
             dialog,
+            staging: context.staging,
             highlight: columnToHighlight != null,
             readOnly,
             refreshValidation: () => this.refreshDialogValidation(form, context),
@@ -1139,8 +1336,8 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
     }
 
     private refreshDialogValidation(form: CalculatedColumnForm, context: CalculatedColumnDialogContext): void {
-        const { colId, liveApply, sourceColumn } = context;
-        context.mapper = this.createDialogContext(colId, liveApply, sourceColumn).mapper;
+        const { colId, liveApply, sourceColumn, staging } = context;
+        context.mapper = this.createDialogContext(colId, liveApply, sourceColumn, staging).mapper;
         form.refreshValidation((draft) => {
             const result = this.validateDialogDraft(draft, context, true);
             const pending = this.pendingLiveApplyUpdatesByColId.get(colId);
@@ -1245,7 +1442,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         }
 
         this.cancelLiveApplyUpdate(colId);
-        this.updateCalculatedColumn(colId, pending.colDef, pending.expressionError);
+        this.applyDialogUpdate(colId, pending.colDef, pending.expressionError);
     }
 
     private cancelLiveApplyUpdate(colId: string): void {
@@ -1256,7 +1453,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
         this.pendingLiveApplyUpdatesByColId.delete(colId);
     }
 
-    private closeCalculatedColumnDialog(colId: string): void {
+    public closeCalculatedColumnDialog(colId: string): void {
         this.liveCreationColumnIds.delete(colId);
         const openDialog = this.openDialogsByColId.get(colId);
         if (openDialog === undefined) {
@@ -1265,6 +1462,10 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
 
         this.cancelLiveApplyUpdate(colId);
         openDialog.dialog.close();
+    }
+
+    public closeCalculatedColumnDialogKeepingEdits(colId: string): void {
+        this.openDialogsByColId.get(colId)?.dialog.close();
     }
 
     private finishLiveCreation(colId: string): void {
@@ -1276,7 +1477,7 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             this.getOptions()?.processColDef
         ) {
             this.opCols.set(colId, null);
-            colModel.rebuildCols('calculatedColumn');
+            this.userColsSvc.applyKeepingStagedChanges(() => colModel.rebuildCols('calculatedColumn'));
         }
     }
 
@@ -1341,19 +1542,27 @@ export class CalculatedColumnsService extends BeanStub implements NamedBean, ICa
             : (expressionPickers ?? []);
     }
 
-    private toDraft(column: AgColumn, mapper: CalculatedColumnReferenceMapper): CalculatedColumnDraft {
-        const colDef = this.getResolvedAuthoredColDef(column);
+    /** The dialog's values for `column`, with the update the context's staging holds over its own. */
+    private toDraft(column: AgColumn, context: CalculatedColumnDialogContext): CalculatedColumnDraft {
+        const authored = this.getResolvedAuthoredColDef(column);
+        const update = context.staging?.getStagedCalculatedColumnUpdate(column);
+        const colDef = update ? { ...authored, ...update } : authored;
         return {
             colId: column.colId,
-            headerName: this.getDraftHeaderName(column),
+            headerName: context.initialHeaderName ?? this.getDraftHeaderName(column, undefined),
             cellDataType: colDef.cellDataType,
-            calculatedExpression: mapper.toDisplayExpression(colDef.calculatedExpression ?? ''),
+            calculatedExpression: context.mapper.toDisplayExpression(colDef.calculatedExpression ?? ''),
         };
     }
 
-    /** The authored title: a `headerValueGetter` or `processColDef` name shown here would be saved back as the title. */
-    private getDraftHeaderName(column: AgColumn): string {
-        return column.headerNameOverride ?? this.getResolvedAuthoredColDef(column).headerName ?? column.colId;
+    /** The title the dialog edits: the header name override, else `update`'s, else the authored one, else the colId. */
+    private getDraftHeaderName(column: AgColumn, update: CalculatedColumnUpdate | undefined): string {
+        return (
+            column.headerNameOverride ??
+            update?.headerName ??
+            this.getResolvedAuthoredColDef(column).headerName ??
+            column.colId
+        );
     }
 
     private focusCalculatedColumn(colId: string): void {

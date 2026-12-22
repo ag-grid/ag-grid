@@ -24,7 +24,7 @@ export function _createUserColumnMenuItem(
     column: AgColumn | null,
     source: ColumnEventType
 ): UserColumnMenuItem | null {
-    const { calculatedColsSvc, duplicateColsSvc, gos } = beans;
+    const { duplicateColsSvc, gos } = beans;
     if (!column) {
         return null;
     }
@@ -46,7 +46,6 @@ export function _createUserColumnMenuItem(
     }
     const name = localeTextFunc('removeColumn', 'Remove Column');
     const removeToken = _getRemoveColumnToken(column);
-    // a pivot result column removes the value column behind it
     const primaryColumn = column.primaryColumn!;
     if (removeToken === 'removeCalculatedColumn') {
         // `calculatedColumnRemove` in an application's `localeText` or `icons` still names and marks it
@@ -55,14 +54,24 @@ export function _createUserColumnMenuItem(
             name: localeTextFunc('calculatedColumnRemove', name),
             icon: _createIconNoSpan(legacyIcon ? 'calculatedColumnRemove' : 'columnRemove', beans, column),
             disabled: !!primaryColumn.colDef.calculatedColumnReadOnly,
-            action: () => calculatedColsSvc!.removeCalculatedColumn(primaryColumn),
+            action: () => _removeUserColumn(beans, column, source),
         };
     }
     return key === 'removeColumn' && removeToken === 'removeColumn'
         ? {
               name,
               icon: _createIconNoSpan('columnRemove', beans, column),
-              action: () => duplicateColsSvc!.removeDuplicate(primaryColumn, source),
+              action: () => _removeUserColumn(beans, column, source),
           }
         : null;
+}
+
+/** Remove Column on `column`; a pivot result column removes the value column behind it. */
+export function _removeUserColumn(beans: BeanCollection, column: AgColumn, source: ColumnEventType): void {
+    const primaryColumn = column.primaryColumn;
+    if (primaryColumn?.calculated) {
+        beans.calculatedColsSvc?.removeCalculatedColumn(primaryColumn);
+    } else if (primaryColumn?.isDuplicate()) {
+        beans.duplicateColsSvc?.removeDuplicate(primaryColumn, source);
+    }
 }

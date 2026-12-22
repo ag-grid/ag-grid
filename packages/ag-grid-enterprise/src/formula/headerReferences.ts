@@ -1,4 +1,4 @@
-import type { AgColumn, BeanCollection } from 'ag-grid-community';
+import type { AgColumn, BeanCollection, IDeferredColumnStaging } from 'ag-grid-community';
 
 interface HeaderReferenceEntry {
     column: AgColumn;
@@ -12,12 +12,13 @@ interface HeaderReferenceEntry {
 export function createHeaderReferenceEntries(
     beans: BeanCollection,
     columns: AgColumn[],
-    excludedColId?: string
+    excludedColId?: string,
+    staging?: IDeferredColumnStaging
 ): HeaderReferenceEntry[] {
     const entries = columns
         .filter((column) => column.getColId() !== excludedColId)
         .map<HeaderReferenceEntry>((column) => {
-            const path = getColumnPath(beans, column);
+            const path = getColumnPath(beans, column, staging);
             return { column, colId: column.getColId(), leafName: path[path.length - 1], path, reference: '' };
         });
 
@@ -62,8 +63,9 @@ export function isAmbiguousHeaderReference(
     return (candidateCounts.get(normalisedReference) ?? 0) > 1 && !selectedReferences.has(normalisedReference);
 }
 
-function getColumnPath(beans: BeanCollection, column: AgColumn): string[] {
-    const leaf = getUsableName(beans.colNames.getDisplayNameForColumn(column, 'header'), column.getColId());
+function getColumnPath(beans: BeanCollection, column: AgColumn, staging: IDeferredColumnStaging | undefined): string[] {
+    const colNames = beans.colNames;
+    const leaf = getUsableName(colNames.getDisplayNameForColumn(column, 'header', false, staging), column.getColId());
     const groups: string[] = [];
     let parent = column.getOriginalParent();
 
@@ -71,7 +73,7 @@ function getColumnPath(beans: BeanCollection, column: AgColumn): string[] {
         if (!parent.isPadding()) {
             groups.unshift(
                 getUsableName(
-                    beans.colNames.getDisplayNameForProvidedColumnGroup(null, parent, 'header'),
+                    colNames.getDisplayNameForProvidedColumnGroup(null, parent, 'header', undefined, staging),
                     parent.getGroupId()
                 )
             );

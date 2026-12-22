@@ -134,6 +134,7 @@ In live mode:
 - Empty expressions remain valid.
 - [Custom validation and reference restrictions](./calculated-columns-validation/#how-rejected-edits-behave) still apply.
 - Closing the dialog keeps the latest state; remove the column with **Remove Column**.
+- Opened from a Columns Tool Panel with [Deferred Updates](./tool-panel-columns-deferred-updates/), the dialog updates the panel as you type, and the column waits for the panel's **Apply**.
 - Expression edits containing references excluded by [`isColumnReferenceable`](./calculated-columns-validation/#iscolumnreferenceable) are saved but blocked from evaluation, preserving the full text for correction.
 
 ### Deferred Mode

@@ -125,7 +125,7 @@ export class ToolPanelColumnComp extends Component {
                     this.source,
                     this.column,
                     null,
-                    () => this.displayName
+                    this.modelItem
                 )
             );
         } else {
@@ -176,8 +176,8 @@ export class ToolPanelColumnComp extends Component {
             columnPivotChanged: onColStateChanged,
             columnRowGroupChanged: onColStateChanged,
             visibleChanged: onColStateChanged,
-            colDefChanged: this.onColDefChanged.bind(this),
-            headerNameChanged: this.onColDefChanged.bind(this),
+            colDefChanged: this.refreshName.bind(this),
+            headerNameChanged: this.refreshName.bind(this),
         });
 
         const onAggNameInputChanged = this.onAggNameInputChanged.bind(this);
@@ -304,10 +304,10 @@ export class ToolPanelColumnComp extends Component {
         if (this.displayName === this.renderedName) {
             return;
         }
-        this.onColDefChanged();
+        this.refreshName();
     }
 
-    private onColDefChanged(): void {
+    public refreshName(): void {
         this.renderedName = this.displayName;
         if (this.labelRendererFeature) {
             this.labelRendererFeature.refresh();

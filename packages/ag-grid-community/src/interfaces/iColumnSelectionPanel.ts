@@ -36,6 +36,8 @@ export interface IColumnSelectionLabelRendererParams<TData = any, TContext = any
 > {
     /** The text value resolved from the column or column group definition. */
     displayName: string | null;
+    /** `displayName` without its aggregation function: `Gold` for `sum(Gold)`. */
+    displayNameWithoutAggFunc: string | null;
     /** The column being rendered, or `null` when rendering a column group. */
     column: Column | null;
     /** The column group being rendered, or `null` when rendering a column. */

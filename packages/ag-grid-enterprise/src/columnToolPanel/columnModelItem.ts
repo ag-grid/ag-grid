@@ -1,6 +1,14 @@
 import { LocalEventService } from 'ag-stack';
 
-import type { AgColumn, AgProvidedColumnGroup, BeanCollection, IEventEmitter, IEventListener } from 'ag-grid-community';
+import type {
+    AgColumn,
+    AgProvidedColumnGroup,
+    BeanCollection,
+    ColDef,
+    IDeferredColumnStaging,
+    IEventEmitter,
+    IEventListener,
+} from 'ag-grid-community';
 
 import { getProvidedGroupDisplayName } from '../columns/providedColumnGroupUtils';
 
@@ -21,13 +29,16 @@ export class ColumnModelItem implements IEventEmitter<ColumnModelItemEvent> {
     /** -1 never matches a real `colDefsVersion`, so the first read always resolves. */
     private cachedNameVersion: number = -1;
     private cachedNameOverride: string | null = null;
+    private cachedNameStagedColDef: ColDef | undefined = undefined;
 
     constructor(
         private readonly beans: BeanCollection,
         columnOrGroup: AgColumn | AgProvidedColumnGroup,
         public readonly depth: number,
         public readonly group = false,
-        expanded?: boolean
+        expanded?: boolean,
+        /** What a deferred panel stages, for the name the item shows until Apply. */
+        private readonly staging?: IDeferredColumnStaging
     ) {
         if (group) {
             this.columnGroup = columnOrGroup as AgProvidedColumnGroup;
@@ -49,19 +60,27 @@ export class ColumnModelItem implements IEventEmitter<ColumnModelItemEvent> {
     }
 
     public get nameWithoutAggFunc(): string | null {
-        const { beans, group, columnGroup, column } = this;
-        const { colNames, colModel } = beans;
+        const { beans, group, columnGroup, column, staging } = this;
+        const colModel = beans.colModel;
         const version = colModel.colDefsVersion;
+        // the memo key holds the name service's inputs: the colDefs, the override and the staged colDef
+        const colNames = beans.colNames;
         const override = group
-            ? (colModel.groupHeaderNameOverrides.get(columnGroup.groupId) ?? null)
-            : column.headerNameOverride;
+            ? colNames.getGroupHeaderNameOverride(columnGroup, staging)
+            : colNames.getColumnHeaderNameOverride(column, staging);
+        const stagedColDef = group ? undefined : staging?.getStagedColDef(column);
 
-        if (version !== this.cachedNameVersion || override !== this.cachedNameOverride) {
+        if (
+            version !== this.cachedNameVersion ||
+            override !== this.cachedNameOverride ||
+            stagedColDef !== this.cachedNameStagedColDef
+        ) {
             this.cachedNameVersion = version;
             this.cachedNameOverride = override;
+            this.cachedNameStagedColDef = stagedColDef;
             this.cachedName = group
-                ? getProvidedGroupDisplayName(beans, columnGroup, 'columnToolPanel')
-                : colNames.getDisplayNameForColumn(column, 'columnToolPanel');
+                ? getProvidedGroupDisplayName(beans, columnGroup, 'columnToolPanel', staging)
+                : beans.colNames.getDisplayNameForColumn(column, 'columnToolPanel', false, staging);
         }
 
         return this.cachedName;

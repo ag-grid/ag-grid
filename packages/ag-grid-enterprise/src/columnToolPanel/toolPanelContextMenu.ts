@@ -27,7 +27,7 @@ import { getGroupingLocaleText, isRowGroupColLocked } from '../rowGrouping/rowGr
 import { _showMenuListPopup } from '../widgets/menuPopupUtils';
 import type { ToolPanelColumnMove } from './columnMoveUtils';
 import { isMoveBlocked } from './columnMoveUtils';
-import { isDeferredMode, refreshDeferredToolPanelUi } from './toolPanelDeferredUiUtils';
+import { getDeferredStaging, isDeferredMode, refreshDeferredToolPanelUi } from './toolPanelDeferredUiUtils';
 import type { ColumnStateUpdateParams } from './updates/columnStateUpdateTypes';
 
 type MenuItemProperty = {
@@ -80,11 +80,12 @@ export class ToolPanelContextMenu extends Component {
         } = this;
         this.initializeProperties(column);
 
+        const staging = getDeferredStaging(this.beans, this.params);
         let displayName: string | null;
         if (column.isColumn) {
-            displayName = colNames.getDisplayNameForColumn(column, 'columnToolPanel');
+            displayName = colNames.getDisplayNameForColumn(column, 'columnToolPanel', false, staging);
         } else {
-            displayName = getProvidedGroupDisplayName(this.beans, column, 'columnToolPanel');
+            displayName = getProvidedGroupDisplayName(this.beans, column, 'columnToolPanel', staging);
         }
         this.displayName = displayName;
 
@@ -132,7 +133,7 @@ export class ToolPanelContextMenu extends Component {
     ): (MenuItemDef | 'separator')[] {
         // Resolve our own tool panel tokens locally (they carry tool-panel-specific actions), preserving
         // order. Everything else (custom items, cross-surface stock tokens such as pin) is left for the mapper.
-        const { menuItemMap } = this;
+        const { menuItemMap, beans } = this;
         const expanded: (DefaultMenuItem | MenuItemDef | 'separator')[] = [];
         for (let i = 0, len = items.length; i < len; ++i) {
             const item = items[i];
@@ -153,8 +154,24 @@ export class ToolPanelContextMenu extends Component {
                 }
                 continue;
             }
+            // offered only with the menu module, as the other stock items are
+            if (item === 'editCalculatedColumn' && beans.menuItemMapper) {
+                validateMenuItem(this.gos, item);
+                const editCalculatedItem = beans.calculatedColsSvc?.getEditMenuItem(
+                    column,
+                    () => this.getCurrentRow(),
+                    getDeferredStaging(this.beans, this.params)
+                );
+                if (editCalculatedItem) {
+                    expanded.push(editCalculatedItem);
+                }
+                continue;
+            }
             if (item === 'editColumnName') {
-                const editColumnNameItem = this.beans.colHeaderEditSvc?.getEditColumnNameMenuItem(this.column);
+                const editColumnNameItem = beans.colHeaderEditSvc?.getEditColumnNameMenuItem(
+                    this.column,
+                    getDeferredStaging(this.beans, this.params)
+                );
                 if (editColumnNameItem) {
                     expanded.push(editColumnNameItem);
                 }
@@ -198,7 +215,7 @@ export class ToolPanelContextMenu extends Component {
         return mapped;
     }
 
-    /** Built here, as the menu modules need not be registered; the column change it makes keeps what is staged. */
+    /** Built here, as the menu modules need not be registered; a deferred panel stages its change until Apply. */
     private createUserColumnItem(key: UserColumnMenuItemKey, column: AgColumn | null): MenuItemDef | null {
         const { beans, gos, params } = this;
         validateMenuItem(gos, key);
@@ -206,17 +223,18 @@ export class ToolPanelContextMenu extends Component {
         if (!item) {
             return null;
         }
-        const action = item.action;
-        const deferMode = isDeferredMode(params);
+        const eventType = this.eventType;
         return {
             ...item,
             action: () => {
-                if (deferMode) {
-                    beans.columnStateUpdateStrategy.applyKeepingPendingChanges(action);
-                    refreshDeferredToolPanelUi(beans, params);
+                if (!isDeferredMode(params)) {
+                    item.action!();
+                } else if (key === 'duplicateColumn') {
+                    beans.columnStateUpdateStrategy.getDeferredStaging().duplicateUserColumn(column!, eventType);
                 } else {
-                    action();
+                    beans.columnStateUpdateStrategy.getDeferredStaging().removeUserColumn(column!, eventType);
                 }
+                refreshDeferredToolPanelUi(beans, params);
                 // adding or removing a column rebuilds the list rows in either mode
                 this.refocusIfLost?.(this.parentEl);
             },
@@ -353,6 +371,8 @@ export class ToolPanelContextMenu extends Component {
             mutatesState: true,
         });
     }
+
+    /** What the panel stages until Apply, with deferred updates. */
 
     /** Deferred updates rebuild the list rows, destroying the row this menu restores focus to. */
     private refreshDeferredUi(): void {

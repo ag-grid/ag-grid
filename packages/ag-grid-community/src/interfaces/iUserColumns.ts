@@ -21,6 +21,10 @@ export interface IUserColumnsService extends Bean {
     getUserColumnsState(): UserColumnState[] | undefined;
     /** Whether `colId` is a column the user created. */
     isCreated(colId: string): boolean;
+    /** Drops the staged copy `colId`; the copies staged from it lose it as their anchor, as on a removal. */
+    dropStaged(colId: string): void;
+    /** After Apply made the staged copies, gives each the anchor its staged copy held, as a removal leaves it. */
+    applyStagedAnchors(source: ColumnEventType): void;
     /** The colId of the column `colId` copies; `null` when `colId` is no copy. */
     getSourceColId(colId: string): string | null;
     /** The created columns' previous instances, standing in for them in a build that has not made them yet. */

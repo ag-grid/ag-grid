@@ -1,4 +1,4 @@
-import type { AgColumn, BeanCollection } from 'ag-grid-community';
+import type { AgColumn, BeanCollection, IDeferredColumnStaging } from 'ag-grid-community';
 import { isSpecialCol } from 'ag-grid-community';
 
 import type { FormulaSourceReference } from '../formula/ast/parsers';
@@ -59,11 +59,13 @@ export function createCalculatedColumnReferenceMapper(
         isColumnReferenceable?: (column: AgColumn) => boolean;
         originalExpression?: string;
         originalError?: CalculatedColumnReferenceError;
+        /** A deferred Columns Tool Panel's, whose staged names the references use until Apply. */
+        staging?: IDeferredColumnStaging;
     }
 ): CalculatedColumnReferenceMapper {
-    const { isColumnReferenceable, originalExpression, originalError } = options ?? {};
+    const { isColumnReferenceable, originalExpression, originalError, staging } = options ?? {};
     const referenceColumns = columns.filter((column) => !isSpecialCol(column));
-    const entries = createHeaderReferenceEntries(beans, referenceColumns, excludedColId);
+    const entries = createHeaderReferenceEntries(beans, referenceColumns, excludedColId, staging);
     const referenceToColId = new Map(entries.map((entry) => [entry.reference, entry.colId]));
     const caseInsensitiveReferenceToColIds = new Map<string, string[]>();
     const colIdToReference = new Map(entries.map((entry) => [entry.colId, entry.reference]));

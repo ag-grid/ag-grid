@@ -104,6 +104,10 @@ export class AgPrimaryCols extends Component {
         this.primaryColsListPanel.onColumnsChanged();
     }
 
+    public refreshNames(): void {
+        this.primaryColsListPanel.refreshNames();
+    }
+
     public getExpandedGroups(): string[] {
         return this.primaryColsListPanel.getExpandedGroups();
     }
