@@ -579,6 +579,16 @@ export class DataTypeService extends BeanStub implements NamedBean {
         return isNumberOrBigintBaseDataType(this.getBaseDataType(column));
     }
 
+    public isDateBaseDataType(column: AgColumn): boolean {
+        const baseDataType = this.getBaseDataType(column);
+        return (
+            baseDataType === 'date' ||
+            baseDataType === 'dateTime' ||
+            baseDataType === 'dateString' ||
+            baseDataType === 'dateTimeString'
+        );
+    }
+
     public checkType(column: AgColumn, value: any): boolean {
         if (value == null) {
             return true;

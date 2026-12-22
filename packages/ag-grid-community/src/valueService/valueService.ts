@@ -20,7 +20,6 @@ import type {
     ValueParserParams,
     ValueSetterParams,
 } from '../entities/colDef';
-import type { BaseCellDataType } from '../entities/dataType';
 import type { GridOptions } from '../entities/gridOptions';
 import type { RowNode } from '../entities/rowNode';
 import type { CellValueChangedEvent } from '../events';
@@ -37,13 +36,6 @@ import { _getValueUsingDotPath } from '../utils/value';
 import type { ChangeDetectionService } from './changeDetectionService';
 import type { ExpressionService } from './expressionService';
 import type { ValueCache } from './valueCache';
-
-const DATE_BASE_DATA_TYPES = new Set<BaseCellDataType | undefined>([
-    'date',
-    'dateTime',
-    'dateString',
-    'dateTimeString',
-]);
 
 /** The reactions of {@link ValueService.applyOptions}. */
 const VALUE_OPTION_REACTIONS = {
@@ -579,13 +571,12 @@ export class ValueService extends BeanStub implements NamedBean {
     /** A formula's `Date` result in a column with no date or user formatter would otherwise display as `Date.toString()`. */
     private isUnformattedFormulaDate(column: AgColumn, node: IRowNode | null, value: unknown): value is Date {
         const formula = this.formula;
-        if (!(value instanceof Date) || !formula) {
+        if (!(value instanceof Date) || !formula || !(column.allowFormula || column.calculated)) {
             return false;
         }
         const dataTypeSvc = this.dataTypeSvc;
         const noDateOrUserFormatter = column.valueFormatter
-            ? !!dataTypeSvc?.isDefaultValueFormatter(column) &&
-              !DATE_BASE_DATA_TYPES.has(dataTypeSvc.getBaseDataType(column))
+            ? !!dataTypeSvc?.isDefaultValueFormatter(column) && !dataTypeSvc.isDateBaseDataType(column)
             : !column.refData;
         return noDateOrUserFormatter && formula.isFormulaDateValue(column, node, value);
     }
