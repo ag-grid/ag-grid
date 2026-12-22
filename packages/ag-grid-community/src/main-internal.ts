@@ -451,6 +451,7 @@ export {
     themeAlpineParams as _themeAlpineParams,
     themeBalhamParams as _themeBalhamParams,
     themeMaterialParams as _themeMaterialParams,
+    themeOpalParams as _themeOpalParams,
     themeQuartzParams as _themeQuartzParams,
 } from './theming/parts/theme/themes';
 export type { ControlTooltipHost } from './tooltip/controlTooltipSource';
