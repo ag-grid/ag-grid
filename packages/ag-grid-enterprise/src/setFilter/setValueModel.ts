@@ -235,7 +235,7 @@ export class SetValueModel<TValue> extends BeanStub<SetValueModelEvent> {
 
         // a date string column's own comparator orders its rows, not its filter values
         const colComparator = _isDateStringComparator(colDef.comparator) ? undefined : colDef.comparator;
-        const keyComparator = comparator ?? (colComparator as ((a: any, b: any) => number) | undefined);
+        const keyComparator = comparator ?? (colComparator as (a: any, b: any) => number);
         const treeDataOrGrouping = this.isTreeDataOrGrouping();
         let valueComparator: (a: TValue | null, b: TValue | null) => number;
         if (treeDataOrGrouping && !keyComparator) {
