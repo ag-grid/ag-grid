@@ -76,7 +76,7 @@ export interface AgRichSelectRendererParams<TValue = any> {
 export interface AgRichSelectCallbacks<TBeanCollection> {
     stopPropagation: StopPropagationCallbacks;
     logError: (error: unknown) => void;
-    /** Whether `createValueRenderer` renders values; text highlighting and the non-typing display depend on it. */
+    /** Whether `createValueRenderer` renders values, which turns off match highlighting in the list rows. */
     hasValueRenderer: boolean;
     createValueRenderer?: (
         beans: TBeanCollection,
