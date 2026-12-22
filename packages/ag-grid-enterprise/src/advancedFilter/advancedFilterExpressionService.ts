@@ -341,6 +341,9 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
         if (!date || Number.isNaN(date.getTime())) {
             return dateOnly;
         }
+        if (this.readsBackAs(column, isString, dateOnly!, date)) {
+            return dateOnly;
+        }
         const text = this.formatDateOperand({ filter: dateOnly!, colId: column.getColId() }, isString, true);
         return text != null && this.readsBackAs(column, isString, text, date) ? dateOnly : _serialiseDate(date, true);
     }

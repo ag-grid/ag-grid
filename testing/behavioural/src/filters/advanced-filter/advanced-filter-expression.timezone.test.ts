@@ -161,6 +161,18 @@ describeInTimezones('Advanced Filter date expressions', (timezone) => {
         expect(api.getAdvancedFilterModel()).toEqual(fromExpression.model);
     });
 
+    it('a date column with only a display formatter writes a date operand without a time', async () => {
+        const api = await createGrid({
+            valueFormatter: ({ value }) => (value ? value.toLocaleDateString('en-GB') : ''),
+        });
+        expect((await applyExpression(api, 'date', '2020-10-10')).model).toEqual({
+            filterType: 'date',
+            colId: 'date',
+            type: 'equals',
+            filter: '2020-10-10',
+        });
+    });
+
     it('a date column formatting without a time shows a time-bearing model as its day', async () => {
         const api = await createGrid({
             valueFormatter: ({ value }) => (value ? value.toLocaleDateString('en-GB') : ''),
