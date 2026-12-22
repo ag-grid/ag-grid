@@ -70,6 +70,7 @@ export type { VisibleColsService } from './columns/visibleColsService';
 export { EmptyBean as _EmptyBean } from './components/emptyBean';
 export { BaseComponentWrapper } from './components/framework/frameworkComponentWrapper';
 export type { FrameworkComponentWrapper, WrappableInterface } from './components/framework/frameworkComponentWrapper';
+export { InnerComponentFeature } from './components/framework/innerComponentFeature';
 export type { Registry } from './components/framework/registry';
 export { _unwrapUserComp } from './components/framework/unwrapUserComp';
 export type { UserComponentFactory } from './components/framework/userComponentFactory';

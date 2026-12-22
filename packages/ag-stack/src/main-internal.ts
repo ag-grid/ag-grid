@@ -15,6 +15,8 @@ export type { AgBeanStubEvent } from './core/agAbstractBean';
 export { AgAbstractComponent } from './core/agAbstractComponent';
 export { AgContext } from './core/agContext';
 export type { AgContextParams, AgSingletonBeanClass } from './core/agContext';
+export { AgInnerComponentFeature } from './core/agInnerComponentFeature';
+export type { IInnerComponent, InnerComponentDetails, InnerComponentHost } from './core/agInnerComponentFeature';
 export { BaseAriaAnnouncementService } from './core/baseAriaAnnouncementService';
 export { BaseDragAndDropService } from './core/baseDragAndDropService';
 export { BaseDragService } from './core/baseDragService';
