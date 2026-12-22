@@ -33,8 +33,9 @@ import { ColumnIndicatorIconsFeature } from '../widgets/columnIndicatorIconsFeat
 import { _isContextMenuKey } from '../widgets/menuPopupUtils';
 import type { ColumnModelItem } from './columnModelItem';
 import type { ToolPanelColumnMove } from './columnMoveUtils';
+import type { ColumnSelectionLabelRendererFeature } from './columnSelectionLabelRendererFeature';
 import {
-    ColumnSelectionLabelRendererFeature,
+    createColumnSelectionLabelRendererFeature,
     isColumnSelectionLabelRendererEnabled,
 } from './columnSelectionLabelRendererFeature';
 import type { ToolPanelColumnCompParams } from './columnToolPanel';
@@ -116,7 +117,8 @@ export class ToolPanelColumnComp extends Component {
         this.renderedName = this.displayName;
         if (isColumnSelectionLabelRendererEnabled(this.params)) {
             this.labelRendererFeature = this.createManagedBean(
-                new ColumnSelectionLabelRendererFeature(
+                createColumnSelectionLabelRendererFeature(
+                    this.beans,
                     eLabel,
                     this.params,
                     this.source,
@@ -125,6 +127,7 @@ export class ToolPanelColumnComp extends Component {
                     () => this.displayName
                 )
             );
+            this.labelRendererFeature.refresh();
         } else {
             eLabel.textContent = this.displayName;
         }
@@ -210,7 +213,7 @@ export class ToolPanelColumnComp extends Component {
     }
 
     public getTooltipTextElement(): HTMLElement | undefined {
-        return this.labelRendererFeature?.hasRenderer() ? undefined : this.eLabel;
+        return this.labelRendererFeature?.hasComponent() ? undefined : this.eLabel;
     }
 
     private onContextMenu(e: MouseEvent | Touch | KeyboardEvent): void {
