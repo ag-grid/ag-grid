@@ -127,17 +127,11 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
     }
 
     function groupSummaries(api: GridApi): GroupSummary[] {
-        const groups: GroupSummary[] = [];
-        api.forEachNode((node) => {
-            if (node.group) {
-                groups.push({
-                    key: node.key ?? null,
-                    display: api.getCellValue({ rowNode: node, colKey: 'ag-Grid-AutoColumn', useFormatter: true }),
-                    leaves: node.allLeafChildren!.map((leaf) => leaf.id!),
-                });
-            }
-        });
-        return groups;
+        return groupNodes(api).map((node) => ({
+            key: node.key ?? null,
+            display: api.getCellValue({ rowNode: node, colKey: AUTO_COL, useFormatter: true }),
+            leaves: node.allLeafChildren!.map((leaf) => leaf.id!),
+        }));
     }
 
     test('date groups by the local date', async () => {
@@ -199,6 +193,7 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
     test.each<[string, ColDef]>([
         ['valueFormatter', { valueFormatter: ({ value }) => value && localIso(value, true) }],
         ['keyCreator', { keyCreator: ({ value }) => localIso(value, true).slice(0, 13) }],
+        ['keyCreator reading the row data', { keyCreator: ({ data }) => localIso(data.v, true).slice(0, 13) }],
     ])('date group keyed finer than a day by its %s keeps the leaf value', async (_, colDef) => {
         const values = [local(2020, 10, 10, 8), local(2020, 10, 10, 23, 30)];
         const api = await createGroupedGrid('date', values, colDef);

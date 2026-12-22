@@ -594,10 +594,9 @@ export class GroupStrategy extends BeanStub implements IRowGroupingStrategy {
         return node;
     }
 
-    /** A `date` group's value is the day its key names; a key finer than a day keeps the leaf's value. */
+    /** A `date` group's value is the day its key names; any other key keeps the leaf's value. */
     private getGroupValue(col: AgColumn, leafNode: RowNode): any {
-        const valueSvc = this.valueSvc;
-        const value = valueSvc.getValueFromData(col, leafNode);
+        const value = this.valueSvc.getValueFromData(col, leafNode);
         if (
             !(value instanceof Date) ||
             Number.isNaN(value.getTime()) ||
@@ -607,13 +606,15 @@ export class GroupStrategy extends BeanStub implements IRowGroupingStrategy {
         }
         const day = new Date(value);
         day.setHours(0, 0, 0, 0);
-        if (
-            day.getTime() === value.getTime() ||
-            valueSvc.getKeyForValue(col, leafNode, day) !== valueSvc.getKeyForValue(col, leafNode, value)
-        ) {
+        if (day.getTime() === value.getTime()) {
             return value;
         }
-        return day;
+        const nextDay = new Date(day);
+        nextDay.setDate(day.getDate() + 1);
+        const keyOf = (date: Date) => this.valueSvc.getKeyForValue(col, leafNode, date);
+        const dayKey = keyOf(day);
+        // A key that does not change with the next day is not keyed by day, e.g. a keyCreator reading `data`.
+        return dayKey === keyOf(value) && dayKey !== keyOf(nextDay) ? day : value;
     }
 
     private getChildrenMappedKey(key: string, rowGroupColumn: AgColumn | null): string {
