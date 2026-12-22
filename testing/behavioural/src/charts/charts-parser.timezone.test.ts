@@ -1,6 +1,5 @@
 import { AgChartsEnterpriseModule } from 'ag-charts-enterprise';
 import { TestGridsManager, canvasPolyfill } from 'ag-test-utils';
-import { it } from 'vitest';
 
 import type { DataTypeDefinition } from 'ag-grid-community';
 import { AllCommunityModule, ClientSideRowModelModule, setupAgTestIds } from 'ag-grid-community';
@@ -51,8 +50,7 @@ describeInTimezones('date lock-in: range chart date parser', () => {
         return (ref.chart.getOptions() as any).data.map((datum: any) => datum.when);
     }
 
-    // AG-19880
-    it.fails.each(['dateString', 'dateTimeString'] as const)(
+    test.each(['dateString', 'dateTimeString'] as const)(
         'a custom data type extending %s: its dateParser is used',
         async (base) => {
             const when = await chartedValues({ custom: definition(base) }, 'custom', [
@@ -73,8 +71,7 @@ describeInTimezones('date lock-in: range chart date parser', () => {
         expect(when).toEqual([new Date(Date.UTC(1999, 0, 1)), new Date(Date.UTC(1999, 0, 1))]);
     });
 
-    // AG-19880
-    it.fails('overriding the built-in dateTimeString definition: its dateParser is used', async () => {
+    test('overriding the built-in dateTimeString definition: its dateParser is used', async () => {
         const when = await chartedValues({ dateTimeString: definition('dateTimeString') }, 'dateTimeString', [
             '2020-10-10',
             '2020-10-11',
@@ -82,4 +79,21 @@ describeInTimezones('date lock-in: range chart date parser', () => {
 
         expect(when).toEqual([new Date(Date.UTC(1999, 0, 1)), new Date(Date.UTC(1999, 0, 1))]);
     });
+
+    test.each(['dateString', 'dateTimeString'] as const)(
+        'a custom data type extending %s with a non-ISO dateParser: every row is plotted',
+        async (base) => {
+            const parseDayMonthYear = (value: string | undefined) => {
+                const match = value?.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+                return match ? new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1])) : undefined;
+            };
+            const when = await chartedValues(
+                { dayMonthYear: { ...definition(base), dateParser: parseDayMonthYear } },
+                'dayMonthYear',
+                ['25/12/2020', '26/12/2020']
+            );
+
+            expect(when).toEqual([new Date(2020, 11, 25), new Date(2020, 11, 26)]);
+        }
+    );
 });

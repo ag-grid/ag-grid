@@ -322,8 +322,13 @@ export class ChartDataModel extends BeanStub {
 
     public getConvertTime(colId: string): ((date: string | undefined) => Date | undefined) | undefined {
         const column = this.chartColSvc.getColumn(colId);
-        if (column?.colDef.cellDataType === 'dateString') {
-            return this.beans.dataTypeSvc?.getDateParserFunction(column);
+        const dataTypeSvc = this.beans.dataTypeSvc;
+        if (!column || !dataTypeSvc) {
+            return undefined;
+        }
+        const baseDataType = dataTypeSvc.getBaseDataType(column);
+        if (baseDataType === 'dateString' || baseDataType === 'dateTimeString') {
+            return dataTypeSvc.getDateParserFunction(column);
         }
         return undefined;
     }
