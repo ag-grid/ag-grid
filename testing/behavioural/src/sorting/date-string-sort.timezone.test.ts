@@ -72,17 +72,31 @@ describeInTimezones('sorting date string columns', () => {
     });
 
     test('orders local times near a DST change as their instants', () => {
-        const values: string[] = [];
+        const values = ['', 'not a date', '2021-02-30'];
         for (const day of ['2020-03-08', '2020-04-05', '2020-09-06', '2020-09-27', '2020-10-04', '2020-11-01']) {
-            for (const time of ['', 'T00:00', 'T00:30', 'T01:30', 'T02:00', 'T02:30', 'T03:15', 'T23:30']) {
+            for (const time of ['', 'T00:00', 'T00:30', 'T01:30', 'T01:59:59.9999', 'T02:30', 'T03:15', 'T24:30']) {
                 values.push(day + time);
             }
-            values.push(`${day}T02:15Z`, `${day}T00:45-04:00`);
+            values.push(`${day}T02:15Z`, `${day}T00:45-04:00`, `${day} 02:45:00.5+13:00`);
         }
-        const api = createGrid(Object.fromEntries(values.map((value) => [value, value])));
-        const byInstant = values.slice().sort((a, b) => _parseDateTimeInstant(a) - _parseDateTimeInstant(b));
+        const instant = (value: string) => {
+            const time = _parseDateTimeInstant(value);
+            return Number.isNaN(time) ? Infinity : time;
+        };
+        const ids = values.map((_value, i) => `r${i}`);
+        const byInstant = ids
+            .map((id, i) => ({ id, time: instant(values[i]) }))
+            .sort((a, b) => (a.time === b.time ? 0 : a.time - b.time))
+            .map(({ id }) => id);
+        const api = createGrid(Object.fromEntries(values.map((value, i) => [ids[i], value])));
 
         expect(sortedIds(api)).toEqual(byInstant);
+    });
+
+    test('sorts a dateString column holding offsets by instant', () => {
+        const api = createGrid(OFFSET_VALUES, {}, { cellDataType: 'dateString' });
+
+        expect(sortedIds(api)).toEqual(INSTANT_ORDER);
     });
 
     test.each<[SortMissingValues | undefined, string[]]>([

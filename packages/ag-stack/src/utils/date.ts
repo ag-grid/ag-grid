@@ -430,8 +430,10 @@ export function _compareDateTimeInstants(valueA: string, valueB: string): number
     const localA = lastRead.local;
     let timeB = readDateTime(valueB);
     const localB = lastRead.local;
-    // only local times near each other need their instants: further apart, their order is their local time order
-    if ((localA || localB) && Math.abs(timeA - timeB) <= MAX_LOCAL_OFFSET_SPAN) {
+    // only local times near each other need their instants: further apart, or both dates alone, their order is their
+    // local time order
+    const bothDates = valueA.length === 10 && valueB.length === 10;
+    if ((localA || localB) && !bothDates && Math.abs(timeA - timeB) <= MAX_LOCAL_OFFSET_SPAN) {
         if (localA) {
             readDateTime(valueA);
             timeA = lastReadLocalInstant();
