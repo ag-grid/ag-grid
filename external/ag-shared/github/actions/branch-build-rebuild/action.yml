@@ -1,5 +1,5 @@
 name: 'Branch build — rebuild'
-description: Rebuild the TeamCity branch build that the Branch Builds extension made for a branch, after a push to it, so its deploy on testing.ag-grid.com is up to date. Does nothing when the branch has no such build or no open PR, or when a build is already queued.
+description: Rebuild the TeamCity branch build that the Branch Builds extension made for a branch, after a push to it, so its deploy on testing.ag-grid.com is up to date, and save its PR's number, title and author on it. Does nothing when the branch has no such build or no open PR, and queues nothing when a build is already queued.
 
 inputs:
     product:
@@ -12,14 +12,14 @@ inputs:
         description: 'The commit pushed.'
         required: true
     teamcity_token:
-        description: 'TeamCity access token for a user that can run, comment on and stop builds in the Ad-Hoc/Dev Builds project. When empty, the rebuild is skipped with a warning.'
+        description: 'TeamCity access token for a user that can run, comment on and stop builds, and edit build configurations, in the Ad-Hoc/Dev Builds project. When empty, the rebuild is skipped with a warning.'
         required: true
     teamcity_url:
         description: 'TeamCity server address.'
         required: false
         default: https://teamcity.ag-grid.com
     github_token:
-        description: "Token that can list the repo's PRs, to check the branch has an open PR."
+        description: "Token that can list the repo's PRs, to check the branch has an open PR and read its details."
         required: false
         default: ${{ github.token }}
 
