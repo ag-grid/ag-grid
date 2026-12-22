@@ -21,6 +21,7 @@ export interface AgAngleSelectParams extends AgLabelParams {
 }
 
 type AgAngleSelectEvent = 'fieldValueChanged';
+
 const AgAngleSelectElement: ElementParams = {
     tag: 'div',
     cls: 'ag-angle-select',

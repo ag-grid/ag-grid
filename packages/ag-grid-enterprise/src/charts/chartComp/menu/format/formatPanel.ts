@@ -25,6 +25,7 @@ const DefaultFormatPanelDef: ChartFormatPanel = {
 };
 
 const AXIS_KEYS = ['axis', 'horizontalAxis', 'verticalAxis'];
+
 const FormatPanelElement: ElementParams = { tag: 'div', cls: 'ag-chart-format-wrapper' };
 
 export class FormatPanel extends Component {

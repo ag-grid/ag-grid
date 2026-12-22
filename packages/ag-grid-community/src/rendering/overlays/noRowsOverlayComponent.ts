@@ -34,16 +34,13 @@ export class NoRowsOverlayComponent
 
         if (customTemplate) {
             this.setTemplateFromElement(_loadTemplate(customTemplate));
-        } else {
-            this.setTemplate(NoRowsOverlayElement);
+            return;
         }
 
-        if (!customTemplate) {
-            const noRowsText =
-                params.noRows?.overlayText ?? this.getLocaleTextFunc()('noRowsToShow', 'No Rows To Show');
-            this.getGui().textContent = noRowsText;
+        this.setTemplate(NoRowsOverlayElement);
+        const noRowsText = params.noRows?.overlayText ?? this.getLocaleTextFunc()('noRowsToShow', 'No Rows To Show');
+        this.getGui().textContent = noRowsText;
 
-            beans.ariaAnnounce.announceValue(noRowsText, 'overlay');
-        }
+        beans.ariaAnnounce.announceValue(noRowsText, 'overlay');
     }
 }

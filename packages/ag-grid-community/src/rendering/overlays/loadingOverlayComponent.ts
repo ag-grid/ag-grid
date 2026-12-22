@@ -44,18 +44,16 @@ export class LoadingOverlayComponent
 
         if (customTemplate) {
             this.setTemplateFromElement(_loadTemplate(customTemplate));
-        } else {
-            this.setTemplate(LoadingOverlayElement);
+            return;
         }
 
-        if (!customTemplate) {
-            const eLoadingIcon = _createIconNoSpan('overlayLoading', beans, null);
-            if (eLoadingIcon) {
-                this.eLoadingIcon.appendChild(eLoadingIcon);
-            }
-            const loadingText = params.loading?.overlayText ?? this.getLocaleTextFunc()('loadingOoo', 'Loading...');
-            this.eLoadingText.textContent = loadingText;
-            beans.ariaAnnounce.announceValue(loadingText, 'overlay');
+        this.setTemplate(LoadingOverlayElement);
+        const eLoadingIcon = _createIconNoSpan('overlayLoading', beans, null);
+        if (eLoadingIcon) {
+            this.eLoadingIcon.appendChild(eLoadingIcon);
         }
+        const loadingText = params.loading?.overlayText ?? this.getLocaleTextFunc()('loadingOoo', 'Loading...');
+        this.eLoadingText.textContent = loadingText;
+        beans.ariaAnnounce.announceValue(loadingText, 'overlay');
     }
 }

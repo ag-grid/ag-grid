@@ -25,6 +25,7 @@ export interface AgSliderParams extends AgLabelParams {
 }
 
 type AgSliderEvent = 'fieldValueChanged';
+
 const AgSliderElement: AgElementParams<_AgWidgetSelectorType> = {
     tag: 'div',
     cls: 'ag-slider',
