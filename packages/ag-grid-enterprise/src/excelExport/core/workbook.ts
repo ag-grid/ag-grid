@@ -193,12 +193,15 @@ export class Workbook {
     }
 
     private addSheetName(sheetName: string): string {
+        const cleaned = sheetName.replace(/[\p{Cc}\\/:?*[\]]/gu, '_');
+        const base = !cleaned.trim() || /^history$/i.test(cleaned) ? 'ag-grid' : cleaned;
         let suffix = 0;
         let candidate: string;
         do {
             const ending = suffix ? '_' + suffix : '';
             // reserve space for the suffix before XML escaping and never split a surrogate pair.
-            candidate = sheetName.slice(0, 31 - ending.length).replace(/[\uD800-\uDBFF]$/, '') + ending;
+            const prefix = base.slice(0, 31 - ending.length).replace(/[\uD800-\uDBFF]$/, '');
+            candidate = (prefix + ending).replace(/^'|'$/g, '_');
             suffix++;
         } while (this.sheetNames.has(candidate.toLowerCase()));
         this.sheetNames.add(candidate.toLowerCase());

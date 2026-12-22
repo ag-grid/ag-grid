@@ -112,8 +112,7 @@ describeInTimezones('date lock-in: Excel export', () => {
         ]);
     });
 
-    // AG-19887
-    it.fails('an Excel style with dataType DateTime writes ISO dates in d cells', async () => {
+    it('an Excel style with dataType DateTime writes ISO dates in d cells', async () => {
         const api = await createGrid(
             { cellClass: 'dateTimeStyle' },
             { excelStyles: [{ id: 'dateTimeStyle', dataType: 'DateTime', numberFormat: { format: 'yyyy-mm-dd' } }] }
