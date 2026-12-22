@@ -159,6 +159,7 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
         );
         expect(formatted('nextDay')).toBe('2020-09-02');
     });
+
     // AG-19889
     it.fails('formulas treat string date types as dates', async () => {
         const { raw } = await createFormulaGrid({
