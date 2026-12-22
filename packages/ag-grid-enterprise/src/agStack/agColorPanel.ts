@@ -10,7 +10,6 @@ import {
     AgAbstractComponent,
     KeyCode,
     RefPlaceholder,
-    _clearElement,
     _createAgElement,
     _exists,
     _getDocument,
@@ -490,17 +489,17 @@ export class AgColorPanel<
     private initRecentColors() {
         const recentColors = sharedRecentColors;
         const eRecentColors = this.recentColors;
-        _clearElement(eRecentColors);
-        recentColors.forEach((color, index) => {
+        for (let i = 0, len = recentColors.length; i < len; ++i) {
+            const color = recentColors[i];
             const eColor = _createAgElement({
                 tag: 'div',
                 cls: 'ag-recent-color',
-                attrs: { id: String(index), 'recent-color': color, tabindex: this.tabIndex },
+                attrs: { id: String(i), 'recent-color': color, tabindex: this.tabIndex },
             });
             // CSSOM rather than a style attribute, so a CSP without 'unsafe-inline' styles still applies them
             Object.assign(eColor.style, { backgroundColor: color, width: '15px', height: '15px' });
             eRecentColors.appendChild(eColor);
-        });
+        }
         _setDisplayed(eRecentColors, !!recentColors.length);
     }
 

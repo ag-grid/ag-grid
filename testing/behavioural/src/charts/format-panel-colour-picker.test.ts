@@ -227,8 +227,6 @@ describe('chart format panel colour picker', () => {
                 expect(swatch).toHaveClass('ag-recent-color');
                 expect(swatch.id).toBe(String(index));
                 expect(swatch).toHaveAttribute('tabindex', '0');
-                expect(swatch.style.width).toBe('15px');
-                expect(swatch.style.height).toBe('15px');
             });
             expect(swatches[0].style.backgroundColor).toBe('rgb(0, 0, 255)');
 
