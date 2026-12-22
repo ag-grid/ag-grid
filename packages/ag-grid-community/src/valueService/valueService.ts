@@ -990,7 +990,7 @@ export class ValueService extends BeanStub implements NamedBean {
         return this.getKeyForValue(col, rowNode, this.getValueFromData(col, rowNode));
     }
 
-    /** The group key `col` gives `value` in `rowNode`, as `getKeyForNode` computes it from the row's own value. */
+    /** The group key `col` gives `value`, as if it were the value of `rowNode`. */
     public getKeyForValue(col: AgColumn, rowNode: IRowNode, value: any): any {
         let result = value;
         const colDef = col.colDef;
