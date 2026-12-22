@@ -24,11 +24,14 @@ describeInTimezones('date lock-in: range chart date parser', () => {
     afterAll(() => canvasPolyfill.reset());
     afterEach(() => gridsManager.reset());
 
-    function definition(base: 'dateString' | 'dateTimeString'): DataTypeDefinition {
+    function definition(
+        base: 'dateString' | 'dateTimeString',
+        dateParser = (value: string | undefined) => (value ? new Date(Date.UTC(1999, 0, 1)) : undefined)
+    ): DataTypeDefinition {
         return {
             baseDataType: base,
             extendsDataType: base,
-            dateParser: (value: string | undefined) => (value ? new Date(Date.UTC(1999, 0, 1)) : undefined),
+            dateParser,
             dateFormatter: (value: Date | undefined) => value?.toISOString(),
         } as DataTypeDefinition;
     }
@@ -87,11 +90,10 @@ describeInTimezones('date lock-in: range chart date parser', () => {
                 const match = value?.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
                 return match ? new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1])) : undefined;
             };
-            const when = await chartedValues(
-                { dayMonthYear: { ...definition(base), dateParser: parseDayMonthYear } },
-                'dayMonthYear',
-                ['25/12/2020', '26/12/2020']
-            );
+            const when = await chartedValues({ dayMonthYear: definition(base, parseDayMonthYear) }, 'dayMonthYear', [
+                '25/12/2020',
+                '26/12/2020',
+            ]);
 
             expect(when).toEqual([new Date(2020, 11, 25), new Date(2020, 11, 26)]);
         }
