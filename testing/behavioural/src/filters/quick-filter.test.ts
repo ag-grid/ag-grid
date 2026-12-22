@@ -773,15 +773,15 @@ describe('Quick Filter on date cell data types', () => {
     });
 
     test.each([
-        ['date', new Date(2020, 9, 10)],
-        ['dateString', '2020-10-10'],
-    ] as const)('a %s column searches the text a filterValueGetter returns', async (cellDataType, v) => {
+        ['date', new Date(2020, 9, 10), 2020],
+        ['dateString', '2020-10-10', 'Q4 2020'],
+    ] as const)('a %s column searches the value a filterValueGetter returns', async (cellDataType, v, filterValue) => {
         const api = await createGrid(
-            [{ field: 'v', cellDataType, filterValueGetter: () => 'Q4 2020' }],
+            [{ field: 'v', cellDataType, filterValueGetter: () => filterValue }],
             [{ id: 'a', v }]
         );
 
-        expect(quickFilterIds(api, 'Q4 2020')).toEqual(['a']);
+        expect(quickFilterIds(api, String(filterValue))).toEqual(['a']);
     });
 
     test('in pivot mode, aggregated date values are searched as displayed', async () => {
