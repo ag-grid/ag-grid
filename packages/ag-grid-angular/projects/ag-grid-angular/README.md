@@ -28,12 +28,15 @@
     <a href="https://sonarcloud.io/dashboard?id=ag-grid-community">
       <img src="https://sonarcloud.io/api/project_badges/measure?project=ag-grid-community&metric=alert_status" alt="Quality Gate Status">
     </a>
+    <a href="https://npm.io/package/ag-grid-angular">
+        <img src="https://img.shields.io/npms-io/maintenance-score/ag-grid-angular" alt="npms.io Maintenance Score">
+    </a>
     <a href="https://github.com/ag-grid/ag-grid/graphs/commit-activity">
         <img src="https://img.shields.io/github/commit-activity/m/ag-grid/ag-grid" alt="GitHub commit activity">
     </a>
     <br><br>
     <!-- START MAIN DESCRIPTION -->
-	<p>AG Grid is a <strong>fully-featured</strong> and <strong>highly customisable</strong> Angular Data Grid. It delivers <strong>outstanding performance</strong>, and its core packages have <strong>no third-party dependencies</strong>.</p>	
+	<p>AG Grid is a <strong>fully-featured</strong> and <strong>highly customizable</strong> Angular Data Grid. It delivers <strong>outstanding performance</strong>, and has <strong>no third-party dependencies</strong>.</p>	
 <!-- END MAIN DESCRIPTION -->
     <br>
 </div>
@@ -82,7 +85,7 @@
 
 AG Grid is available in two versions: Community & Enterprise.
 
-- `ag-grid-community` is free, available under the MIT licence, and comes with all of the core features expected from a data grid, including [Sorting](https://www.ag-grid.com/angular-data-grid/row-sorting/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Filtering](https://www.ag-grid.com/angular-data-grid/filtering/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Pagination](https://www.ag-grid.com/angular-data-grid/row-pagination/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Editing](https://www.ag-grid.com/angular-data-grid/cell-editing/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Custom Components](https://www.ag-grid.com/angular-data-grid/component-cell-renderer/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Theming](https://www.ag-grid.com/angular-data-grid/themes/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github) and more.
+- `ag-grid-community` is free, available under the MIT license, and comes with all of the core features expected from an Angular Data Grid, including [Sorting](https://www.ag-grid.com/angular-data-grid/row-sorting/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Filtering](https://www.ag-grid.com/angular-data-grid/filtering/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Pagination](https://www.ag-grid.com/angular-data-grid/row-pagination/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Editing](https://www.ag-grid.com/angular-data-grid/cell-editing/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Custom Components](https://www.ag-grid.com/angular-data-grid/component-cell-renderer/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Theming](https://www.ag-grid.com/angular-data-grid/themes/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github) and more.
 - `ag-grid-enterprise` is available under a commercial licence and comes with advanced features, like [AI Toolkit](https://www.ag-grid.com/angular-data-grid/ai-toolkit/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Integrated Charting](https://www.ag-grid.com/angular-data-grid/integrated-charts/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Formulas](https://www.ag-grid.com/angular-data-grid/formulas/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Row Grouping](https://www.ag-grid.com/angular-data-grid/grouping/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Aggregation](https://www.ag-grid.com/angular-data-grid/grouping/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Pivoting](https://www.ag-grid.com/angular-data-grid/pivoting/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Master/Detail](https://www.ag-grid.com/angular-data-grid/master-detail/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Server-side Row Model](https://www.ag-grid.com/angular-data-grid/server-side-model/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github), [Find](https://www.ag-grid.com/angular-data-grid/find/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github) and [Exporting](https://www.ag-grid.com/angular-data-grid/excel-export/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github) in addition to dedicated support from our Engineering team.
 
 ### Features
@@ -100,7 +103,7 @@ AG Grid is available in two versions: Community & Enterprise.
 | [Accessibility](https://www.ag-grid.com/angular-data-grid/accessibility/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github)               | ✅                | ✅                 |
 | [Infinite Scrolling](https://www.ag-grid.com/angular-data-grid/infinite-scrolling/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github)     | ✅                | ✅                 |
 | [Pagination](https://www.ag-grid.com/angular-data-grid/row-pagination/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github)                 | ✅                | ✅                 |
-| [Server-Side Data](https://www.ag-grid.com/angular-data-grid/row-models/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github)               | ✅                | ✅ (Advanced)      |
+| [Server-Side Data](https://www.ag-grid.com/angular-data-grid/server-side-model/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github)        | ✅                | ✅ (Advanced)      |
 | [Custom Components](https://www.ag-grid.com/angular-data-grid/component-cell-renderer/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github) | ✅                | ✅                 |
 | [AI Toolkit](https://www.ag-grid.com/angular-data-grid/ai-toolkit/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github)                     | ❌                | ✅                 |
 | [Integrated Charting](https://www.ag-grid.com/angular-data-grid/integrated-charts/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github)     | ❌                | ✅                 |
@@ -488,6 +491,14 @@ See the [LICENSE file](./LICENSE.txt) for more info.
 ### AG Studio
 
 [AG Studio](https://www.ag-grid.com/studio/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github) is our embedded analytics product. Use it when you need several charts, tables and filters working together in one dashboard, rather than a single grid.
+
+<a href="https://www.ag-grid.com/studio/?utm_source=ag-grid-angular-readme&utm_medium=repository&utm_campaign=github">
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://www.ag-grid.com/studio/images/studio-footer-dark.png"/>
+    <source media="(prefers-color-scheme: light)" srcset="https://www.ag-grid.com/studio/images/studio-footer.png"/>
+    <img width="100%" alt="AG Studio Preview" src="https://www.ag-grid.com/studio/images/studio-footer.png"/>
+</picture>
+</a>
 
 <div align="center">
 

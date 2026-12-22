@@ -77,6 +77,7 @@ const updateContent = (readme) => {
         .replaceAll('./readme-assets/', '../../readme-assets/')
         .replaceAll('?utm_source=ag-grid-readme', `?utm_source=ag-grid-${packageTitle.toLowerCase()}-readme`)
         .replaceAll('JavaScript', `${packageTitle}`)
+        .replaceAll(' a Angular', ' an Angular')
         .replace(seedProjectsPlaceholder, () => seedProjects ?? '');
 
     // Only list the seed projects for this framework
@@ -97,7 +98,7 @@ const updateContent = (readme) => {
 };
 
 const updateMainDescription = (content, packageTitle) => {
-    const newContent = `\t<p>AG Grid is a <strong>fully-featured</strong> and <strong>highly customisable</strong> ${packageTitle} Data Grid. It delivers <strong>outstanding performance</strong>, and its core packages have <strong>no third-party dependencies</strong>.</p>\t`;
+    const newContent = `\t<p>AG Grid is a <strong>fully-featured</strong> and <strong>highly customizable</strong> ${packageTitle} Data Grid. It delivers <strong>outstanding performance</strong>, and has <strong>no third-party dependencies</strong>.</p>\t`;
 
     // Define the start and end markers
     const startMarker = '<!-- START MAIN DESCRIPTION -->';
