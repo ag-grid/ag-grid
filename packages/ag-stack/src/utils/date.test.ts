@@ -1,4 +1,11 @@
-import { _isValidDate, _isValidDateTime, _parseDateTimeFromString, _serialiseDate } from './date';
+import {
+    _compareDateTimeInstants,
+    _isValidDate,
+    _isValidDateTime,
+    _parseDateTimeFromString,
+    _parseDateTimeInstant,
+    _serialiseDate,
+} from './date';
 
 describe('_serialiseDate', () => {
     it('returns null if no date is supplied', () => {
@@ -169,5 +176,108 @@ describe('isValidDate', () => {
         '2020-03-30T25:61:61',
     ])('returns true for a well-shaped time portion (range-permissive): %s', (date) => {
         expect(_isValidDate(date)).toBe(true);
+    });
+});
+
+describe('_parseDateTimeInstant', () => {
+    it.each([
+        ['2020-10-11T01:00:00Z', '2020-10-11T01:00:00.000Z'],
+        ['2020-10-10T23:00:00-05:00', '2020-10-11T04:00:00.000Z'],
+        ['2020-10-10T22:00:00-0700', '2020-10-11T05:00:00.000Z'],
+        ['2020-10-11T05:30:00+05', '2020-10-11T00:30:00.000Z'],
+        ['2020-10-11T05:30:00+05:30', '2020-10-11T00:00:00.000Z'],
+        ['2020-10-11 01:00Z', '2020-10-11T01:00:00.000Z'],
+        ['2020-10-11T01:00:00.1Z', '2020-10-11T01:00:00.100Z'],
+        ['2020-10-11T01:00:00.123456Z', '2020-10-11T01:00:00.123Z'],
+        ['2000-02-29T12:00:00Z', '2000-02-29T12:00:00.000Z'],
+        ['1600-02-29T00:00:00Z', '1600-02-29T00:00:00.000Z'],
+        ['2020-03-30T25:61:61Z', '2020-03-30T00:00:00.000Z'],
+    ])('honours the offset of %s', (value, expected) => {
+        expect(new Date(_parseDateTimeInstant(value)).toISOString()).toBe(expected);
+    });
+
+    it('reads a value without an offset as local time', () => {
+        expect(_parseDateTimeInstant('2020-03-27')).toBe(new Date(2020, 2, 27).getTime());
+        expect(_parseDateTimeInstant('2020-03-27T14:19:34.5')).toBe(new Date(2020, 2, 27, 14, 19, 34, 500).getTime());
+    });
+
+    it('keeps a year before 100AD', () => {
+        const expected = new Date(Date.UTC(2000, 1, 29));
+        expected.setUTCFullYear(0, 1, 29);
+
+        expect(_parseDateTimeInstant('0000-02-29T00:00:00Z')).toBe(expected.getTime());
+        expect(new Date(_parseDateTimeInstant('0087-01-01')).getFullYear()).toBe(87);
+    });
+
+    it.each([
+        null,
+        undefined,
+        '',
+        'not a date',
+        '2021-02-29T10:00:00Z',
+        '2017-13-05',
+        '2020-03-30T10',
+        '2020-03-30T10:00:00.Z',
+        '2020-03-30T10:00:00+05:3',
+        '2020-03-30T10:00:00X',
+    ])('returns NaN for %s', (value) => {
+        expect(_parseDateTimeInstant(value)).toBeNaN();
+    });
+
+    it('agrees with Date for UTC timestamps', () => {
+        for (let time = Date.UTC(1, 0, 1); time < Date.UTC(9999, 0, 1); time += 7_777_777_777_777) {
+            const iso = new Date(time).toISOString();
+            expect(_parseDateTimeInstant(iso)).toBe(time);
+        }
+    });
+});
+
+describe('_compareDateTimeInstants', () => {
+    it('orders values by instant', () => {
+        const values = [
+            '2020-10-10T22:00:00-07:00',
+            '2020-10-11T01:00:00Z',
+            '2020-10-10T23:00:00-05:00',
+            '2020-10-10T20:00:00Z',
+        ];
+
+        expect(values.sort(_compareDateTimeInstants)).toEqual([
+            '2020-10-10T20:00:00Z',
+            '2020-10-11T01:00:00Z',
+            '2020-10-10T23:00:00-05:00',
+            '2020-10-10T22:00:00-07:00',
+        ]);
+    });
+
+    it('treats the same instant written differently as equal', () => {
+        expect(_compareDateTimeInstants('2020-10-11T01:00:00Z', '2020-10-11T02:00:00.000+01:00')).toBe(0);
+        expect(_compareDateTimeInstants('2020-10-11T01:00:00.1234Z', '2020-10-11T01:00:00.1235Z')).toBe(0);
+    });
+
+    it('sorts invalid values after valid ones, equal to each other', () => {
+        expect(_compareDateTimeInstants('', '2020-10-11')).toBe(1);
+        expect(_compareDateTimeInstants('2020-10-11', 'not a date')).toBe(-1);
+        expect(_compareDateTimeInstants('', 'not a date')).toBe(0);
+    });
+
+    it('orders local and offset values as their instants do', () => {
+        const values: string[] = [];
+        for (let day = 1; day <= 28; day += 9) {
+            for (let hour = 0; hour < 24; hour += 5) {
+                const date = `2021-03-${String(day).padStart(2, '0')}`;
+                const time = `${String(hour).padStart(2, '0')}:30`;
+                values.push(
+                    date,
+                    `${date}T${time}`,
+                    `${date}T${time}Z`,
+                    `${date}T${time}+13:00`,
+                    `${date}T${time}-11:00`
+                );
+            }
+        }
+
+        const byInstant = (a: string, b: string) => _parseDateTimeInstant(a) - _parseDateTimeInstant(b);
+
+        expect(values.slice().sort(_compareDateTimeInstants)).toEqual(values.slice().sort(byInstant));
     });
 });

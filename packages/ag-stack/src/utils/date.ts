@@ -1,3 +1,5 @@
+import { _defaultComparator } from './generic';
+
 const DATE_TIME_SEPARATOR = 'T';
 
 /** Spaces are allowed for legacy reasons to support date filter models */
@@ -238,4 +240,198 @@ export function _parseDateTimeFromString(
     }
 
     return date;
+}
+
+const MS_PER_DAY = 86_400_000;
+/** Wider than any difference between two local UTC offsets, so local times further apart are in instant order. */
+const MAX_LOCAL_OFFSET_SPAN = 2 * MS_PER_DAY;
+/** Days from 0000-01-01 to 1970-01-01 in the proleptic Gregorian calendar. */
+const EPOCH_DAY = 719_528;
+const DAYS_IN_MONTH = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const DAYS_BEFORE_MONTH = [0, 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+
+/** The fields of the value last read by `readDateTime`, reused so that sorting allocates nothing per comparison. */
+const lastRead = { year: 0, month: 0, day: 0, hours: 0, minutes: 0, seconds: 0, ms: 0, local: false };
+
+function digitAt(value: string, index: number): number {
+    const digit = value.charCodeAt(index) - 48;
+    return digit >= 0 && digit <= 9 ? digit : -1;
+}
+
+function readNumber(value: string, start: number, length: number): number {
+    let result = 0;
+    for (let i = start, end = start + length; i < end; ++i) {
+        const digit = digitAt(value, i);
+        if (digit < 0) {
+            return -1;
+        }
+        result = result * 10 + digit;
+    }
+    return result;
+}
+
+function isLeapYear(year: number): boolean {
+    return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+}
+
+/**
+ * Reads a value `_parseDateTimeFromString` accepts into `lastRead`, with the same validation and the same
+ * out-of-range time parts ignored. Returns its time as if UTC, adjusted by its offset when it has one, else `NaN`.
+ */
+function readDateTime(value: string): number {
+    lastRead.local = false;
+    const length = value.length;
+    if (length < 10 || value.charCodeAt(4) !== 45 || value.charCodeAt(7) !== 45) {
+        return NaN;
+    }
+    const year = readNumber(value, 0, 4);
+    const month = readNumber(value, 5, 2);
+    const day = readNumber(value, 8, 2);
+    if (year < 0 || month < 1 || month > 12 || day < 1) {
+        return NaN;
+    }
+    const leapYear = isLeapYear(year);
+    if (day > DAYS_IN_MONTH[month] + (month === 2 && leapYear ? 1 : 0)) {
+        return NaN;
+    }
+
+    let hours = 0;
+    let minutes = 0;
+    let seconds = 0;
+    let ms = 0;
+    let offsetMinutes = 0;
+    let local = true;
+    if (length > 10) {
+        const separator = value.charCodeAt(10);
+        if ((separator !== 84 && separator !== 32) || value.charCodeAt(13) !== 58) {
+            return NaN;
+        }
+        hours = readNumber(value, 11, 2);
+        minutes = readNumber(value, 14, 2);
+        if (hours < 0 || minutes < 0) {
+            return NaN;
+        }
+        let i = 16;
+        if (value.charCodeAt(i) === 58) {
+            seconds = readNumber(value, i + 1, 2);
+            if (seconds < 0) {
+                return NaN;
+            }
+            i += 3;
+        }
+        if (value.charCodeAt(i) === 46) {
+            let digits = 0;
+            for (let digit = digitAt(value, ++i); digit >= 0; digit = digitAt(value, ++i)) {
+                if (digits++ < 3) {
+                    ms = ms * 10 + digit;
+                }
+            }
+            if (digits === 0) {
+                return NaN;
+            }
+            ms *= digits === 1 ? 100 : digits === 2 ? 10 : 1;
+        }
+        if (i < length) {
+            const designator = value.charCodeAt(i);
+            if (designator === 90) {
+                i++;
+            } else if (designator === 43 || designator === 45) {
+                const offsetHours = readNumber(value, i + 1, 2);
+                i += 3;
+                let offsetMins = 0;
+                if (i < length) {
+                    if (value.charCodeAt(i) === 58) {
+                        i++;
+                    }
+                    offsetMins = readNumber(value, i, 2);
+                    i += 2;
+                }
+                if (offsetHours < 0 || offsetMins < 0) {
+                    return NaN;
+                }
+                offsetMinutes = (designator === 43 ? 1 : -1) * (offsetHours * 60 + offsetMins);
+            }
+            if (i !== length) {
+                return NaN;
+            }
+            local = false;
+        }
+        if (hours >= 24) {
+            hours = 0;
+        }
+        if (minutes >= 60) {
+            minutes = 0;
+        }
+        if (seconds >= 60) {
+            seconds = 0;
+        }
+    }
+
+    lastRead.year = year;
+    lastRead.month = month;
+    lastRead.day = day;
+    lastRead.hours = hours;
+    lastRead.minutes = minutes;
+    lastRead.seconds = seconds;
+    lastRead.ms = ms;
+    lastRead.local = local;
+
+    const priorYear = year - 1;
+    const leapDaysBefore =
+        year > 0 ? Math.floor(priorYear / 4) - Math.floor(priorYear / 100) + Math.floor(priorYear / 400) + 1 : 0;
+    const epochDay =
+        year * 365 + leapDaysBefore + DAYS_BEFORE_MONTH[month] + (month > 2 && leapYear ? 1 : 0) + day - 1 - EPOCH_DAY;
+    return epochDay * MS_PER_DAY + ((hours * 60 + minutes - offsetMinutes) * 60 + seconds) * 1000 + ms;
+}
+
+/** The instant of the local time in `lastRead`. */
+function lastReadLocalInstant(): number {
+    const { year, month, day, hours, minutes, seconds, ms } = lastRead;
+    const date = new Date(year, month - 1, day, hours, minutes, seconds, ms);
+    if (year < 100) {
+        // new Date(0..99, ...) maps the year into the 1900s
+        date.setFullYear(year, month - 1, day);
+    }
+    return date.getTime();
+}
+
+/**
+ * The instant, in epoch milliseconds, of a date string `_parseDateTimeFromString` accepts, or `NaN` when it is not
+ * a valid date. A `Z` or UTC offset is honoured and milliseconds are kept; a value without either is local time.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export function _parseDateTimeInstant(value?: string | null): number {
+    if (typeof value !== 'string') {
+        return NaN;
+    }
+    const time = readDateTime(value);
+    return lastRead.local ? lastReadLocalInstant() : time;
+}
+
+/**
+ * Compares two date strings by the instant each represents, as `_parseDateTimeInstant` reads it. Invalid values are
+ * equal to each other and sort after valid ones.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+// PERFORMANCE CRITICAL — called per comparison when sorting date string columns.
+export function _compareDateTimeInstants(valueA: string, valueB: string): number {
+    if (valueA === valueB) {
+        return 0;
+    }
+    let timeA = readDateTime(valueA);
+    const localA = lastRead.local;
+    let timeB = readDateTime(valueB);
+    const localB = lastRead.local;
+    // only local times near each other need their instants: further apart, their order is their local time order
+    if ((localA || localB) && Math.abs(timeA - timeB) <= MAX_LOCAL_OFFSET_SPAN) {
+        if (localA) {
+            readDateTime(valueA);
+            timeA = lastReadLocalInstant();
+        }
+        if (localB) {
+            readDateTime(valueB);
+            timeB = lastReadLocalInstant();
+        }
+    }
+    return _defaultComparator(timeA, timeB);
 }

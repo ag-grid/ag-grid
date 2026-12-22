@@ -1,6 +1,7 @@
 import {
     KeyCode,
     _areEqual,
+    _compareDateTimeInstants,
     _defaultComparator,
     _isValidDate,
     _isValidDateTime,
@@ -692,8 +693,15 @@ export class DataTypeService extends BeanStub implements NamedBean {
         date({ formatValue }) {
             return { cellEditor: 'agDateCellEditor', keyCreator: formatValue };
         },
-        dateString({ formatValue }) {
-            return { cellEditor: 'agDateStringCellEditor', keyCreator: formatValue };
+        dateString({ colDef, dataTypeDefinition, formatValue }) {
+            return {
+                cellEditor: 'agDateStringCellEditor',
+                keyCreator: formatValue,
+                // a `defaultColDef.comparator` is merged in before this; a column's own is merged over it
+                comparator:
+                    colDef.comparator ??
+                    getDateStringComparator((dataTypeDefinition as DateStringDataTypeDefinition).dateParser),
+            };
         },
         dateTime(args) {
             return this.date(args);
@@ -796,7 +804,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
         const includeTime = this.getDateIncludesTimeFlag(baseDataType);
         return {
             baseDataType,
-            dateParser: (value: string | undefined) => _parseDateTimeFromString(value) ?? undefined,
+            dateParser: parseDateString,
             dateFormatter: (value: Date | undefined) => _serialiseDate(value ?? null, includeTime) ?? undefined,
             valueParser: (params: ValueParserLiteParams<any, string>) =>
                 _isValidDate(String(params.newValue)) ? params.newValue : null,
@@ -1012,6 +1020,51 @@ function getNoFindText(): null {
 
 function suppressSpaceOnEditableCheckbox({ node, event, column }: SuppressKeyboardEventParams<any, boolean>): boolean {
     return event.key === KeyCode.SPACE && column.isCellEditable(node);
+}
+
+function parseDateString(value: string | undefined): Date | undefined {
+    return _parseDateTimeFromString(value) ?? undefined;
+}
+
+/** The comparators date string data types set, which the Set Filter does not order its values by. */
+const dateStringComparators = new WeakSet<SortComparatorFn>();
+const dateParserComparators = new WeakMap<(value: string | undefined) => Date | undefined, SortComparatorFn>();
+
+/**
+ * Whether the comparator is the one a date string cell data type sets.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export const _isDateStringComparator = (comparator: unknown): boolean =>
+    dateStringComparators.has(comparator as SortComparatorFn);
+
+const markDateStringComparator = (comparator: SortComparatorFn): SortComparatorFn => {
+    dateStringComparators.add(comparator);
+    return _markBuiltInSortComparator(comparator);
+};
+
+/** Strings compare by instant; other values (such as aggregation results) as the default comparator compares them. */
+const dateStringInstantComparator = markDateStringComparator((valueA: any, valueB: any) =>
+    typeof valueA === 'string' && typeof valueB === 'string'
+        ? _compareDateTimeInstants(valueA, valueB)
+        : _defaultComparator(valueA, valueB)
+);
+
+/** Kept per parser, so a column defined again keeps an equal comparator. */
+function getDateStringComparator(dateParser: ((value: string | undefined) => Date | undefined) | undefined) {
+    if (!dateParser || dateParser === parseDateString) {
+        return dateStringInstantComparator;
+    }
+    let comparator = dateParserComparators.get(dateParser);
+    if (!comparator) {
+        const toTime = (value: string) => dateParser(value)?.getTime() ?? NaN;
+        comparator = markDateStringComparator((valueA: any, valueB: any) =>
+            typeof valueA === 'string' && typeof valueB === 'string'
+                ? _defaultComparator(toTime(valueA), toTime(valueB))
+                : _defaultComparator(valueA, valueB)
+        );
+        dateParserComparators.set(dateParser, comparator);
+    }
+    return comparator;
 }
 
 const BIGINT_COMPARATORS = {
