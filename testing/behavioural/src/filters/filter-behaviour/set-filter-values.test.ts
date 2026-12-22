@@ -919,8 +919,11 @@ describe('Set Filter — value model & UI (coverage)', () => {
             const item = Array.from(
                 document.querySelectorAll<HTMLElement>('.ag-filter-menu .ag-virtual-list-item')
             ).find((row) => row.querySelector('.ag-checkbox-label')?.textContent?.trim() === label)!;
-            item.focus();
-            return item;
+            const checkbox = item.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+            const target = checkbox.disabled ? item : checkbox;
+            target.focus();
+            expect(document.activeElement).toBe(target);
+            return target;
         };
         const createGrid = (filterParams: ISetFilterParams) =>
             gridsManager.createGridAndWait('grid1', {
