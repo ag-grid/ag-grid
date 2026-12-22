@@ -609,12 +609,12 @@ export class GroupStrategy extends BeanStub implements IRowGroupingStrategy {
         if (day.getTime() === value.getTime()) {
             return value;
         }
-        const nextDay = new Date(day);
-        nextDay.setDate(day.getDate() + 1);
+        const otherDate = new Date(day);
+        otherDate.setFullYear(day.getFullYear() + 1, day.getMonth() + 1, day.getDate() + 1);
         const keyOf = (date: Date) => this.valueSvc.getKeyForValue(col, leafNode, date);
         const dayKey = keyOf(day);
-        // A key that does not change with the next day is not keyed by day, e.g. a keyCreator reading `data`.
-        return dayKey === keyOf(value) && dayKey !== keyOf(nextDay) ? day : value;
+        // A key that ignores `value` (e.g. a keyCreator reading `data`) says nothing about the day.
+        return dayKey === keyOf(value) && dayKey !== keyOf(otherDate) ? day : value;
     }
 
     private getChildrenMappedKey(key: string, rowGroupColumn: AgColumn | null): string {

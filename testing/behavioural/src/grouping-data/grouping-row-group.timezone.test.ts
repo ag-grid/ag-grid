@@ -178,6 +178,7 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
     test.each<[string, ColDef, GridOptions?, string?]>([
         ['a day-level valueFormatter', { valueFormatter: ({ value }) => value && localIso(value).slice(5) }],
         ['a day-level keyCreator', { keyCreator: ({ value }) => localIso(value) }],
+        ['a month-level valueFormatter', { valueFormatter: ({ value }) => value && localIso(value).slice(0, 7) }],
         [
             'a custom type extending date',
             {},
