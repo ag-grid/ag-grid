@@ -1,6 +1,7 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { asyncSetTimeout, initPointerEventPolyfill } from 'ag-test-utils';
 import React from 'react';
+import { onTestFinished, vi } from 'vitest';
 
 import type { GridApi, GridOptions, GridReadyEvent } from 'ag-grid-community';
 import { ModuleRegistry } from 'ag-grid-community';
@@ -54,8 +55,8 @@ describe('touch press on a cell (react)', () => {
         });
     }
 
-    function press(target: HTMLElement) {
-        const init: PointerEventInit = { bubbles: true, cancelable: true, button: 0, buttons: 1, pointerType: 'touch' };
+    function press(target: HTMLElement, pointerType = 'touch') {
+        const init: PointerEventInit = { bubbles: true, cancelable: true, button: 0, buttons: 1, pointerType };
         act(() => {
             target.dispatchEvent(new PointerEvent('pointerdown', init));
             target.dispatchEvent(new PointerEvent('pointerup', { ...init, buttons: 0 }));
@@ -88,6 +89,21 @@ describe('touch press on a cell (react)', () => {
         click(cell);
 
         expect(api.getFocusedCell()).toMatchObject({ rowIndex: 1, column: api.getColumn('age') });
+    });
+
+    test('a mouse press while another cell has focus moves focus to the pressed cell without scrolling', async () => {
+        const api = await renderGrid();
+        const cell = await findElement('.ag-row[row-id="B"] .ag-cell[col-id="age"]');
+        act(() => {
+            api.setFocusedCell(0, 'athlete');
+        });
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+        onTestFinished(() => focus.mockRestore());
+
+        press(cell, 'mouse');
+
+        expect(document.activeElement).toBe(cell);
+        expect(focus.mock.calls.map(([options]) => options?.preventScroll)).toEqual([true]);
     });
 
     test('a tap on a group chevron expands the group and focuses its cell', async () => {

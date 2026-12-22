@@ -1,10 +1,18 @@
 import { fireEvent, waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
 import { AgAbstractBean } from 'ag-stack';
-import { GridRows, TestGridsManager, asyncSetTimeout, fakeElementAttribute, getAllRows } from 'ag-test-utils';
+import {
+    GridRows,
+    TestGridsManager,
+    asyncSetTimeout,
+    fakeElementAttribute,
+    getAllRows,
+    getRevealedElements,
+    installFocusScroll,
+} from 'ag-test-utils';
 import { onTestFinished } from 'vitest';
 
-import { getGridElement } from 'ag-grid-community';
+import { CustomEditorModule, getGridElement } from 'ag-grid-community';
 import type { GridApi, GridOptions } from 'ag-grid-community';
 import { RichSelectModule } from 'ag-grid-enterprise';
 
@@ -70,7 +78,7 @@ function getHighlightedRow(popup: HTMLElement): HTMLElement | undefined {
 describe('Rich Select cell editor', () => {
     const gridMgr = new TestGridsManager({
         includeDefaultModules: true,
-        modules: [RichSelectModule],
+        modules: [CustomEditorModule, RichSelectModule],
     });
 
     beforeEach(() => {
@@ -107,6 +115,43 @@ describe('Rich Select cell editor', () => {
 
         pressKey(gridDiv, 'Tab');
         await waitFor(() => expect(getAllRows(api)[0].data.a).toBe('Alpha'));
+    });
+
+    class InputEditor {
+        private readonly eGui = document.createElement('input');
+
+        public init(params: { value: string }): void {
+            this.eGui.value = params.value;
+        }
+
+        public getGui(): HTMLElement {
+            return this.eGui;
+        }
+
+        public getValue(): string {
+            return this.eGui.value;
+        }
+    }
+
+    test.each([
+        ['a Rich Select', 'agRichSelectCellEditor'],
+        ['a custom editor the grid focuses', InputEditor],
+    ])('Tab while editing scrolls %s in the next row into view', async (_, cellEditor) => {
+        const api = await createGrid({
+            columnDefs: [{ ...baseColDef(), cellEditor }],
+            rowData: [{ a: 'Alpha' }, { a: 'Beta' }],
+            domLayout: 'autoHeight',
+        });
+        api.setFocusedCell(0, 'a');
+        api.startEditingCell({ rowIndex: 0, colKey: 'a' });
+        const nextCell = getGridElement(api)!.querySelector<HTMLElement>('[row-index="1"] [col-id="a"]')!;
+        await asyncSetTimeout(0);
+        onTestFinished(installFocusScroll());
+
+        await userEvent.tab();
+
+        await waitFor(() => expect(nextCell.contains(document.activeElement)).toBe(true));
+        expect(getRevealedElements().some((element) => nextCell.contains(element))).toBe(true);
     });
 
     test('every list item has a tick, for the selected item to show', async () => {
