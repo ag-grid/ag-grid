@@ -129,11 +129,12 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
     });
 
     it('aggregates read string dates as dates, and MIN/MAX of a range prefer dates over text', async () => {
-        const range = 'REF(COLUMN("bad"),ROW("r"),COLUMN("ds2"),ROW("r"))';
+        const range = 'REF(COLUMN("bad"),ROW("r"),COLUMN("numeric"),ROW("r"))';
         const { raw } = await createFormulaGrid({
             bad: { value: 'nope', cellDataType: 'dateString' },
             blank: { value: '', cellDataType: 'dateString' },
             ...stringDateColumns(),
+            numeric: { value: '5', cellDataType: 'text' },
             sum: { value: `=SUM(${DS},1)` },
             average: { value: `=AVERAGE(${DS},${DS2})` },
             count: { value: `=COUNT(${DS},${DTS})` },
