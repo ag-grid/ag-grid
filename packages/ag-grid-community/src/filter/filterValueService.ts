@@ -55,7 +55,7 @@ export class FilterValueService extends BeanStub implements NamedBean {
     }
 
     /** The filter value getter {@link getValue} reads through: the active selectable filter's, else the column's. */
-    public getFilterValueGetter(column: AgColumn): string | ValueGetterFunc | undefined {
+    public getFilterValueGetter(column: AgColumn) {
         return this.beans.selectableFilter?.getFilterValueGetter(column.colId) ?? column.colDef.filterValueGetter;
     }
 
