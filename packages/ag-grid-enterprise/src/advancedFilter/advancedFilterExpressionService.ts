@@ -320,7 +320,7 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
             ? valueSvc.formatValue(
                   column,
                   null,
-                  this.dataTypeSvc?.getDateFormatterFunction(column)(date ?? undefined) ?? filter
+                  this.dataTypeSvc?.getDateFormatterFunction(column)?.(date ?? undefined) ?? filter
               )
             : valueSvc.formatValue(column, null, date, undefined, true);
         if (

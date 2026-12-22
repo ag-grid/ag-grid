@@ -154,6 +154,12 @@ describeInTimezones('Advanced Filter date models', (timezone) => {
         });
     });
 
+    test('a dateString model set on a date column is read without a date-string formatter', async () => {
+        const api = await createGrid();
+        const model = { filterType: 'dateString', colId: 'date', type: 'equals', filter: '2020-10-10' } as const;
+        await expect(apply(api, model)).resolves.toBeDefined();
+    });
+
     test('dateTime equals is written with a T and matches the exact local instant', async () => {
         const api = await createGrid();
         const expected: [string, string, number[]][] = [
