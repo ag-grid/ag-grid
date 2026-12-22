@@ -248,12 +248,12 @@ class ValuesIterator implements Iterator<unknown> {
             }
 
             const arg = operandToArg(
-            this.beans,
-            this.operandNodes[this.i++],
-            this.resolver,
-            this.caller,
-            this.datesAsValues
-        );
+                this.beans,
+                this.operandNodes[this.i++],
+                this.resolver,
+                this.caller,
+                this.datesAsValues
+            );
 
             if (arg.kind === 'value') {
                 this.res.done = false;
