@@ -52,7 +52,7 @@ import type { TooltipFeature } from '../../tooltip/tooltipFeature';
 import { _isCellFocusSuppressed } from '../../utils/gridFocus';
 import type { ICellRenderer, ICellRendererParams } from '../cellRenderers/iCellRenderer';
 import type { DndSourceComp } from '../dndSourceComp';
-import { DOM_DATA_KEY_CELL_CTRL } from '../renderUtils';
+import { DOM_DATA_KEY_CELL_CTRL, _isCellTextTruncated } from '../renderUtils';
 import type { RowCtrl } from '../row/rowCtrl';
 import type { CellSpan } from '../spanning/rowSpanCache';
 import type { CellComp } from './cellComp';
@@ -376,10 +376,16 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         return colDef.cellRenderer != null || colDef.cellRendererSelector != null;
     }
 
-    // Tracks the resolved renderer, excluding the grid's plain-text/Find fallback.
-    public hasConfiguredCellRenderer(): boolean {
-        return this.hasConfiguredRenderer;
+    public isTextTruncated(): boolean | undefined {
+        const comp = this.comp;
+        if (!comp) {
+            return undefined;
+        }
+        // a configured renderer owns the text. Plain values and grid highlights share the cell's label.
+        const label = this.hasConfiguredRenderer ? null : comp.getParentOfValue();
+        return _isCellTextTruncated(label, comp.getCellRenderer());
     }
+
     public getValueToDisplay(): any {
         return this.valueFormatted ?? this.value;
     }

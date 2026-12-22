@@ -7,7 +7,7 @@ import type {
     IGroupCellRenderer,
     UserCompDetails,
 } from 'ag-grid-community';
-import { Component } from 'ag-grid-community';
+import { Component, _IS_TEXT_TRUNCATED } from 'ag-grid-community';
 
 import { GroupCellRendererCtrl } from './groupCellRendererCtrl';
 
@@ -30,8 +30,8 @@ export class GroupCellRenderer extends Component implements ICellRendererComp {
     private readonly eValue: HTMLElement = RefPlaceholder;
     private readonly eChildCount: HTMLElement = RefPlaceholder;
 
-    // this cell renderer
-    private readonly innerCellRenderer: ICellRendererComp;
+    private ctrl: GroupCellRendererCtrl;
+    private innerCellRenderer: ICellRendererComp | undefined;
 
     constructor() {
         super(GroupCellRendererElement);
@@ -49,6 +49,7 @@ export class GroupCellRenderer extends Component implements ICellRendererComp {
         };
 
         const ctrl = this.createManagedBean(new GroupCellRendererCtrl());
+        this.ctrl = ctrl;
         const fullWidth = !params.colDef;
         const eGui = this.getGui();
         ctrl.init(compProxy, eGui, this.eCheckbox, this.eExpanded, this.eContracted, this.constructor, params);
@@ -58,32 +59,35 @@ export class GroupCellRenderer extends Component implements ICellRendererComp {
         }
     }
 
+    public [_IS_TEXT_TRUNCATED](): boolean | undefined {
+        return this.ctrl.isTextTruncated(this.eValue, this.innerCellRenderer);
+    }
+
+    public refresh(): boolean {
+        return false;
+    }
+
+    public override destroy(): void {
+        this.innerCellRenderer = this.destroyBean(this.innerCellRenderer);
+        super.destroy();
+    }
+
     private setRenderDetails(compDetails: UserCompDetails | undefined, valueToDisplay: any): void {
         if (compDetails) {
             compDetails.newAgStackInstance().then((comp) => {
                 if (!comp) {
                     return;
                 }
-                const destroyComp = () => this.destroyBean(comp);
-                if (this.isAlive()) {
-                    this.eValue.appendChild(comp.getGui());
-                    this.addDestroyFunc(destroyComp);
-                } else {
-                    destroyComp();
+                if (!this.isAlive()) {
+                    this.destroyBean(comp);
+                    return;
                 }
+                this.innerCellRenderer = comp;
+                this.eValue.appendChild(comp.getGui());
             });
         } else {
             // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
             this.eValue.innerText = valueToDisplay;
         }
-    }
-
-    public override destroy(): void {
-        this.destroyBean(this.innerCellRenderer);
-        super.destroy();
-    }
-
-    public refresh(): boolean {
-        return false;
     }
 }

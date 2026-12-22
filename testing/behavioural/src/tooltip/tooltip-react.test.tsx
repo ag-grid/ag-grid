@@ -19,7 +19,7 @@ import {
     setupAgTestIds,
 } from 'ag-grid-community';
 import type { CellRendererSelectorResult, ColDef, ColGroupDef, GridApi } from 'ag-grid-community';
-import { FormulaModule, RowGroupingModule } from 'ag-grid-enterprise';
+import { FindModule, FormulaModule, RowGroupingModule } from 'ag-grid-enterprise';
 import { AgGridReact } from 'ag-grid-react';
 import type {
     CustomCellRendererProps,
@@ -346,6 +346,45 @@ describe('Tooltips (React)', () => {
             vi.restoreAllMocks();
         }
     });
+
+    test.each(['singleColumn', 'groupRows'] as const)(
+        'native group titles measure the current Find highlight after StrictMode renders (%s)',
+        async (groupDisplayType) => {
+            let api!: GridApi;
+            const { container } = render(
+                <React.StrictMode>
+                    <AgGridReact
+                        modules={[FindModule]}
+                        columnDefs={[{ field: 'country', rowGroup: true, hide: true }, { field: 'athlete' }]}
+                        rowData={[{ country: 'Australia', athlete: 'Alice' }]}
+                        groupDisplayType={groupDisplayType}
+                        findSearchValue="Aus"
+                        enableBrowserTooltips
+                        tooltipShowMode="auto"
+                        onGridReady={(event) => (api = event.api)}
+                    />
+                </React.StrictMode>
+            );
+
+            const checkTitle = async (match: string, truncated: boolean) => {
+                await waitFor(() => expect(container.querySelector('.ag-find-match')).toHaveTextContent(match));
+                const label = container.querySelector<HTMLElement>('.ag-group-value')!;
+                const source = label.closest<HTMLElement>(
+                    groupDisplayType === 'groupRows' ? '.ag-full-width-row' : '.ag-cell'
+                )!;
+                setTruncated(label, false);
+                setTruncated(label.querySelector<HTMLElement>('.ag-find-cell')!, truncated);
+                fireEvent.mouseEnter(source);
+                expect(source).toHaveAttribute('title', truncated ? 'Australia' : '');
+                fireEvent.mouseLeave(source);
+            };
+
+            await checkTitle('Aus', true);
+            await act(async () => api.setGridOption('findSearchValue', 'lia'));
+            await checkTitle('lia', false);
+            await checkTitle('lia', true);
+        }
+    );
 
     test("a custom header's setTooltip reads shouldDisplay at each hover after StrictMode mounts it, and a later setTooltip replaces it", async () => {
         let display = false;

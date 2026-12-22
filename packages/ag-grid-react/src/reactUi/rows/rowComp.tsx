@@ -210,16 +210,16 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
                 embeddedFullWidthCompDetailsRef.current = compDetails;
                 setEmbeddedFullWidthCompDetails(compDetails);
             },
-            getFullWidthCellRenderers: () => {
-                if (rowCtrl.isEmbeddedFullWidth) {
-                    return [
-                        fullWidthEmbeddedLeftCompRef.current,
-                        fullWidthEmbeddedCenterCompRef.current,
-                        fullWidthEmbeddedRightCompRef.current,
-                    ];
+            getFullWidthCellRenderer: (pinned) => {
+                if (!rowCtrl.isEmbeddedFullWidth) {
+                    return fullWidthCompRef.current;
                 }
-                const renderer = fullWidthCompRef.current;
-                return renderer ? [renderer] : undefined;
+                if (pinned === 'left') {
+                    return fullWidthEmbeddedLeftCompRef.current;
+                }
+                return pinned === 'right'
+                    ? fullWidthEmbeddedRightCompRef.current
+                    : fullWidthEmbeddedCenterCompRef.current;
             },
             getFullWidthCellRendererParams: () =>
                 fullWidthParamsRef.current ?? fullWidthEmbeddedCenterParamsRef.current,

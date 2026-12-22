@@ -424,8 +424,10 @@ export type { CheckboxCellRenderer } from './rendering/cellRenderers/checkboxCel
 export { PositionableFeature } from './rendering/features/positionableFeature';
 export { getPrintLayoutOffset as _getPrintLayoutOffset } from './rendering/features/horizontalPositionUtils';
 export {
+    _IS_TEXT_TRUNCATED,
     _getCellCtrlForEventTarget,
     _getRowCtrlForEventTarget,
+    _isCellTextTruncated,
     _suppressCellMouseEvent,
 } from './rendering/renderUtils';
 export type { RowAutoHeightService } from './rendering/row/rowAutoHeightService';

@@ -74,9 +74,9 @@ export class FullWidthRowTooltips extends BeanStub {
         }
 
         if (value != null) {
-            this.setTooltip(eGui, rowNode, value, shouldDisplayTooltip);
+            this.setTooltip(eGui, value, shouldDisplayTooltip);
         } else if (this.rowCtrl.getRowType() === 'FullWidthGroup' && this.groupColHasTooltip(rowNode)) {
-            this.setTooltip(eGui, rowNode, undefined, undefined);
+            this.setTooltip(eGui, undefined, undefined);
         } else {
             this.clearTooltip(eGui);
         }
@@ -89,7 +89,7 @@ export class FullWidthRowTooltips extends BeanStub {
             return;
         }
         if (this.groupColHasTooltip(rowNode)) {
-            this.setTooltip(eGui, rowNode, undefined, undefined);
+            this.setTooltip(eGui, undefined, undefined);
         } else {
             this.clearTooltip(eGui);
         }
@@ -105,7 +105,7 @@ export class FullWidthRowTooltips extends BeanStub {
                 // a renderer's tooltip re-reads the definition, as a cell's does
                 feature.refreshTooltip();
             } else if (hasTooltip) {
-                this.setTooltip(eGui, rowNode, undefined, undefined);
+                this.setTooltip(eGui, undefined, undefined);
             } else if (feature) {
                 this.clearTooltip(eGui);
             }
@@ -125,7 +125,6 @@ export class FullWidthRowTooltips extends BeanStub {
     /** A kept element's source takes the renderer's value; its refresh closes an open tooltip only if that changes. */
     private setTooltip(
         eGui: HTMLElement,
-        rowNode: RowNode,
         rendererValue: string | undefined,
         rendererShouldDisplay: (() => boolean) | undefined
     ): void {
@@ -146,7 +145,7 @@ export class FullWidthRowTooltips extends BeanStub {
             rowCtrl.getRowType() === 'FullWidthGroup' ? GroupRowTooltipSource : FullWidthRowTooltipSource;
         tooltipFeatures.set(
             eGui,
-            beans.tooltipSvc!.createTooltip(new SourceClass(beans, eGui, rowNode, rendererValue, rendererShouldDisplay))
+            beans.tooltipSvc!.createTooltip(new SourceClass(beans, eGui, rowCtrl, rendererValue, rendererShouldDisplay))
         );
     }
 

@@ -120,8 +120,7 @@ export interface IRowComp {
     showFullWidth(compDetails: UserCompDetails): void;
     /** Print layout leaves the pinned sections out. */
     showEmbeddedFullWidth?(compDetails: Partial<HorizontalSectionMap<UserCompDetails>>): void;
-    /** `undefined` or one entry per renderer slot, empty where a slot has none; the caller skips both. */
-    getFullWidthCellRenderers(): (ICellRenderer | null | undefined)[] | undefined;
+    getFullWidthCellRenderer(pinned: ColumnPinnedSide): ICellRenderer | null | undefined;
     getFullWidthCellRendererParams(): ICellRendererParams | undefined;
     getFullWidthCellRendererParamsForPinned?(pinned: ColumnPinnedSide): ICellRendererParams | undefined;
     setTop(top: string): void;

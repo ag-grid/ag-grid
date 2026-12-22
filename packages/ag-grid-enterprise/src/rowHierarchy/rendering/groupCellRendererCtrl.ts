@@ -4,6 +4,7 @@ import type {
     AgColumn,
     CheckboxSelectionComponent,
     GroupCellRendererParams,
+    ICellRenderer,
     IGroupCellRenderer,
     IGroupCellRendererCtrl,
     IRowNode,
@@ -18,6 +19,7 @@ import {
     _getCheckboxLocation,
     _getCheckboxes,
     _getInnerCellRendererDetails,
+    _isCellTextTruncated,
     _isDomLayout,
     _isRowSelection,
     _isStopPropagationForAgGrid,
@@ -43,6 +45,7 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
     private comp: IGroupCellRenderer;
     private compClass: any;
     private cbComp?: CheckboxSelectionComponent;
+    private hasDefaultLabel = false;
 
     public init(
         comp: IGroupCellRenderer,
@@ -94,6 +97,10 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
         this.setupCheckbox();
         this.addGroupValue();
         this.setupIndent();
+    }
+
+    public isTextTruncated(label: HTMLElement | null, innerRenderer: ICellRenderer | undefined): boolean | undefined {
+        return this.hasDefaultLabel && label ? _isCellTextTruncated(label, innerRenderer) : undefined;
     }
 
     private initFooterCell(): void {
@@ -191,10 +198,7 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
         } = this;
         // `(Blanks)` is substituted in `showRowGroupColValueSvc`, and does not propagate down for [showOpenedGroup].
         const innerCompDetails = this.getInnerCompDetails();
-        // Automatic text tooltips must not infer truncation inside a custom component.
-        if (this.beans.tooltipSourceSvc) {
-            this.comp.toggleCss('ag-group-default-inner-renderer', !innerCompDetails);
-        }
+        this.hasDefaultLabel = !innerCompDetails;
         this.comp.setInnerRenderer(innerCompDetails ?? this.getFindCompDetails(), valueFormatted ?? value ?? null);
     }
 

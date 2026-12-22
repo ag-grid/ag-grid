@@ -1,7 +1,7 @@
-import { _clearElement, _toString } from 'ag-stack';
+import { _clearElement, _isHorizontalScrollShowing, _toString } from 'ag-stack';
 
 import type { AgColumn, ElementParams, ICellRenderer, ICellRendererParams } from 'ag-grid-community';
-import { Component, _createElement } from 'ag-grid-community';
+import { Component, _IS_TEXT_TRUNCATED, _createElement } from 'ag-grid-community';
 
 const FindCellRendererElement: ElementParams = { tag: 'span', cls: 'ag-find-cell' };
 export class FindCellRenderer extends Component implements ICellRenderer {
@@ -11,6 +11,10 @@ export class FindCellRenderer extends Component implements ICellRenderer {
 
     public init(params: ICellRendererParams): void {
         this.refresh(params);
+    }
+
+    public [_IS_TEXT_TRUNCATED](): boolean {
+        return _isHorizontalScrollShowing(this.getGui());
     }
 
     public refresh(params: ICellRendererParams): boolean {

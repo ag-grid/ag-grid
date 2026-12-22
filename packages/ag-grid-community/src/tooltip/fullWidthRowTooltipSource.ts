@@ -1,5 +1,5 @@
 import type { BeanCollection } from '../context/context';
-import type { RowNode } from '../entities/rowNode';
+import type { RowCtrl } from '../rendering/row/rowCtrl';
 import { TextTooltipSource } from './textTooltipSource';
 import type { TooltipLocation } from './tooltipComponent';
 import type { ResolvedTooltip, TooltipSourceParams } from './tooltipFeature';
@@ -8,7 +8,7 @@ export class FullWidthRowTooltipSource extends TextTooltipSource {
     constructor(
         beans: BeanCollection,
         private readonly eGui: HTMLElement,
-        protected readonly rowNode: RowNode,
+        protected readonly rowCtrl: RowCtrl,
         public rendererValue: string | undefined,
         public rendererShouldDisplay: (() => boolean) | undefined
     ) {
@@ -23,11 +23,6 @@ export class FullWidthRowTooltipSource extends TextTooltipSource {
         return 'fullWidthRow';
     }
 
-    /** A renderer's text cannot be measured, so a truncation mode treats it as unmeasured. */
-    public getTextElement(): HTMLElement | undefined {
-        return undefined;
-    }
-
     public getTooltip(): ResolvedTooltip {
         return this.resolveText(this.rendererValue, false);
     }
@@ -37,7 +32,7 @@ export class FullWidthRowTooltipSource extends TextTooltipSource {
     }
 
     public getTooltipParams(): TooltipSourceParams {
-        const rowNode = this.rowNode;
+        const rowNode = this.rowCtrl.rowNode;
         return {
             colDef: undefined,
             column: undefined,

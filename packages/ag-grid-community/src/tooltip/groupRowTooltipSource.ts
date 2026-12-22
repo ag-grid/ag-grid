@@ -13,13 +13,9 @@ export class GroupRowTooltipSource extends FullWidthRowTooltipSource {
     /** The display last read; none for a renderer's title under `enableBrowserTooltips` in `standard` mode. */
     private groupDisplay: TooltipCallbackValues | undefined = undefined;
 
-    public override getTextElement(): HTMLElement | undefined {
-        const renderer = this.beans.gos.get('groupRowRenderer');
-        return renderer && renderer !== 'agGroupCellRenderer' ? undefined : _getGroupTextElement(this.getGui());
-    }
-
     public override getTooltip(): ResolvedTooltip {
-        const { beans, rowNode, rendererValue } = this;
+        const { beans, rendererValue } = this;
+        const rowNode = this.rowCtrl.rowNode;
         const gos = beans.gos;
         if (rendererValue != null) {
             const readsDisplay = !gos.get('enableBrowserTooltips') || gos.get('tooltipShowMode') !== 'standard';
@@ -36,7 +32,8 @@ export class GroupRowTooltipSource extends FullWidthRowTooltipSource {
     }
 
     public override getTooltipParams(): TooltipSourceParams {
-        const { rowNode, groupDisplay } = this;
+        const rowNode = this.rowCtrl.rowNode;
+        const groupDisplay = this.groupDisplay;
         const params = super.getTooltipParams();
         params.colDef = _getGroupRowColDef(this.beans.gos, rowNode);
         params.column = rowNode.rowGroupColumn ?? undefined;
@@ -54,7 +51,7 @@ export class GroupRowTooltipSource extends FullWidthRowTooltipSource {
     }
 
     public getTooltipComponentDefinition(): ColDef | undefined {
-        return _getGroupRowColDef(this.beans.gos, this.rowNode);
+        return _getGroupRowColDef(this.beans.gos, this.rowCtrl.rowNode);
     }
 
     public override getTooltipSourceValue(): any {
@@ -68,9 +65,13 @@ export class GroupRowTooltipSource extends FullWidthRowTooltipSource {
         return _addGridCommonParams(this.beans.gos, params);
     }
 
+    protected override isTextTruncated(): boolean | undefined {
+        return this.rowCtrl.rowModeFeature.isTextTruncated?.(this.getGui());
+    }
+
     private readDisplay(): TooltipCallbackValues {
         return this.beans.valueSvc.getValueForDisplay({
-            node: this.rowNode,
+            node: this.rowCtrl.rowNode,
             includeValueFormatted: true,
             from: 'edit',
         });
@@ -80,13 +81,4 @@ export class GroupRowTooltipSource extends FullWidthRowTooltipSource {
 /** The definition a group row's tooltip reads: its grouped column's, else the auto group column's, as in tree data. */
 export function _getGroupRowColDef(gos: GridOptionsService, rowNode: RowNode): ColDef | undefined {
     return rowNode.rowGroupColumn?.colDef ?? gos.get('autoGroupColumnDef');
-}
-
-/** The text element of a default group cell renderer inside `element`, read for truncation. */
-export function _getGroupTextElement(element: HTMLElement | undefined, scope = ''): HTMLElement | undefined {
-    return (
-        element?.querySelector<HTMLElement>(
-            `${scope}.ag-cell-wrapper.ag-group-default-inner-renderer > .ag-group-value`
-        ) ?? undefined
-    );
 }

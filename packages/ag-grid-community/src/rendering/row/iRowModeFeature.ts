@@ -39,6 +39,7 @@ export interface IRowModeFeature {
 
     // Optional Features
     getModeCellRenderers?(): (ICellRenderer | null | undefined)[] | undefined;
+    isTextTruncated?(element: HTMLElement): boolean | undefined;
     setupFocus?(): void;
     onRowFocused?(event?: CellFocusedEvent): void;
     renderFocusedCell?(): void;

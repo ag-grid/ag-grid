@@ -1,3 +1,5 @@
+import { _isHorizontalScrollShowing, _isVerticalScrollShowing } from 'ag-stack';
+
 import type { GridOptionsService } from '../gridOptionsService';
 import { _addGridCommonParams, _getDomData } from '../gridOptionsUtils';
 import type { Column } from '../interfaces/iColumn';
@@ -5,10 +7,37 @@ import type { IRowNode } from '../interfaces/iRowNode';
 import type { CellCtrl } from './cell/cellCtrl';
 import type {
     EventCellRendererParams,
+    ICellRenderer,
     ICellRendererParams,
     SuppressMouseEventHandlingParams,
 } from './cellRenderers/iCellRenderer';
 import type { RowCtrl } from './row/rowCtrl';
+
+interface TextRenderer extends ICellRenderer {
+    [_IS_TEXT_TRUNCATED]?(): boolean | undefined;
+}
+
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export const _IS_TEXT_TRUNCATED = Symbol('isTextTruncated');
+
+/**
+ * A grid label can clip wrapped lines even when its renderer clips text horizontally.
+ * Without a grid label, only a built-in renderer can tell whether its text is truncated.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export function _isCellTextTruncated(
+    label: HTMLElement | null,
+    renderer: TextRenderer | null | undefined
+): boolean | undefined {
+    if (!label) {
+        return renderer?.[_IS_TEXT_TRUNCATED]?.();
+    }
+    return (
+        _isHorizontalScrollShowing(label) ||
+        _isVerticalScrollShowing(label) ||
+        renderer?.[_IS_TEXT_TRUNCATED]?.() === true
+    );
+}
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _suppressCellMouseEvent(

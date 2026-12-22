@@ -20,7 +20,7 @@ export class SetFilterListItemTooltipSource extends _TextTooltipSource {
         return 'setFilterValue';
     }
 
-    public getTextElement(): HTMLElement | undefined {
+    public override getTextElement(): HTMLElement | undefined {
         return this.item.getTooltipTextElement();
     }
 

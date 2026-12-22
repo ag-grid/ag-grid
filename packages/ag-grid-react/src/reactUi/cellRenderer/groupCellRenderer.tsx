@@ -12,10 +12,12 @@ import React, {
 
 import type {
     GroupCellRendererParams,
+    ICellRenderer,
     IGroupCellRenderer,
     IGroupCellRendererCtrl,
     UserCompDetails,
 } from 'ag-grid-community';
+import { _IS_TEXT_TRUNCATED } from 'ag-grid-community';
 
 import { BeansContext } from '../beansContext';
 import { showJsComp } from '../jsComp';
@@ -30,6 +32,7 @@ const GroupCellRenderer = forwardRef((props: GroupCellRendererParams, ref) => {
     const eExpandedRef = useRef<HTMLElement>(null);
     const eContractedRef = useRef<HTMLElement>(null);
     const ctrlRef = useRef<IGroupCellRendererCtrl>();
+    const innerRendererRef = useRef<ICellRenderer>();
 
     const [innerCompDetails, setInnerCompDetails] = useState<UserCompDetails>();
     const [childCount, setChildCount] = useState<string>();
@@ -48,11 +51,14 @@ const GroupCellRenderer = forwardRef((props: GroupCellRendererParams, ref) => {
             refresh() {
                 return false;
             },
+            [_IS_TEXT_TRUNCATED]() {
+                return ctrlRef.current?.isTextTruncated?.(eValueRef.current, innerRendererRef.current);
+            },
         };
     });
 
     useLayoutEffect(() => {
-        return showJsComp(innerCompDetails, context, eValueRef.current!);
+        return showJsComp(innerCompDetails, context, eValueRef.current!, innerRendererRef);
     }, [innerCompDetails]);
 
     const setRef = useCallback((eRef: HTMLDivElement | null) => {
