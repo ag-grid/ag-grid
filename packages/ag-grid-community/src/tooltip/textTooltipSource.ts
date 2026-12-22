@@ -83,7 +83,7 @@ export abstract class TextTooltipSource implements TooltipSource, ResolvedToolti
         if (display < TOOLTIP_DISPLAY_IF_TRUNCATED) {
             return display === TOOLTIP_DISPLAY_ALWAYS;
         }
-        return this.isTextTruncated() ?? (display === TOOLTIP_DISPLAY_IF_TRUNCATED_OR_UNMEASURED);
+        return this.isTextTruncated() ?? display === TOOLTIP_DISPLAY_IF_TRUNCATED_OR_UNMEASURED;
     }
 
     /** Composite sources measure their own content. Undefined means the grid cannot measure it. */
