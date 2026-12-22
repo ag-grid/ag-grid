@@ -292,10 +292,6 @@ const DATE_AVERAGE_PROTO = /* #__PURE__ */ Object.freeze({
     toNumber: function () {
         return this.value;
     },
-    // used by the date filter's comparisons on group rows
-    valueOf: function () {
-        return this.value;
-    },
     toDate: function () {
         return new Date(Math.round(this.value));
     },

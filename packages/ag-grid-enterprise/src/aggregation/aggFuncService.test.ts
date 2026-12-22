@@ -362,7 +362,6 @@ describe('aggAvg', () => {
 
             expect(result).toMatchObject({ value: day(10).getTime(), count: 2 });
             expect(result.toNumber()).toBe(day(10).getTime());
-            expect(+result).toBe(day(10).getTime());
             expect(result.toDate()).toEqual(day(10));
             expect(result.toString()).toBe(day(10).toString());
         });

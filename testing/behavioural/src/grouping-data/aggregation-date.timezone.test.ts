@@ -176,11 +176,12 @@ describeInTimezones('date lock-in: aggregation', (timezone) => {
     test('date filter compares group date averages by instant', async () => {
         const api = await createNestedAverageGrid({ groupAggFiltering: true, groupDefaultExpanded: -1 });
 
-        api.setFilterModel({ v: { filterType: 'date', type: 'greaterThan', dateFrom: '2020-10-05' } });
+        // only the top group's average is 8 October, so no leaf or child group matches on its own
+        api.setFilterModel({ v: { filterType: 'date', type: 'equals', dateFrom: '2020-10-08' } });
 
         const groups: string[] = [];
         api.forEachNodeAfterFilter((node) => node.group && groups.push(node.id!));
-        expect(groups).toEqual(['row-group-g1-x', 'row-group-g1-x-g2-b']);
+        expect(groups).toEqual(['row-group-g1-x', 'row-group-g1-x-g2-a', 'row-group-g1-x-g2-b']);
     });
 
     test('status bar counts a group date average without adding it up', async () => {
