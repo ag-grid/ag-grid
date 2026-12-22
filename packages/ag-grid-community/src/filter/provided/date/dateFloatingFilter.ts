@@ -4,7 +4,6 @@ import {
     _focusInto,
     _getActiveDomElement,
     _parseDateTimeFromString,
-    _serialiseDate,
     _setDisplayed,
 } from 'ag-stack';
 
@@ -27,6 +26,7 @@ import { DateCompWrapper } from './dateCompWrapper';
 import type { DateFilter } from './dateFilter';
 import { DEFAULT_DATE_FILTER_OPTIONS } from './dateFilterConstants';
 import { DateFilterModelFormatter } from './dateFilterModelFormatter';
+import { serialiseDateFilterValue } from './dateFilterUtils';
 import type { DateFilterModel, IDateFilterParams } from './iDateFilter';
 
 const DateFloatingFilterElement: ElementParams = {
@@ -139,7 +139,11 @@ export class DateFloatingFilter extends SimpleFloatingFilter<IFloatingFilterPara
             reactiveParams.onUiChange();
 
             const model = reactiveParams.model;
-            const filterValueText = _serialiseDate(filterValueDate);
+            const filterValueText = serialiseDateFilterValue(
+                filterValueDate,
+                this.params.filterParams as IDateFilterParams,
+                this.beans.dataTypeSvc
+            );
             const newModel =
                 filterValueText == null
                     ? null
@@ -149,6 +153,7 @@ export class DateFloatingFilter extends SimpleFloatingFilter<IFloatingFilterPara
                               type: this.lastType ?? this.optionsFactory.defaultOption,
                           }),
                           dateFrom: filterValueText,
+                          dateTo: null,
                       } as DateFilterModel);
             reactiveParams.onModelChange(newModel, { afterFloatingFilter: true });
         } else {
