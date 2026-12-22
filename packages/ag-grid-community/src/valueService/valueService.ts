@@ -1,4 +1,4 @@
-import { _getOwn, _hasOwn, _isExpressionString } from 'ag-stack';
+import { _getOwn, _hasOwn, _isExpressionString, _serialiseDate } from 'ag-stack';
 
 import type { GridApi } from '../api/gridApi';
 import type { ColumnModel } from '../columns/columnModel';
@@ -20,6 +20,7 @@ import type {
     ValueParserParams,
     ValueSetterParams,
 } from '../entities/colDef';
+import type { BaseCellDataType } from '../entities/dataType';
 import type { GridOptions } from '../entities/gridOptions';
 import type { RowNode } from '../entities/rowNode';
 import type { CellValueChangedEvent } from '../events';
@@ -36,6 +37,13 @@ import { _getValueUsingDotPath } from '../utils/value';
 import type { ChangeDetectionService } from './changeDetectionService';
 import type { ExpressionService } from './expressionService';
 import type { ValueCache } from './valueCache';
+
+const DATE_BASE_DATA_TYPES = new Set<BaseCellDataType | undefined>([
+    'date',
+    'dateTime',
+    'dateString',
+    'dateTimeString',
+]);
 
 /** The reactions of {@link ValueService.applyOptions}. */
 const VALUE_OPTION_REACTIONS = {
@@ -533,6 +541,9 @@ export class ValueService extends BeanStub implements NamedBean {
         if (this.formula?.isFormulaErrorValue(column, node, value)) {
             return value;
         }
+        if (!suppliedFormatter && useFormatterFromColumn && this.isUnformattedFormulaDate(column, node, value)) {
+            return _serialiseDate(value, false);
+        }
         let result: string | null = null;
         // supplied formatter wins (e.g. set filter items have their own); otherwise use the column's
         const formatter = suppliedFormatter ?? (useFormatterFromColumn ? column.valueFormatter : undefined);
@@ -563,6 +574,20 @@ export class ValueService extends BeanStub implements NamedBean {
             result = value.join(', ');
         }
         return result;
+    }
+
+    /** A formula's `Date` result in a column with no date or user formatter would otherwise display as `Date.toString()`. */
+    private isUnformattedFormulaDate(column: AgColumn, node: IRowNode | null, value: unknown): value is Date {
+        const formula = this.formula;
+        if (!(value instanceof Date) || !formula) {
+            return false;
+        }
+        const dataTypeSvc = this.dataTypeSvc;
+        const noDateOrUserFormatter = column.valueFormatter
+            ? !!dataTypeSvc?.isDefaultValueFormatter(column) &&
+              !DATE_BASE_DATA_TYPES.has(dataTypeSvc.getBaseDataType(column))
+            : !column.refData;
+        return noDateOrUserFormatter && formula.isFormulaDateValue(column, node, value);
     }
 
     /**

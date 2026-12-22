@@ -46,6 +46,8 @@ This page lists all supported operators and built-in functions for quick referen
 | `NOW()`   | Returns a date object representing the current date and time.                      |
 | `TODAY()` | Returns a date object representing the current date with the time set to 00:00:00. |
 
+A formula that returns a date, such as `NOW()`, `TODAY()` or `AVERAGE` over date cells, displays as `yyyy-mm-dd` when its column has no date formatter. To show the time as well, set `cellDataType: 'dateTime'` or a `valueFormatter` on the column.
+
 **Text Functions**
 
 | Function                  | Description                                      |

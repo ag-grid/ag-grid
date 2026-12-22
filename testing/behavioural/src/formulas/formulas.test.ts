@@ -550,11 +550,12 @@ describe('ag-grid formulas general behaviour', () => {
 
             await gridRows.check(`
             ROOT id:ROOT_NODE_ID
-            └── LEAF id:dates row-number:"1" today:"${todayIso}" now:"${nowIso}"
+            └── LEAF id:dates row-number:"1" today:"2024-05-17" now:"2024-05-17"
         `);
 
             expect(todayIso).toBe(expectedToday.toISOString());
             expect(nowIso).toBe(fixedSystemTime.toISOString());
+            expect(api.getCellValue({ rowNode, colKey: 'now', useFormatter: true })).toBe('2024-05-17');
             expect(todayValue.getHours()).toBe(0);
             expect(todayValue.getMinutes()).toBe(0);
             expect(todayValue.getSeconds()).toBe(0);

@@ -638,6 +638,19 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
         return !!cell && cell.isValueReady() && cell.errorType === value;
     }
 
+    public isFormulaDateValue(column: AgColumn, node: RowNode | null, value: unknown): value is Date {
+        if (
+            !(column.allowFormula || column.calculated) ||
+            !(value instanceof Date) ||
+            Number.isNaN(value.getTime()) ||
+            !node
+        ) {
+            return false;
+        }
+        const cell = this.cachedResult.get(node)?.get(column);
+        return !!cell && cell.isValueReady() && cell.getValue() === value;
+    }
+
     /** Get a registered function by name (used by the evaluator). */
     public getFunction(name: string) {
         const supportedOperations = this.supportedOperations;
