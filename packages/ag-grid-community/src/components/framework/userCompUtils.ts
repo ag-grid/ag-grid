@@ -69,6 +69,12 @@ const CellRendererComponent: ComponentType = {
     supportsJsFunction: true,
 };
 
+const CellPrefixRendererComponent: ComponentType = {
+    name: 'cellPrefixRenderer',
+    optionalMethods: ['refresh'],
+    supportsJsFunction: true,
+};
+
 const EditorRendererComponent: ComponentType = {
     name: 'cellRenderer',
     optionalMethods: ['refresh', 'afterGuiAttached'],
@@ -226,6 +232,14 @@ export function _getCellRendererDetails<
     params: TParams
 ): UserCompDetails<ICellRendererComp> | undefined {
     return userCompFactory.getCompDetails(def, CellRendererComponent, undefined, params);
+}
+
+export function _getCellPrefixRendererDetails(
+    userCompFactory: UserComponentFactory,
+    def: ColDef,
+    params: ICellRendererParams
+): UserCompDetails<ICellRendererComp> | undefined {
+    return userCompFactory.getCompDetails(def, CellPrefixRendererComponent, undefined, params);
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */

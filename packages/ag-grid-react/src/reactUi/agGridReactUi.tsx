@@ -314,6 +314,7 @@ class ReactFrameworkComponentWrapper
                 case 'menuItem':
                     return MenuItemComponentWrapper;
                 case 'cellRenderer':
+                case 'cellPrefixRenderer':
                     return CellRendererComponentWrapper;
                 case 'columnLabelRenderer':
                     return ColumnSelectionLabelRendererComponentWrapper;

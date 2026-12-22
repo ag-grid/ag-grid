@@ -834,6 +834,12 @@ export interface ColDef<TData = any, TValue = any> extends AbstractColDef<TData,
     cellRendererParams?: any;
     /** Callback to select which cell renderer to be used for a given row within the same column. */
     cellRendererSelector?: CellRendererSelectorFunc<TData, TValue>;
+    /** Provide a component to show before the cell's value, such as an icon. The grid still renders the value. */
+    cellPrefixRenderer?: any;
+    /** Params to be passed to the `cellPrefixRenderer` component. */
+    cellPrefixRendererParams?: any;
+    /** Callback to select which `cellPrefixRenderer` to use for a given row. */
+    cellPrefixRendererSelector?: CellRendererSelectorFunc<TData, TValue>;
     /**
      * The renderer to be used while either
      *  - using Client-Side Row Model with `loading=true` and `loadingRows` enabled.

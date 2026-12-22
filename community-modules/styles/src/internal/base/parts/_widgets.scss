@@ -283,6 +283,14 @@
         color: var(--ag-secondary-foreground-color);
     }
 
+    .ag-cell-prefix:where(:not(:empty)) {
+        @include ag.unthemed-rtl(
+            (
+                margin-right: var(--ag-cell-widget-spacing),
+            )
+        );
+    }
+
     :where(.ag-row-selected) .ag-row-drag {
         color: var(--ag-selected-row-drag-handle-color);
     }

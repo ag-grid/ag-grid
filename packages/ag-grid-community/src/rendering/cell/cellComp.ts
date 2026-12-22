@@ -24,6 +24,7 @@ import { Component } from '../../widgets/component';
 import type { ICellRendererComp } from './../cellRenderers/iCellRenderer';
 import type { DndSourceComp } from './../dndSourceComp';
 import type { CellCtrl, ICellComp } from './cellCtrl';
+import type { CellPrefixComp } from './cellPrefixComp';
 
 export class CellComp extends Component {
     /** The row's cell pass that last drew this cell. */
@@ -42,11 +43,13 @@ export class CellComp extends Component {
     private includeSelection: boolean;
     private includeRowDrag: boolean;
     private includeDndSource: boolean;
+    private includePrefix: boolean;
 
     private readonly forceWrapper: boolean;
 
     private checkboxSelectionComp: CheckboxSelectionComponent | undefined;
     private dndSourceComp: DndSourceComp | undefined;
+    private cellPrefixComp: CellPrefixComp | undefined;
     private rowDraggingComp: RowDragComp | undefined;
     private rowResizerElement: HTMLElement | null = null;
 
@@ -126,6 +129,7 @@ export class CellComp extends Component {
             setIncludeSelection: (include) => (this.includeSelection = include),
             setIncludeRowDrag: (include) => (this.includeRowDrag = include),
             setIncludeDndSource: (include) => (this.includeDndSource = include),
+            setIncludePrefix: (include) => (this.includePrefix = include),
             setRowResizerElement: (element) => this.setRowResizerElement(element),
 
             setRenderDetails: (compDetails, valueToDisplay, force) =>
@@ -212,12 +216,14 @@ export class CellComp extends Component {
         const context = this.beans.context;
         this.checkboxSelectionComp = context.destroyBean(this.checkboxSelectionComp);
         this.dndSourceComp = context.destroyBean(this.dndSourceComp);
+        this.cellPrefixComp = context.destroyBean(this.cellPrefixComp);
         this.rowDraggingComp = context.destroyBean(this.rowDraggingComp);
     }
 
     // returns true if wrapper was changed
     private refreshWrapper(editing: boolean): boolean {
-        const providingControls = this.includeRowDrag || this.includeDndSource || this.includeSelection;
+        const providingControls =
+            this.includeRowDrag || this.includeDndSource || this.includeSelection || this.includePrefix;
         const usingWrapper = providingControls || this.forceWrapper;
 
         const putWrapperIn = usingWrapper && this.eCellWrapper == null;
@@ -260,7 +266,15 @@ export class CellComp extends Component {
     }
 
     private addControls(): void {
-        const { cellCtrl, eCellWrapper, eCellValue, includeRowDrag, includeDndSource, includeSelection } = this;
+        const {
+            cellCtrl,
+            eCellWrapper,
+            eCellValue,
+            includeRowDrag,
+            includeDndSource,
+            includeSelection,
+            includePrefix,
+        } = this;
         const insertBefore = (comp: Component | undefined) => {
             if (comp) {
                 eCellWrapper!.insertBefore(comp.getGui(), eCellValue!);
@@ -280,6 +294,12 @@ export class CellComp extends Component {
         if (includeSelection && this.checkboxSelectionComp == null) {
             this.checkboxSelectionComp = cellCtrl.createSelectionCheckbox();
             insertBefore(this.checkboxSelectionComp);
+        }
+
+        // last, so it sits next to the value
+        if (includePrefix && this.cellPrefixComp == null) {
+            this.cellPrefixComp = cellCtrl.createCellPrefixComp();
+            insertBefore(this.cellPrefixComp);
         }
     }
 
