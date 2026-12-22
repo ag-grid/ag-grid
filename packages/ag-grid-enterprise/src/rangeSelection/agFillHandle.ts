@@ -440,7 +440,12 @@ export class AgFillHandle extends AbstractSelectionHandle {
                 if (!skipValue && col.isCellEditable(rowNode)) {
                     const cellValue = valueSvc.getValue(col, rowNode, 'edit');
 
-                    if (!fromUserFunction) {
+                    const dateToCopy = fromUserFunction
+                        ? undefined
+                        : this.getDateToCopy(col, currentValue, sourceCol, sourceRowNode);
+                    if (dateToCopy) {
+                        currentValue = dateToCopy;
+                    } else if (!fromUserFunction) {
                         if (sourceCol) {
                             const sourceColDef = sourceCol.colDef;
                             if (sourceColDef.useValueFormatterForExport !== false && sourceColDef.valueFormatter) {
@@ -506,6 +511,24 @@ export class AgFillHandle extends AbstractSelectionHandle {
             changeDetectionSvc?.endDeferred();
             editSvc?.endBulkWrite();
         }
+    }
+
+    /** Returns a copy of the source Date when the target is a `date`/`dateTime` column, as the formatter round trip loses time and milliseconds. */
+    private getDateToCopy(
+        col: AgColumn,
+        value: unknown,
+        sourceCol?: AgColumn,
+        sourceRowNode?: RowNode
+    ): Date | undefined {
+        const baseDataType = this.beans.dataTypeSvc?.getBaseDataType(col);
+        if (baseDataType !== 'date' && baseDataType !== 'dateTime') {
+            return undefined;
+        }
+        // `values` holds converted values; the source cell keeps the original.
+        const sourceValue = sourceCol ? this.beans.valueSvc.getValue(sourceCol, sourceRowNode!, 'edit') : value;
+        return sourceValue instanceof Date && !Number.isNaN(sourceValue.getTime())
+            ? new Date(sourceValue.getTime())
+            : undefined;
     }
 
     private clearCellsInRange(startRow: RowPosition, endRow: RowPosition, columns: AgColumn[]) {
