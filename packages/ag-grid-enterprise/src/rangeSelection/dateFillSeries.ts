@@ -6,7 +6,10 @@ import { fitLine } from './utils';
 
 const DAY_MS = 86_400_000;
 const DATE_BASE_TYPES = new Set(['date', 'dateTime', 'dateString', 'dateTimeString']);
-const ISO_PARTS = /^(\d{4})-(\d{2})-(\d{2})(?:([T ])(\d{2}):(\d{2})(?::(\d{2}))?(.*))?$/;
+const ISO_PARTS =
+    /^(?<year>\d{4})-(?<month>\d{2})-(?<date>\d{2})(?:(?<separator>[T ])(?<hours>\d{2}):(?<minutes>\d{2})(?::(?<seconds>\d{2}))?(?<rest>.*))?$/;
+
+const isoParts = (value: string) => ISO_PARTS.exec(value)?.groups ?? {};
 
 /** Date arithmetic over one kind of fill source, so a series keeps the sources' time of day and shape. */
 interface Calendar<T> {
@@ -46,19 +49,19 @@ function isoDatePart(utc: Date): string {
 /** ISO strings are stepped on their literal fields in UTC, so neither the browser's zone nor DST changes them. */
 const isoCalendar: Calendar<string> = {
     day: (value) => {
-        const [, year, month, date] = ISO_PARTS.exec(value)!;
+        const { year, month, date } = isoParts(value);
         return dayNumber(Number(year), Number(month) - 1, Number(date));
     },
     shiftDays: (value, days) => isoDatePart(new Date((isoCalendar.day(value) + days) * DAY_MS)) + value.slice(10),
     same: (a, b) => a === b,
     time: (value) => {
-        const [, , , , , hours, minutes, seconds] = ISO_PARTS.exec(value)!;
+        const { hours, minutes, seconds } = isoParts(value);
         return (
             isoCalendar.day(value) * DAY_MS + Date.UTC(1970, 0, 1, Number(hours), Number(minutes), Number(seconds ?? 0))
         );
     },
     fromTime: (ms, like) => {
-        const [, , , , separator, , , seconds, rest] = ISO_PARTS.exec(like)!;
+        const { separator, seconds, rest } = isoParts(like);
         const unit = seconds == null ? 60_000 : 1000;
         const utc = new Date(Math.round(ms / unit) * unit);
         const time = `${pad(utc.getUTCHours())}:${pad(utc.getUTCMinutes())}`;
@@ -66,7 +69,7 @@ const isoCalendar: Calendar<string> = {
     },
     sameShape: (a, b) => {
         const shape = (value: string) => {
-            const [, , , , separator, , , seconds, rest] = ISO_PARTS.exec(value)!;
+            const { separator, seconds, rest } = isoParts(value);
             return `${separator}${seconds == null}${rest}`;
         };
         return shape(a) === shape(b);
@@ -85,11 +88,14 @@ function extrapolate<T>(calendar: Calendar<T>, sources: T[], position: number, a
     }
 
     const firstDay = calendar.day(first);
-    const reference = sources.find((candidate) =>
-        sources.every((source) =>
-            calendar.same(calendar.shiftDays(candidate, calendar.day(source) - calendar.day(candidate)), source)
-        )
-    );
+    const atDayOf = (candidate: T, source: T) =>
+        calendar.same(calendar.shiftDays(candidate, calendar.day(source) - calendar.day(candidate)), source);
+    // Only the first source and the first one it does not fit are tried, so the check stays linear.
+    const mismatch = sources.find((source) => !atDayOf(first, source));
+    const reference =
+        mismatch === undefined || sources.every((source) => atDayOf(mismatch, source))
+            ? (mismatch ?? first)
+            : undefined;
     if (reference) {
         const { m, b } = fitLine(sources.map((source) => calendar.day(source) - firstDay));
         const day = firstDay + Math.round(m * position + b);
@@ -106,7 +112,7 @@ function extrapolate<T>(calendar: Calendar<T>, sources: T[], position: number, a
 
 function isIsoDate(value: string, parser: (value: string) => Date | undefined): boolean {
     const parsed = _parseDateTimeFromString(value);
-    const [, , , , , hours, minutes, seconds] = ISO_PARTS.exec(value) ?? [];
+    const { hours, minutes, seconds } = isoParts(value);
     const validTime = hours == null || (Number(hours) < 24 && Number(minutes) < 60 && Number(seconds ?? 0) < 60);
     return !!parsed && validTime && parser(value)?.getTime() === parsed.getTime();
 }
@@ -150,7 +156,8 @@ export function getDateFillValue(params: {
 
     const parser = dataTypeSvc!.getDateParserFunction(column);
     if (values.every((value) => isIsoDate(value, parser))) {
-        return extrapolate(isoCalendar, values, position, altStep);
+        const value = extrapolate(isoCalendar, values, position, altStep);
+        return value && isIsoDate(value, parser) ? value : undefined;
     }
 
     const formatter = dataTypeSvc!.getDateFormatterFunction(column);

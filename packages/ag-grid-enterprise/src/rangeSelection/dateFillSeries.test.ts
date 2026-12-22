@@ -4,7 +4,7 @@ import type { AgColumn, DataTypeDefinition } from 'ag-grid-community';
 
 import { getDateFillValue } from './dateFillSeries';
 
-describe('getDateFillValue dragging up or left', () => {
+describe('getDateFillValue', () => {
     const column = {} as AgColumn;
     const definition = { baseDataType: 'dateString' } as DataTypeDefinition;
     const dataTypeSvc = {
@@ -32,5 +32,9 @@ describe('getDateFillValue dragging up or left', () => {
     test('Alt steps a single date back one day per cell', () => {
         expect(fill(['2020-10-10T23:30:00'], 1, -1)).toBe('2020-10-09T23:30:00');
         expect(fill(['2020-10-10T23:30:00'], 2, -1)).toBe('2020-10-08T23:30:00');
+    });
+
+    test('a series that would leave four-digit years is not continued', () => {
+        expect(fill(['9999-12-30', '9999-12-31'], 2)).toBeUndefined();
     });
 });
