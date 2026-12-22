@@ -37,4 +37,10 @@ describe('getDateFillValue', () => {
     test('a series that would leave four-digit years is not continued', () => {
         expect(fill(['9999-12-30', '9999-12-31'], 2)).toBeUndefined();
     });
+
+    test('a date-time series with fractional seconds continues at their precision', () => {
+        expect(fill(['2020-10-10T12:00:00.100Z', '2020-10-10T12:00:00.200Z'], 2)).toBe('2020-10-10T12:00:00.300Z');
+        expect(fill(['2020-10-10T12:00:00.9', '2020-10-10T12:00:01.0'], 3)).toBe('2020-10-10T12:00:01.2');
+        expect(fill(['2020-10-10T23:59:59.750', '2020-10-10T23:59:59.875'], 2)).toBe('2020-10-11T00:00:00.000');
+    });
 });

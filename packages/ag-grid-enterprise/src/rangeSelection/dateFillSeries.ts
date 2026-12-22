@@ -7,7 +7,7 @@ import { fitLine } from './utils';
 const DAY_MS = 86_400_000;
 const DATE_BASE_TYPES = new Set(['date', 'dateTime', 'dateString', 'dateTimeString']);
 const ISO_PARTS =
-    /^(?<year>\d{4})-(?<month>\d{2})-(?<date>\d{2})(?:(?<separator>[T ])(?<hours>\d{2}):(?<minutes>\d{2})(?::(?<seconds>\d{2}))?(?<rest>.*))?$/;
+    /^(?<year>\d{4})-(?<month>\d{2})-(?<date>\d{2})(?:(?<separator>[T ])(?<hours>\d{2}):(?<minutes>\d{2})(?::(?<seconds>\d{2})(?:\.(?<fraction>\d{1,3})(?!\d))?)?(?<rest>.*))?$/;
 
 const isoParts = (value: string) => ISO_PARTS.exec(value)?.groups ?? {};
 
@@ -55,22 +55,31 @@ const isoCalendar: Calendar<string> = {
     shiftDays: (value, days) => isoDatePart(new Date((isoCalendar.day(value) + days) * DAY_MS)) + value.slice(10),
     same: (a, b) => a === b,
     time: (value) => {
-        const { hours, minutes, seconds } = isoParts(value);
+        const { hours, minutes, seconds, fraction = '' } = isoParts(value);
+        const ms = Number(fraction.padEnd(3, '0'));
         return (
-            isoCalendar.day(value) * DAY_MS + Date.UTC(1970, 0, 1, Number(hours), Number(minutes), Number(seconds ?? 0))
+            isoCalendar.day(value) * DAY_MS +
+            Date.UTC(1970, 0, 1, Number(hours), Number(minutes), Number(seconds ?? 0), ms)
         );
     },
     fromTime: (ms, like) => {
-        const { separator, seconds, rest } = isoParts(like);
-        const unit = seconds == null ? 60_000 : 1000;
+        const { separator, seconds, fraction, rest } = isoParts(like);
+        // Round to the sources' precision: minutes, seconds or their number of fractional-second digits.
+        const unit = seconds == null ? 60_000 : 10 ** (3 - (fraction?.length ?? 0));
         const utc = new Date(Math.round(ms / unit) * unit);
-        const time = `${pad(utc.getUTCHours())}:${pad(utc.getUTCMinutes())}`;
-        return `${isoDatePart(utc)}${separator}${time}${seconds == null ? '' : ':' + pad(utc.getUTCSeconds())}${rest}`;
+        let time = `${pad(utc.getUTCHours())}:${pad(utc.getUTCMinutes())}`;
+        if (seconds != null) {
+            time += ':' + pad(utc.getUTCSeconds());
+        }
+        if (fraction != null) {
+            time += '.' + pad(utc.getUTCMilliseconds(), 3).slice(0, fraction.length);
+        }
+        return `${isoDatePart(utc)}${separator}${time}${rest}`;
     },
     sameShape: (a, b) => {
         const shape = (value: string) => {
-            const { separator, seconds, rest } = isoParts(value);
-            return `${separator}${seconds == null}${rest}`;
+            const { separator, seconds, fraction, rest } = isoParts(value);
+            return `${separator}${seconds == null}${fraction?.length}${rest}`;
         };
         return shape(a) === shape(b);
     },
