@@ -5,7 +5,7 @@ import { FormulaError } from '../ast/utils';
 import type { CellFormula } from '../cellFormula';
 import { getFormulaRowByIndex, getFormulaRowIndex, isFormulaRowAvailable } from '../rowAccess';
 import { IF } from './logic/functions';
-import { DATE_VALUE_FUNCTIONS } from './supportedFuncs';
+import { COMPARISON_FUNCTIONS, DATE_VALUE_FUNCTIONS } from './supportedFuncs';
 
 /**
  * This file contains utils for resolving formula AST to values
@@ -119,7 +119,27 @@ export function evalAst(
 
     const datesAsValues = fn === IF ? inheritedDatesAsValues : DATE_VALUE_FUNCTIONS.has(fn);
     const { args, values } = makeArgIterables(beans, node.operands, resolver, caller, datesAsValues);
-    return fn({ row: caller.row, column: caller.column, args, values });
+    return fn({
+        row: caller.row,
+        column: caller.column,
+        args,
+        values: COMPARISON_FUNCTIONS.has(fn) ? comparisonValues(beans, node.operands, resolver, caller) : values,
+    });
+}
+
+/** String-date cells compare as dates only when the other side is a date too, so text still compares with text. */
+function comparisonValues(
+    beans: BeanCollection,
+    operandNodes: FormulaNode[],
+    resolver: FormulaResolver,
+    caller: { row: RowNode; column: AgColumn }
+): Iterable<unknown> {
+    const asDates = Array.from(new ValuesIterator(beans, operandNodes, resolver, caller, true));
+    const [a, b] = asDates;
+    if (asDates.length === 2 && a instanceof Date !== b instanceof Date) {
+        return new ValuesIterator(beans, operandNodes, resolver, caller, false);
+    }
+    return asDates;
 }
 
 function operandToArg(

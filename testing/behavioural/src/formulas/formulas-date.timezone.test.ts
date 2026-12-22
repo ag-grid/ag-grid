@@ -167,9 +167,16 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
                 dsPlusOne: { value: `=${DS}+1`, cellDataType: 'dateString' },
                 dtsPlusOne: { value: `=${DTS}+1`, cellDataType: 'dateTimeString' },
                 custom: { value: '11/10/2020', cellDataType: 'dmy' },
+                custom2: { value: '2/10/2020', cellDataType: 'dmy' },
                 customPlusOne: { value: '=REF(COLUMN("custom"),ROW("r"))+1', cellDataType: 'dmy' },
                 chained: { value: '=REF(COLUMN("customPlusOne"),ROW("r"))+1' },
                 customEqualsText: { value: '=REF(COLUMN("custom"),ROW("r"))="11/10/2020"' },
+                customBeforeCustom2: { value: '=REF(COLUMN("custom"),ROW("r"))<REF(COLUMN("custom2"),ROW("r"))' },
+                minEqualsCustom2: {
+                    value: '=MIN(REF(COLUMN("custom"),ROW("r")),REF(COLUMN("custom2"),ROW("r")))=REF(COLUMN("custom2"),ROW("r"))',
+                },
+                customPlusOneAfter: { value: '=REF(COLUMN("custom"),ROW("r"))+1>REF(COLUMN("custom"),ROW("r"))' },
+                customBeforeToday: { value: '=REF(COLUMN("custom"),ROW("r"))<TODAY()' },
             },
             { dmy }
         );
@@ -179,7 +186,19 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
         expect(raw('dtsPlusOne')).toBe('2020-10-11T23:30:00');
         expect(raw('customPlusOne')).toBe('12/10/2020');
         expect(raw('chained')).toEqual(local(2020, 10, 13));
-        expect(raw('customEqualsText')).toBe(true);
+        expect({
+            customEqualsText: raw('customEqualsText'),
+            customBeforeCustom2: raw('customBeforeCustom2'),
+            minEqualsCustom2: raw('minEqualsCustom2'),
+            customPlusOneAfter: raw('customPlusOneAfter'),
+            customBeforeToday: raw('customBeforeToday'),
+        }).toEqual({
+            customEqualsText: true,
+            customBeforeCustom2: false,
+            minEqualsCustom2: true,
+            customPlusOneAfter: true,
+            customBeforeToday: true,
+        });
     });
 
     it('comparisons treat string dates as dates and text uses still see the string', async () => {

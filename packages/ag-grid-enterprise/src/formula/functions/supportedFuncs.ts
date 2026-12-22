@@ -22,6 +22,15 @@ export const DATE_VALUE_FUNCTIONS: ReadonlySet<(params: FormulaFunctionParams) =
     COUNT,
 ]);
 
+export const COMPARISON_FUNCTIONS: ReadonlySet<(params: FormulaFunctionParams) => unknown> = new Set([
+    EQUALS,
+    NOT_EQUALS,
+    GT,
+    GTE,
+    LT,
+    LTE,
+]);
+
 export default {
     // logic/date
     IF,
