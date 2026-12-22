@@ -85,30 +85,19 @@ describeInTimezones('sorting date string columns', () => {
         expect(sortedIds(api)).toEqual(byInstant);
     });
 
-    test.each([undefined, 'last'] as const)(
-        'places missing, empty and invalid values with sortMissingValues %s',
-        (sortMissingValues: SortMissingValues | undefined) => {
-            const api = createGrid(
-                {
-                    missing: null,
-                    empty: '',
-                    valid: '2020-10-11T01:00:00Z',
-                    invalid: 'not a date',
-                    earlier: '2020-01-01',
-                },
-                {},
-                { sortMissingValues }
-            );
+    test.each<[SortMissingValues | undefined, string[]]>([
+        [undefined, ['missing', 'earlier', 'valid', 'empty', 'invalid']],
+        ['last', ['earlier', 'valid', 'empty', 'invalid', 'missing']],
+    ])('places missing, empty and invalid values with sortMissingValues %s', (sortMissingValues, ascending) => {
+        const api = createGrid(
+            { missing: null, empty: '', valid: '2020-10-11T01:00:00Z', invalid: 'not a date', earlier: '2020-01-01' },
+            {},
+            { sortMissingValues }
+        );
 
-            if (sortMissingValues === 'last') {
-                expect(sortedIds(api)).toEqual(['earlier', 'valid', 'empty', 'invalid', 'missing']);
-                expect(sortedIds(api, 'desc')).toEqual(['empty', 'invalid', 'valid', 'earlier', 'missing']);
-            } else {
-                expect(sortedIds(api)).toEqual(['missing', 'earlier', 'valid', 'empty', 'invalid']);
-                expect(sortedIds(api, 'desc')).toEqual(['empty', 'invalid', 'valid', 'earlier', 'missing']);
-            }
-        }
-    );
+        expect(sortedIds(api)).toEqual(ascending);
+        expect(sortedIds(api, 'desc')).toEqual(['empty', 'invalid', 'valid', 'earlier', 'missing']);
+    });
 
     test('sorts formula errors after the dates, like NaN', () => {
         const api = createGrid(

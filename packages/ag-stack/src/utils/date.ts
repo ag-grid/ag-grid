@@ -249,12 +249,20 @@ const MAX_LOCAL_OFFSET_SPAN = 2 * MS_PER_DAY;
 const EPOCH_DAY = 719_528;
 const DAYS_IN_MONTH = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const DAYS_BEFORE_MONTH = [0, 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+const CHAR_0 = 48;
+const CHAR_HYPHEN = 45;
+const CHAR_PLUS = 43;
+const CHAR_COLON = 58;
+const CHAR_DOT = 46;
+const CHAR_SPACE = 32;
+const CHAR_T = 84;
+const CHAR_Z = 90;
 
 /** The fields of the value last read by `readDateTime`, reused so that sorting allocates nothing per comparison. */
 const lastRead = { year: 0, month: 0, day: 0, hours: 0, minutes: 0, seconds: 0, ms: 0, local: false };
 
 function digitAt(value: string, index: number): number {
-    const digit = value.charCodeAt(index) - 48;
+    const digit = value.charCodeAt(index) - CHAR_0;
     return digit >= 0 && digit <= 9 ? digit : -1;
 }
 
@@ -281,7 +289,7 @@ function isLeapYear(year: number): boolean {
 function readDateTime(value: string): number {
     lastRead.local = false;
     const length = value.length;
-    if (length < 10 || value.charCodeAt(4) !== 45 || value.charCodeAt(7) !== 45) {
+    if (length < 10 || value.charCodeAt(4) !== CHAR_HYPHEN || value.charCodeAt(7) !== CHAR_HYPHEN) {
         return Number.NaN;
     }
     const year = readNumber(value, 0, 4);
@@ -303,7 +311,7 @@ function readDateTime(value: string): number {
     let local = true;
     if (length > 10) {
         const separator = value.charCodeAt(10);
-        if ((separator !== 84 && separator !== 32) || value.charCodeAt(13) !== 58) {
+        if ((separator !== CHAR_T && separator !== CHAR_SPACE) || value.charCodeAt(13) !== CHAR_COLON) {
             return Number.NaN;
         }
         hours = readNumber(value, 11, 2);
@@ -312,14 +320,14 @@ function readDateTime(value: string): number {
             return Number.NaN;
         }
         let i = 16;
-        if (value.charCodeAt(i) === 58) {
+        if (value.charCodeAt(i) === CHAR_COLON) {
             seconds = readNumber(value, i + 1, 2);
             if (seconds < 0) {
                 return Number.NaN;
             }
             i += 3;
         }
-        if (value.charCodeAt(i) === 46) {
+        if (value.charCodeAt(i) === CHAR_DOT) {
             let digits = 0;
             for (let digit = digitAt(value, ++i); digit >= 0; digit = digitAt(value, ++i)) {
                 if (digits++ < 3) {
@@ -333,14 +341,14 @@ function readDateTime(value: string): number {
         }
         if (i < length) {
             const designator = value.charCodeAt(i);
-            if (designator === 90) {
+            if (designator === CHAR_Z) {
                 i++;
-            } else if (designator === 43 || designator === 45) {
+            } else if (designator === CHAR_PLUS || designator === CHAR_HYPHEN) {
                 const offsetHours = readNumber(value, i + 1, 2);
                 i += 3;
                 let offsetMins = 0;
                 if (i < length) {
-                    if (value.charCodeAt(i) === 58) {
+                    if (value.charCodeAt(i) === CHAR_COLON) {
                         i++;
                     }
                     offsetMins = readNumber(value, i, 2);
@@ -349,7 +357,7 @@ function readDateTime(value: string): number {
                 if (offsetHours < 0 || offsetMins < 0) {
                     return Number.NaN;
                 }
-                offsetMinutes = (designator === 43 ? 1 : -1) * (offsetHours * 60 + offsetMins);
+                offsetMinutes = (designator === CHAR_PLUS ? 1 : -1) * (offsetHours * 60 + offsetMins);
             }
             if (i !== length) {
                 return Number.NaN;
