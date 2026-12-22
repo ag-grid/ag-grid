@@ -84,7 +84,7 @@ export class ExcelSerializingSession
             let outlineLevel: number | undefined;
 
             if (!this.config.suppressRowOutline && row.outlineLevel != null) {
-                outlineLevel = row.outlineLevel;
+                outlineLevel = Math.max(0, Math.min(7, Math.trunc(row.outlineLevel)));
             }
 
             let columnIndex = 0;

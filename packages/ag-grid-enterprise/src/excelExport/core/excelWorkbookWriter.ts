@@ -1,4 +1,5 @@
 import { RELATIONSHIP_NAMESPACE } from './assets/excelConstants';
+import { reserveExcelName } from './assets/excelUtils';
 import { createXmlPart } from './assets/xmlFactory';
 import type { ImageResource } from './drawingTypes';
 import {
@@ -25,9 +26,7 @@ import { createPivotTable } from './ooxml/pivotTable';
 import relationshipsFactory from './ooxml/relationships';
 import type { SharedStringTable } from './ooxml/sharedStrings';
 import type { Stylesheet } from './ooxml/styles/stylesheet';
-import { getTableDisplayName } from './ooxml/table';
 import type { PivotResource } from './pivotTable';
-import { uniquePivotName } from './pivotTable';
 import { WorkbookError } from './workbookError';
 import type {
     SerializedWorksheet,
@@ -92,6 +91,7 @@ function createWorkbookArchive(sheets: SerializedWorksheet[]) {
     let hasDrawingRels = false;
     let hasSheetRels = false;
     const tables = new Map<WorksheetHandle, string>();
+    const tableNames = new Set<string>();
     let hasPivots = false;
     for (const sheet of sheets) {
         const { references, bodyMedia, headerFooterMedia } = sheet.resources;
@@ -100,7 +100,7 @@ function createWorkbookArchive(sheets: SerializedWorksheet[]) {
         hasDrawings ||= hasImages || references.has('legacyDrawing');
         hasSheetRels ||= !!references.size || !!sheet.resources.pivot;
         if (references.has('tablePart') && sheet.resources.table) {
-            tables.set(sheet.handle, getTableDisplayName(sheet.resources.table.displayName, tables.size));
+            tables.set(sheet.handle, reserveExcelName(sheet.resources.table.displayName, tableNames, tables.size));
         }
         hasPivots ||= !!sheet.resources.pivot;
         if (references.has('drawing')) {
@@ -127,8 +127,6 @@ function createWorkbookArchive(sheets: SerializedWorksheet[]) {
         zip.addFolders(['xl/tables/']);
     }
     if (hasPivots) {
-        const names = new Set<string>();
-        tables.forEach((name, handle) => tables.set(handle, uniquePivotName(name, names)));
         zip.addFolders(['xl/pivotTables/', 'xl/pivotTables/_rels/', 'xl/pivotCache/', 'xl/pivotCache/_rels/']);
     }
     if (media.size) {

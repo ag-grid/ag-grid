@@ -137,6 +137,7 @@ export interface WorksheetCell {
 }
 
 export interface OoxmlTable {
+    hideHeader?: boolean;
     recordCountColumn?: number;
     name: string;
     displayName: string;
