@@ -63,16 +63,21 @@ build_type_id() {
     printf 'BranchBuild_%s_%s_%s' "$PRODUCT" "$name" "$hash"
 }
 
-# request <method> <path> [curl args]: a TeamCity REST call. Prints the HTTP status; the answer is in $answer.
-request() {
-    local method="$1" path="$2"
+# try_request <method> <path> [curl args]: a TeamCity REST call, in JSON or REQUEST_TYPE. Prints the HTTP status, with
+# the answer in $answer; when TeamCity can't be reached, returns 1, with curl's error in $curl_error.
+try_request() {
+    local method="$1" path="$2" type="${REQUEST_TYPE:-application/json}"
     shift 2
     curl -sS -g --max-time 30 -o "$answer" -w '%{http_code}' -X "$method" \
         -H "Authorization: Bearer $TEAMCITY_TOKEN" \
-        -H 'Accept: application/json' \
-        -H 'Content-Type: application/json' \
-        "$@" "$TEAMCITY_URL/app/rest/$path" 2>"$curl_error" ||
-        fail "Couldn't reach TeamCity for $method $path" "$(cat "$curl_error")"
+        -H "Accept: $type" \
+        -H "Content-Type: $type" \
+        "$@" "$TEAMCITY_URL/app/rest/$path" 2>"$curl_error"
+}
+
+# request <method> <path> [curl args]: as try_request, but stops when TeamCity can't be reached.
+request() {
+    try_request "$@" || fail "Couldn't reach TeamCity for $1 $2" "$(cat "$curl_error")"
 }
 
 # What TeamCity said went wrong: the messages in its JSON error, or else the answer as it is.
@@ -95,12 +100,19 @@ teamcity() {
     cat "$answer"
 }
 
-# open_pr_count: prints how many open PRs the branch has from this repo; fork PRs can't use its build.
-# Needs REPOSITORY and GH_TOKEN.
-open_pr_count() {
-    gh pr list --repo "$REPOSITORY" --head "$BRANCH" --state open --json headRepository \
-        --jq '[.[] | select(.headRepository.nameWithOwner == env.REPOSITORY)] | length' 2>"$work/gh-error" ||
+# open_pull_requests: prints the branch's open PRs from this repo, oldest first, as a JSON array of
+# {number, title, author}; fork PRs can't use its build. Needs REPOSITORY and GH_TOKEN.
+open_pull_requests() {
+    gh api -X GET "repos/$REPOSITORY/pulls" -f head="${REPOSITORY%%/*}:$BRANCH" -f state=open \
+        -f sort=created -f direction=asc \
+        --jq '[.[] | select(.head.repo.full_name == env.REPOSITORY) | {number, title, author: (.user.login // "")}]' \
+        2>"$work/gh-error" ||
         fail "Couldn't list the open PRs from $BRANCH" "$(cat "$work/gh-error")"
+}
+
+# open_pr_count: prints how many open PRs the branch has from this repo.
+open_pr_count() {
+    open_pull_requests | jq length
 }
 
 # cancel <path> <comment>: stops a queued or running build. It may have started or finished meanwhile, so
@@ -119,22 +131,22 @@ cancel() {
     esac
 }
 
-# find_branch_build: sets BUILD_TYPE_ID and deploy_path to the extension's build for the branch, or says why
-# not and returns 1. Old-app builds have other IDs; a config using the ID for anything else is left alone.
+# find_branch_build: sets BUILD_TYPE_ID, deploy_path and branch_build_config (its JSON) to the extension's
+# build for the branch, or says why not and returns 1. A config using the ID for anything else is left alone.
 find_branch_build() {
-    local status config branch_name
+    local status branch_name
     BUILD_TYPE_ID="$(build_type_id)"
     status="$(request GET "buildTypes/id:$BUILD_TYPE_ID?fields=id,parameters(property(name,value))")" || exit 1
     case "$status" in
-        200) config="$(cat "$answer")" ;;
+        200) branch_build_config="$(cat "$answer")" ;;
         404)
             echo "$BRANCH has no branch build ($BUILD_TYPE_ID)"
             return 1
             ;;
         *) fail "TeamCity answered $status for $BUILD_TYPE_ID" "$(teamcity_message)" ;;
     esac
-    branch_name="$(jq -r '.parameters.property[]? | select(.name == "branchName") | .value' <<<"$config")"
-    deploy_path="$(jq -r '.parameters.property[]? | select(.name == "deployPath") | .value' <<<"$config")"
+    branch_name="$(jq -r '.parameters.property[]? | select(.name == "branchName") | .value' <<<"$branch_build_config")"
+    deploy_path="$(jq -r '.parameters.property[]? | select(.name == "deployPath") | .value' <<<"$branch_build_config")"
     if [[ "$branch_name" != "$BRANCH" ]]; then
         echo "::warning::$BUILD_TYPE_ID builds [$branch_name], not [$BRANCH], so it is left alone"
         return 1

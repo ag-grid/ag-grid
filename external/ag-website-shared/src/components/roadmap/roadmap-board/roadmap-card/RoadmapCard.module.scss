@@ -1,7 +1,7 @@
 @use 'design-system' as *;
 
 .roadmapItem {
-    background-color: white;
+    background-color: var(--color-white);
     border-radius: 8px;
     padding: 16px;
     cursor: pointer;

@@ -179,7 +179,7 @@ jobs:
   init:
     name: Initialise Workflow
     needs: detect-changes
-    if: (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-ag-')) &&
+    if: (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-')) &&
       (needs.detect-changes.outputs.run_code_ci == 'true' ||
       needs.detect-changes.outputs.run_docs_ci == 'true')
     permissions:
@@ -425,7 +425,7 @@ jobs:
     name: Lint & Format Check
     needs: [ detect-changes, init ]
     if: ${{ always() && needs.detect-changes.result == 'success' &&
-      (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-ag-')) }}
+      (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-')) }}
     outputs:
       format: ${{ steps.format.outcome || '' }}
       lint: ${{ steps.lint.outcome || '' }}
@@ -471,7 +471,7 @@ jobs:
     name: Build
     needs: [ detect-changes, init ]
     if: needs.detect-changes.outputs.run_code_ci == 'true' &&
-      (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-ag-'))
+      (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-'))
     outputs:
       build: ${{ steps.build.outcome || '' }}
     steps:
@@ -544,7 +544,7 @@ jobs:
     name: Nx Cache
     needs: [ detect-changes, init, test, e2e, lint, build ]
     if: ${{ !cancelled() && needs.init.result != 'skipped' &&
-      (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-ag-')) }}
+      (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-')) }}
     steps:
       - name: Checkout
         id: checkout
@@ -685,7 +685,7 @@ jobs:
     needs: [ detect-changes, init ]
     if: ${{ (needs.detect-changes.outputs.run_code_ci == 'true' ||
       needs.detect-changes.outputs.run_docs_ci == 'true') &&
-      (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-ag-')) && !inputs.skip_docs }}
+      (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-')) && !inputs.skip_docs }}
     strategy:
       fail-fast: false
     outputs:
@@ -826,7 +826,7 @@ jobs:
         sonar_community,
         sonar_enterprise
       ]
-    if: always() && !cancelled() && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-ag-'))
+    if: always() && !cancelled() && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-'))
     permissions:
       contents: write
       actions: read
@@ -1068,7 +1068,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
-      (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-ag-'))
+      (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-'))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1094,7 +1094,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     if: (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
-      (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-ag-'))
+      (github.event.pull_request.draft == false || startsWith(github.head_ref, 'ghabot-'))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

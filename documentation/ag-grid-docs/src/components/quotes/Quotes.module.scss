@@ -10,7 +10,7 @@
     }
 }
 .socialProof {
-    --social-proof-bg: #fbfbfc;
+    --social-proof-bg: var(--color-bg-subtle);
 
     position: relative;
     line-height: var(--text-lh-ratio-base);
@@ -180,7 +180,7 @@ h4 {
     flex-direction: column;
 
     #{$selector-darkmode} & {
-        color: var(--color-util-brand-900);
+        color: inherit;
     }
 }
 

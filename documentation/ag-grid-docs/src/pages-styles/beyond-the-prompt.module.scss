@@ -4,15 +4,15 @@
 // only this page pays the cost of importing them.
 
 // ─── Brand tokens ────────────────────────────────────────────────────────────
-$btp-orange: #f43800;
-$btp-orange-dark: #c02c00;
-$btp-bg: #f2f2f2;
-$btp-bg-alt: #e9e9e9;
+$btp-orange: var(--color-beyond-the-prompt-orange);
+$btp-orange-dark: var(--color-beyond-the-prompt-orange-dark);
+$btp-bg: var(--color-beyond-the-prompt-bg);
+$btp-bg-alt: var(--color-beyond-the-prompt-bg-alt);
 // All copy uses brand orange. Hierarchy comes from size/weight, not colour.
-$btp-ink: #f43800;
-$btp-ink-muted: rgba(244, 56, 0, 0.75);
-$btp-border: rgba(244, 56, 0, 0.2);
-$btp-card: #ffffff;
+$btp-ink: $btp-orange;
+$btp-ink-muted: color-mix(in srgb, $btp-orange 75%, transparent);
+$btp-border: color-mix(in srgb, $btp-orange 20%, transparent);
+$btp-card: var(--color-white);
 
 // ─── Page wrapper ────────────────────────────────────────────────────────────
 .page {
@@ -30,7 +30,7 @@ $btp-card: #ffffff;
     // `--color-input-border-hover` is the focus/hover border. Scoped to `.page`,
     // so only this page's form controls turn orange; the site header/search sit
     // outside `.page` and keep the site-wide blue untouched.
-    --color-input-shadow-focus: #{rgba($btp-orange, 0.3)};
+    --color-input-shadow-focus: color-mix(in srgb, #{$btp-orange} 30%, transparent);
     --color-input-border-hover: #{$btp-orange};
 
     background: var(--btp-bg);
@@ -131,7 +131,7 @@ $btp-card: #ffffff;
     // Tint the active/hover menu pill black at 0.05 instead of the shared brand
     // blue, to suit this page's palette. Scoped to the nav so nothing else is
     // affected; the menu pills are the only descendants using this token.
-    --color-util-brand-100: rgba(0, 0, 0, 0.05);
+    --color-util-brand-100: color-mix(in srgb, var(--color-black) 5%, transparent);
 
     // The page's `ul` reset above strips the community menu's own vertical
     // padding; restore it so the menu matches the standard /community pages.
@@ -291,7 +291,7 @@ $btp-logo-orange-filter: brightness(0) saturate(100%) invert(31%) sepia(87%) sat
     border-radius: 8px;
     // Light card backdrop behind the transparent recap PNG — a little lighter
     // than the page bg (#f2f2f2) so the recap frame lifts off the page slightly.
-    background: #fbfbfb;
+    background: var(--color-beyond-the-prompt-surface);
 }
 
 // Custom thumbnail + play button shown until the keynote is clicked, when the
@@ -309,7 +309,7 @@ $btp-logo-orange-filter: brightness(0) saturate(100%) invert(31%) sepia(87%) sat
     border-radius: 0;
     // Backdrop behind the (transparent/letterboxed) PNG thumbnail: a little lighter
     // than the page bg (#f2f2f2) so the keynote frame lifts off the page slightly.
-    background: #fbfbfb;
+    background: var(--color-beyond-the-prompt-surface);
     box-shadow: none;
     cursor: pointer;
 }
@@ -343,7 +343,7 @@ $btp-logo-orange-filter: brightness(0) saturate(100%) invert(31%) sepia(87%) sat
         height: 0;
         border-style: solid;
         border-width: 11px 0 11px 18px;
-        border-color: transparent transparent transparent #fff;
+        border-color: transparent transparent transparent var(--color-white);
         margin-left: 4px;
     }
 }
@@ -394,7 +394,7 @@ $btp-logo-orange-filter: brightness(0) saturate(100%) invert(31%) sepia(87%) sat
     padding: 3px 8px;
     border-radius: 999px;
     background: var(--btp-orange);
-    color: #fff;
+    color: var(--color-white);
     font-weight: 600;
 }
 
@@ -422,7 +422,7 @@ $btp-logo-orange-filter: brightness(0) saturate(100%) invert(31%) sepia(87%) sat
     display: block;
     object-fit: contain;
     object-position: top;
-    filter: drop-shadow(0 12px 24px rgba(244, 56, 0, 0.08));
+    filter: drop-shadow(0 12px 24px color-mix(in srgb, var(--color-beyond-the-prompt-orange) 8%, transparent));
     transition: transform 0.4s ease;
 
     &:hover {
@@ -526,11 +526,13 @@ $btp-logo-orange-filter: brightness(0) saturate(100%) invert(31%) sepia(87%) sat
 @keyframes btp-hero-face-in {
     from {
         opacity: 0;
-        filter: drop-shadow(0 12px 24px rgba(244, 56, 0, 0.08)) blur(18px);
+        filter: drop-shadow(0 12px 24px color-mix(in srgb, var(--color-beyond-the-prompt-orange) 8%, transparent))
+            blur(18px);
     }
     to {
         opacity: 1;
-        filter: drop-shadow(0 12px 24px rgba(244, 56, 0, 0.08)) blur(0);
+        filter: drop-shadow(0 12px 24px color-mix(in srgb, var(--color-beyond-the-prompt-orange) 8%, transparent))
+            blur(0);
     }
 }
 
@@ -615,11 +617,11 @@ $btp-logo-orange-filter: brightness(0) saturate(100%) invert(31%) sepia(87%) sat
 .btnPrimary {
     composes: btn;
     background: var(--btp-orange);
-    color: #fff !important;
+    color: var(--color-white) !important;
     border-color: var(--btp-orange);
 
     :global(.icon) {
-        --icon-color: #fff;
+        --icon-color: var(--color-white);
     }
 
     &:hover {
@@ -644,7 +646,7 @@ $btp-logo-orange-filter: brightness(0) saturate(100%) invert(31%) sepia(87%) sat
 
     &:hover {
         background: var(--btp-ink);
-        color: #fff;
+        color: var(--color-white);
     }
 }
 
@@ -1136,7 +1138,7 @@ $btp-logo-orange-filter: brightness(0) saturate(100%) invert(31%) sepia(87%) sat
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background-color: rgba(0, 0, 0, 0.6);
+    background-color: color-mix(in srgb, var(--color-black) 60%, transparent);
     transition: background-color 0.32s ease;
 
     &::after {
@@ -1146,7 +1148,7 @@ $btp-logo-orange-filter: brightness(0) saturate(100%) invert(31%) sepia(87%) sat
         margin-left: 3px;
         border-style: solid;
         border-width: 7px 0 7px 12px;
-        border-color: transparent transparent transparent #ffffff;
+        border-color: transparent transparent transparent var(--color-white);
     }
 }
 
@@ -1558,14 +1560,14 @@ $btp-logo-orange-filter: brightness(0) saturate(100%) invert(31%) sepia(87%) sat
     border-radius: 0;
     box-shadow: none;
     appearance: none;
-    background: rgba(255, 255, 255, 0.8);
+    background: color-mix(in srgb, var(--color-white) 80%, transparent);
     cursor: pointer;
 
     &:hover,
     &:focus,
     &:focus-visible,
     &:active {
-        background: rgba(255, 255, 255, 0.8);
+        background: color-mix(in srgb, var(--color-white) 80%, transparent);
         box-shadow: none;
         outline: none;
     }
@@ -1575,8 +1577,8 @@ $btp-logo-orange-filter: brightness(0) saturate(100%) invert(31%) sepia(87%) sat
     position: relative;
     z-index: 1;
     width: min(960px, 100%);
-    background: #fff;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24);
+    background: var(--color-white);
+    box-shadow: 0 24px 64px color-mix(in srgb, var(--color-black) 24%, transparent);
 }
 
 .page .sessionModalClose {
@@ -1602,7 +1604,7 @@ $btp-logo-orange-filter: brightness(0) saturate(100%) invert(31%) sepia(87%) sat
         top: 6px;
         right: 6px;
         z-index: 2;
-        color: #fff;
+        color: var(--color-white);
     }
 }
 
