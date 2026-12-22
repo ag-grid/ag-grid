@@ -3,6 +3,7 @@ import type {
     BeanCollection,
     ChangedPath,
     ColumnModel,
+    DataTypeService,
     IClientSideRowModel,
     IRowGroupColsService,
     IRowNode,
@@ -39,6 +40,7 @@ export class GroupStrategy extends BeanStub implements IRowGroupingStrategy {
     private rowModel: IClientSideRowModel;
     private checkGroupCols: boolean = true;
     private valueSvc: ValueService;
+    private dataTypeSvc: DataTypeService | undefined;
     private selectionSvc: ISelectionService | undefined;
     private showRowGroupCols: IShowRowGroupColsService | undefined;
     private rowGroupColsSvc: IRowGroupColsService | undefined;
@@ -47,6 +49,7 @@ export class GroupStrategy extends BeanStub implements IRowGroupingStrategy {
         this.colModel = beans.colModel;
         this.rowModel = beans.rowModel as IClientSideRowModel;
         this.valueSvc = beans.valueSvc;
+        this.dataTypeSvc = beans.dataTypeSvc;
         this.selectionSvc = beans.selectionSvc;
         this.showRowGroupCols = beans.showRowGroupCols;
         this.rowGroupColsSvc = beans.rowGroupColsSvc;
@@ -81,7 +84,7 @@ export class GroupStrategy extends BeanStub implements IRowGroupingStrategy {
         }
 
         const rowGroupCol = node.rowGroupColumn;
-        const { valueSvc, showRowGroupCols } = this;
+        const showRowGroupCols = this.showRowGroupCols;
 
         const groupData: Record<string, any> = {};
         node._groupData = groupData;
@@ -102,7 +105,7 @@ export class GroupStrategy extends BeanStub implements IRowGroupingStrategy {
             // if rowGroupColumn is present, then it's grid row grouping and we only include if configuration says so
             if (col.isRowGroupDisplayed(rowGroupColId)) {
                 // if maintain group value type, get the value from any leaf node.
-                groupData[col.colId] = leafNode && valueSvc.getValueFromData(rowGroupCol, leafNode);
+                groupData[col.colId] = leafNode && this.getGroupValue(rowGroupCol, leafNode);
             }
         }
 
@@ -571,7 +574,7 @@ export class GroupStrategy extends BeanStub implements IRowGroupingStrategy {
         applyValuesToNode(node);
         node.field = groupCol.field ?? null;
         node.rowGroupColumn = col;
-        node.groupValue = this.valueSvc.getValueFromData(col, leafNode);
+        node.groupValue = this.getGroupValue(col, leafNode);
         // null triggers lazy default resolution in the expanded getter.
         node._expanded ??= null;
 
@@ -591,18 +594,40 @@ export class GroupStrategy extends BeanStub implements IRowGroupingStrategy {
         return node;
     }
 
+    /** A `date` group's value is the day its key names; a key finer than a day keeps the leaf's value. */
+    private getGroupValue(col: AgColumn, leafNode: RowNode): any {
+        const valueSvc = this.valueSvc;
+        const value = valueSvc.getValueFromData(col, leafNode);
+        if (
+            !(value instanceof Date) ||
+            Number.isNaN(value.getTime()) ||
+            this.dataTypeSvc?.getBaseDataType(col) !== 'date'
+        ) {
+            return value;
+        }
+        const day = new Date(value);
+        day.setHours(0, 0, 0, 0);
+        if (
+            day.getTime() === value.getTime() ||
+            valueSvc.getKeyForValue(col, leafNode, day) !== valueSvc.getKeyForValue(col, leafNode, value)
+        ) {
+            return value;
+        }
+        return day;
+    }
+
     private getChildrenMappedKey(key: string, rowGroupColumn: AgColumn | null): string {
         // grouping by columns
         return rowGroupColumn ? rowGroupColumn.getId() + '-' + key : key;
     }
 
     public onShowRowGroupColsSetChanged(): void {
-        const { rowModel, valueSvc } = this;
+        const rowModel = this.rowModel;
         for (const groupNode of this.nonLeafsById.values()) {
             groupNode._groupData = undefined;
             const rowGroupColumn = groupNode.rowGroupColumn;
             const leafNode = rowGroupColumn && _csrmFirstLeaf(groupNode);
-            groupNode.groupValue = leafNode && valueSvc.getValueFromData(rowGroupColumn, leafNode);
+            groupNode.groupValue = leafNode && this.getGroupValue(rowGroupColumn, leafNode);
         }
 
         const allLeafs = rowModel.rootNode?._leafs;
