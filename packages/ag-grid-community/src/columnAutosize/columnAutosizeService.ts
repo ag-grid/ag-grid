@@ -1,4 +1,4 @@
-import { _debounce, _getInnerWidth, _removeFromArray, _requestAnimationFrame } from 'ag-stack';
+import { TouchListener, _clamp, _debounce, _getInnerWidth, _removeFromArray, _requestAnimationFrame } from 'ag-stack';
 
 import { dispatchColumnResizedEvent } from '../columns/columnEventUtils';
 import { getWidthOfColsInList, isSpecialCol } from '../columns/columnUtils';
@@ -28,8 +28,6 @@ import type {
 } from '../interfaces/autoSize';
 import type { PinnedColumnService } from '../pinnedColumns/pinnedColumnService';
 import { MIN_CENTER_VIEWPORT_WIDTH } from '../pinnedColumns/pinnedColumnService';
-import { _clamp } from '../utils/number';
-import { TouchListener } from '../widgets/touchListener';
 
 interface AutoSizeColumnParams {
     colKeys: ColKey[];

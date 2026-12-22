@@ -1,28 +1,34 @@
 import type {
     AgBeanCollection,
     AgComponent,
+    AgEvent,
+    AgPromise,
     BaseEvents,
     BaseProperties,
     ICommonSource,
+    IComponent,
+    IMenuConfigParams,
+    IMenuItem,
     IPropertiesService,
     ITooltipFeature,
     StopPropagationCallbacks,
+    TapEvent,
     WithoutCommon,
 } from 'ag-stack';
 import {
     AgAbstractBean,
     FAST_TEST_TIMINGS,
+    KeyCode,
+    TouchListener,
     _addManagedElementListeners,
     _addSpaceKeyAction,
+    _createAgElement,
     _setAriaDisabled,
     _setAriaExpanded,
     _setAriaHasPopup,
     _setAriaLabel,
     _setAriaRole,
 } from 'ag-stack';
-
-import type { AgEvent, AgPromise, IComponent, IMenuConfigParams, IMenuItem, TapEvent } from 'ag-grid-community';
-import { KeyCode, TouchListener, _createElement } from 'ag-grid-community';
 
 import { AgMenuList } from './agMenuList';
 import { AgMenuPanel } from './agMenuPanel';
@@ -291,7 +297,7 @@ export class AgMenuItemComponent<
         this.subMenuIsOpening = true;
 
         const isPanel = !!this.childComponent;
-        const ePopup = _createElement({ tag: 'div', cls: 'ag-menu', role: isPanel ? 'dialog' : 'presentation' });
+        const ePopup = _createAgElement({ tag: 'div', cls: 'ag-menu', role: isPanel ? 'dialog' : 'presentation' });
         this.eSubMenuGui = ePopup;
         let destroySubMenu: () => void;
         let afterGuiAttached = () => {

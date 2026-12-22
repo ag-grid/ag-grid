@@ -229,6 +229,8 @@
 
         --ag-cell-widget-spacing: var(--ag-cell-horizontal-padding);
 
+        --ag-panel-title-bar-horizontal-padding: var(--ag-cell-horizontal-padding);
+
         --ag-row-height: calc(var(--ag-grid-size) * 6 + 1px);
 
         --ag-auto-height-min-body-height: 50px;

@@ -11,6 +11,7 @@ import type {
 } from 'ag-stack';
 import {
     AgTabGuardComp,
+    KeyCode,
     RefPlaceholder,
     _createAgElement,
     _observeResize,
@@ -21,8 +22,6 @@ import {
     _setAriaSetSize,
     _throttleToFrame,
 } from 'ag-stack';
-
-import { KeyCode } from 'ag-grid-community';
 
 import agVirtualListCSS from './agVirtualList.css';
 import type { VirtualListModel } from './iVirtualList';

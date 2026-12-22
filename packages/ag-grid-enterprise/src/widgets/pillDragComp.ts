@@ -1,4 +1,4 @@
-import { RefPlaceholder, _addManagedElementListeners, _setAriaLabel, _setDisplayed } from 'ag-stack';
+import { RefPlaceholder, TouchListener, _addManagedElementListeners, _setAriaLabel, _setDisplayed } from 'ag-stack';
 
 import type {
     AgEvent,
@@ -10,7 +10,7 @@ import type {
     ElementParams,
     GridDragSource,
 } from 'ag-grid-community';
-import { Component, KeyCode, TouchListener, _createIconNoSpan } from 'ag-grid-community';
+import { Component, KeyCode, _createIconNoSpan } from 'ag-grid-community';
 
 type PillDragCompEvent = 'columnRemove';
 

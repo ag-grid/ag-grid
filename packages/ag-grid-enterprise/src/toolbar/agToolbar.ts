@@ -1,5 +1,6 @@
 import {
     _addManagedElementListeners,
+    _clamp,
     _clearElement,
     _findFocusableElements,
     _getActiveDomElement,
@@ -29,7 +30,6 @@ import {
     ManagedFocusFeature,
     _addFocusableContainerListener,
     _addGridCommonParams,
-    _clamp,
     _createElement,
     _unwrapUserComp,
 } from 'ag-grid-community';

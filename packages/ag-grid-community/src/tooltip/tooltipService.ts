@@ -1,5 +1,5 @@
-import { BaseTooltipService, _isTooltipPosition } from 'ag-stack';
-import type { IComponent, TooltipSourceEntry } from 'ag-stack';
+import { BaseTooltipService, TouchListener, _isTooltipPosition } from 'ag-stack';
+import type { IComponent, LongTapEvent, TooltipSourceEntry } from 'ag-stack';
 
 import { _getTooltipCompDetails } from '../components/framework/userCompUtils';
 import type { NamedBean } from '../context/bean';
@@ -20,8 +20,6 @@ import {
     _getCellCtrlForEventTarget,
     _getRowCtrlForEventTarget,
 } from '../rendering/renderUtils';
-import type { LongTapEvent } from '../widgets/touchListener';
-import { TouchListener } from '../widgets/touchListener';
 import { CellMessageTooltipSource } from './cellMessageTooltipSource';
 import type {
     BuiltInTooltipControl,

@@ -1,4 +1,4 @@
-import { KeyCode, _exists, _last, _missing, _throttle } from 'ag-stack';
+import { KeyCode, _clamp, _exists, _last, _missing, _throttle } from 'ag-stack';
 
 import { isRowNumberCol } from '../columns/columnUtils';
 import type { NamedBean } from '../context/bean';
@@ -20,7 +20,6 @@ import type { RowPosition } from '../interfaces/iRowPosition';
 import { CellCtrl } from '../rendering/cell/cellCtrl';
 import { RowCtrl } from '../rendering/row/rowCtrl';
 import { _focusNextGridCoreContainer, _isHeaderFocusSuppressed } from '../utils/gridFocus';
-import { _clamp } from '../utils/number';
 
 interface NavigateParams {
     /** The rowIndex to vertically scroll to. */
