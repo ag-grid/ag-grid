@@ -216,7 +216,7 @@ export class DateFilter extends SimpleFilter<DateFilterModel, Date, DateCompWrap
             if (value < minValidDate) {
                 return false;
             }
-        } else if (value.getUTCFullYear() < minValidYear) {
+        } else if (value.getFullYear() < minValidYear) {
             return false;
         }
 
@@ -224,7 +224,7 @@ export class DateFilter extends SimpleFilter<DateFilterModel, Date, DateCompWrap
             if (value > maxValidDate) {
                 return false;
             }
-        } else if (value.getUTCFullYear() > maxValidYear) {
+        } else if (value.getFullYear() > maxValidYear) {
             return false;
         }
 
