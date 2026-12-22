@@ -107,8 +107,7 @@ export class VueComponentFactory {
         if (!props || (Array.isArray(props) && props.indexOf('params') === -1)) {
             props = ['params', ...(props ? props : [])];
         } else if (typeof props === 'object' && !props.params) {
-            /* tslint:disable:no-string-literal */
-            props['params'] = {
+            props.params = {
                 type: Object,
             };
         }
