@@ -23,4 +23,7 @@ export interface IEnvironment {
     setInstanceDomData(element: HTMLElement): void;
 
     isElementInThisInstance(element: Element): boolean;
+
+    /** The property an element holds this instance's tooltip sources under. */
+    readonly tooltipSourceKey: symbol;
 }

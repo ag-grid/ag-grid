@@ -6,6 +6,8 @@ import type { ICommonSource } from '../interfaces/iEvent';
 import type { IPropertiesService } from '../interfaces/iProperties';
 import type { ITooltipFeature, TooltipCtrl, TooltipDetails } from '../interfaces/iTooltip';
 import type { BaseTooltipParams, BaseTooltipStateManager } from './baseTooltipStateManager';
+import type { TooltipSourceEntry } from './tooltipSources';
+import { _registerTooltipSource, _unregisterTooltipSource } from './tooltipSources';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgTooltipFeature<
@@ -19,7 +21,7 @@ export class AgTooltipFeature<
     TLocation extends string,
 >
     extends AgAbstractBean<TBeanCollection, TProperties, TGlobalEvents, TPropertiesService>
-    implements ITooltipFeature
+    implements ITooltipFeature, TooltipSourceEntry, EventListenerObject
 {
     private tooltip: any;
     private nativeTitle: string | null = null;
@@ -40,6 +42,11 @@ export class AgTooltipFeature<
     private browserTooltipActive = false;
     private eventSource?: HTMLElement;
     private removeSourceListeners?: () => void;
+    /** The element this source is registered on while it can own a tooltip. */
+    private registeredElement: HTMLElement | undefined;
+    /** The element listened to for focus until the state manager is built. */
+    private armedFocusElement: HTMLElement | undefined;
+    public nextTooltipSource: TooltipSourceEntry | undefined;
 
     constructor(
         private readonly ctrl: TooltipCtrl<TLocation, TTooltipCtrlParams>,
@@ -147,28 +154,85 @@ export class AgTooltipFeature<
         return tooltip;
     };
 
-    private createTooltipFeatureIfNeeded(): void {
-        if (this.tooltipManager == null) {
-            const tooltipManager = this.beans.registry.createDynamicBean<
-                BaseTooltipStateManager<
-                    TBeanCollection,
-                    TProperties,
-                    TGlobalEvents,
-                    TCommon,
-                    TPropertiesService,
-                    TTooltipParams,
-                    TTooltipCtrlParams,
-                    TLocation
-                >
-            >('tooltipStateManager', true, this.ctrl, this.getLatestTooltip);
-            if (tooltipManager) {
-                this.tooltipManager = this.createBean(tooltipManager, this.beans.context);
-            }
+    private ensureTooltipManager() {
+        const existing = this.tooltipManager;
+        if (existing || !this.registeredElement) {
+            return existing;
+        }
+        this.disarm();
+        const created = this.beans.registry.createDynamicBean<
+            BaseTooltipStateManager<
+                TBeanCollection,
+                TProperties,
+                TGlobalEvents,
+                TCommon,
+                TPropertiesService,
+                TTooltipParams,
+                TTooltipCtrlParams,
+                TLocation
+            >
+        >('tooltipStateManager', true, this.ctrl, this.getLatestTooltip);
+        this.tooltipManager = created ? this.createBean(created, this.beans.context) : undefined;
+        return this.tooltipManager;
+    }
+
+    /** Registers the source and waits for its first pointer or focus, which builds the state manager. */
+    private arm(): void {
+        if (this.tooltipManager || this.registeredElement) {
+            return;
+        }
+        const element = this.ctrl.getGui();
+        this.registeredElement = element;
+        _registerTooltipSource(this.beans.environment.tooltipSourceKey, element, this);
+        // OPTIMIZATION: the feature is the listener, so arming a cell allocates no closure.
+        const focusElement = this.ctrl.getFocusElement?.() ?? element;
+        this.armedFocusElement = focusElement;
+        element.addEventListener('mouseenter', this);
+        focusElement.addEventListener('focusin', this);
+    }
+
+    private disarm(): void {
+        const focusElement = this.armedFocusElement;
+        if (!focusElement) {
+            return;
+        }
+        this.armedFocusElement = undefined;
+        this.registeredElement!.removeEventListener('mouseenter', this);
+        focusElement.removeEventListener('focusin', this);
+    }
+
+    /** Unregisters the source and destroys its state manager. */
+    private release(): void {
+        this.disarm();
+        const element = this.registeredElement;
+        if (element) {
+            this.registeredElement = undefined;
+            _unregisterTooltipSource(this.beans.environment.tooltipSourceKey, element, this);
+        }
+        this.tooltipManager = this.destroyBean(this.tooltipManager, this.beans.context);
+    }
+
+    /** The source's first pointer or focus while armed builds its state manager and hands it the event. */
+    public handleEvent(event: Event): void {
+        const tooltipManager = this.ensureTooltipManager();
+        if (event.type === 'mouseenter') {
+            tooltipManager?.onMouseEnter(event as MouseEvent);
+        } else {
+            tooltipManager?.onFocusIn(event.target as Node | null);
         }
     }
 
+    public showTooltipForTouch(touchStart: Touch): void {
+        this.ensureTooltipManager()?.prepareToShowTooltip(touchStart, 0);
+    }
+
+    /** Builds the state manager, which owns the decision. */
+    public canShowTooltip(): boolean {
+        return !!this.ensureTooltipManager()?.canShowTooltip();
+    }
+
     public attemptToShowTooltip(): void {
-        this.tooltipManager?.prepareToShowTooltip();
+        this.ensureTooltipManager()?.prepareToShowTooltip();
     }
 
     public attemptToHideTooltip(): void {
@@ -176,11 +240,12 @@ export class AgTooltipFeature<
     }
 
     public showTooltipOnFocus(): void {
-        this.tooltipManager?.showTooltipOnFocus();
+        this.ensureTooltipManager()?.showTooltipOnFocus();
     }
 
     protected setTooltipFocused(focused: boolean): void {
-        this.tooltipManager?.setFocused(focused);
+        const tooltipManager = focused ? this.ensureTooltipManager() : this.tooltipManager;
+        tooltipManager?.setFocused(focused);
     }
 
     public setTooltipAndRefresh(tooltip: any): void {
@@ -196,7 +261,7 @@ export class AgTooltipFeature<
 
         if (this.ctrl.control && !this.gos.get('enableControlTooltips')) {
             this.setBrowserTooltip(this.nativeTitle);
-            this.tooltipManager = this.destroyBean(this.tooltipManager, this.beans.context);
+            this.release();
             return;
         }
 
@@ -207,17 +272,17 @@ export class AgTooltipFeature<
 
         if (this.browserTooltips) {
             this.refreshBrowserTooltip();
-            this.tooltipManager = this.destroyBean(this.tooltipManager, this.beans.context);
+            this.release();
         } else {
             this.setBrowserTooltip(clearWithEmptyString ? '' : null, clearWithEmptyString);
-            this.createTooltipFeatureIfNeeded();
+            this.arm();
         }
     }
 
     public override destroy() {
         this.removeSourceListeners?.();
         this.setBrowserTooltip(this.ctrl.control ? this.nativeTitle : null);
-        this.tooltipManager = this.destroyBean(this.tooltipManager, this.beans.context);
+        this.release();
         super.destroy();
     }
 }

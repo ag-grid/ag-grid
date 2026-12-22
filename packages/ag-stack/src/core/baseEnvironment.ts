@@ -48,6 +48,7 @@ export abstract class BaseEnvironment<
     beanName = 'environment' as const;
 
     private readonly instanceId = instanceSequence++;
+    public readonly tooltipSourceKey = Symbol('agTooltipSource');
     protected eRootDiv: HTMLElement;
     public eStyleContainer: HTMLElement;
     public cssLayer: string | undefined;

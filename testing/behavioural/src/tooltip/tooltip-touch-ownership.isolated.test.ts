@@ -33,6 +33,34 @@ describe('Tooltip touch ownership', () => {
         return event;
     }
 
+    test('a long press on a checkbox cell being edited shows its validation error', async () => {
+        const api = await grids.createGridAndWait('checkbox-editor-touch', {
+            tooltipShowMode: 'standard',
+            columnDefs: [
+                {
+                    field: 'done',
+                    tooltip: true,
+                    editable: true,
+                    cellEditor: 'agCheckboxCellEditor',
+                    cellEditorParams: { getValidationErrors: () => ['Rejected'] },
+                },
+            ],
+            rowData: [{ done: true }],
+            suppressContextMenu: true,
+        });
+        api.startEditingCell({ rowIndex: 0, colKey: 'done' });
+        const cell = await waitFor(() => {
+            const element = getGridElement(api)!.querySelector<HTMLElement>('.ag-cell-inline-editing');
+            expect(element).not.toBeNull();
+            return element!;
+        });
+        vi.useFakeTimers();
+        touchEvent(cell, 'touchstart');
+        await vi.advanceTimersByTimeAsync(600);
+        expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['Rejected']);
+        touchEvent(cell, 'touchend');
+    });
+
     test('a shadow-based renderer retains the cell tooltip', async () => {
         class ShadowRenderer implements ICellRendererComp {
             private readonly gui = document.createElement('div');
