@@ -1,4 +1,4 @@
-import type { ChartFormatPanel, ChartFormatPanelGroup } from 'ag-grid-community';
+import type { ChartFormatPanel, ChartFormatPanelGroup, ElementParams } from 'ag-grid-community';
 import { Component } from 'ag-grid-community';
 
 import type { GroupComponent } from '../../../../widgets/gridEnterpriseWidgetTypes';
@@ -25,12 +25,14 @@ const DefaultFormatPanelDef: ChartFormatPanel = {
 };
 
 const AXIS_KEYS = ['axis', 'horizontalAxis', 'verticalAxis'];
+const FormatPanelElement: ElementParams = { tag: 'div', cls: 'ag-chart-format-wrapper' };
+
 export class FormatPanel extends Component {
     private chartPanelFeature: ChartPanelFeature;
     private groupExpansionFeature: GroupExpansionFeature;
 
     constructor(private readonly chartMenuContext: ChartMenuContext) {
-        super(/* html */ `<div class="ag-chart-format-wrapper"></div>`);
+        super(FormatPanelElement);
     }
 
     public postConstruct() {

@@ -1,4 +1,11 @@
-import type { AgBeanCollection, AgComponentSelector, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
+import type {
+    AgBeanCollection,
+    AgComponentSelector,
+    AgElementParams,
+    BaseEvents,
+    BaseProperties,
+    IPropertiesService,
+} from 'ag-stack';
 import { RefPlaceholder, _setAriaLabelledBy } from 'ag-stack';
 
 import type { AgInputNumberField, AgLabelParams, LabelAlignment, _AgWidgetSelectorType } from 'ag-grid-community';
@@ -18,6 +25,22 @@ export interface AgSliderParams extends AgLabelParams {
 }
 
 type AgSliderEvent = 'fieldValueChanged';
+const AgSliderElement: AgElementParams<_AgWidgetSelectorType> = {
+    tag: 'div',
+    cls: 'ag-slider',
+    children: [
+        { tag: 'label', ref: 'eLabel' },
+        {
+            tag: 'div',
+            cls: 'ag-wrapper ag-slider-wrapper',
+            children: [
+                { tag: 'ag-input-range', ref: 'eSlider' },
+                { tag: 'ag-input-number-field', ref: 'eText' },
+            ],
+        },
+    ],
+};
+
 export class AgSlider<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,
@@ -58,13 +81,7 @@ export class AgSlider<
     constructor(config?: AgSliderParams) {
         super(
             config,
-            /* html */ `<div class="ag-slider">
-            <label data-ref="eLabel"></label>
-            <div class="ag-wrapper ag-slider-wrapper">
-                <ag-input-range data-ref="eSlider"></ag-input-range>
-                <ag-input-number-field data-ref="eText"></ag-input-number-field>
-            </div>
-        </div>`,
+            AgSliderElement as AgElementParams<TComponentSelectorType>,
             [AgInputRangeSelector, AgInputNumberFieldSelector] as AgComponentSelector<TComponentSelectorType>[]
         );
         this.registerCSS(agSliderCSS);

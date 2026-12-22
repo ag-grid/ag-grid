@@ -1,6 +1,6 @@
 import { _getDocument } from 'ag-stack';
 
-import type { BeanCollection } from 'ag-grid-community';
+import type { BeanCollection, ElementParams } from 'ag-grid-community';
 import { Component } from 'ag-grid-community';
 
 import { AgColor } from '../../../../../agStack/agColor';
@@ -11,6 +11,22 @@ import type { GroupComponentParams } from '../../../../../widgets/gridEnterprise
 import { ColorPickerSelector } from '../../../../widgets/colorPicker';
 import type { ChartTranslationKey, ChartTranslationService } from '../../../services/chartTranslationService';
 import type { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
+
+const ShadowPanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        {
+            tag: 'ag-group-component',
+            ref: 'shadowGroup',
+            children: [
+                { tag: 'ag-color-picker', ref: 'shadowColorPicker' },
+                { tag: 'ag-slider', ref: 'shadowBlurSlider' },
+                { tag: 'ag-slider', ref: 'shadowXOffsetSlider' },
+                { tag: 'ag-slider', ref: 'shadowYOffsetSlider' },
+            ],
+        },
+    ],
+};
 
 export class ShadowPanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -40,24 +56,13 @@ export class ShadowPanel extends Component {
             }
         );
         const shadowColorPickerParams = this.getColorPickerParams(propertyNamespace);
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="shadowGroup">
-                <ag-color-picker data-ref="shadowColorPicker"></ag-color-picker>
-                <ag-slider data-ref="shadowBlurSlider"></ag-slider>
-                <ag-slider data-ref="shadowXOffsetSlider"></ag-slider>
-                <ag-slider data-ref="shadowYOffsetSlider"></ag-slider>
-            </ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector, ColorPickerSelector, AgSliderSelector],
-            {
-                shadowGroup: shadowGroupParams,
-                shadowColorPicker: shadowColorPickerParams,
-                shadowBlurSlider: this.getSliderParams('blur', 0, 20),
-                shadowXOffsetSlider: this.getSliderParams('xOffset', -10, 10),
-                shadowYOffsetSlider: this.getSliderParams('yOffset', -10, 10),
-            }
-        );
+        this.setTemplate(ShadowPanelElement, [AgGroupComponentSelector, ColorPickerSelector, AgSliderSelector], {
+            shadowGroup: shadowGroupParams,
+            shadowColorPicker: shadowColorPickerParams,
+            shadowBlurSlider: this.getSliderParams('blur', 0, 20),
+            shadowXOffsetSlider: this.getSliderParams('xOffset', -10, 10),
+            shadowYOffsetSlider: this.getSliderParams('yOffset', -10, 10),
+        });
     }
 
     /**

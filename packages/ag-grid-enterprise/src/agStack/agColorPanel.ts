@@ -1,8 +1,17 @@
-import type { AgBeanCollection, AgComponentSelector, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
+import type {
+    AgBeanCollection,
+    AgComponentSelector,
+    AgElementParams,
+    BaseEvents,
+    BaseProperties,
+    IPropertiesService,
+} from 'ag-stack';
 import {
     AgAbstractComponent,
     KeyCode,
     RefPlaceholder,
+    _clearElement,
+    _createAgElement,
     _exists,
     _getDocument,
     _setAriaLabel,
@@ -10,6 +19,8 @@ import {
     _setDisplayed,
     _translateTokens,
 } from 'ag-stack';
+
+import type { _AgWidgetSelectorType } from 'ag-grid-community';
 
 import { AgColor } from './agColor';
 import type { AgColorInput } from './agColorInput';
@@ -19,6 +30,59 @@ import type { AgColorPicker } from './agColorPicker';
 const maxRecentColors = 8;
 
 let sharedRecentColors: string[] = [];
+
+const AgColorPanelElement: AgElementParams<_AgWidgetSelectorType> = {
+    tag: 'div',
+    cls: 'ag-color-panel',
+    attrs: { tabindex: '-1' },
+    children: [
+        {
+            tag: 'div',
+            ref: 'spectrumColor',
+            cls: 'ag-spectrum-color',
+            children: [
+                {
+                    tag: 'div',
+                    cls: 'ag-spectrum-sat ag-spectrum-fill',
+                    children: [
+                        {
+                            tag: 'div',
+                            ref: 'spectrumVal',
+                            cls: 'ag-spectrum-val ag-spectrum-fill',
+                            children: [{ tag: 'div', ref: 'spectrumDragger', cls: 'ag-spectrum-dragger' }],
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            tag: 'div',
+            cls: 'ag-spectrum-tools',
+            children: [
+                {
+                    tag: 'div',
+                    ref: 'spectrumHue',
+                    cls: 'ag-spectrum-hue ag-spectrum-tool',
+                    children: [
+                        { tag: 'div', cls: 'ag-spectrum-hue-background' },
+                        { tag: 'div', ref: 'spectrumHueSlider', cls: 'ag-spectrum-slider' },
+                    ],
+                },
+                {
+                    tag: 'div',
+                    ref: 'spectrumAlpha',
+                    cls: 'ag-spectrum-alpha ag-spectrum-tool',
+                    children: [
+                        { tag: 'div', cls: 'ag-spectrum-alpha-background' },
+                        { tag: 'div', ref: 'spectrumAlphaSlider', cls: 'ag-spectrum-slider' },
+                    ],
+                },
+                { tag: 'ag-color-input', ref: 'colorInput' },
+                { tag: 'div', ref: 'recentColors', cls: 'ag-recent-colors' },
+            ],
+        },
+    ],
+};
 
 export class AgColorPanel<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
@@ -89,27 +153,7 @@ export class AgColorPanel<
         >;
     }) {
         super(
-            /* html */ `<div class="ag-color-panel" tabindex="-1">
-            <div data-ref="spectrumColor" class="ag-spectrum-color">
-                <div class="ag-spectrum-sat ag-spectrum-fill">
-                    <div data-ref="spectrumVal" class="ag-spectrum-val ag-spectrum-fill">
-                        <div data-ref="spectrumDragger" class="ag-spectrum-dragger"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="ag-spectrum-tools">
-                <div data-ref="spectrumHue" class="ag-spectrum-hue ag-spectrum-tool">
-                    <div class="ag-spectrum-hue-background"></div>
-                    <div data-ref="spectrumHueSlider" class="ag-spectrum-slider"></div>
-                </div>
-                <div data-ref="spectrumAlpha" class="ag-spectrum-alpha ag-spectrum-tool">
-                    <div class="ag-spectrum-alpha-background"></div>
-                    <div data-ref="spectrumAlphaSlider" class="ag-spectrum-slider"></div>
-                </div>
-                <ag-color-input data-ref="colorInput"></ag-color-input>
-                <div data-ref="recentColors" class="ag-recent-colors"></div>
-            </div>
-        </div>`,
+            AgColorPanelElement as AgElementParams<TComponentSelectorType>,
             [AgColorInputSelector] as AgComponentSelector<TComponentSelectorType>[]
         );
         this.picker = config.picker;
@@ -445,13 +489,19 @@ export class AgColorPanel<
 
     private initRecentColors() {
         const recentColors = sharedRecentColors;
-        const colorsHtmlStr = recentColors.map((color: string, index: number) => {
-            return /* html */ `<div class="ag-recent-color" id=${index} style="background-color: ${color}; width: 15px; height: 15px;" recent-color="${color}" tabIndex="${this.tabIndex}"></div>`;
+        const eRecentColors = this.recentColors;
+        _clearElement(eRecentColors);
+        recentColors.forEach((color, index) => {
+            const eColor = _createAgElement({
+                tag: 'div',
+                cls: 'ag-recent-color',
+                attrs: { id: String(index), 'recent-color': color, tabindex: this.tabIndex },
+            });
+            // CSSOM rather than a style attribute, so a CSP without 'unsafe-inline' styles still applies them
+            Object.assign(eColor.style, { backgroundColor: color, width: '15px', height: '15px' });
+            eRecentColors.appendChild(eColor);
         });
-
-        // eslint-disable-next-line no-restricted-properties -- safe use as we are in total control of the string
-        this.recentColors.innerHTML = colorsHtmlStr.join('');
-        _setDisplayed(this.recentColors, !!recentColors.length);
+        _setDisplayed(eRecentColors, !!recentColors.length);
     }
 
     public setValue(val: string): void {

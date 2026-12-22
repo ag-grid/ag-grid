@@ -1,4 +1,4 @@
-import type { GridSelect, GridToggleButton, IAggFunc } from 'ag-grid-community';
+import type { ElementParams, GridSelect, GridToggleButton, IAggFunc } from 'ag-grid-community';
 import { AgSelect, AgToggleButton } from 'ag-grid-community';
 
 import { AgGroupComponent } from '../../../../agStack/agGroupComponent';
@@ -10,6 +10,8 @@ import { DragDataPanel } from './dragDataPanel';
 type AggFuncPreset = 'count' | 'sum' | 'min' | 'max' | 'avg' | 'first' | 'last';
 
 const DEFAULT_AGG_FUNC: AggFuncPreset = 'sum';
+
+const CategoriesDataPanelElement: ElementParams = { tag: 'div', attrs: { id: 'categoriesGroup' } };
 
 export class CategoriesDataPanel extends DragDataPanel {
     private aggFuncToggle?: GridToggleButton;
@@ -23,7 +25,7 @@ export class CategoriesDataPanel extends DragDataPanel {
         private readonly isOpen?: boolean
     ) {
         const maxSelection = undefined;
-        super(chartController, allowMultipleSelection, maxSelection, /* html */ `<div id="categoriesGroup"></div>`);
+        super(chartController, allowMultipleSelection, maxSelection, CategoriesDataPanelElement);
     }
 
     public postConstruct() {

@@ -1,4 +1,4 @@
-import { _makeNull } from 'ag-stack';
+import { _loadTemplate, _makeNull } from 'ag-stack';
 
 import type { ElementParams } from '../../utils/element';
 import type {
@@ -32,7 +32,11 @@ export class NoRowsOverlayComponent
         const { beans, gos } = this;
         const customTemplate = _makeNull(gos.get('overlayNoRowsTemplate')?.trim());
 
-        this.setTemplate(customTemplate ?? NoRowsOverlayElement);
+        if (customTemplate) {
+            this.setTemplateFromElement(_loadTemplate(customTemplate));
+        } else {
+            this.setTemplate(NoRowsOverlayElement);
+        }
 
         if (!customTemplate) {
             const noRowsText =

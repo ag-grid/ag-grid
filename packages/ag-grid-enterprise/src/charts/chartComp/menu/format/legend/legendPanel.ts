@@ -1,6 +1,6 @@
 import { RefPlaceholder } from 'ag-stack';
 
-import type { BeanCollection, GridSelect } from 'ag-grid-community';
+import type { BeanCollection, ElementParams, GridSelect } from 'ag-grid-community';
 import { AgCheckbox, AgSelect, Component } from 'ag-grid-community';
 
 import { AgGroupComponent, AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -20,6 +20,8 @@ import type { FormatPanelOptions } from '../formatPanel';
 
 /** The legend caps the marker stroke it takes from the series at this. */
 const MAX_MARKER_STROKE_WIDTH = 2;
+
+const LegendPanelElement: ElementParams = { tag: 'div', children: [{ tag: 'ag-group-component', ref: 'legendGroup' }] };
 
 export class LegendPanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -84,16 +86,9 @@ export class LegendPanel extends Component {
             expanded,
             items: [this.enabledGroup],
         };
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="legendGroup">
-            </ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector],
-            {
-                legendGroup: legendGroupParams,
-            }
-        );
+        this.setTemplate(LegendPanelElement, [AgGroupComponentSelector], {
+            legendGroup: legendGroupParams,
+        });
         registerGroupComponent(this.legendGroup);
 
         const listener = this.updateLegendEnabledState.bind(this);
