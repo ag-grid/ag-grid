@@ -203,6 +203,32 @@ describeInTimezones('date lock-in: CSV export', () => {
             );
         });
 
+        test.each(['singleColumn', 'multipleColumns'] as const)('a group total row (%s)', async (groupDisplayType) => {
+            const api = await gridsManager.createGridAndWait('group', {
+                columnDefs: groupColumns.slice(0, 1),
+                rowData: groupRows(),
+                groupDisplayType,
+                groupTotalRow: 'bottom',
+                groupDefaultExpanded: -1,
+            });
+
+            expect(api.getDataAsCsv({ skipColumnHeaders: true })).toContain('Total 2020-10-10');
+            expect(api.getDataAsCsv()).not.toContain('GMT');
+        });
+
+        test('a leaf in a typed group column keeps its own type', async () => {
+            const api = await gridsManager.createGridAndWait('group', {
+                columnDefs: groupColumns.slice(0, 1),
+                autoGroupColumnDef: { field: 'at', cellDataType: 'dateTime', useValueFormatterForExport: false },
+                rowData: groupRows(),
+                groupDefaultExpanded: -1,
+            });
+
+            expect(api.getDataAsCsv({ skipColumnHeaders: true })).toBe(
+                ['" -> 2020-10-10"', '"2020-10-10T23:30:15"', '"2020-10-10T08:00:00"'].join('\r\n')
+            );
+        });
+
         test('a leaf in the group column shows its date group (showOpenedGroup)', async () => {
             const api = await gridsManager.createGridAndWait('group', {
                 columnDefs: groupColumns.slice(0, 1),

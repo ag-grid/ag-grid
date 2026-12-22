@@ -1,5 +1,3 @@
-import { _serialiseDate } from 'ag-stack';
-
 import type { ColumnModel } from '../columns/columnModel';
 import type { ColumnNameService } from '../columns/columnNameService';
 import type { DataTypeService } from '../columns/dataTypeService';
@@ -18,6 +16,7 @@ import type { IRowGroupColsService } from '../interfaces/iColsService';
 import type { CellValueResolveFrom } from '../interfaces/iEditService';
 import type { LogService } from '../validation/logService';
 import type { ValueService } from '../valueService/valueService';
+import { _getExportDateText } from './exportDate';
 import type {
     GridSerializingParams,
     GridSerializingSession,
@@ -205,12 +204,7 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
 
     /** Local `yyyy-mm-ddThh:mm:ss` text for a Date, date-only for `date` columns; `null` for an Invalid Date. */
     protected serialiseDate(value: Date, column: AgColumn | undefined, node: RowNode): string | null {
-        if (Number.isNaN(value.getTime())) {
-            return null;
-        }
-        const typeColumn = this.getDateTypeColumn(column, node);
-        const dateOnly = !!typeColumn && this.dataTypeSvc?.getBaseDataType(typeColumn) === 'date';
-        return _serialiseDate(value, !dateOnly);
+        return _getExportDateText(this.dataTypeSvc, value, this.getDateTypeColumn(column, node));
     }
 
     private getDateTypeColumn(column: AgColumn | undefined, node: RowNode): AgColumn | undefined {
