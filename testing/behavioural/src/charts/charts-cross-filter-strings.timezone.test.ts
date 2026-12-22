@@ -1,7 +1,14 @@
 import { AgChartsEnterpriseModule } from 'ag-charts-enterprise';
 import { TestGridsManager, asyncSetTimeout, canvasPolyfill } from 'ag-test-utils';
 
-import type { ColDef, CrossFilterChartType, GridApi, GridOptions } from 'ag-grid-community';
+import type {
+    ColDef,
+    CrossFilterChartType,
+    GridApi,
+    GridOptions,
+    KeyCreatorParams,
+    SetFilterModel,
+} from 'ag-grid-community';
 import { AllCommunityModule, ClientSideRowModelModule, setupAgTestIds } from 'ag-grid-community';
 import { IntegratedChartsModule, RowGroupingModule, SetFilterModule } from 'ag-grid-enterprise';
 
@@ -138,8 +145,8 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         expect(displayedRowCount(api)).toBe(1);
     });
 
-    function filterValues(api: GridApi): unknown {
-        return (api.getFilterModel().when as any)?.values;
+    function filterValues(api: GridApi): SetFilterModel['values'] | undefined {
+        return (api.getFilterModel().when as SetFilterModel | undefined)?.values;
     }
 
     test('dateTimeString with chartDataType time, line chart: filters on the raw string', async () => {
@@ -207,7 +214,7 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
             {
                 cellDataType: 'dateTimeString',
                 chartDataType: 'time',
-                filterParams: { keyCreator: (params: any) => `key-${params.value}` },
+                filterParams: { keyCreator: (params: KeyCreatorParams) => `key-${params.value}` },
             },
             ['2020-10-10T10:00:00', '2020-10-11T10:00:00'],
             'column'
