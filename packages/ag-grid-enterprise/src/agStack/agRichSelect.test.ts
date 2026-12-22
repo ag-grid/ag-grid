@@ -32,7 +32,7 @@ function createBeans(): TestBeans {
             }),
             eRootDiv: popupParent,
             environment: stubBean('environment', {
-                getDefaultListItemHeight: () => {},
+                getDefaultListItemHeight: () => 20,
                 addGlobalCSS: () => {},
                 isElementInThisInstance: () => true,
             }),
@@ -83,14 +83,21 @@ function createRichSelect(params: Partial<AgRichSelectParams<string, string>> = 
     return { select, beans };
 }
 
-const getList = (select: TestRichSelect): any => (select as any).listComponent;
+const getRowLabels = (): string[] =>
+    Array.from(document.body.querySelectorAll('.ag-rich-select-row'), (row) => row.textContent!.trim());
 
 describe('AgRichSelect with a bean collection that has no grid services', () => {
+    beforeEach(() => {
+        // jsdom has no layout, and the virtual list renders only the rows its viewport height fits.
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(200);
+    });
+
     afterEach(() => {
+        vi.restoreAllMocks();
         document.body.innerHTML = '';
     });
 
-    it('renders the value and opens the picker at maxPickerHeight', () => {
+    it('renders the value and opens the picker at maxPickerHeight', async () => {
         const { select } = createRichSelect({ valueList: ['Apple', 'Banana'], value: 'Banana' });
 
         expect(select.getGui().querySelector('.ag-picker-field-display')!.textContent).toBe('Banana');
@@ -100,7 +107,7 @@ describe('AgRichSelect with a bean collection that has no grid services', () => 
         const ePicker = document.body.querySelector<HTMLElement>('.ag-rich-select-list')!;
         expect(ePicker).not.toBeNull();
         expect(ePicker.style.maxHeight).toBe('120px');
-        expect(getList(select).getCurrentList()).toEqual(['Apple', 'Banana']);
+        await vi.waitFor(() => expect(getRowLabels()).toEqual(['Apple', 'Banana']));
     });
 
     it('sets pillBackgroundColor and pillBorder on each multi-select pill', () => {
@@ -119,7 +126,7 @@ describe('AgRichSelect with a bean collection that has no grid services', () => 
         select.showPicker();
 
         select.setValueList({ valueList: Promise.resolve(['Late']), refresh: true });
-        await vi.waitFor(() => expect(getList(select).getCurrentList()).toEqual(['Late']));
+        await vi.waitFor(() => expect(getRowLabels()).toEqual(['Late']));
     });
 
     it('loads values from a paged source', async () => {
@@ -131,7 +138,7 @@ describe('AgRichSelect with a bean collection that has no grid services', () => 
         select.showPicker();
 
         select.resetAsyncValues('');
-        await vi.waitFor(() => expect(getList(select).getCurrentList()).toEqual(['row-0', 'row-1']));
+        await vi.waitFor(() => expect(getRowLabels()).toEqual(['row-0', 'row-1']));
         expect(loadValuesPage).toHaveBeenCalledWith(expect.objectContaining({ startRow: 0, endRow: 2 }));
     });
 
