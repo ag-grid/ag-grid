@@ -166,6 +166,24 @@ describeInTimezones('date lock-in: range chart of date row groups', () => {
         expect(data[0].children[0].other.value).toEqual(['2020-10-10', '2021-01-01']);
     });
 
+    test('treemap of collapsed groups with an aggregated plain date column: its labels are formatted', async () => {
+        const { data } = await chartOptions(
+            {
+                columnDefs: [
+                    { field: 'when', cellDataType: 'date', rowGroup: true, hide: true },
+                    { field: 'other', cellDataType: 'date', aggFunc: 'first' },
+                    { field: 'gold', aggFunc: 'sum' },
+                ],
+                ...COLLAPSED,
+                rowData: [{ when: local(2020, 10, 10), other: local(2021, 1, 1), gold: 1 }],
+            },
+            [GROUP_COL_ID, 'other', 'gold'],
+            'treemap'
+        );
+
+        expect(data[0].other.value).toEqual(['2021-01-01']);
+    });
+
     test('custom valueFormatter on the date row group column: labels use it, as the group cell does', async () => {
         const { labels } = await groupedChart(
             'date',
