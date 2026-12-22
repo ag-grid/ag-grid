@@ -61,6 +61,29 @@ describeInTimezones('date lock-in: range chart of date row groups', () => {
         ]);
     });
 
+    test('a date average column is a category, not a series of milliseconds', async () => {
+        const api = await gridsManager.createGridAndWait('chart', {
+            columnDefs: [
+                { field: 'g', rowGroup: true, hide: true },
+                { field: 'when', cellDataType: 'date', aggFunc: 'avg' },
+                { field: 'gold', aggFunc: 'sum' },
+            ],
+            rowData: [
+                { g: 'a', when: local(2020, 10, 9), gold: 1 },
+                { g: 'b', when: local(2020, 10, 11), gold: 2 },
+            ],
+            cellSelection: true,
+        });
+        const ref = api.createRangeChart({
+            cellRange: { rowStartIndex: 0, rowEndIndex: 1, columns: ['when', 'gold'] },
+            chartType: 'groupedColumn',
+        })!;
+        await ref.chart.waitForUpdate();
+
+        const series = (ref.chart.getOptions() as any).series;
+        expect(series.map((s: any) => s.yKey)).toEqual(['gold']);
+    });
+
     test('dateString groups: labels are the raw strings', async () => {
         const { xAxis, labels } = await groupedChart('dateString', ['2020-10-10', '2020-10-11']);
 
