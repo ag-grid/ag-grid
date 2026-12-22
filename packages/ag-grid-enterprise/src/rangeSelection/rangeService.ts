@@ -1131,19 +1131,6 @@ export class RangeService extends BeanStub implements NamedBean, IRangeService {
         return columnInRange && rowInRange;
     }
 
-    public isColumnInAnyRange(column: AgColumn | AgColumnGroup): boolean {
-        const { beans } = this;
-        const firstRow = _getFirstRow(beans);
-        const lastRow = _getLastRow(beans);
-        if (!firstRow || !lastRow) {
-            return false;
-        }
-
-        const columns = column.isColumn ? [column] : column.getDisplayedLeafColumns();
-
-        return this.findContainingRange({ columns, startRow: firstRow, endRow: lastRow }, true) != null;
-    }
-
     private findContainingRange(
         { columns, startRow, endRow }: Omit<CellRange, 'startColumn'>,
         matchOnly = false
