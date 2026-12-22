@@ -52,21 +52,15 @@ export class ExcelCellAdapter implements ExcelAdapter<ExcelCellInput, AdaptedCel
 
         const finalType = getTypeFromStyle(this.config, style, value) ?? type;
         const date: unknown = value;
-        if (input.source === 'grid' && date instanceof Date && (finalType === 'd' || finalType === 's')) {
-            return convertDateCellValue(finalType, date, input.dateText);
+        if (input.source === 'grid' && date instanceof Date) {
+            if (finalType === 's') {
+                value = input.dateText ?? String(date);
+            } else if (finalType === 'd') {
+                value = Number.isNaN(date.getTime()) ? null : _serialiseDate(date);
+            }
         }
         return convertCellValue(finalType, value);
     }
-}
-
-function convertDateCellValue(type: 'd' | 's', date: Date, dateText?: string | null): AdaptedCellValue {
-    if (type === 's') {
-        return convertCellValue(type, dateText ?? String(date));
-    }
-    if (Number.isNaN(date.getTime())) {
-        return { type: 'empty', value: null, escaped: false };
-    }
-    return { type, value: _serialiseDate(date), escaped: false };
 }
 
 function getCustomCellType(

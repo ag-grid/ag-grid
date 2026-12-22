@@ -116,7 +116,9 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
             (this.gos.get('treeData') || node.group) &&
             (column.isRowGroupDisplayed(node.rowGroupColumn?.colId ?? '') || isFullWidthGroup)
         ) {
-            return { value: this.processRowGroupCallback(_addGridCommonParams(this.gos, { column, node })) ?? '' };
+            const groupValue: unknown =
+                this.processRowGroupCallback(_addGridCommonParams(this.gos, { column, node })) ?? '';
+            return { value: groupValue, valueFormatted: this.formatUnformattedDate(groupValue, null, column, node) };
         }
 
         const valueSvc = this.valueSvc;
@@ -142,7 +144,7 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
                 ) ?? '';
             return {
                 value: result,
-                valueFormatted: result instanceof Date ? this.serialiseDate(result, column, node) : undefined,
+                valueFormatted: this.formatUnformattedDate(result, null, column, node),
             };
         }
 
@@ -156,15 +158,8 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
             let pointer: RowNode | null = node;
             const groupColumn = isFullWidthGroup ? undefined : column; // full width group doesn't have a column
             while (pointer && pointer.level !== -1) {
-                const { value, valueFormatted } = valueSvc.getValueForDisplay({
-                    column: groupColumn,
-                    node: pointer,
-                    includeValueFormatted: true,
-                    exporting: true,
-                    from: this.valueFrom,
-                    transformValues: this.transformValues,
-                });
-                const text = this.formatUnformattedDate(value, valueFormatted, groupColumn, pointer) ?? value;
+                const { value, valueFormatted } = this.getExportValue(groupColumn, pointer);
+                const text = valueFormatted ?? value;
                 concatenatedGroupValue = ` -> ${text ?? ''}${concatenatedGroupValue}`;
                 pointer = pointer.parent;
             }
@@ -175,7 +170,17 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
             };
         }
 
-        const { value, valueFormatted } = valueSvc.getValueForDisplay({
+        const { value, valueFormatted } = this.getExportValue(column, node, useRawFormula);
+        return { value: value ?? '', valueFormatted };
+    }
+
+    /** The display value for export, with an unformatted Date given its export text. */
+    protected getExportValue(
+        column: AgColumn | undefined,
+        node: RowNode,
+        useRawFormula?: boolean
+    ): { value: any; valueFormatted: string | null } {
+        const { value, valueFormatted } = this.valueSvc.getValueForDisplay({
             column,
             node,
             includeValueFormatted: true,
@@ -184,18 +189,15 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
             from: this.valueFrom,
             transformValues: this.transformValues,
         });
-        return {
-            value: value ?? '',
-            valueFormatted: this.formatUnformattedDate(value, valueFormatted, column, node),
-        };
+        return { value, valueFormatted: this.formatUnformattedDate(value, valueFormatted, column, node) };
     }
 
-    protected formatUnformattedDate(
+    private formatUnformattedDate(
         value: unknown,
-        valueFormatted: string | null | undefined,
+        valueFormatted: string | null,
         column: AgColumn | undefined,
         node: RowNode
-    ): string | null | undefined {
+    ): string | null {
         return valueFormatted == null && value instanceof Date
             ? this.serialiseDate(value, column, node)
             : valueFormatted;
@@ -215,11 +217,18 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         if (!column) {
             return node.rowGroupColumn ?? undefined;
         }
-        const { showRowGroup } = column;
-        if (typeof showRowGroup === 'string') {
-            return column.showRowGroupSource ?? column;
+        if (column.showRowGroupSource) {
+            return column.showRowGroupSource;
         }
-        return (showRowGroup === true && node.rowGroupColumn) || column;
+        if (column.showRowGroup !== true) {
+            return column;
+        }
+        if (node.rowGroupColumn) {
+            return node.rowGroupColumn;
+        }
+        // an untyped group column on a leaf shows the parent group's value (showOpenedGroup)
+        const ownType = this.dataTypeSvc?.getBaseDataType(column);
+        return (!ownType && node.parent?.rowGroupColumn) || column;
     }
 
     private getHeaderName(

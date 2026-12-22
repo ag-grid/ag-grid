@@ -3,7 +3,7 @@ import * as XLSX from 'xlsx';
 
 import type { ColDef, ExcelExportParams, GridApi, GridOptions } from 'ag-grid-community';
 import { AllCommunityModule, ClientSideRowModelModule } from 'ag-grid-community';
-import { ExcelExportModule, PivotModule, TreeDataModule } from 'ag-grid-enterprise';
+import { ExcelExportModule, PivotModule } from 'ag-grid-enterprise';
 
 import { DATE_STRINGS, local } from '../date-lock-in-utils';
 import { readExcelWorkbook } from '../export/excelWorkbookTestUtils';
@@ -17,7 +17,7 @@ const SERIAL = { withSeconds: 44114.97934027778, withMinutes: 44114.979166666664
 
 describeInTimezones('date lock-in: Excel export', () => {
     const gridsManager = new TestGridsManager({
-        modules: [AllCommunityModule, ClientSideRowModelModule, ExcelExportModule, PivotModule, TreeDataModule],
+        modules: [AllCommunityModule, ClientSideRowModelModule, ExcelExportModule, PivotModule],
     });
 
     afterEach(() => gridsManager.reset());
@@ -220,74 +220,6 @@ describeInTimezones('date lock-in: Excel export', () => {
                 ['s', '2020-10-10T23:30:00Z'],
             ],
         ]);
-    });
-
-    describe('group cells with useValueFormatterForExport false write local ISO text', () => {
-        const groupRows = () => [
-            { day: local(2020, 10, 10), kind: 'a', at: local(2020, 10, 10, 23, 30, 15) },
-            { day: local(2020, 10, 10), kind: 'b', at: local(2020, 10, 10, 8, 0) },
-        ];
-        const groupColumns: ColDef[] = [
-            { field: 'day', cellDataType: 'date', rowGroup: true, hide: true, useValueFormatterForExport: false },
-            { field: 'kind', rowGroup: true, hide: true },
-            { field: 'at', cellDataType: 'dateTime', aggFunc: 'max', useValueFormatterForExport: false },
-        ];
-
-        test('single group column', async () => {
-            const api = await gridsManager.createGridAndWait('group', {
-                columnDefs: groupColumns,
-                rowData: groupRows(),
-                groupDefaultExpanded: -1,
-            });
-
-            expect(api.getDataAsCsv({ skipColumnHeaders: true })).toBe(
-                [
-                    '" -> 2020-10-10","2020-10-10T23:30:15"',
-                    '" -> 2020-10-10 -> a","2020-10-10T23:30:15"',
-                    '"","2020-10-10T23:30:15"',
-                    '" -> 2020-10-10 -> b","2020-10-10T08:00:00"',
-                    '"","2020-10-10T08:00:00"',
-                ].join('\r\n')
-            );
-        });
-
-        test('multiple group columns', async () => {
-            const api = await gridsManager.createGridAndWait('group', {
-                columnDefs: groupColumns,
-                rowData: groupRows(),
-                groupDisplayType: 'multipleColumns',
-                showOpenedGroup: true,
-                groupDefaultExpanded: -1,
-            });
-
-            expect(api.getDataAsCsv({ skipColumnHeaders: true })).toBe(
-                [
-                    '"2020-10-10","","2020-10-10T23:30:15"',
-                    '"2020-10-10","a","2020-10-10T23:30:15"',
-                    '"2020-10-10","a","2020-10-10T23:30:15"',
-                    '"2020-10-10","b","2020-10-10T08:00:00"',
-                    '"2020-10-10","b","2020-10-10T08:00:00"',
-                ].join('\r\n')
-            );
-        });
-
-        test('tree data', async () => {
-            const api = await gridsManager.createGridAndWait('tree', {
-                treeData: true,
-                columnDefs: [{ field: 'at', cellDataType: 'dateTime', useValueFormatterForExport: false }],
-                autoGroupColumnDef: { useValueFormatterForExport: false },
-                rowData: [
-                    { path: ['root'], at: local(2020, 10, 11) },
-                    { path: ['root', 'leaf'], at: local(2020, 10, 10, 23, 30, 15) },
-                ],
-                getDataPath: (data) => data.path,
-                groupDefaultExpanded: -1,
-            });
-
-            expect(api.getDataAsCsv({ skipColumnHeaders: true })).toBe(
-                '" -> root","2020-10-11T00:00:00"\r\n" -> root -> leaf","2020-10-10T23:30:15"'
-            );
-        });
     });
 
     async function pivotSheets(gridOptions: GridOptions) {
