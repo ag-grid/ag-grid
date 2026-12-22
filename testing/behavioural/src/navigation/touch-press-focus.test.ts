@@ -135,6 +135,20 @@ describe('touch press on a cell', () => {
         expect(focus.mock.calls.map(([options]) => options?.preventScroll)).toEqual([true]);
     });
 
+    test('a mouse press the grid must focus the cell for itself does not scroll', async () => {
+        const { gridDiv } = await createGrid({ enableCellTextSelection: true });
+        const cell = await getCell(gridDiv);
+        // as a row dragger does, which leaves the browser not focusing the cell
+        cell.addEventListener('pointerdown', (event) => event.preventDefault(), { capture: true });
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+        onTestFinished(() => focus.mockRestore());
+
+        press(cell, 'mouse');
+
+        expect(document.activeElement).toBe(cell);
+        expect(focus.mock.calls.map(([options]) => options?.preventScroll)).toEqual([true]);
+    });
+
     test('a touch on a full width row only focuses it once tapped', async () => {
         const { api, gridDiv } = await createGrid({
             isFullWidthRow: () => true,

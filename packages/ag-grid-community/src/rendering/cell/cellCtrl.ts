@@ -991,8 +991,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
                 }
             }
 
-            // Scroll only when a caller forces focus: a mouse press reaches here before the browser focuses the cell.
-            const preventScroll = event?.forceBrowserFocus ? event.preventScrollOnBrowserFocus : true;
+            const preventScroll = event ? event.preventScrollOnBrowserFocus : true;
             focusEl.focus({ preventScroll });
             _placeCaretAtEnd(beans, focusEl);
         }
