@@ -31,7 +31,11 @@ describeInTimezones('date lock-in: clipboard copy', (timezone) => {
     test('with useValueFormatterForExport false, copies Dates as local ISO text', async () => {
         const api = await gridsManager.createGridAndWait('copy', {
             cellSelection: true,
-            columnDefs: DATE_TYPES.map((type) => ({ field: type, cellDataType: type, useValueFormatterForExport: false })),
+            columnDefs: DATE_TYPES.map((type) => ({
+                field: type,
+                cellDataType: type,
+                useValueFormatterForExport: false,
+            })),
             rowData: [
                 {
                     date: local(2020, 10, 10),

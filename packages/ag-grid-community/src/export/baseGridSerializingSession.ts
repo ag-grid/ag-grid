@@ -124,27 +124,22 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
             const valueFrom = this.valueFrom;
             const result: unknown =
                 this.processCellCallback(
-                        _addGridCommonParams(this.gos, {
-                            accumulatedRowIndex,
-                            column,
-                            node,
-                            value: valueSvc.getDisplayValue(column, node, valueFrom, this.transformValues),
-                            type,
-                            parseValue: (valueToParse: string) =>
-                                valueSvc.parseValue(
-                                    column,
-                                    node,
-                                    valueToParse,
-                                    valueSvc.getValue(column, node, valueFrom)
-                                ),
-                            formatValue: (valueToFormat: any) =>
-                                (this.transformValues
-                                    ? valueSvc.formatTransformedValue(column, node, valueToFormat)
-                                    : undefined) ??
-                                valueSvc.formatValue(column, node, valueToFormat) ??
-                                valueToFormat,
-                        })
-                    ) ?? '';
+                    _addGridCommonParams(this.gos, {
+                        accumulatedRowIndex,
+                        column,
+                        node,
+                        value: valueSvc.getDisplayValue(column, node, valueFrom, this.transformValues),
+                        type,
+                        parseValue: (valueToParse: string) =>
+                            valueSvc.parseValue(column, node, valueToParse, valueSvc.getValue(column, node, valueFrom)),
+                        formatValue: (valueToFormat: any) =>
+                            (this.transformValues
+                                ? valueSvc.formatTransformedValue(column, node, valueToFormat)
+                                : undefined) ??
+                            valueSvc.formatValue(column, node, valueToFormat) ??
+                            valueToFormat,
+                    })
+                ) ?? '';
             return {
                 value: result,
                 valueFormatted: result instanceof Date ? this.serialiseDate(result, column, node) : undefined,
@@ -203,7 +198,9 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         column: AgColumn | undefined,
         node: RowNode
     ): string | null | undefined {
-        return valueFormatted == null && value instanceof Date ? this.serialiseDate(value, column, node) : valueFormatted;
+        return valueFormatted == null && value instanceof Date
+            ? this.serialiseDate(value, column, node)
+            : valueFormatted;
     }
 
     /** Local `yyyy-mm-ddThh:mm:ss` text for a Date, date-only for `date` columns; `null` for an Invalid Date. */

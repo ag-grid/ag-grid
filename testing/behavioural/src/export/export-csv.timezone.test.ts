@@ -79,10 +79,18 @@ describeInTimezones('date lock-in: CSV export', () => {
                 { field: 'untyped', cellDataType: false },
                 { field: 'invalid', cellDataType: 'dateTime', useValueFormatterForExport: false },
             ],
-            rowData: [{ day: local(2020, 10, 10, 23, 30, 15), untyped: local(2020, 10, 10, 23, 30, 15), invalid: new Date(NaN) }],
+            rowData: [
+                {
+                    day: local(2020, 10, 10, 23, 30, 15),
+                    untyped: local(2020, 10, 10, 23, 30, 15),
+                    invalid: new Date(NaN),
+                },
+            ],
         });
 
-        expect(api.getDataAsCsv()).toBe('"Day","Untyped","Invalid"\r\n"2020-10-10","2020-10-10T23:30:15","Invalid Date"');
+        expect(api.getDataAsCsv()).toBe(
+            '"Day","Untyped","Invalid"\r\n"2020-10-10","2020-10-10T23:30:15","Invalid Date"'
+        );
     });
 
     test('a Date returned by processCellCallback is written as local ISO text', async () => {

@@ -156,7 +156,9 @@ describeInTimezones('date lock-in: Excel export', () => {
                 { field: 'covered' },
                 { field: 'invalid', cellDataType: 'dateTime', cellClass: 'dateTimeStyle' },
             ],
-            rowData: [{ styled: local(2020, 10, 10, 23, 30), merged: local(2020, 10, 10, 23, 30), invalid: new Date(NaN) }],
+            rowData: [
+                { styled: local(2020, 10, 10, 23, 30), merged: local(2020, 10, 10, 23, 30), invalid: new Date(NaN) },
+            ],
         });
 
         expect(await bodyCells(api)).toEqual([
