@@ -120,6 +120,7 @@ export {
 } from './theming/styledRoot';
 export type { _ThemeHooks, _ThemeType } from './theming/themeHooks';
 export { _asThemeImpl, createSharedTheme, ThemeImpl } from './theming/themeImpl';
+export type { SharedThemeOptions } from './theming/themeImpl';
 export type { ThemeLogger } from './theming/themeLogger';
 export {
     colorValueToCss,
@@ -129,7 +130,7 @@ export {
     imageValueToCss,
     paramValueToCss,
 } from './theming/themeTypeUtils';
-export type { ParamType } from './theming/themeTypeUtils';
+export type { AdditionalParamTypes, ParamType, ParamValueToCss } from './theming/themeTypeUtils';
 export { _themePartFeatures } from './theming/themeTypes';
 export {
     accentColor,
