@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { ColumnsToolPanelUserParams, GridApi, GridOptions } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -71,7 +71,7 @@ const gridOptions: GridOptions = {
                     suppressColumnFilter: true,
                     suppressColumnSelectAll: true,
                     suppressColumnExpandAll: true,
-                },
+                } as ColumnsToolPanelUserParams,
             },
         ],
         defaultToolPanel: 'columns',

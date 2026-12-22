@@ -1,7 +1,14 @@
 import { AG_GRID_LOCALE_DE_DE } from '@ag-grid-community/locale';
 import { AgChartsEnterpriseModule } from 'ag-charts-enterprise';
 
-import type { ColDef, GridApi, GridOptions, ICellRendererComp, ICellRendererParams } from 'ag-grid-community';
+import type {
+    ColDef,
+    GridApi,
+    GridOptions,
+    ICellRendererComp,
+    ICellRendererParams,
+    MultiFilterUserParams,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     CsvExportModule,
@@ -110,7 +117,7 @@ const columnDefs: ColDef[] = [
                     display: 'accordion',
                 },
             ],
-        },
+        } as MultiFilterUserParams,
     },
     { field: 'gold', enableValue: true },
     { field: 'silver', enableValue: true },

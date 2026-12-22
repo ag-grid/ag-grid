@@ -1,4 +1,10 @@
-import type { CellValueChangedEvent, GridApi, GridOptions, RowValueChangedEvent } from 'ag-grid-community';
+import type {
+    CellValueChangedEvent,
+    GridApi,
+    GridOptions,
+    RowValueChangedEvent,
+    SelectCellEditorUserParams,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     CustomEditorModule,
@@ -36,7 +42,7 @@ const gridOptions: GridOptions = {
             cellEditor: 'agSelectCellEditor',
             cellEditorParams: {
                 values: ['Porsche', 'Toyota', 'Ford', 'AAA', 'BBB', 'CCC'],
-            },
+            } as SelectCellEditorUserParams,
         },
         { field: 'model' },
         { field: 'field4', headerName: 'Read Only', editable: false },

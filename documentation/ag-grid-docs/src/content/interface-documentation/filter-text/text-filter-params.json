@@ -1,6 +1,6 @@
 {
     "_config_": {},
-    "ITextFilterParams": {
+    "TextFilterUserParams": {
         "filterOptions": {
             "more": {
                 "url": "./filter-text/#text-filter-options",

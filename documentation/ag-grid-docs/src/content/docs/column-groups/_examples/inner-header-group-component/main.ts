@@ -1,4 +1,4 @@
-import type { ColGroupDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColGroupDef, GridApi, GridOptions, HeaderGroupUserParams } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 
 import { CustomInnerHeaderGroup } from './customInnerHeaderGroup_typescript';
@@ -16,7 +16,7 @@ const columnDefs: ColGroupDef[] = [
         headerGroupComponentParams: {
             innerHeaderGroupComponent: CustomInnerHeaderGroup,
             icon: 'fa-user',
-        },
+        } as HeaderGroupUserParams,
         children: [
             { field: 'athlete', width: 150 },
             { field: 'age', width: 90, columnGroupShow: 'open' },
@@ -31,7 +31,7 @@ const columnDefs: ColGroupDef[] = [
         headerName: 'Medal details',
         headerGroupComponentParams: {
             innerHeaderGroupComponent: CustomInnerHeaderGroup,
-        },
+        } as HeaderGroupUserParams,
         children: [
             { field: 'year', width: 90 },
             { field: 'date', width: 110 },

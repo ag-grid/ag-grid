@@ -21,7 +21,13 @@ export interface IStatusPanelValueFormatterParams<TData = any, TContext = any> e
     /* The name of the current Status Bar Panel */
     key: string;
 }
-export interface IProvidedStatusPanelParams {
+/** To type the options you set in `statusPanelParams`, use `ProvidedStatusPanelUserParams`. */
+export interface IProvidedStatusPanelParams extends ProvidedStatusPanelUserParams {}
+
+/**
+ * Options shared by the provided status panels that you set in `statusPanelParams`.
+ */
+export interface ProvidedStatusPanelUserParams {
     valueFormatter?: (params: IStatusPanelValueFormatterParams) => string;
 }
 
@@ -31,8 +37,16 @@ export interface IStatusPanelParams<TData = any, TContext = any> extends AgGridC
 
 export type AggregationStatusPanelAggFunc = 'count' | 'sum' | 'min' | 'max' | 'avg';
 
+/** To type the options you set in `statusPanelParams`, use `AggregationStatusPanelUserParams`. */
 export interface IAggregationStatusPanelParams extends IProvidedStatusPanelParams {
     aggFuncs: AggregationStatusPanelAggFunc[];
+}
+
+/**
+ * Options for the provided aggregation status panel that you set in `statusPanelParams`.
+ */
+export interface AggregationStatusPanelUserParams extends ProvidedStatusPanelUserParams {
+    aggFuncs?: AggregationStatusPanelAggFunc[];
 }
 
 export interface AggregationStatusPanelParams<TData = any, TContext = any>

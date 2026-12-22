@@ -1,4 +1,4 @@
-import type { ColGroupDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColGroupDef, ColumnsToolPanelUserParams, GridApi, GridOptions } from 'ag-grid-community';
 import {
     CellStyleModule,
     ClientSideRowModelModule,
@@ -65,7 +65,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                     suppressValues: true,
                     suppressPivots: true,
                     suppressPivotMode: true,
-                },
+                } as ColumnsToolPanelUserParams,
             },
         ],
     },

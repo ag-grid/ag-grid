@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, IRichCellEditorParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, RichSelectCellEditorUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -30,7 +30,7 @@ const columnDefs: ColDef[] = [
         cellEditorParams: {
             values: languages,
             formatValue: (values) => values.toUpperCase(),
-        } as IRichCellEditorParams,
+        } as RichSelectCellEditorUserParams,
     },
 ];
 

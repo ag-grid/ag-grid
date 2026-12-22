@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, ColumnsToolPanelUserParams, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { ColumnMenuModule, ColumnsToolPanelModule, ContextMenuModule, RowGroupingModule } from 'ag-grid-enterprise';
 
@@ -48,7 +48,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                 toolPanel: 'agColumnsToolPanel',
                 toolPanelParams: {
                     buttons: ['reset'],
-                },
+                } as ColumnsToolPanelUserParams,
             },
         ],
         defaultToolPanel: 'columns',

@@ -1,8 +1,17 @@
 import type { IAutoCompleteComponentParams } from '../../interfaces/iAutoComplete';
-import type { ICellEditorParams } from '../../interfaces/iCellEditor';
+import type { ICellEditorParams, IErrorValidationParams } from '../../interfaces/iCellEditor';
 
+/** To type the options you set in `colDef.cellEditorParams`, use `DateCellEditorUserParams`. */
 export interface IDateCellEditorParams<TData = any, TContext = any>
-    extends ICellEditorParams<TData, Date, TContext>, IAutoCompleteComponentParams {
+    extends
+        ICellEditorParams<TData, Date, TContext>,
+        IAutoCompleteComponentParams,
+        DateCellEditorUserParams<TData, TContext> {}
+
+/**
+ * Options for the provided date cell editor that you set in `colDef.cellEditorParams`.
+ */
+export interface DateCellEditorUserParams<TData = any, TContext = any> extends IAutoCompleteComponentParams {
     /** Min allowed value. Either `Date` object or string in format `'yyyy-mm-dd'`. */
     min?: string | Date;
     /** Max allowed value. Either `Date` object or string in format `'yyyy-mm-dd'`. */
@@ -20,7 +29,13 @@ export interface IDateCellEditorParams<TData = any, TContext = any>
      * - `true`: Date and time will be editable.
      * - `false`: Only date portion will be editable.
      *
-     * @default false
+     * @default true when the column's cellDataType is 'dateTime', otherwise false
      */
     includeTime?: boolean;
+    /**
+     * Optional validation callback that will override the `getValidationErrors()` of Provided Editors.
+     * Use this to return your own custom errors.
+     * @returns An array of non-empty, user-facing error messages, or `null` if the editor is valid.
+     */
+    getValidationErrors?: (params: IErrorValidationParams<TData, Date, TContext>) => string[] | null;
 }

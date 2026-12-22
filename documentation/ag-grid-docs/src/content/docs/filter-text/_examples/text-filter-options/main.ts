@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, ITextFilterParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, TextFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -20,19 +20,19 @@ const columnDefs: ColDef[] = [
         filterParams: {
             filterOptions: ['contains', 'notContains'],
             maxNumConditions: 1,
-        } as ITextFilterParams,
+        } as TextFilterUserParams,
     },
     {
         field: 'country',
         filterParams: {
             filterOptions: ['contains'],
-        } as ITextFilterParams,
+        } as TextFilterUserParams,
     },
     {
         field: 'sport',
         filterParams: {
             defaultOption: 'startsWith',
-        } as ITextFilterParams,
+        } as TextFilterUserParams,
     },
 ];
 

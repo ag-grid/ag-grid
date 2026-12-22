@@ -1,4 +1,4 @@
-import type { GetDetailRowDataParams, GridApi, GridOptions } from 'ag-grid-community';
+import type { DetailCellRendererUserParams, GetDetailRowDataParams, GridApi, GridOptions } from 'ag-grid-community';
 import { AllCommunityModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { MasterDetailModule } from 'ag-grid-enterprise';
 
@@ -35,7 +35,7 @@ const gridOptions: GridOptions = {
                 { callId: 2, duration: 74 },
             ]);
         },
-    },
+    } as DetailCellRendererUserParams,
     // Expand the first master row on load so the detail grid is created and its diagnostic surfaces
     // without interaction.
     onFirstDataRendered: (params) => {

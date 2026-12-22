@@ -1,4 +1,10 @@
-import type { GridApi, GridOptions, IServerSideDatasource, SetFilterValuesFuncParams } from 'ag-grid-community';
+import type {
+    GridApi,
+    GridOptions,
+    IServerSideDatasource,
+    SetFilterUserParams,
+    SetFilterValuesFuncParams,
+} from 'ag-grid-community';
 import {
     ModuleRegistry,
     NumberFilterModule,
@@ -52,7 +58,7 @@ const gridOptions: GridOptions<IOlympicData> = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 values: getAthleteValuesAsync,
-            },
+            } as SetFilterUserParams,
         },
         {
             field: 'year',

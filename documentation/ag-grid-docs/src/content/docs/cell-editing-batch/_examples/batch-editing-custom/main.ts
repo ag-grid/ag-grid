@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, RichSelectCellEditorUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     CustomEditorModule,
@@ -51,7 +51,7 @@ const columnDefs: ColDef[] = [
         cellEditorParams: {
             cellRenderer: GenderRenderer,
             values: ['Male', 'Female'],
-        },
+        } as RichSelectCellEditorUserParams,
     },
     {
         field: 'mood',

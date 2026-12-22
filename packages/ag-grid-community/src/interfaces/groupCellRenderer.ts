@@ -15,8 +15,19 @@ export type GroupCheckboxSelectionCallback<TData = any, TValue = any> = (
 
 /**
  * Parameters used in `colDef.cellRendererParams` to configure a  Group Cell Renderer (`agGroupCellRenderer`).
+ *
+ * To type the options you set in `colDef.cellRendererParams` or `gridOptions.groupRowRendererParams`, use `GroupCellRendererUserParams`.
  */
-export interface IGroupCellRendererParams<TData = any, TValue = any> {
+export interface IGroupCellRendererParams<TData = any, TValue = any> extends GroupCellRendererUserParams<
+    TData,
+    TValue
+> {}
+
+/**
+ * Options for the provided group cell renderer that you set in `colDef.cellRendererParams` or `gridOptions.groupRowRendererParams`.
+ * A custom `innerRenderer` receives these merged with the grid-supplied fields, as `GroupCellRendererParams`.
+ */
+export interface GroupCellRendererUserParams<TData = any, TValue = any> {
     /** Set to `true` to not include any padding (indentation) in the child rows. */
     suppressPadding?: boolean;
     /** Set to `true` to suppress expand on double click. */
@@ -56,7 +67,7 @@ export interface IGroupCellRendererFullRowParams {
 
 /**
  * Parameters provided by the grid to the `init` method of a `agGroupCellRenderer`.
- * Do not use in `colDef.cellRendererParams` - see `IGroupCellRendererParams` instead.
+ * Do not use in `colDef.cellRendererParams` - see `GroupCellRendererUserParams` instead.
  */
 export type GroupCellRendererParams<TData = any, TValue = any> = IGroupCellRendererParams &
     ICellRendererParams<TData, TValue> &

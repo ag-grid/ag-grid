@@ -1,6 +1,6 @@
 import { FakeServer } from '@example-fake-servers/standard';
 
-import type { GridApi, GridOptions, IServerSideDatasource } from 'ag-grid-community';
+import type { GridApi, GridOptions, IServerSideDatasource, NumberFilterUserParams } from 'ag-grid-community';
 import {
     ModuleRegistry,
     NumberFilterModule,
@@ -38,7 +38,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                 buttons: ['reset'],
                 debounceMs: 1000,
                 maxNumConditions: 1,
-            },
+            } as NumberFilterUserParams,
         },
         { field: 'gold', type: 'number' },
         { field: 'silver', type: 'number' },

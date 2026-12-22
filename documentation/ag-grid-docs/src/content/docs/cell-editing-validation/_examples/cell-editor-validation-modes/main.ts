@@ -1,4 +1,10 @@
-import type { EditValidationCommitType, GridApi, GridOptions } from 'ag-grid-community';
+import type {
+    EditValidationCommitType,
+    GridApi,
+    GridOptions,
+    NumberCellEditorUserParams,
+    TextCellEditorUserParams,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelApiModule,
     ClientSideRowModelModule,
@@ -31,7 +37,7 @@ const gridOptions: GridOptions<IOlympicData> = {
             cellEditor: 'agTextCellEditor',
             cellEditorParams: {
                 maxLength: 10,
-            },
+            } as TextCellEditorUserParams,
         },
         {
             field: 'age',
@@ -40,7 +46,7 @@ const gridOptions: GridOptions<IOlympicData> = {
             cellEditorParams: {
                 min: 0,
                 max: 100,
-            },
+            } as NumberCellEditorUserParams,
         },
     ],
     defaultColDef: {

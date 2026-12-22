@@ -5,7 +5,14 @@ import type { AgGridCommon } from './iCommon';
 
 export type ColumnSelectionPanelSource = 'columnsToolPanel' | 'columnChooser';
 
-export interface IColumnSelectionPanelParams {
+/** To type the options you set in `toolPanelParams`, use `ColumnsToolPanelUserParams`. `colDef.columnChooserParams` is already typed as `ColumnChooserParams`. */
+export interface IColumnSelectionPanelParams extends ColumnSelectionPanelUserParams {}
+
+/**
+ * Options shared by the columns tool panel (`toolPanelParams`) and the column chooser (`colDef.columnChooserParams`).
+ * The column chooser also accepts `columnLayout`, which `ColumnChooserParams` adds.
+ */
+export interface ColumnSelectionPanelUserParams {
     /** To suppress updating the layout of columns as they are rearranged in the grid. */
     suppressSyncLayoutWithGrid?: boolean;
     /** To suppress the column search. */
