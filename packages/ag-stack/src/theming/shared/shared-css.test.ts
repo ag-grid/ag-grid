@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultModeName } from '../partImpl';
 import { _asThemeImpl, createSharedTheme } from '../themeImpl';
 import type { ThemeLogger } from '../themeLogger';
-import { accentMix, backgroundColor } from '../themeUtils';
+import { accentMix, backgroundColor, foregroundMix } from '../themeUtils';
 
 describe('shared theme defaults', () => {
     it('define the panel, list and wrapper params that the shared widget styles use', () => {
@@ -16,5 +16,7 @@ describe('shared theme defaults', () => {
         expect(params.listItemSelectedIconColor).toBe('inherit');
         expect(params.listDragIndicatorWidth).toBe(1);
         expect(params.wrapperBackgroundColor).toEqual(backgroundColor);
+        expect(params.selectCellBackgroundColor).toEqual(foregroundMix(0.07));
+        expect(params.selectCellBorder).toEqual({ color: foregroundMix(0.13) });
     });
 });

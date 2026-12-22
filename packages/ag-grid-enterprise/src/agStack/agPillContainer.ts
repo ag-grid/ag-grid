@@ -23,8 +23,6 @@ interface PillRendererParams<TValue> {
     valueFormatter?: (value: TValue | TValue[]) => string | null;
     getValue: () => TValue[] | null;
     setValue: (value: TValue[] | null) => void;
-    pillBackgroundColor: string;
-    pillBorder: string;
 }
 
 const AgPillContainerElement: AgElementParams<never> = {
@@ -95,8 +93,6 @@ export class AgPillContainer<
                 >({
                     onButtonClick: () => this.onPillButtonClick(pill),
                     onKeyDown: onPillKeyDown.bind(this),
-                    backgroundColor: params.pillBackgroundColor,
-                    border: params.pillBorder,
                 })
             );
 

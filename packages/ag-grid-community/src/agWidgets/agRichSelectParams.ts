@@ -39,8 +39,4 @@ export interface AgRichSelectParams<TComponentSelectorType extends string, TValu
     TValue
 > {
     maxPickerHeight: number | string;
-    /** CSS `background` value for the multi-select pills. */
-    pillBackgroundColor: string;
-    /** CSS `border` value for the multi-select pills. */
-    pillBorder: string;
 }

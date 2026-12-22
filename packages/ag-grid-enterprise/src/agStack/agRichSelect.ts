@@ -50,6 +50,7 @@ import type { AgRichSelectListEvent } from './agRichSelectList';
 import { AgRichSelectList } from './agRichSelectList';
 import { AgRichSelectTooltipSource } from './agRichSelectTooltipSource';
 
+/** @internal */
 export interface AgFieldPickerValueSelectedEvent extends AgEvent<'fieldPickerValueSelected'> {
     value: any;
     fromEnterKey: boolean;
@@ -57,14 +58,19 @@ export interface AgFieldPickerValueSelectedEvent extends AgEvent<'fieldPickerVal
     keyboardEvent?: KeyboardEvent;
 }
 
+/** @internal */
 export interface AgRichSelectListRowSelectedEvent extends AgEvent<'richSelectListRowSelected'> {
     value: any;
     fromEnterKey: boolean;
 }
 
+/** @internal */
 export type AgRichSelectEvent = AgRichSelectListEvent;
 
-/** What a value renderer receives, for the selected value and for each list row. */
+/**
+ * @internal
+ * What a value renderer receives, for the selected value and for each list row.
+ */
 export interface AgRichSelectRendererParams<TValue = any> {
     value: TValue[] | TValue | null | undefined;
     valueFormatted: string;
@@ -73,6 +79,7 @@ export interface AgRichSelectRendererParams<TValue = any> {
     setTooltip: (value: string, shouldDisplayTooltip: () => boolean) => void;
 }
 
+/** @internal */
 export interface AgRichSelectCallbacks<TBeanCollection> {
     stopPropagationCallbacks: StopPropagationCallbacks;
     logError: (error: unknown) => void;
@@ -109,6 +116,8 @@ const AgRichSelectElement: AgElementParams<_AgWidgetSelectorType> = {
         },
     ],
 };
+
+/** @internal */
 export class AgRichSelect<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,
@@ -682,8 +691,6 @@ export class AgRichSelect<
                 onHorizontalArrowKeyDown: this.onPillHorizontalArrowKeyDown,
                 getValue: () => this.getValue() as TValue[] | null,
                 setValue: (value: TValue[] | null) => this.setValue(value, true),
-                pillBackgroundColor: config.pillBackgroundColor,
-                pillBorder: config.pillBorder,
             });
         }
 

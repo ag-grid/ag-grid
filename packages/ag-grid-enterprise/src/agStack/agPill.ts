@@ -4,8 +4,6 @@ import { AgAbstractComponent, RefPlaceholder, _addManagedElementListeners } from
 interface PillConfig {
     onKeyDown?: (e?: KeyboardEvent) => void;
     onButtonClick?: (e?: MouseEvent) => void;
-    backgroundColor: string;
-    border: string;
 }
 
 const AgPillElement: AgElementParams<never> = {
@@ -50,12 +48,9 @@ export class AgPill<
 
     public postConstruct() {
         const { config, eButton } = this;
-        const { onKeyDown, onButtonClick, backgroundColor, border } = config;
-        const eGui = this.getGui();
+        const { onKeyDown, onButtonClick } = config;
 
-        eGui.setAttribute('tabindex', String(this.gos.get('tabIndex')));
-        eGui.style.setProperty('--ag-internal-rich-select-pill-background-color', backgroundColor);
-        eGui.style.setProperty('--ag-internal-rich-select-pill-border', border);
+        this.getGui().setAttribute('tabindex', String(this.gos.get('tabIndex')));
 
         this.addGuiEventListener('focus', () => {
             this.eButton.focus();

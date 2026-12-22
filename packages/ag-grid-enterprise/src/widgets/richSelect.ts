@@ -42,7 +42,7 @@ function createRichSelectCallbacks<TValue>(params: RichSelectParams<TValue>): Ag
     };
 }
 
-/** The grid's rich select: adds cell renderers, grid tooltips and event handling, and the grid theme defaults. */
+/** The grid's rich select: adds cell renderers, grid tooltips and event handling, and the grid default picker height. */
 export class RichSelect<TValue = any> extends AgRichSelect<
     BeanCollection,
     GridOptionsWithDefaults,
@@ -54,12 +54,7 @@ export class RichSelect<TValue = any> extends AgRichSelect<
 > {
     constructor(params: RichSelectParams<TValue>) {
         super(
-            {
-                ...params,
-                maxPickerHeight: params?.maxPickerHeight ?? 'calc(var(--ag-row-height) * 6.5)',
-                pillBackgroundColor: 'var(--ag-select-cell-background-color)',
-                pillBorder: 'var(--ag-select-cell-border)',
-            },
+            { ...params, maxPickerHeight: params?.maxPickerHeight ?? 'calc(var(--ag-row-height) * 6.5)' },
             createRichSelectCallbacks(params)
         );
         this.registerCSS(richSelectCSS);

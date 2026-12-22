@@ -72,8 +72,6 @@ function createRichSelect(params: Partial<AgRichSelectParams<string, string>> = 
                 pickerType: 'ag-list',
                 selectedTick: false,
                 maxPickerHeight: 120,
-                pillBackgroundColor: 'rgb(1, 2, 3)',
-                pillBorder: '2px solid rgb(4, 5, 6)',
                 ...params,
             },
             CALLBACKS
@@ -110,15 +108,11 @@ describe('AgRichSelect with a bean collection that has no grid services', () => 
         await vi.waitFor(() => expect(getRowLabels()).toEqual(['Apple', 'Banana']));
     });
 
-    it('sets pillBackgroundColor and pillBorder on each multi-select pill', () => {
+    it('renders a pill for each multi-select value', () => {
         const { select } = createRichSelect({ multiSelect: true, valueList: ['A', 'B'], value: ['A', 'B'] as any });
 
         const pills = Array.from(select.getGui().querySelectorAll<HTMLElement>('.ag-pill'));
         expect(pills.map((pill) => pill.textContent!.trim())).toEqual(['A', 'B']);
-        for (const pill of pills) {
-            expect(pill.style.getPropertyValue('--ag-internal-rich-select-pill-background-color')).toBe('rgb(1, 2, 3)');
-            expect(pill.style.getPropertyValue('--ag-internal-rich-select-pill-border')).toBe('2px solid rgb(4, 5, 6)');
-        }
     });
 
     it('loads values from a promise', async () => {
