@@ -39,7 +39,7 @@ import type { IRowNode } from '../interfaces/iRowNode';
 import type { GridOptionReactions, ReactionSlot } from '../reactions';
 import { _markBuiltInSortComparator } from '../sort/sortOptionUtils';
 import { _mergedEqual } from '../utils/mergeDeep';
-import { _getValueUsingDotPath, _isProtoField } from '../utils/value';
+import { _getValueUsingDotPath, _isDateAggResult, _isProtoField } from '../utils/value';
 import type { LogService } from '../validation/logService';
 import { _addColumnDefaultAndTypes } from './colDefUtils';
 import type { ColumnModel } from './columnModel';
@@ -970,6 +970,10 @@ function createGroupSafeValueFormatter(
                 // min / max of dates return one of the original values, so format it when the type still matches
                 if ((aggFunc === 'min' || aggFunc === 'max') && isDateValueOfBaseDataType(baseDataType, value)) {
                     return dataTypeDefinition.valueFormatter!(params);
+                }
+
+                if ((baseDataType === 'date' || baseDataType === 'dateTime') && _isDateAggResult(value)) {
+                    return dataTypeDefinition.valueFormatter!({ ...params, value: value.toDate() });
                 }
 
                 if (isNumberOrBigintBaseDataType(baseDataType) && aggFunc !== 'count') {

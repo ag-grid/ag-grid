@@ -22,3 +22,12 @@ export function _getValueUsingDotPath(data: any, fields: string[]): any {
 export function _isProtoField(field: string, fieldPath: string[] | null): boolean {
     return fieldPath ? fieldPath.includes('__proto__') : field === '__proto__';
 }
+
+/**
+ * True for an aggregation result that holds a date, such as `avg` of `Date` values: an object with both `toDate` and
+ * `toNumber` (date libraries' objects expose `toDate` alone).
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export function _isDateAggResult(value: any): value is { toDate(): Date; toNumber(): number } {
+    return value != null && typeof value.toDate === 'function' && typeof value.toNumber === 'function';
+}
