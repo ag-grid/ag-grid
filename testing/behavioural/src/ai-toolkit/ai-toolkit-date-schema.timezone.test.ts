@@ -1,9 +1,9 @@
-import { AdvancedFilterHarness, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
+import { AdvancedFilterHarness, ColumnFilterHarness, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import { it } from 'vitest';
 
-import type { GridApi } from 'ag-grid-community';
-import { ClientSideRowModelModule, DateFilterModule, TextFilterModule } from 'ag-grid-community';
-import { AdvancedFilterModule, AiToolkitModule } from 'ag-grid-enterprise';
+import type { ColDef, GridApi } from 'ag-grid-community';
+import { ClientSideRowModelModule, DateFilterModule, TextFilterModule, setupAgTestIds } from 'ag-grid-community';
+import { AdvancedFilterModule, AiToolkitModule, MultiFilterModule } from 'ag-grid-enterprise';
 
 import type { DateType } from '../date-lock-in-utils';
 import { DATE_TYPES, local } from '../date-lock-in-utils';
@@ -41,8 +41,16 @@ const WRITTEN: Record<DateType, string> = {
 
 describeInTimezones('AI toolkit date schema', () => {
     const gridsManager = new TestGridsManager({
-        modules: [TextFilterModule, DateFilterModule, AdvancedFilterModule, AiToolkitModule, ClientSideRowModelModule],
+        modules: [
+            TextFilterModule,
+            DateFilterModule,
+            MultiFilterModule,
+            AdvancedFilterModule,
+            AiToolkitModule,
+            ClientSideRowModelModule,
+        ],
     });
+    beforeAll(() => setupAgTestIds());
     afterEach(() => gridsManager.reset());
 
     const rowData = () => [
@@ -54,9 +62,9 @@ describeInTimezones('AI toolkit date schema', () => {
         },
     ];
 
-    function columnFilterSchema(api: GridApi, type: DateType) {
+    function columnFilterSchema(api: GridApi, colId: string) {
         const schema = JSON.parse(JSON.stringify(api.getStructuredSchema()));
-        return schema.properties.filter.properties.filterModel.properties[type].properties.conditions.items.properties;
+        return schema.properties.filter.properties.filterModel.properties[colId].properties.conditions.items.properties;
     }
 
     function displayedRows(api: GridApi): number {
@@ -81,8 +89,7 @@ describeInTimezones('AI toolkit date schema', () => {
         for (const type of DATE_TYPES) {
             const dateOnly = type === 'date' || type === 'dateString';
             for (const useIsoSeparator of [false, true]) {
-                const check = dateOnly || useIsoSeparator ? it.fails : it;
-                check(type + ': column filter schema with useIsoSeparator=' + useIsoSeparator, async () => {
+                it(type + ': column filter schema with useIsoSeparator=' + useIsoSeparator, async () => {
                     const api = await createGrid({ useIsoSeparator });
                     const { dateFrom, dateTo } = columnFilterSchema(api, type);
                     const pattern = dateOnly ? DATE_PATTERN : useIsoSeparator ? T_PATTERN : SPACE_PATTERN;
@@ -102,6 +109,77 @@ describeInTimezones('AI toolkit date schema', () => {
                 });
             }
         }
+
+        for (const type of DATE_TYPES) {
+            const isTime = type === 'dateTime' || type === 'dateTimeString';
+            for (const useIsoSeparator of [false, true]) {
+                test(
+                    type +
+                        ': the model the filter popup writes passes the schema with useIsoSeparator=' +
+                        useIsoSeparator,
+                    async () => {
+                        const api = await createGrid({ useIsoSeparator });
+                        const { pattern } = columnFilterSchema(api, type).dateFrom;
+
+                        const harness = await ColumnFilterHarness.open(api, type);
+                        await harness.setDate(isTime ? '2020-10-10T23:30:00' : '2020-10-10');
+
+                        expect(api.getColumnFilterModel(type)).toMatchObject({
+                            dateFrom: expect.stringMatching(pattern),
+                        });
+                    }
+                );
+            }
+        }
+
+        test.each<[string, ColDef, string, string]>([
+            [
+                'includeTime: true on a date column',
+                { field: 'date', cellDataType: 'date', filterParams: { includeTime: true } },
+                SPACE_PATTERN,
+                'YYYY-MM-DD HH:mm:ss',
+            ],
+            [
+                'includeTime: false on a dateTime column',
+                {
+                    field: 'dateTime',
+                    cellDataType: 'dateTime',
+                    filterParams: { includeTime: false, useIsoSeparator: true },
+                },
+                DATE_PATTERN,
+                'YYYY-MM-DD',
+            ],
+            ['an inferred cell data type', { field: 'date' }, DATE_PATTERN, 'YYYY-MM-DD'],
+            ['cellDataType: false', { field: 'dateTime', cellDataType: false }, DATE_PATTERN, 'YYYY-MM-DD'],
+        ])('%s: the schema follows the filter includeTime rule', async (_, colDef, pattern, format) => {
+            const api = await gridsManager.createGridAndWait('aiDateColumnSchema', {
+                columnDefs: [{ colId: 'col', filter: 'agDateColumnFilter', ...colDef }],
+                rowData: rowData(),
+            });
+            expect(columnFilterSchema(api, 'col').dateFrom).toMatchObject({
+                pattern,
+                description: 'Primary date filter value in ' + format + ' format',
+            });
+        });
+
+        test('a Date Filter inside a Multi Filter follows the column type', async () => {
+            const api = await gridsManager.createGridAndWait('aiDateColumnSchema', {
+                columnDefs: DATE_TYPES.map((type) => ({
+                    field: type,
+                    cellDataType: type,
+                    filter: 'agMultiColumnFilter',
+                    filterParams: { filters: [{ filter: 'agDateColumnFilter' }] },
+                })),
+                rowData: rowData(),
+            });
+            const schema = JSON.parse(JSON.stringify(api.getStructuredSchema()));
+            const childDateFrom = (type: DateType) =>
+                schema.properties.filter.properties.filterModel.properties[type].properties.filterModels.items.anyOf[0]
+                    .properties.conditions.items.properties.dateFrom;
+
+            expect(childDateFrom('date')).toMatchObject({ pattern: DATE_PATTERN });
+            expect(childDateFrom('dateTime')).toMatchObject({ pattern: SPACE_PATTERN });
+        });
 
         test('a dateFrom in the schema format filters every type; a T only filters the time types', async () => {
             const api = await createGrid();
