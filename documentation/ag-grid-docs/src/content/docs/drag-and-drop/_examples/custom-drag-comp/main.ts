@@ -62,7 +62,7 @@ function onDrop(event: any) {
     const textData = event.dataTransfer.getData('text/plain');
     const eJsonRow = document.createElement('div');
     eJsonRow.classList.add('json-row');
-    eJsonRow.innerText = textData;
+    eJsonRow.textContent = textData;
 
     const eJsonDisplay = document.querySelector('#eJsonDisplay')!;
     eJsonDisplay.appendChild(eJsonRow);

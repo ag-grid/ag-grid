@@ -20,6 +20,7 @@ import {
     _isVisible,
     _setAriaLabel,
     _setDisplayed,
+    _simulatedSetInnerText,
 } from 'ag-stack';
 
 import agPanelCSS from './agPanel.css';
@@ -306,8 +307,7 @@ export class AgPanel<
     }
 
     public setTitle(title: string) {
-        // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
-        this.eTitle.innerText = title;
+        _simulatedSetInnerText(this.eTitle, title);
     }
 
     // called when user hits the 'x' in the top right

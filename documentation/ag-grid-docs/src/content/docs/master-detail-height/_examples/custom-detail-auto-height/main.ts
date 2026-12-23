@@ -18,21 +18,21 @@ export class DetailCellRenderer {
 
         // Notice: the height is set
         panel.style = 'height:100px; background-color:lightblue; padding: 15px; font-weight: bold; ';
-        panel.innerText = 'Optional element content';
+        panel.textContent = 'Optional element content';
 
         // button to toggle optional content visibility
         const btn = document.createElement('button');
-        btn.innerText = 'Show Optional Element';
+        btn.textContent = 'Show Optional Element';
 
         btn.style = 'margin:10px';
         btn.addEventListener('click', function (p: any) {
             //add your own condition here based on application logic - this only checks the number of children shown
             if (p.target.parentElement.children.length === 1) {
                 p.target.parentElement.appendChild(panel);
-                p.target.innerText = 'Hide Optional Element';
+                p.target.textContent = 'Hide Optional Element';
             } else {
                 p.target.parentElement.removeChild(panel);
-                p.target.innerText = 'Show Optional Element';
+                p.target.textContent = 'Show Optional Element';
             }
         });
 

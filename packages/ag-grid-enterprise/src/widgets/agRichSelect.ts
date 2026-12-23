@@ -16,6 +16,7 @@ import {
     _isVisible,
     _setAriaActiveDescendant,
     _setScrollLeft,
+    _simulatedSetInnerText,
 } from 'ag-stack';
 
 import type {
@@ -368,8 +369,7 @@ export class AgRichSelect<TValue = any> extends AgPickerField<
             });
         } else {
             if (value != null) {
-                // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
-                eDisplayField.innerText = valueFormatted;
+                _simulatedSetInnerText(eDisplayField, valueFormatted);
                 eDisplayField.classList.remove('ag-display-as-placeholder');
             } else {
                 const { placeholder } = config;
