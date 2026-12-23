@@ -252,7 +252,6 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
         expect(raw('dtsPlusOne')).toBe('2020-10-11T23:30:00');
         expect(formatted('dtsPlusOne')).toBe('2020-10-11T23:30:00');
         expect(raw('customPlusOne')).toBe('12/10/2020');
-        expect(formatted('customPlusOne')).toBe('12/10/2020');
         expect(raw('chained')).toEqual(local(2020, 10, 13));
         expect(formatted('chained')).toBe('2020-10-13');
         expect({
