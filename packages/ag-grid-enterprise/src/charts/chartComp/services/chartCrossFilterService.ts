@@ -1,7 +1,6 @@
 import { _parseDateTimeFromString } from 'ag-stack';
 
 import type {
-    AgColumn,
     FilterModel,
     IMultiFilterModel,
     IProvidedFilter,
