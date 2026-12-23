@@ -7,6 +7,7 @@ import {
     _isValidDateTime,
     _parseBigIntOrNull,
     _parseDateTimeFromString,
+    _parseDateTimeInstant,
     _serialiseDate,
     _toStringOrNull,
 } from 'ag-stack';
@@ -125,6 +126,8 @@ export class DataTypeService extends BeanStub implements NamedBean {
     /** The data types inference tries, in order. */
     private dataTypeMatchers: DataTypeMatcher[];
     private formatValueFuncs: { [cellDataType: string]: DataTypeFormatValueFunc };
+    /** One key creator per data type, as rows are grouped again when a column's changes. */
+    private keyCreators: { [cellDataType: string]: DataTypeFormatValueFunc };
     /**
      * Makes an `object` column's filter, when it is not a Set Filter, filter by the value's formatted text. It is one
      * function for the whole grid, so the grid can tell it apart from a `filterValueGetter` the user gave.
@@ -184,6 +187,9 @@ export class DataTypeService extends BeanStub implements NamedBean {
         const defaultDataTypes = this.getDefaultDataTypes();
         const newDataTypeDefinitions: DataTypeDefinitionMap = {};
         const newFormatValueFuncs: { [cellDataType: string]: DataTypeFormatValueFunc } = {};
+        const newKeyCreators: { [cellDataType: string]: DataTypeFormatValueFunc } = {};
+        // other row models send Set Filter keys to the server, which knows only the strings it provided
+        const canonicalKeyTypes = _isClientSideRowModel(this.gos) ? defaultDataTypes : undefined;
         const generateFormatValueFunc = (
             dataTypeDefinition: (DataTypeDefinition | CoreDataTypeDefinition) & GroupSafeValueFormatter
         ): DataTypeFormatValueFunc => {
@@ -204,7 +210,9 @@ export class DataTypeService extends BeanStub implements NamedBean {
                 groupSafeValueFormatter: createGroupSafeValueFormatter(defaultDataTypeDef, this.gos),
             };
             newDataTypeDefinitions[cellDataType] = mergedDataTypeDefinition;
-            newFormatValueFuncs[cellDataType] = generateFormatValueFunc(mergedDataTypeDefinition);
+            const formatValue = generateFormatValueFunc(mergedDataTypeDefinition);
+            newFormatValueFuncs[cellDataType] = formatValue;
+            newKeyCreators[cellDataType] = createKeyCreator(mergedDataTypeDefinition, formatValue, canonicalKeyTypes);
         }
 
         const userDataTypeDefs = this.gos.get('dataTypeDefinitions') ?? {};
@@ -223,7 +231,13 @@ export class DataTypeService extends BeanStub implements NamedBean {
                 if (userDataTypeDef.dataTypeMatcher) {
                     newDataTypeMatchers[cellDataType] = userDataTypeDef.dataTypeMatcher;
                 }
-                newFormatValueFuncs[cellDataType] = generateFormatValueFunc(mergedDataTypeDefinition);
+                const formatValue = generateFormatValueFunc(mergedDataTypeDefinition);
+                newFormatValueFuncs[cellDataType] = formatValue;
+                newKeyCreators[cellDataType] = createKeyCreator(
+                    mergedDataTypeDefinition,
+                    formatValue,
+                    canonicalKeyTypes
+                );
             }
         }
         const { valueParser: defaultValueParser, valueFormatter: defaultValueFormatter } = defaultDataTypes.object;
@@ -232,6 +246,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
         this.hasObjectValueParser = userValueParser !== defaultValueParser;
         this.hasObjectValueFormatter = userValueFormatter !== defaultValueFormatter;
         this.formatValueFuncs = newFormatValueFuncs;
+        this.keyCreators = newKeyCreators;
         this.dataTypeDefinitions = newDataTypeDefinitions;
         this.dataTypeMatchers = orderDataTypeMatchers(newDataTypeMatchers, defaultDataTypes);
     }
@@ -675,6 +690,11 @@ export class DataTypeService extends BeanStub implements NamedBean {
         return this.formatValueFuncs[cellDataType];
     }
 
+    /** The key creator the data type gives its columns. */
+    public getKeyCreator(cellDataType: string): DataTypeFormatValueFunc | undefined {
+        return this.keyCreators[cellDataType];
+    }
+
     /** Whether the column definitions are being updated with the data types inferred from the first row data. */
     public isInferring(): boolean {
         return this.initialData != null;
@@ -697,6 +717,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             dataTypeDefinition: (DataTypeDefinition | CoreDataTypeDefinition) & GroupSafeValueFormatter;
             colId: string;
             formatValue: DataTypeFormatValueFunc;
+            keyCreator: DataTypeFormatValueFunc;
             filterModuleBean: BeanCollection['filterManager'];
             dateQuickFilterProps: Pick<ColDef, 'getQuickFilterText'> | undefined;
         }) => Partial<ColDef>
@@ -724,13 +745,13 @@ export class DataTypeService extends BeanStub implements NamedBean {
                 suppressKeyboardEvent: suppressSpaceOnEditableCheckbox,
             };
         },
-        date({ formatValue, dateQuickFilterProps }) {
-            return { cellEditor: 'agDateCellEditor', keyCreator: formatValue, ...dateQuickFilterProps };
+        date({ keyCreator, dateQuickFilterProps }) {
+            return { cellEditor: 'agDateCellEditor', keyCreator, ...dateQuickFilterProps };
         },
-        dateString({ colDef, dataTypeDefinition, formatValue, dateQuickFilterProps }) {
+        dateString({ colDef, dataTypeDefinition, keyCreator, dateQuickFilterProps }) {
             return {
                 cellEditor: 'agDateStringCellEditor',
-                keyCreator: formatValue,
+                keyCreator,
                 // a `defaultColDef.comparator` is merged in before this; a column's own is merged over it
                 comparator:
                     colDef.comparator ??
@@ -744,12 +765,12 @@ export class DataTypeService extends BeanStub implements NamedBean {
         dateTimeString(args) {
             return this.dateString(args);
         },
-        object: ({ formatValue, colId }) => ({
+        object: ({ formatValue, keyCreator, colId }) => ({
             cellEditorParams: {
                 useFormatter: true,
             },
             comparator: this.getObjectComparator(colId, formatValue),
-            keyCreator: formatValue,
+            keyCreator,
         }),
         text() {
             return {};
@@ -808,6 +829,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             dataTypeDefinition,
             colId,
             formatValue,
+            keyCreator: this.keyCreators[cellDataType],
             filterModuleBean: this.beans.filterManager,
             dateQuickFilterProps,
         });
@@ -936,6 +958,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
         this.dataTypeDefinitions = {};
         this.dataTypeMatchers = [];
         this.formatValueFuncs = {};
+        this.keyCreators = {};
         this.colIdsPendingInference.clear();
         super.destroy();
     }
@@ -1062,6 +1085,41 @@ function createGroupSafeValueFormatter(
             }
         }
         return dataTypeDefinition.valueFormatter!(params);
+    };
+}
+
+/** The `yyyy-MM-dd` day a `dateString` value is written with, whatever its time and offset. */
+const getDayKey = (value: string): string | undefined => (_isValidDate(value) ? value.slice(0, 10) : undefined);
+
+/** The instant of a `dateTimeString` value as UTC ISO text, so that text order is chronological. */
+const getInstantKey = (value: string): string | undefined => {
+    const time = _parseDateTimeInstant(value);
+    return Number.isNaN(time) ? undefined : new Date(time).toISOString();
+};
+
+/**
+ * Keys values by their formatted text, except that date strings shown and parsed by the built-in definitions in
+ * `canonicalKeyTypes` get one key per day or instant, however they are written.
+ */
+function createKeyCreator(
+    dataTypeDefinition: (DataTypeDefinition | CoreDataTypeDefinition) & GroupSafeValueFormatter,
+    formatValue: DataTypeFormatValueFunc,
+    canonicalKeyTypes: CoreDataTypeDefMap | undefined
+): DataTypeFormatValueFunc {
+    const { baseDataType, valueFormatter, groupSafeValueFormatter } = dataTypeDefinition;
+    if (!canonicalKeyTypes || (baseDataType !== 'dateString' && baseDataType !== 'dateTimeString')) {
+        return formatValue;
+    }
+    const builtIn = canonicalKeyTypes[baseDataType] as DateStringDataTypeDefinition;
+    const { dateParser } = dataTypeDefinition as DateStringDataTypeDefinition;
+    if (valueFormatter !== builtIn.valueFormatter || dateParser !== builtIn.dateParser) {
+        return formatValue;
+    }
+    const getKey = baseDataType === 'dateString' ? getDayKey : getInstantKey;
+    return (params) => {
+        const { column, value } = params;
+        const canonical = typeof value === 'string' && column.getColDef().valueFormatter === groupSafeValueFormatter;
+        return (canonical && getKey(value)) || formatValue(params);
     };
 }
 
