@@ -1516,15 +1516,22 @@ export class ClipboardService extends BeanStub implements NamedBean, IClipboardS
             return func(params);
         }
 
+        const useValueParser = column.colDef.useValueParserForImport !== false;
+        const usesBaseDateParser = this.usesBaseDateParser(column);
+
         // Copy range down never leaves the grid, so a Date is copied as it is, unless the app reads the copied text
-        if (value instanceof Date && !Number.isNaN(value.getTime()) && dataTypeSvc?.isDateObjectColumn(column)) {
+        if (
+            value instanceof Date &&
+            !Number.isNaN(value.getTime()) &&
+            (usesBaseDateParser || (!useValueParser && dataTypeSvc?.isDateObjectColumn(column)))
+        ) {
             if (canParse || (canFormat && !gos.exists('processCellFromClipboard'))) {
                 return new Date(value) as T;
             }
         }
 
-        if (canParse && column.colDef.useValueParserForImport !== false) {
-            const date = this.usesBaseDateParser(column) ? parseLosslessDateText(value) : null;
+        if (canParse && useValueParser) {
+            const date = usesBaseDateParser ? parseLosslessDateText(value) : null;
             if (date) {
                 return date as T;
             }

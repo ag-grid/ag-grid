@@ -228,6 +228,11 @@ describeInTimezones('date lock-in: clipboard copy', (timezone) => {
         ['built-in formatter and parser', {}, {}],
         ['a custom valueFormatter', { valueFormatter: ({ value }) => value?.toLocaleDateString('en-GB') ?? '' }, {}],
         ['useValueFormatterForExport false', { useValueFormatterForExport: false }, {}],
+        [
+            'a custom valueParser and useValueParserForImport false',
+            { valueParser: () => null, useValueParserForImport: false },
+            {},
+        ],
         ['processCellForClipboard returning the Date', {}, { processCellForClipboard: ({ value }) => value }],
     ])('copy range down keeps the time, milliseconds and repeated hour with %s', async (_, colDef, gridOptions) => {
         const dst = DST_TIMES[timezone];
@@ -251,6 +256,39 @@ describeInTimezones('date lock-in: clipboard copy', (timezone) => {
         const copied = api.getDisplayedRowAtIndex(1)!.data;
         expect(copied).toEqual(source);
         expect(copied.date).not.toBe(source.date);
+    });
+
+    test('copy range down passes the displayed text and the old value to a custom valueParser', async () => {
+        const accepted = local(2000, 1, 1);
+        const existing = local(2010, 1, 1);
+        // Rejects the copied value when the cell already has one.
+        const valueParser = vi.fn(({ oldValue }) => oldValue ?? accepted);
+        const api = await gridsManager.createGridAndWait('copy', {
+            cellSelection: true,
+            columnDefs: ['date', 'dateTime'].map((type) => ({
+                field: type,
+                cellDataType: type,
+                editable: true,
+                valueParser,
+            })),
+            rowData: [
+                { date: withMilliseconds(), dateTime: withMilliseconds() },
+                { date: null, dateTime: null },
+                { date: existing, dateTime: existing },
+            ],
+        });
+
+        api.addCellRange({ rowStartIndex: 0, rowEndIndex: 2, columns: ['date', 'dateTime'] });
+        api.copySelectedRangeDown();
+
+        expect(valueParser.mock.calls.map(([params]) => [params.newValue, params.oldValue])).toEqual([
+            ['2020-10-10', null],
+            ['2020-10-10T23:30:15', null],
+            ['2020-10-10', existing],
+            ['2020-10-10T23:30:15', existing],
+        ]);
+        expect(api.getDisplayedRowAtIndex(1)!.data).toEqual({ date: accepted, dateTime: accepted });
+        expect(api.getDisplayedRowAtIndex(2)!.data).toEqual({ date: existing, dateTime: existing });
     });
 
     test('copy range down passes the displayed text to processCellFromClipboard', async () => {
