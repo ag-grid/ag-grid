@@ -1,0 +1,413 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="204" failures="0" errors="0" time="6.930077137">
+    <testsuite name="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" timestamp="2026-12-23T17:28:53.322Z" hostname="runnervmee2he" tests="204" failures="0" errors="0" skipped="0" time="6.930077137">
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; date floating filter by default writes the same model as the popup" time="0.131467148">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateString floating filter by default writes the same model as the popup" time="0.054888059">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTime floating filter by default writes the same model as the popup" time="0.042048375">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTimeString floating filter by default writes the same model as the popup" time="0.033325209">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; date floating filter with filter handlers writes the same model as the popup" time="0.035929154">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateString floating filter with filter handlers writes the same model as the popup" time="0.025144634">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTime floating filter with filter handlers writes the same model as the popup" time="0.023285918">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTimeString floating filter with filter handlers writes the same model as the popup" time="0.025634716">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTime with useIsoSeparator: floating filter writes the same model with and without filter handlers" time="0.062879116">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; date with includeTime: true: floating filter writes the same model with and without filter handlers" time="0.053057314">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTime with includeTime: false: floating filter writes the same model with and without filter handlers" time="0.05648412">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; cellDataType: false: floating filter writes the same model with and without filter handlers" time="0.045031427">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; inferred date: floating filter writes the same model with and without filter handlers" time="0.055835344">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; inferred dateString: floating filter writes the same model with and without filter handlers" time="0.044109378">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; date date child of a multi filter writes the same model with and without filter handlers" time="0.061289817">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateString date child of a multi filter writes the same model with and without filter handlers" time="0.044419165">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTime date child of a multi filter writes the same model with and without filter handlers" time="0.060957407">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTimeString date child of a multi filter writes the same model with and without filter handlers" time="0.046117636">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; date floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.024502238">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateString floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.038251574">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTime floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.025434901">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTimeString floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.023968572">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; date with filter handlers still applies an old T-separated model" time="0.022487261">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateString with filter handlers still applies an old T-separated model" time="0.029565543">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTime with filter handlers still applies an old T-separated model" time="0.023993589">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTimeString with filter handlers still applies an old T-separated model" time="0.02097896">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; date floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.029605483">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; date floating filter shows a model set through the API (enableFilterHandlers true)" time="0.03795057">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateString floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.031631005">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateString floating filter shows a model set through the API (enableFilterHandlers true)" time="0.031181453">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTime floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.027870228">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTime floating filter shows a model set through the API (enableFilterHandlers true)" time="0.036006527">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTimeString floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.030036066">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=UTC) &gt; dateTimeString floating filter shows a model set through the API (enableFilterHandlers true)" time="0.025856813">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; date floating filter by default writes the same model as the popup" time="0.027094385">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateString floating filter by default writes the same model as the popup" time="0.034594178">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTime floating filter by default writes the same model as the popup" time="0.024947564">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTimeString floating filter by default writes the same model as the popup" time="0.025113799">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; date floating filter with filter handlers writes the same model as the popup" time="0.019839372">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateString floating filter with filter handlers writes the same model as the popup" time="0.033622448">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTime floating filter with filter handlers writes the same model as the popup" time="0.021150383">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTimeString floating filter with filter handlers writes the same model as the popup" time="0.022347916">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTime with useIsoSeparator: floating filter writes the same model with and without filter handlers" time="0.055188963">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; date with includeTime: true: floating filter writes the same model with and without filter handlers" time="0.050044708">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTime with includeTime: false: floating filter writes the same model with and without filter handlers" time="0.058791487">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; cellDataType: false: floating filter writes the same model with and without filter handlers" time="0.047361187">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; inferred date: floating filter writes the same model with and without filter handlers" time="0.055627739">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; inferred dateString: floating filter writes the same model with and without filter handlers" time="0.053508188">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; date date child of a multi filter writes the same model with and without filter handlers" time="0.059808531">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateString date child of a multi filter writes the same model with and without filter handlers" time="0.052597818">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTime date child of a multi filter writes the same model with and without filter handlers" time="0.062922081">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTimeString date child of a multi filter writes the same model with and without filter handlers" time="0.051725295">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; date floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.025472012">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateString floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.035973946">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTime floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.025846023">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTimeString floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.028987645">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; date with filter handlers still applies an old T-separated model" time="0.026757494">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateString with filter handlers still applies an old T-separated model" time="0.022250191">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTime with filter handlers still applies an old T-separated model" time="0.033687302">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTimeString with filter handlers still applies an old T-separated model" time="0.036604434">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; date floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.067836352">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; date floating filter shows a model set through the API (enableFilterHandlers true)" time="0.032979209">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateString floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.031074466">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateString floating filter shows a model set through the API (enableFilterHandlers true)" time="0.032405615">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTime floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.031691374">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTime floating filter shows a model set through the API (enableFilterHandlers true)" time="0.038109538">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTimeString floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.030746214">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/New_York) &gt; dateTimeString floating filter shows a model set through the API (enableFilterHandlers true)" time="0.031544307">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; date floating filter by default writes the same model as the popup" time="0.0351066">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateString floating filter by default writes the same model as the popup" time="0.025381449">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTime floating filter by default writes the same model as the popup" time="0.026869108">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTimeString floating filter by default writes the same model as the popup" time="0.027670407">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; date floating filter with filter handlers writes the same model as the popup" time="0.033979812">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateString floating filter with filter handlers writes the same model as the popup" time="0.020146506">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTime floating filter with filter handlers writes the same model as the popup" time="0.019412976">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTimeString floating filter with filter handlers writes the same model as the popup" time="0.018344203">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTime with useIsoSeparator: floating filter writes the same model with and without filter handlers" time="0.056041646">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; date with includeTime: true: floating filter writes the same model with and without filter handlers" time="0.044429108">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTime with includeTime: false: floating filter writes the same model with and without filter handlers" time="0.049287548">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; cellDataType: false: floating filter writes the same model with and without filter handlers" time="0.043624093">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; inferred date: floating filter writes the same model with and without filter handlers" time="0.049278413">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; inferred dateString: floating filter writes the same model with and without filter handlers" time="0.041112217">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; date date child of a multi filter writes the same model with and without filter handlers" time="0.046674663">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateString date child of a multi filter writes the same model with and without filter handlers" time="0.041648346">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTime date child of a multi filter writes the same model with and without filter handlers" time="0.052647612">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTimeString date child of a multi filter writes the same model with and without filter handlers" time="0.044409149">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; date floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.020433649">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateString floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.031147884">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTime floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.021165606">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTimeString floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.019947753">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; date with filter handlers still applies an old T-separated model" time="0.018018925">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateString with filter handlers still applies an old T-separated model" time="0.018523187">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTime with filter handlers still applies an old T-separated model" time="0.028233175">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTimeString with filter handlers still applies an old T-separated model" time="0.019537219">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; date floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.029149925">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; date floating filter shows a model set through the API (enableFilterHandlers true)" time="0.031687238">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateString floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.036331071">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateString floating filter shows a model set through the API (enableFilterHandlers true)" time="0.032090662">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTime floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.027054181">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTime floating filter shows a model set through the API (enableFilterHandlers true)" time="0.024908754">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTimeString floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.03941492">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Europe/London) &gt; dateTimeString floating filter shows a model set through the API (enableFilterHandlers true)" time="0.025533002">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; date floating filter by default writes the same model as the popup" time="0.022179919">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateString floating filter by default writes the same model as the popup" time="0.021775743">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTime floating filter by default writes the same model as the popup" time="0.031683623">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTimeString floating filter by default writes the same model as the popup" time="0.023211295">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; date floating filter with filter handlers writes the same model as the popup" time="0.018498551">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateString floating filter with filter handlers writes the same model as the popup" time="0.017386114">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTime floating filter with filter handlers writes the same model as the popup" time="0.028644611">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTimeString floating filter with filter handlers writes the same model as the popup" time="0.019144842">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTime with useIsoSeparator: floating filter writes the same model with and without filter handlers" time="0.039178481">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; date with includeTime: true: floating filter writes the same model with and without filter handlers" time="0.05159967">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTime with includeTime: false: floating filter writes the same model with and without filter handlers" time="0.03927237">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; cellDataType: false: floating filter writes the same model with and without filter handlers" time="0.05159274">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; inferred date: floating filter writes the same model with and without filter handlers" time="0.038997505">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; inferred dateString: floating filter writes the same model with and without filter handlers" time="0.050793704">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; date date child of a multi filter writes the same model with and without filter handlers" time="0.044156257">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateString date child of a multi filter writes the same model with and without filter handlers" time="0.055913908">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTime date child of a multi filter writes the same model with and without filter handlers" time="0.040269247">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTimeString date child of a multi filter writes the same model with and without filter handlers" time="0.05119209">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; date floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.022649319">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateString floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.023909674">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTime floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.019934083">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTimeString floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.028571674">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; date with filter handlers still applies an old T-separated model" time="0.019704665">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateString with filter handlers still applies an old T-separated model" time="0.019965239">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTime with filter handlers still applies an old T-separated model" time="0.019674661">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTimeString with filter handlers still applies an old T-separated model" time="0.018065454">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; date floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.036414735">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; date floating filter shows a model set through the API (enableFilterHandlers true)" time="0.029888852">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateString floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.031516557">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateString floating filter shows a model set through the API (enableFilterHandlers true)" time="0.034021233">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTime floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.029371341">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTime floating filter shows a model set through the API (enableFilterHandlers true)" time="0.025569005">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTimeString floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.024807134">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Asia/Kolkata) &gt; dateTimeString floating filter shows a model set through the API (enableFilterHandlers true)" time="0.031422218">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; date floating filter by default writes the same model as the popup" time="0.021333733">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateString floating filter by default writes the same model as the popup" time="0.023184206">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTime floating filter by default writes the same model as the popup" time="0.021418558">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTimeString floating filter by default writes the same model as the popup" time="0.031163688">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; date floating filter with filter handlers writes the same model as the popup" time="0.018387748">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateString floating filter with filter handlers writes the same model as the popup" time="0.016599556">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTime floating filter with filter handlers writes the same model as the popup" time="0.016017089">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTimeString floating filter with filter handlers writes the same model as the popup" time="0.017729539">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTime with useIsoSeparator: floating filter writes the same model with and without filter handlers" time="0.050717872">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; date with includeTime: true: floating filter writes the same model with and without filter handlers" time="0.040640553">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTime with includeTime: false: floating filter writes the same model with and without filter handlers" time="0.051935163">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; cellDataType: false: floating filter writes the same model with and without filter handlers" time="0.041341705">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; inferred date: floating filter writes the same model with and without filter handlers" time="0.048141121">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; inferred dateString: floating filter writes the same model with and without filter handlers" time="0.04031248">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; date date child of a multi filter writes the same model with and without filter handlers" time="0.049139329">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateString date child of a multi filter writes the same model with and without filter handlers" time="0.040776323">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTime date child of a multi filter writes the same model with and without filter handlers" time="0.050170596">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTimeString date child of a multi filter writes the same model with and without filter handlers" time="0.042976801">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; date floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.031693668">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateString floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.022678261">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTime floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.01995218">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTimeString floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.019858091">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; date with filter handlers still applies an old T-separated model" time="0.027322315">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateString with filter handlers still applies an old T-separated model" time="0.018921523">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTime with filter handlers still applies an old T-separated model" time="0.021604331">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTimeString with filter handlers still applies an old T-separated model" time="0.021387162">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; date floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.032419836">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; date floating filter shows a model set through the API (enableFilterHandlers true)" time="0.041110585">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateString floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.028062574">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateString floating filter shows a model set through the API (enableFilterHandlers true)" time="0.027763794">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTime floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.032788649">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTime floating filter shows a model set through the API (enableFilterHandlers true)" time="0.025676052">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTimeString floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.025698386">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=Pacific/Auckland) &gt; dateTimeString floating filter shows a model set through the API (enableFilterHandlers true)" time="0.026022132">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; date floating filter by default writes the same model as the popup" time="0.021595108">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateString floating filter by default writes the same model as the popup" time="0.031053416">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTime floating filter by default writes the same model as the popup" time="0.022736557">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTimeString floating filter by default writes the same model as the popup" time="0.020736875">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; date floating filter with filter handlers writes the same model as the popup" time="0.02165827">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateString floating filter with filter handlers writes the same model as the popup" time="0.028901139">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTime floating filter with filter handlers writes the same model as the popup" time="0.016958775">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTimeString floating filter with filter handlers writes the same model as the popup" time="0.017944415">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTime with useIsoSeparator: floating filter writes the same model with and without filter handlers" time="0.038761889">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; date with includeTime: true: floating filter writes the same model with and without filter handlers" time="0.048937793">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTime with includeTime: false: floating filter writes the same model with and without filter handlers" time="0.037279067">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; cellDataType: false: floating filter writes the same model with and without filter handlers" time="0.047104505">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; inferred date: floating filter writes the same model with and without filter handlers" time="0.038627791">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; inferred dateString: floating filter writes the same model with and without filter handlers" time="0.04894294">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; date date child of a multi filter writes the same model with and without filter handlers" time="0.038387438">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateString date child of a multi filter writes the same model with and without filter handlers" time="0.047241807">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTime date child of a multi filter writes the same model with and without filter handlers" time="0.037853271">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTimeString date child of a multi filter writes the same model with and without filter handlers" time="0.048446329">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; date floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.019550399">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateString floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.019053177">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTime floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.029478648">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTimeString floating filter with filter handlers replaces dateTo when typing over an API-set model" time="0.021275187">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; date with filter handlers still applies an old T-separated model" time="0.023346565">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateString with filter handlers still applies an old T-separated model" time="0.018693738">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTime with filter handlers still applies an old T-separated model" time="0.017963403">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTimeString with filter handlers still applies an old T-separated model" time="0.032406276">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; date floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.027738267">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; date floating filter shows a model set through the API (enableFilterHandlers true)" time="0.032047929">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateString floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.034599885">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateString floating filter shows a model set through the API (enableFilterHandlers true)" time="0.039047049">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTime floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.026619761">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTime floating filter shows a model set through the API (enableFilterHandlers true)" time="0.02551135">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTimeString floating filter shows a model set through the API (enableFilterHandlers undefined)" time="0.027111205">
+        </testcase>
+        <testcase classname="testing/behavioural/src/filters/date-floating-filter.timezone.test.ts" name="date lock-in: date floating filter (TZ=America/Santiago) &gt; dateTimeString floating filter shows a model set through the API (enableFilterHandlers true)" time="0.032230267">
+        </testcase>
+    </testsuite>
+</testsuites>
