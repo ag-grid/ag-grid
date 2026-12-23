@@ -1,14 +1,16 @@
 import type { BeanName } from '../../context/context';
 import type { AgColumn } from '../../entities/agColumn';
 import type { CellFocusedEvent, CommonCellFocusParams } from '../../events';
+import { isHeaderPosition } from '../../headerRendering/headerUtils';
 import type { EditValue } from '../../interfaces/iEditModelService';
 import type { EditPosition, EditRowPosition, StartEditWithPositionParams } from '../../interfaces/iEditService';
+import type { HeaderPosition } from '../../interfaces/iHeaderPosition';
 import type { IRowNode } from '../../interfaces/iRowNode';
 import type { CellCtrl } from '../../rendering/cell/cellCtrl';
 import { _getCellCtrl, _getRowCtrl } from '../utils/controllers';
 import type { EditorValidationCache } from '../utils/editors';
 import { _destroyEditor, _setupEditor, _sourceAndPendingDiffer } from '../utils/editors';
-import type { EditValidationAction, EditValidationResult } from './baseEditStrategy';
+import type { EditTabResult, EditValidationAction, EditValidationResult } from './baseEditStrategy';
 import { BaseEditStrategy } from './baseEditStrategy';
 
 export class FullRowEditStrategy extends BaseEditStrategy {
@@ -248,7 +250,6 @@ export class FullRowEditStrategy extends BaseEditStrategy {
         }
     }
 
-    // returns null if no navigation should be performed
     public override moveToNextEditingCell(
         prevCell: CellCtrl,
         backwards: boolean,
@@ -256,41 +257,29 @@ export class FullRowEditStrategy extends BaseEditStrategy {
         source: 'api' | 'ui' = 'ui',
         preventNavigation = false,
         validationCache?: EditorValidationCache
-    ): boolean | null {
+    ): EditTabResult {
         const { beans, model, gos, editSvc } = this;
         const prevPos = prevCell.cellPosition;
 
-        // find the next cell to start editing
-        let nextCell: CellCtrl | false | undefined;
-
-        // fineNextCell in fullRow mode causes CellComps to initialise editors, this is
-        // undesirable so we suspend the model while we find the next cell.
+        let nextCell: CellCtrl | HeaderPosition | boolean | null | undefined;
+        // suspend the model so rendering cells during navigation doesn't initialise editors.
         model.suspend(true);
         try {
-            nextCell = beans.navigation?.findNextCellToFocusOn(prevPos, {
-                backwards,
-                startEditing: true,
-                // Default behaviour for fullRow is skip to the next cell,
-                // editable or not. FullRow editing might have some editable
-                // and some not editable cells in the row.
-                // More complex logic needed to skip to the
-                // next FullRow editable cell,
-                skipToNextEditableCell: false,
-            }) as CellCtrl | false;
+            nextCell = beans.navigation?.findNextCellToFocusOn(prevPos, { backwards, startEditing: true });
         } finally {
             model.suspend(false);
         }
 
-        if (nextCell === false) {
-            return null;
+        if (typeof nextCell === 'boolean') {
+            return nextCell ? true : null;
         }
-        if (nextCell == null) {
+        if (nextCell == null || isHeaderPosition(nextCell)) {
             if (preventNavigation) {
                 editSvc.announceFullRowEditValidationErrors(prevCell.rowNode);
                 this.focusFirstInvalidCell(prevCell, event);
                 return true;
             }
-            return false;
+            return nextCell ?? false;
         }
 
         const nextPos = nextCell.cellPosition;

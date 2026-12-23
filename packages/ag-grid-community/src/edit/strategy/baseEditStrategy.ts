@@ -17,6 +17,7 @@ import type {
     StartEditWithPositionParams,
     _SetEditingCellsParams,
 } from '../../interfaces/iEditService';
+import type { HeaderPosition } from '../../interfaces/iHeaderPosition';
 import type { IRowNode } from '../../interfaces/iRowNode';
 import type { CellCtrl } from '../../rendering/cell/cellCtrl';
 import { _createCellEvent } from '../../rendering/cell/cellEvent';
@@ -43,6 +44,9 @@ export type EditValidationAction<T extends Required<EditPosition> = Required<Edi
     destroy: T[];
     keep: T[];
 };
+
+/** True when handled, null for browser tabbing, false at the boundary, or a header to focus after editing. */
+export type EditTabResult = boolean | HeaderPosition | null;
 
 export abstract class BaseEditStrategy extends BeanStub {
     beanName: BeanName | undefined;
@@ -128,7 +132,7 @@ export abstract class BaseEditStrategy extends BeanStub {
         source?: EditSource,
         preventNavigation?: boolean,
         validationCache?: EditorValidationCache
-    ): boolean | null;
+    ): EditTabResult;
 
     public stopCancelled(forceCancel: boolean, validationCache?: EditorValidationCache): boolean {
         const preserveBatch = this.editSvc.isBatchEditing() && !forceCancel;
