@@ -1,3 +1,5 @@
+import { _isValidDate } from 'ag-stack';
+
 import type {
     AgColumn,
     BeanCollection,
@@ -594,14 +596,15 @@ export class GroupStrategy extends BeanStub implements IRowGroupingStrategy {
         return node;
     }
 
-    /** A `date` group's value is the day its key names; any other key keeps the leaf's value. */
+    /** A `date` or `dateString` group's value is the day its key names; any other key keeps the leaf's value. */
     private getGroupValue(col: AgColumn, leafNode: RowNode): any {
         const value = this.valueSvc.getValueFromData(col, leafNode);
-        if (
-            !(value instanceof Date) ||
-            Number.isNaN(value.getTime()) ||
-            this.dataTypeSvc?.getBaseDataType(col) !== 'date'
-        ) {
+        const baseDataType = this.dataTypeSvc?.getBaseDataType(col);
+        if (baseDataType === 'dateString' && typeof value === 'string' && _isValidDate(value)) {
+            const day = value.slice(0, 10);
+            return this.valueSvc.getKeyForValue(col, leafNode, value) === day ? day : value;
+        }
+        if (baseDataType !== 'date' || !(value instanceof Date) || Number.isNaN(value.getTime())) {
             return value;
         }
         const day = new Date(value);

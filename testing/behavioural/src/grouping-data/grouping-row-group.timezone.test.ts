@@ -219,11 +219,24 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
             '2020-10-10T23:30:00-07:00',
         ]);
 
-        // current behaviour: a group shows its first leaf's string, which need not be its key
         expect(groupSummaries(api)).toEqual([
-            { key: '2020-10-10', display: '2020-10-10T00:00:00Z', leaves: ['0', '2', '3'] },
+            { key: '2020-10-10', display: '2020-10-10', leaves: ['0', '2', '3'] },
             { key: '2020-10-11', display: '2020-10-11', leaves: ['1'] },
         ]);
+    });
+
+    test('dateString groups sort by day, whatever the offset of their first leaf', async () => {
+        const api = await createGroupedGrid('dateString', ['2020-10-10T23:30:00-07:00', '2020-10-11', '2020-10-09']);
+
+        expect(sortedGroupKeys(api, 'asc')).toEqual(['2020-10-09', '2020-10-10', '2020-10-11']);
+        expect(sortedGroupKeys(api, 'desc')).toEqual(['2020-10-11', '2020-10-10', '2020-10-09']);
+    });
+
+    test('dateString group keyed finer than a day by its valueFormatter keeps the leaf value', async () => {
+        const values = [DATE_STRINGS.utc, DATE_STRINGS.negativeOffset];
+        const api = await createGroupedGrid('dateString', values, { valueFormatter: ({ value }) => value ?? '' });
+
+        expect(groupNodes(api).map((group) => group.groupValue)).toEqual(values);
     });
 
     test('dateTimeString groups by the instant, reading a string without an offset as local time', async () => {
@@ -236,6 +249,7 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
             DATE_STRINGS.shortOffset,
             DATE_STRINGS.negativeOffset,
         ];
+        // current behaviour: a group shows its first leaf's string
         const api = await createGroupedGrid('dateTimeString', strings);
 
         const localKey = LOCAL_TIME_INSTANTS[timezone][DATE_STRINGS.noOffset];
@@ -258,16 +272,12 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
         expect(api.getRowNode('row-group-v-2020-10-10T23:30:00.000Z')).toBe(api.getDisplayedRowAtIndex(0));
     });
 
+    const written = [DATE_STRINGS.utc, SAME_INSTANT_STRINGS[2]];
     test.each<[string, string[], ColDef, DataTypeDefinition | undefined]>([
-        [
-            "the column's valueFormatter",
-            [DATE_STRINGS.utc, SAME_INSTANT_STRINGS[2]],
-            { valueFormatter: ({ value }) => value ?? '' },
-            undefined,
-        ],
+        ["the column's valueFormatter", written, { valueFormatter: ({ value }) => value ?? '' }, undefined],
         [
             "a custom type's valueFormatter",
-            [DATE_STRINGS.utc, SAME_INSTANT_STRINGS[2]],
+            written,
             {},
             {
                 extendsDataType: 'dateTimeString',
@@ -277,7 +287,7 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
         ],
         [
             "the text a custom type's dateParser reads",
-            [DATE_STRINGS.utc, SAME_INSTANT_STRINGS[2]],
+            written,
             {},
             {
                 extendsDataType: 'dateTimeString',
@@ -294,7 +304,7 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
     ])('dateTimeString groups by %s', async (_, keys, colDef, definition) => {
         const api = await createGroupedGrid(
             definition ? 'custom' : 'dateTimeString',
-            [DATE_STRINGS.utc, SAME_INSTANT_STRINGS[2]],
+            written,
             colDef,
             definition && { dataTypeDefinitions: { custom: definition } }
         );

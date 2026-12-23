@@ -2,7 +2,6 @@ import { _parseDateTimeFromString } from 'ag-stack';
 
 import type {
     FilterModel,
-    IClientSideRowModel,
     IMultiFilterModel,
     IProvidedFilter,
     IRowNode,
@@ -113,7 +112,7 @@ export class ChartCrossFilterService extends BeanStub implements NamedBean {
         });
         // `allValues` holds one string per key, and the clicked row may write the same date another way
         if (_isClientSideRowModel(gos, rowModel)) {
-            (rowModel as IClientSideRowModel).forEachLeafNode((node) => {
+            rowModel.forEachLeafNode((node) => {
                 const value = valueSvc.getValueFromData(column, node);
                 const key = isClicked(value) ? createKey(value, node) : null;
                 if (key != null && allValues.has(key)) {

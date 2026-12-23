@@ -577,11 +577,11 @@ export class AdvancedFilterSetService extends BeanStub<'valuesChanged'> implemen
     /** The list shows a value keyed by its data type's key creator as its formatted text. */
     private getKeyFormatterParams(colDef: ColDef): ISetFilterParams | undefined {
         const { beans } = this;
-        const keyCreator = getDataTypeKeyCreator(beans, colDef);
-        const formatValue = keyCreator && beans.dataTypeSvc?.getFormatValue(colDef.cellDataType as string);
-        if (!formatValue || colDef.keyCreator !== keyCreator) {
+        const { cellDataType, keyCreator } = colDef;
+        if (!keyCreator || keyCreator !== getDataTypeKeyCreator(beans, colDef)) {
             return undefined;
         }
+        const formatValue = beans.dataTypeSvc!.getFormatValue(cellDataType as string)!;
         return { valueFormatter: (params) => formatValue(params) || translateForSetFilter(this, 'blanks') };
     }
 
