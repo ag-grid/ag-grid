@@ -100,7 +100,7 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
     }
 
     public isTextTruncated(label: HTMLElement | null, innerRenderer: ICellRenderer | undefined): boolean | undefined {
-        return this.hasDefaultLabel && label ? _isCellTextTruncated(label, innerRenderer) : undefined;
+        return _isCellTextTruncated(this.hasDefaultLabel ? label : null, innerRenderer);
     }
 
     private initFooterCell(): void {

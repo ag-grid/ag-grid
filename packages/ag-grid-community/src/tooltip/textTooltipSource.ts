@@ -6,7 +6,7 @@ import type { ResolvedTooltip, TooltipSource } from './tooltipFeature';
 const TOOLTIP_DISPLAY_ALWAYS = 0;
 const TOOLTIP_DISPLAY_NEVER = 1;
 const TOOLTIP_DISPLAY_IF_TRUNCATED = 2;
-/** As `whenTruncated` shows what a custom renderer renders, whose text the grid cannot measure. */
+/** Preserve configured tooltips in `whenTruncated` mode when a custom component cannot measure its text. */
 const TOOLTIP_DISPLAY_IF_TRUNCATED_OR_UNMEASURED = 3;
 type TooltipDisplay =
     | typeof TOOLTIP_DISPLAY_ALWAYS
@@ -82,6 +82,10 @@ export abstract class TextTooltipSource implements TooltipSource, ResolvedToolti
         const display = this.display;
         if (display < TOOLTIP_DISPLAY_IF_TRUNCATED) {
             return display === TOOLTIP_DISPLAY_ALWAYS;
+        }
+        // native titles can reach this check even when there is no tooltip to show
+        if (this.value == null || this.value === '') {
+            return false;
         }
         return this.isTextTruncated() ?? display === TOOLTIP_DISPLAY_IF_TRUNCATED_OR_UNMEASURED;
     }

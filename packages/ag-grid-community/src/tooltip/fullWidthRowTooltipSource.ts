@@ -41,4 +41,8 @@ export class FullWidthRowTooltipSource extends TextTooltipSource {
             data: rowNode.data,
         };
     }
+
+    protected override isTextTruncated(): boolean | undefined {
+        return this.rowCtrl.rowModeFeature.isTextTruncated?.(this.getGui());
+    }
 }

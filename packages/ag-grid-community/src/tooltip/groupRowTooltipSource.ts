@@ -65,10 +65,6 @@ export class GroupRowTooltipSource extends FullWidthRowTooltipSource {
         return _addGridCommonParams(this.beans.gos, params);
     }
 
-    protected override isTextTruncated(): boolean | undefined {
-        return this.rowCtrl.rowModeFeature.isTextTruncated?.(this.getGui());
-    }
-
     private readDisplay(): TooltipCallbackValues {
         return this.beans.valueSvc.getValueForDisplay({
             node: this.rowCtrl.rowNode,

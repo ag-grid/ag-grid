@@ -230,7 +230,17 @@ The `Refresh Data` button triggers the cell components to refresh by randomising
 
 ### Tooltips
 
-Custom Cell Renderers can register a tooltip by calling the `setTooltip` method on the params passed to the component. See [Tooltips for Custom Components](./tooltips-columns/#tooltips-for-custom-components) for how this interacts with column tooltip options.
+To use the column's tooltip with `tooltipShowMode: 'auto'` or `'whenTruncated'`, implement `isTextTruncated()` on the cell renderer. Return `true` when the text is clipped, `false` when it fits, or `undefined` if you cannot measure it. See [Tooltips for Custom Components](./tooltips-columns/#tooltips-for-custom-components) for an example.
+
+{% if isFramework("react") %}
+In a function component, use `forwardRef` and `useImperativeHandle` to expose `isTextTruncated()` to the grid.
+{% /if %}
+
+{% if isFramework("vue") %}
+When using `<script setup>`, expose the method with `defineExpose({ isTextTruncated })`.
+{% /if %}
+
+To set the tooltip content from the renderer, call `params.setTooltip(value, shouldDisplayTooltip)`. The optional display callback takes precedence over the grid's display mode and the renderer's truncation check.
 {% if isFramework("javascript", "angular", "vue") %}
 {% interfaceDocumentation interfaceName="ICellRendererParams" names=["setTooltip"] config={"description": ""} /%}
 {% /if %}

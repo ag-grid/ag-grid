@@ -84,6 +84,6 @@ export interface IGroupCellRendererCtrl<TData = any, TValue = any> {
     ): void;
     destroy(): void;
     getCellAriaRole(): string;
-    /** Returns undefined when the group label is supplied by a custom renderer. */
+    /** Measures the group label or asks its inner renderer to measure its own text. */
     isTextTruncated?(label: HTMLElement | null, innerRenderer: ICellRenderer | undefined): boolean | undefined;
 }

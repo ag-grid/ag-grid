@@ -7,7 +7,7 @@ import type {
     IGroupCellRenderer,
     UserCompDetails,
 } from 'ag-grid-community';
-import { Component, _IS_TEXT_TRUNCATED } from 'ag-grid-community';
+import { Component } from 'ag-grid-community';
 
 import { GroupCellRendererCtrl } from './groupCellRendererCtrl';
 
@@ -59,7 +59,7 @@ export class GroupCellRenderer extends Component implements ICellRendererComp {
         }
     }
 
-    public [_IS_TEXT_TRUNCATED](): boolean | undefined {
+    public isTextTruncated(): boolean | undefined {
         return this.ctrl.isTextTruncated(this.eValue, this.innerCellRenderer);
     }
 

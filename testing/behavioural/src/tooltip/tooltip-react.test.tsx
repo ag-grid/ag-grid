@@ -18,7 +18,7 @@ import {
     enableDevValidations,
     setupAgTestIds,
 } from 'ag-grid-community';
-import type { CellRendererSelectorResult, ColDef, ColGroupDef, GridApi } from 'ag-grid-community';
+import type { CellRendererSelectorResult, ColDef, ColGroupDef, GridApi, ICellRenderer } from 'ag-grid-community';
 import { FindModule, FormulaModule, RowGroupingModule } from 'ag-grid-enterprise';
 import { AgGridReact } from 'ag-grid-react';
 import type {
@@ -344,6 +344,46 @@ describe('Tooltips (React)', () => {
             await act(async () => rendered.unmount());
             expect(cell).not.toHaveAttribute('title');
             vi.restoreAllMocks();
+        }
+    });
+
+    test('whenTruncated checks the current React renderer and group inner renderer on hover', async () => {
+        const measure = vi.fn<() => boolean | undefined>();
+        const Renderer = forwardRef<Pick<ICellRenderer, 'isTextTruncated'>, CustomCellRendererProps>((props, ref) => {
+            useImperativeHandle(ref, () => ({ isTextTruncated: measure }));
+            return <span>{props.value}</span>;
+        });
+        const row = { name: 'Alice', group: 'Australia' };
+        const { container } = render(
+            <React.StrictMode>
+                <AgGridReact
+                    columnDefs={[
+                        { field: 'name', cellRenderer: Renderer },
+                        {
+                            field: 'group',
+                            cellRenderer: 'agGroupCellRenderer',
+                            cellRendererParams: { innerRenderer: Renderer },
+                        },
+                    ]}
+                    defaultColDef={{ tooltip: true }}
+                    rowData={[row]}
+                    enableBrowserTooltips
+                    tooltipShowMode="whenTruncated"
+                />
+            </React.StrictMode>
+        );
+
+        const group = await waitFor(() => getByTestId(container, agTestIdFor.cell('0', 'group')));
+        await waitFor(() => expect(group).toHaveTextContent(row.group));
+        expect(measure).not.toHaveBeenCalled();
+        for (const field of ['name', 'group'] as const) {
+            const cell = getByTestId(container, agTestIdFor.cell('0', field));
+            for (const truncated of [false, true, undefined]) {
+                measure.mockReturnValue(truncated);
+                fireEvent.mouseEnter(cell);
+                expect(cell).toHaveAttribute('title', truncated === false ? '' : row[field]);
+                fireEvent.mouseLeave(cell);
+            }
         }
     });
 

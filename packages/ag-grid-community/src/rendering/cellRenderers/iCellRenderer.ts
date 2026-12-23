@@ -83,6 +83,13 @@ export interface ICellRenderer<TData = any, TValue = any, TContext = any> {
      * then the grid will refresh the cell for you.
      */
     refresh(params: ICellRendererParams<TData, TValue, TContext>): boolean;
+
+    /**
+     * Called when a cell tooltip in `'auto'` or `'whenTruncated'` mode depends on truncation.
+     * Return `true` if the rendered text is truncated, `false` if it fits, or `undefined` if it cannot be measured.
+     * A display callback supplied to `params.setTooltip` takes precedence.
+     */
+    isTextTruncated?(): boolean | undefined;
 }
 
 export interface ICellRendererComp<TData = any, TValue = any, TContext = any>

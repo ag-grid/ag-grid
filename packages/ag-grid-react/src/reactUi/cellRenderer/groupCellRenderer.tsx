@@ -17,13 +17,12 @@ import type {
     IGroupCellRendererCtrl,
     UserCompDetails,
 } from 'ag-grid-community';
-import { _IS_TEXT_TRUNCATED } from 'ag-grid-community';
 
 import { BeansContext } from '../beansContext';
 import { showJsComp } from '../jsComp';
-import { CssClasses } from '../utils';
+import { CssClasses, isComponentStateless } from '../utils';
 
-const GroupCellRenderer = forwardRef((props: GroupCellRendererParams, ref) => {
+const GroupCellRenderer = forwardRef<ICellRenderer, GroupCellRendererParams>((props, ref) => {
     const { registry, context } = useContext(BeansContext);
 
     const eGui = useRef<HTMLElement | null>(null);
@@ -51,7 +50,7 @@ const GroupCellRenderer = forwardRef((props: GroupCellRendererParams, ref) => {
             refresh() {
                 return false;
             },
-            [_IS_TEXT_TRUNCATED]() {
+            isTextTruncated() {
                 return ctrlRef.current?.isTextTruncated?.(eValueRef.current, innerRendererRef.current);
             },
         };
@@ -113,10 +112,17 @@ const GroupCellRenderer = forwardRef((props: GroupCellRendererParams, ref) => {
     );
     const checkboxClassName = useMemo(() => `ag-group-checkbox ${checkboxCssClasses.toString()}`, [checkboxCssClasses]);
 
-    const useFwRenderer = innerCompDetails?.componentFromFramework;
-    const FwRenderer = useFwRenderer ? innerCompDetails!.componentClass : undefined;
-    const useValue = innerCompDetails == null && value != null;
-    const escapedValue = _toString(value);
+    let content: React.ReactNode = null;
+    if (innerCompDetails?.componentFromFramework) {
+        const { componentClass: InnerRenderer, params } = innerCompDetails;
+        content = isComponentStateless(InnerRenderer) ? (
+            <InnerRenderer {...params} />
+        ) : (
+            <InnerRenderer {...params} ref={innerRendererRef} />
+        );
+    } else if (!innerCompDetails && value != null) {
+        content = _toString(value);
+    }
 
     // if there is no ColDef, it means this is a Full Width Group, then we need to add `role="gridcell"`.
     return (
@@ -129,7 +135,7 @@ const GroupCellRenderer = forwardRef((props: GroupCellRendererParams, ref) => {
             <span className={contractedClassName} ref={eContractedRef} aria-hidden={contractedAriaHidden}></span>
             <span className={checkboxClassName} ref={eCheckboxRef} aria-hidden={checkboxAriaHidden}></span>
             <span className="ag-group-value" ref={eValueRef}>
-                {useValue ? escapedValue : useFwRenderer ? <FwRenderer {...innerCompDetails!.params} /> : null}
+                {content}
             </span>
             <span className="ag-group-child-count">{childCount}</span>
         </span>

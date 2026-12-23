@@ -385,13 +385,14 @@ export interface GridOptions<TData = any> {
      */
     tooltipMouseTrack?: boolean;
     /**
-     * Controls tooltips for grid-rendered text, including cells, headers, Set Filter items and tool panel labels.
+     * Controls tooltips for cells, headers, Set Filter items and tool panel labels.
      * - `auto` - Automatically shows truncated text and configured tooltips with different content.
      * - `standard` - Shows only configured tooltips, without requiring truncation.
-     * - `whenTruncated` - Shows only configured tooltips, and only when the target text is truncated.
+     * - `whenTruncated` - Shows configured tooltips when text is truncated or a custom component cannot be measured.
      * - `whenDifferent` - Shows only configured tooltips that differ from the default tooltip value:
      *   the formatted value when available, otherwise the raw value.
-     * Applies to browser tooltips too. Custom components can supply their own display predicate.
+     * Applies to browser tooltips too. Cell renderers can report truncation with `isTextTruncated()`.
+     * A display callback supplied to `params.setTooltip` overrides the mode.
      * @default 'standard'
      * @agModule `TooltipModule`
      */
