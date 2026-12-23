@@ -132,17 +132,28 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
 
     const dst = DST_TIMES[timezone];
     it.skipIf(!dst)('date arithmetic keeps the wall clock across DST changes', async () => {
-        const gapDay = new Date(dst!.gap);
+        const gap = new Date(dst!.gap);
         const overlap = new Date(dst!.overlap);
+        // Santiago skips midnight, so its gap day starts at 01:00.
+        const gapDay = new Date(gap.getFullYear(), gap.getMonth(), gap.getDate());
         const { raw } = await createFormulaGrid({
-            a: { value: new Date(gapDay.getFullYear(), gapDay.getMonth(), gapDay.getDate() - 1) },
+            a: { value: new Date(gap.getFullYear(), gap.getMonth(), gap.getDate() - 1) },
             b: { value: overlap },
-            aPlusOnePlusOne: { value: `=${A}+1+1` },
-            aPlusOneMinusA: { value: `=(${A}+1)-${A}` },
+            c: { value: gapDay },
+            aPlusTwo: { value: `=${A}+2` },
+            aPlusTwoMinusA: { value: `=(${A}+2)-${A}` },
             bPlusOne: { value: `=${B}+1` },
+            cPlusOne: { value: '=REF(COLUMN("c"),ROW("r"))+1' },
+            cPlusOneHour: { value: '=REF(COLUMN("c"),ROW("r"))+1/24' },
         });
-        expect(raw('aPlusOnePlusOne')).toEqual(new Date(gapDay.getFullYear(), gapDay.getMonth(), gapDay.getDate() + 1));
-        expect(raw('aPlusOneMinusA')).toBe(1);
+        expect(raw('aPlusTwo')).toEqual(new Date(gap.getFullYear(), gap.getMonth(), gap.getDate() + 1));
+        expect(raw('aPlusTwoMinusA')).toBe(2);
+        const gapNextDay = new Date(gapDay);
+        gapNextDay.setDate(gapDay.getDate() + 1);
+        expect(raw('cPlusOne')).toEqual(gapNextDay);
+        const gapDayPlusHour = new Date(gapDay);
+        gapDayPlusHour.setHours(gapDay.getHours() + 1);
+        expect(raw('cPlusOneHour')).toEqual(gapDayPlusHour);
         const overlapNextDay = new Date(overlap);
         overlapNextDay.setDate(overlap.getDate() + 1);
         expect(raw('bPlusOne')).toEqual(overlapNextDay);
