@@ -12,6 +12,7 @@ export class ProductRenderer implements ICellRendererComp<StockItem, string> {
         this.code.className = 'product-code';
         this.label.className = 'product-name';
         this.container.append(this.code, this.label);
+        params.setTooltipTruncationCheck(() => this.label.scrollWidth > this.label.clientWidth);
         this.refresh(params);
     }
 
@@ -23,9 +24,5 @@ export class ProductRenderer implements ICellRendererComp<StockItem, string> {
         this.code.textContent = params.data?.code ?? '';
         this.label.textContent = params.value ?? '';
         return true;
-    }
-
-    public isTextTruncated(): boolean {
-        return this.label.scrollWidth > this.label.clientWidth;
     }
 }

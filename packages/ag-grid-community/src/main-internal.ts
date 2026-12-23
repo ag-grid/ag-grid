@@ -426,7 +426,6 @@ export { getPrintLayoutOffset as _getPrintLayoutOffset } from './rendering/featu
 export {
     _getCellCtrlForEventTarget,
     _getRowCtrlForEventTarget,
-    _isCellTextTruncated,
     _suppressCellMouseEvent,
 } from './rendering/renderUtils';
 export type { RowAutoHeightService } from './rendering/row/rowAutoHeightService';

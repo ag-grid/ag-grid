@@ -1,10 +1,15 @@
-import { _isElementInEventPath, _removeAriaExpanded, _setAriaExpanded } from 'ag-stack';
+import {
+    _isElementInEventPath,
+    _isHorizontalScrollShowing,
+    _isVerticalScrollShowing,
+    _removeAriaExpanded,
+    _setAriaExpanded,
+} from 'ag-stack';
 
 import type {
     AgColumn,
     CheckboxSelectionComponent,
     GroupCellRendererParams,
-    ICellRenderer,
     IGroupCellRenderer,
     IGroupCellRendererCtrl,
     IRowNode,
@@ -19,7 +24,6 @@ import {
     _getCheckboxLocation,
     _getCheckboxes,
     _getInnerCellRendererDetails,
-    _isCellTextTruncated,
     _isDomLayout,
     _isRowSelection,
     _isStopPropagationForAgGrid,
@@ -38,6 +42,7 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
     private eExpanded: HTMLElement;
     private eContracted: HTMLElement;
     private eCheckbox: HTMLElement;
+    private eValue: HTMLElement | undefined;
 
     // keep reference to this, so we can remove again when indent changes
     private indentClass: string | null = null;
@@ -45,7 +50,6 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
     private comp: IGroupCellRenderer;
     private compClass: any;
     private cbComp?: CheckboxSelectionComponent;
-    private hasDefaultLabel = false;
 
     public init(
         comp: IGroupCellRenderer,
@@ -54,13 +58,15 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
         eExpanded: HTMLElement,
         eContracted: HTMLElement,
         compClass: any,
-        params: GroupCellRendererParams
+        params: GroupCellRendererParams,
+        eValue?: HTMLElement
     ): void {
         this.params = params;
         this.eGui = eGui;
         this.eCheckbox = eCheckbox;
         this.eExpanded = eExpanded;
         this.eContracted = eContracted;
+        this.eValue = eValue;
         this.comp = comp;
         this.compClass = compClass;
 
@@ -97,10 +103,6 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
         this.setupCheckbox();
         this.addGroupValue();
         this.setupIndent();
-    }
-
-    public isTextTruncated(label: HTMLElement | null, innerRenderer: ICellRenderer | undefined): boolean | undefined {
-        return _isCellTextTruncated(this.hasDefaultLabel ? label : null, innerRenderer);
     }
 
     private initFooterCell(): void {
@@ -198,8 +200,11 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
         } = this;
         // `(Blanks)` is substituted in `showRowGroupColValueSvc`, and does not propagate down for [showOpenedGroup].
         const innerCompDetails = this.getInnerCompDetails();
-        this.hasDefaultLabel = !innerCompDetails;
-        this.comp.setInnerRenderer(innerCompDetails ?? this.getFindCompDetails(), valueFormatted ?? value ?? null);
+        const compDetails = innerCompDetails ?? this.getFindCompDetails();
+        if (!compDetails) {
+            this.setupLabelTruncationCheck();
+        }
+        this.comp.setInnerRenderer(compDetails, valueFormatted ?? value ?? null);
     }
 
     /**
@@ -291,6 +296,14 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
 
         setupListeners();
         onExpandableChanged();
+    }
+
+    /** An inner renderer registers its own check; only the default label is measured here. */
+    private setupLabelTruncationCheck(): void {
+        this.params.setTooltipTruncationCheck?.(() => {
+            const label = this.eValue;
+            return label ? _isHorizontalScrollShowing(label) || _isVerticalScrollShowing(label) : undefined;
+        });
     }
 
     /**

@@ -383,10 +383,15 @@ export class CellComp extends Component {
     private createCellRendererInstance(compDetails: UserCompDetails): void {
         const displayComponentVersionCopy = this.rendererVersion;
 
-        const createCellRendererFunc = (details: UserCompDetails) => (_?: boolean) => {
+        const createCellRendererFunc = (details: UserCompDetails, isDeferred: boolean) => (_?: boolean) => {
             const staleTask = this.rendererVersion !== displayComponentVersionCopy || !this.isAlive();
             if (staleTask) {
                 return;
+            }
+
+            if (isDeferred) {
+                // replaces the loading renderer
+                this.cellCtrl.resetCellRendererTooltip();
             }
 
             // this can return null in the event that the user has switched from a renderer component to nothing, for example
@@ -408,7 +413,7 @@ export class CellComp extends Component {
         if (animationFrameSvc?.active && this.firstRender) {
             createTask = (details, isDeferred = false) => {
                 animationFrameSvc.createTask(
-                    createCellRendererFunc(details),
+                    createCellRendererFunc(details, isDeferred),
                     this.rowNode.rowIndex!,
                     'p2',
                     details.componentFromFramework,
@@ -416,7 +421,7 @@ export class CellComp extends Component {
                 );
             };
         } else {
-            createTask = (details: UserCompDetails) => createCellRendererFunc(details)();
+            createTask = (details, isDeferred = false) => createCellRendererFunc(details, isDeferred)();
         }
         if (compDetails.params?.deferRender && !this.cellCtrl.rowNode.group) {
             // show loading cell and then pass the task to the animationFrameSvc

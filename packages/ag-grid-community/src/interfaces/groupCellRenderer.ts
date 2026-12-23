@@ -1,5 +1,5 @@
 import type { CellRendererSelectorFunc, ColumnFunctionCallbackParams } from '../entities/colDef';
-import type { ICellRenderer, ICellRendererParams } from '../rendering/cellRenderers/iCellRenderer';
+import type { ICellRendererParams } from '../rendering/cellRenderers/iCellRenderer';
 import type { UserCompDetails } from './iUserCompDetails';
 
 export type FooterValueGetterFunc<TData = any, TValue = any> = (params: GroupCellRendererParams<TData, TValue>) => any;
@@ -80,10 +80,9 @@ export interface IGroupCellRendererCtrl<TData = any, TValue = any> {
         eExpanded: HTMLElement,
         eContracted: HTMLElement,
         compClass: any,
-        params: GroupCellRendererParams<TData, TValue>
+        params: GroupCellRendererParams<TData, TValue>,
+        eValue?: HTMLElement
     ): void;
     destroy(): void;
     getCellAriaRole(): string;
-    /** Measures the group label or asks its inner renderer to measure its own text. */
-    isTextTruncated?(label: HTMLElement | null, innerRenderer: ICellRenderer | undefined): boolean | undefined;
 }

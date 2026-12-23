@@ -18,7 +18,6 @@ export class AgComponentUtils extends BeanStub implements NamedBean {
         const measureText = this.gos.get('tooltipShowMode') === 'whenTruncated';
         class Adapter implements ICellRendererComp {
             private eGui: HTMLElement;
-            public isTextTruncated?: () => boolean | undefined;
 
             refresh(): boolean {
                 return false;
@@ -29,13 +28,18 @@ export class AgComponentUtils extends BeanStub implements NamedBean {
             }
 
             init?(params: ICellRendererParams): void {
+                let isPlainText = false;
+                if (measureText) {
+                    // Before the call, so the function's own check wins. Absent for components other than cell renderers.
+                    params.setTooltipTruncationCheck?.(() =>
+                        isPlainText ? isPlainTextTruncated(this.eGui) : undefined
+                    );
+                }
                 const callbackResult: string | HTMLElement = jsCompFunc(params);
                 const type = typeof callbackResult;
                 if (type === 'string' || type === 'number' || type === 'boolean') {
                     this.eGui = _loadTemplate('<span>' + callbackResult + '</span>');
-                    if (measureText) {
-                        this.isTextTruncated = isPlainTextTruncated;
-                    }
+                    isPlainText = true;
                     return;
                 }
                 if (callbackResult == null) {
@@ -50,8 +54,7 @@ export class AgComponentUtils extends BeanStub implements NamedBean {
     }
 }
 
-function isPlainTextTruncated(this: ICellRendererComp): boolean | undefined {
-    const span = this.getGui();
+function isPlainTextTruncated(span: HTMLElement): boolean | undefined {
     // the parent clips the inline span. HTML returned by a renderer may clip its own content instead.
     const label = span.parentElement;
     if (!label || span.childElementCount) {

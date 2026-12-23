@@ -20,7 +20,7 @@ import type { FullWidthRowTooltips } from '../../tooltip/fullWidthRowTooltips';
 import { _isStopPropagationForAgGrid } from '../../utils/gridEvent';
 import type { CellCtrl } from '../cell/cellCtrl';
 import type { ICellRenderer, ICellRendererParams } from '../cellRenderers/iCellRenderer';
-import { _isCellTextTruncated, _suppressFullWidthMouseEvent } from '../renderUtils';
+import { _suppressFullWidthMouseEvent } from '../renderUtils';
 import type { FullWidthTarget, IRowModeFeature } from './iRowModeFeature';
 import { NO_CELLS } from './normalRowFeature';
 import type { IRowComp, RowCtrl } from './rowCtrl';
@@ -110,31 +110,7 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
     }
 
     public getModeCellRenderers(): (ICellRenderer | null | undefined)[] | undefined {
-        const comp = this.rowCtrl.getCurrentRowComp();
-        if (!comp) {
-            return undefined;
-        }
-        const center = comp.getFullWidthCellRenderer(null);
-        if (!this.rowCtrl.isEmbeddedFullWidth) {
-            return center ? [center] : undefined;
-        }
-        return [comp.getFullWidthCellRenderer('left'), center, comp.getFullWidthCellRenderer('right')];
-    }
-
-    public isTextTruncated(element: HTMLElement): boolean | undefined {
-        const comp = this.rowCtrl.getCurrentRowComp();
-        if (!comp) {
-            return undefined;
-        }
-        let pinned: ColumnPinnedSide = null;
-        if (this.rowCtrl.isEmbeddedFullWidth) {
-            if (element === comp.getPinnedLeftRowElement()) {
-                pinned = 'left';
-            } else if (element === comp.getPinnedRightRowElement()) {
-                pinned = 'right';
-            }
-        }
-        return _isCellTextTruncated(null, comp.getFullWidthCellRenderer(pinned));
+        return this.rowCtrl.getCurrentRowComp()?.getFullWidthCellRenderers();
     }
 
     public getAllCellCtrls(): CellCtrl[] {
@@ -188,6 +164,11 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
                 gos.assertModuleRegistered('Tooltip', 3);
                 if (rendererClaim) {
                     tooltips!.setRendererTooltip(eRow, rowNode, value, shouldDisplayTooltip, rendererClaim);
+                }
+            },
+            setTooltipTruncationCheck: (isTruncated) => {
+                if (rendererClaim) {
+                    tooltips!.setTruncationCheck(eRow, isTruncated, rendererClaim);
                 }
             },
         } as WithoutGridCommon<ICellRendererParams>);

@@ -571,7 +571,7 @@ export class AgGridAngular<TData = any, TColDef extends ColDef<TData> = ColDef<a
      * - `whenTruncated` - Shows configured tooltips when text is truncated or a custom component cannot be measured.
      * - `whenDifferent` - Shows only configured tooltips that differ from the default tooltip value:
      *   the formatted value when available, otherwise the raw value.
-     * Applies to browser tooltips too. Cell renderers can report truncation with `isTextTruncated()`.
+     * Applies to browser tooltips too. Cell renderers can report truncation with `params.setTooltipTruncationCheck`.
      * A display callback supplied to `params.setTooltip` overrides the mode.
      * @default 'standard'
      * @agModule `TooltipModule`
