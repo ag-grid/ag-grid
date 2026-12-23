@@ -17,7 +17,6 @@ import {
 import type {
     AgColumn,
     AgEvent,
-    ColDef,
     ComponentInstanceClaim,
     ElementParams,
     FilterDisplayParams,
@@ -661,9 +660,5 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
         this.pendingCellRendererClaim = undefined;
         this.beans.tooltipSourceSvc?.removeTooltip(this.focusWrapper);
         super.destroy();
-    }
-
-    public getComponentHolder(): ColDef {
-        return this.params.column.getColDef();
     }
 }
