@@ -1,3 +1,4 @@
+import { reserveExcelName } from './assets/excelUtils';
 import { createPivotCacheRecords, pivotKey } from './ooxml/pivotCache';
 import { WorkbookError } from './workbookError';
 import type {
@@ -148,15 +149,7 @@ export type PreparedPivot = ReturnType<typeof preparePivotReport>;
 /** Reserves a case-insensitive name in the supplied set, allowing room for a numeric suffix within 255 characters. */
 export function uniquePivotName(name: string, names: Set<string>): string {
     const base = name.replace(/\p{Cc}/gu, ' ').trim() || 'Field';
-    const truncate = (length: number) => base.slice(0, length).replace(/[\uD800-\uDBFF]$/, '');
-    let candidate = truncate(255);
-    let suffixNumber = 1;
-    while (names.has(candidate.toLowerCase())) {
-        const suffix = '_' + ++suffixNumber;
-        candidate = truncate(255 - suffix.length) + suffix;
-    }
-    names.add(candidate.toLowerCase());
-    return candidate;
+    return reserveExcelName(base, names);
 }
 
 /** Consumes the source records once to build the report, source sheet and cache before workbook registration. */

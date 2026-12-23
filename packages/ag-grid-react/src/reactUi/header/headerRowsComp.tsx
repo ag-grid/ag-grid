@@ -49,7 +49,6 @@ const HeaderRowsComp = ({
 
         const compProxy: IHeaderRowsComp = {
             setCtrls: (ctrls) => setHeaderRowCtrls(ctrls),
-            setViewportScrollLeft: (_left) => {},
         };
 
         headerRowContainerCtrlRef.current = context.createBean(new HeaderRowContainerCtrl());

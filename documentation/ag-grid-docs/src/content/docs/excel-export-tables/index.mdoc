@@ -52,18 +52,9 @@ This config object can contain the following properties:
 
 {% interfaceDocumentation interfaceName="ExcelTableConfig" /%}
 
-{% warning %}
-Excel tables require non-empty and unique table column names.
-When exporting your Grid as an Excel Table, you should ensure that the column headers are all unique and not empty.
+Excel tables require unique column names. The exporter names blank headers by position (e.g. `Column3`) and adds a suffix to duplicates (e.g. `Total_2`). Use [processHeaderCallback](./excel-export-api/#reference-ExcelExportParams-processHeaderCallback) to choose your own names.
 
-This is equally applicable when using
-[processHeaderCallback](./excel-export-api/#reference-ExcelExportParams-processHeaderCallback)
-to customise the column headers.
-
-If you have duplicate column headers, Excel will display a warning message when the exported file is opened. Excel will
-sometimes suggest to fix the issue automatically (by renaming the invalid table headers). However, this is not always
-the case, and the user may end up with a table that doesn't work as expected.
-{% /warning %}
+With `skipColumnHeaders: true`, the table has no header row or filter buttons. If no data rows are exported, the worksheet is created without a table.
 
 {% note %}
 Pivot results and master/detail grids cannot be exported directly as an Excel table. For pivoted grids, you can export an [editable PivotTable](./excel-export-pivot-tables/) with a separate source table.

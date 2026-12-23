@@ -1140,12 +1140,6 @@ export class EditService extends BeanStub implements NamedBean {
         }
     }
 
-    public stopAllEditing(cancel: boolean = false, source: 'api' | 'ui' = 'ui'): void {
-        if (this.isEditing()) {
-            this.stopEditing(undefined, { cancel, source });
-        }
-    }
-
     public isCellEditable(position: Required<EditPosition>, source: 'api' | 'ui' = 'ui'): boolean {
         const { gos, beans } = this;
 

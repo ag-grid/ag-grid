@@ -8,12 +8,14 @@ import type {
     VerticalSection,
 } from 'ag-stack';
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface VirtualListDragItem<R> {
     rowIndex: number;
     position: VerticalSection;
     component: R;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgVirtualListDragParams<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,

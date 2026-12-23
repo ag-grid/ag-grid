@@ -14,6 +14,11 @@ export const getExcelColumnWidth = (width = 1): number => (width > 1 ? Math.ceil
 export const dateFromExcelSerial = (serial: number): Date =>
     new Date(Math.round((serial - (serial < 60 ? 25568 : 25569)) * 86400000));
 
+/** Writes the UTC fields of an Excel date as ISO text without a timezone suffix. */
+export function formatExcelDate(date: Date): string {
+    return date.toISOString().slice(0, -1);
+}
+
 export const getFontFamilyId = (name?: string): number | undefined => {
     if (name === undefined) {
         return;
@@ -47,9 +52,17 @@ export const getExcelColumnName = (colIdx: number): string => {
     return getExcelColumnName(pos) + fromCharCode(startCode + tableIdx - 1);
 };
 
-export const sanitizeTableName = (name: string): string => {
-    return name.replaceAll('\n', '_x000a_');
-};
+/** Reserves an Excel table or field name, leaving room for its suffix without splitting a surrogate pair. */
+export function reserveExcelName(name: string, names: Set<string>, index = 0): string {
+    let candidate: string;
+    do {
+        const suffix = index ? '_' + (index + 1) : '';
+        candidate = name.slice(0, 255 - suffix.length).replace(/[\uD800-\uDBFF]$/, '') + suffix;
+        index++;
+    } while (names.has(candidate.toLowerCase()));
+    names.add(candidate.toLowerCase());
+    return candidate;
+}
 
 /** Encodes control characters as Excel escapes. Set preserveXmlWhitespace to retain tabs and carriage returns. */
 export const replaceInvisibleCharacters = (str: string | null, preserveXmlWhitespace = false): string | null => {

@@ -422,7 +422,7 @@ export class EditModelService extends BeanStub implements NamedBean {
 }
 
 export class EditCellValidationModel {
-    private cellValidations: EditValidationMap = new Map();
+    private readonly cellValidations: EditValidationMap = new Map();
 
     public getCellValidation(position?: EditPosition): EditValidation | undefined {
         const { rowNode, column } = position ?? {};
@@ -460,10 +460,6 @@ export class EditCellValidationModel {
         }
     }
 
-    public setCellValidationMap(validationMap: EditValidationMap): void {
-        this.cellValidations = validationMap;
-    }
-
     public getCellValidationMap(): EditValidationMap {
         return this.cellValidations;
     }
@@ -473,7 +469,7 @@ export class EditCellValidationModel {
     }
 }
 export class EditRowValidationModel {
-    private rowValidations: EditRowValidationMap = new Map();
+    private readonly rowValidations: EditRowValidationMap = new Map();
 
     public getRowValidation(position?: EditRowPosition): EditValidation | undefined {
         const { rowNode } = position ?? {};
@@ -496,9 +492,6 @@ export class EditRowValidationModel {
         this.rowValidations.delete(rowNode);
     }
 
-    public setRowValidationMap(validationMap: EditRowValidationMap): void {
-        this.rowValidations = validationMap;
-    }
     public getRowValidationMap(): EditRowValidationMap {
         return this.rowValidations;
     }
