@@ -42,6 +42,7 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
     private eExpanded: HTMLElement;
     private eContracted: HTMLElement;
     private eCheckbox: HTMLElement;
+    private eValue: HTMLElement | undefined;
 
     // keep reference to this, so we can remove again when indent changes
     private indentClass: string | null = null;
@@ -57,13 +58,15 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
         eExpanded: HTMLElement,
         eContracted: HTMLElement,
         compClass: any,
-        params: GroupCellRendererParams
+        params: GroupCellRendererParams,
+        eValue?: HTMLElement
     ): void {
         this.params = params;
         this.eGui = eGui;
         this.eCheckbox = eCheckbox;
         this.eExpanded = eExpanded;
         this.eContracted = eContracted;
+        this.eValue = eValue;
         this.comp = comp;
         this.compClass = compClass;
 
@@ -295,6 +298,14 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
         onExpandableChanged();
     }
 
+    /** An inner renderer registers its own check; only the default label is measured here. */
+    private setupLabelTruncationCheck(): void {
+        this.params.setTooltipTruncationCheck?.(() => {
+            const label = this.eValue;
+            return label ? _isHorizontalScrollShowing(label) || _isVerticalScrollShowing(label) : undefined;
+        });
+    }
+
     /**
      * Return the inner renderer details for the cell
      *
@@ -304,14 +315,6 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
      * 3. Cell renderer of the grouped column
      * 4. Inner renderer of the grouped column
      */
-    /** An inner renderer registers its own check; only the default label is measured here. */
-    private setupLabelTruncationCheck(): void {
-        this.params.setTooltipTruncationCheck?.(() => {
-            const label = this.eGui.querySelector<HTMLElement>(':scope > .ag-group-value');
-            return label ? _isHorizontalScrollShowing(label) || _isVerticalScrollShowing(label) : undefined;
-        });
-    }
-
     private getInnerCompDetails(): UserCompDetails | undefined {
         const { userCompFactory } = this.beans;
         const params = this.params;

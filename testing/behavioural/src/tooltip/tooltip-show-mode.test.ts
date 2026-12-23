@@ -1,4 +1,4 @@
-import { fireEvent } from '@testing-library/dom';
+import { fireEvent, waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { TestGridsManager, getVisibleTooltips } from 'ag-test-utils';
 
@@ -151,6 +151,78 @@ describe('Tooltip show modes', () => {
         setTruncated(cell, true);
         vi.useFakeTimers();
         await checkShowModeTooltip(cell, true);
+    });
+
+    test.each([false, true])(
+        "a function renderer's own truncation check takes precedence over the measured text (truncated=%s)",
+        async (truncated) => {
+            const api = await grids.createGridAndWait('function-own-check', {
+                columnDefs: [
+                    {
+                        field: 'value',
+                        tooltip: true,
+                        cellRenderer: (params: ICellRendererParams) => {
+                            params.setTooltipTruncationCheck(() => truncated);
+                            return 'Rendered text';
+                        },
+                    },
+                ],
+                rowData: [{ value: 'Underlying value' }],
+                tooltipShowMode: 'whenTruncated',
+                enableBrowserTooltips: true,
+            });
+            const cell = getGridElement(api)!.querySelector<HTMLElement>('.ag-cell')!;
+            expect(cell).toHaveTextContent('Rendered text');
+            setTruncated(cell, !truncated);
+            vi.useFakeTimers();
+            await checkShowModeTooltip(cell, true, truncated ? 'Underlying value' : undefined);
+        }
+    );
+
+    test('a deferred renderer does not keep the truncation check of its loading renderer', async () => {
+        const registerLoading = vi.fn();
+        class LoadingRenderer implements ICellRendererComp {
+            public init(params: ICellRendererParams): void {
+                registerLoading();
+                params.setTooltipTruncationCheck(() => false);
+            }
+            public getGui(): HTMLElement {
+                return document.createElement('i');
+            }
+            public refresh(): boolean {
+                return false;
+            }
+        }
+        class DeferredRenderer implements ICellRendererComp {
+            public getGui(): HTMLElement {
+                const gui = document.createElement('b');
+                gui.textContent = 'Deferred';
+                return gui;
+            }
+            public refresh(): boolean {
+                return false;
+            }
+        }
+        const api = await grids.createGridAndWait('deferred-renderer', {
+            columnDefs: [
+                {
+                    field: 'value',
+                    tooltip: true,
+                    cellRenderer: DeferredRenderer,
+                    cellRendererParams: { deferRender: true },
+                    loadingCellRenderer: LoadingRenderer,
+                },
+            ],
+            rowData: [{ value: 'Displayed value' }],
+            tooltipShowMode: 'whenTruncated',
+            enableBrowserTooltips: true,
+        });
+        const cell = getGridElement(api)!.querySelector<HTMLElement>('.ag-cell')!;
+        await waitFor(() => expect(cell).toHaveTextContent('Deferred'));
+        expect(registerLoading).toHaveBeenCalled();
+        vi.useFakeTimers();
+        // an unmeasured renderer shows its tooltip
+        await checkShowModeTooltip(cell, true, 'Displayed value');
     });
 
     test('a full-width renderer can measure a tooltip it registered without a predicate', async () => {

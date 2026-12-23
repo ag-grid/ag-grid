@@ -28,14 +28,18 @@ export class AgComponentUtils extends BeanStub implements NamedBean {
             }
 
             init?(params: ICellRendererParams): void {
+                let isPlainText = false;
+                if (measureText) {
+                    // Before the call, so the function's own check wins. Absent for components other than cell renderers.
+                    params.setTooltipTruncationCheck?.(() =>
+                        isPlainText ? isPlainTextTruncated(this.eGui) : undefined
+                    );
+                }
                 const callbackResult: string | HTMLElement = jsCompFunc(params);
                 const type = typeof callbackResult;
                 if (type === 'string' || type === 'number' || type === 'boolean') {
                     this.eGui = _loadTemplate('<span>' + callbackResult + '</span>');
-                    if (measureText) {
-                        // absent when this adapts a component which is not a cell renderer
-                        params.setTooltipTruncationCheck?.(() => isPlainTextTruncated(this.eGui));
-                    }
+                    isPlainText = true;
                     return;
                 }
                 if (callbackResult == null) {
