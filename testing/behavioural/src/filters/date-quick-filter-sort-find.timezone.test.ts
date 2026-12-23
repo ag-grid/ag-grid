@@ -148,7 +148,7 @@ describeInTimezones('date lock-in: quick filter, sort and find on dates', (timez
     });
 
     // AG-19884
-    it.fails('sorts dateTimeString values by instant', async () => {
+    it('sorts dateTimeString values by instant', async () => {
         const api = await createGrid(
             'dateTimeString',
             ['2020-10-10T23:00:00-05:00', '2020-10-10T20:00:00Z', '2020-10-10T22:00:00-07:00', '2020-10-11T01:00:00Z'],

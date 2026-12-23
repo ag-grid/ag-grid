@@ -61,7 +61,10 @@ export {
     isRowNumberCol,
     isSpecialCol,
 } from './columns/columnUtils';
-export { DATA_TYPE_DERIVED_COL_DEF_PROPERTIES as _DATA_TYPE_DERIVED_COL_DEF_PROPERTIES } from './columns/dataTypeService';
+export {
+    DATA_TYPE_DERIVED_COL_DEF_PROPERTIES as _DATA_TYPE_DERIVED_COL_DEF_PROPERTIES,
+    _isDateStringComparator,
+} from './columns/dataTypeService';
 export type { DataTypeService } from './columns/dataTypeService';
 export type { VisibleColsService } from './columns/visibleColsService';
 export { EmptyBean as _EmptyBean } from './components/emptyBean';

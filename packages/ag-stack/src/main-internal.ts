@@ -212,11 +212,13 @@ export {
     _isRealCssEngine,
 } from './utils/browser';
 export {
+    _compareDateTimeInstants,
     _dateToFormattedString,
     _getDateParts,
     _isValidDate,
     _isValidDateTime,
     _parseDateTimeFromString,
+    _parseDateTimeInstant,
     _serialiseDate,
     MONTHS,
 } from './utils/date';
