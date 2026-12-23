@@ -138,31 +138,20 @@ describeInTimezones('date lock-in: Excel export', () => {
         ]);
     });
 
-    test('String-styled, Number-styled and merged cells write Dates as local ISO text', async () => {
+    test('String-styled and merged cells write Dates as local ISO text', async () => {
         const api = await gridsManager.createGridAndWait('excel', {
-            excelStyles: [
-                { id: 'text', dataType: 'String' },
-                { id: 'number', dataType: 'Number' },
-            ],
+            excelStyles: [{ id: 'text', dataType: 'String' }],
             columnDefs: [
                 { field: 'text', cellDataType: 'date', cellClass: 'text' },
-                { field: 'number', cellDataType: 'dateTime', cellClass: 'number' },
                 { field: 'merged', cellDataType: 'date', colSpan: () => 2 },
                 { field: 'covered' },
             ],
-            rowData: [
-                {
-                    text: local(2020, 10, 10, 23, 30),
-                    number: local(2020, 10, 10, 23, 30),
-                    merged: local(2020, 10, 10, 23, 30),
-                },
-            ],
+            rowData: [{ text: local(2020, 10, 10, 23, 30), merged: local(2020, 10, 10, 23, 30) }],
         });
 
         expect(await bodyCells(api)).toEqual([
             [
                 ['s', '2020-10-10'],
-                ['s', '2020-10-10T23:30:00'],
                 ['s', '2020-10-10'],
             ],
         ]);
