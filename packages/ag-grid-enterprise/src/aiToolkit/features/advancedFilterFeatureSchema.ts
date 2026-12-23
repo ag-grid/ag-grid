@@ -132,6 +132,12 @@ const dateValue = () =>
         description: 'Date value in YYYY-MM-DD format, or YYYY-MM-DDTHH:mm:ss when it has a time',
     });
 
+const dateTimeValue = () =>
+    s.string({
+        pattern: String.raw`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$`,
+        description: 'DateTime value in YYYY-MM-DDTHH:mm:ss format',
+    });
+
 const DataTypeSchemas: Record<BaseCellDataType, DataTypeSchema> = {
     boolean: {
         filterType: 'boolean',
@@ -151,21 +157,13 @@ const DataTypeSchemas: Record<BaseCellDataType, DataTypeSchema> = {
         filterType: 'dateTime',
         noun: 'datetime',
         titleNoun: 'DateTime',
-        value: () =>
-            s.string({
-                pattern: String.raw`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$`,
-                description: 'DateTime value in YYYY-MM-DDTHH:mm:ss format',
-            }),
+        value: dateTimeValue,
     },
     dateTimeString: {
         filterType: 'dateTimeString',
         noun: 'datetime string',
         titleNoun: 'DateTime string',
-        value: () =>
-            s.string({
-                pattern: String.raw`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$`,
-                description: 'DateTime value in YYYY-MM-DD HH:mm:ss format',
-            }),
+        value: dateTimeValue,
     },
     number: {
         filterType: 'number',
