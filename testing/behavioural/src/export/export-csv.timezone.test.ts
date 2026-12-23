@@ -216,17 +216,38 @@ describeInTimezones('date lock-in: CSV export', () => {
             expect(api.getDataAsCsv()).not.toContain('GMT');
         });
 
-        test('a leaf in a typed group column keeps its own type', async () => {
+        test.each(['singleColumn', 'multipleColumns'] as const)(
+            'a leaf in a typed group column keeps its own type (%s)',
+            async (groupDisplayType) => {
+                const api = await gridsManager.createGridAndWait('group', {
+                    columnDefs: groupColumns.slice(0, 1),
+                    autoGroupColumnDef: { field: 'at', cellDataType: 'dateTime', useValueFormatterForExport: false },
+                    rowData: groupRows(),
+                    groupDisplayType,
+                    groupDefaultExpanded: -1,
+                });
+
+                const groupText = groupDisplayType === 'singleColumn' ? ' -> 2020-10-10' : '2020-10-10';
+                const expected = [`"${groupText}"`, '"2020-10-10T23:30:15"', '"2020-10-10T08:00:00"'].join('\r\n');
+                expect(api.getDataAsCsv({ skipColumnHeaders: true })).toBe(expected);
+                // a Date returned by processCellCallback takes the type of the value the cell shows
+                expect(api.getDataAsCsv({ skipColumnHeaders: true, processCellCallback: ({ value }) => value })).toBe(
+                    expected.replace(' -> ', '')
+                );
+            }
+        );
+
+        test('a typed group column shows the date group on the first leaf (groupHideOpenParents)', async () => {
             const api = await gridsManager.createGridAndWait('group', {
                 columnDefs: groupColumns.slice(0, 1),
                 autoGroupColumnDef: { field: 'at', cellDataType: 'dateTime', useValueFormatterForExport: false },
                 rowData: groupRows(),
+                groupDisplayType: 'multipleColumns',
+                groupHideOpenParents: true,
                 groupDefaultExpanded: -1,
             });
 
-            expect(api.getDataAsCsv({ skipColumnHeaders: true })).toBe(
-                ['" -> 2020-10-10"', '"2020-10-10T23:30:15"', '"2020-10-10T08:00:00"'].join('\r\n')
-            );
+            expect(api.getDataAsCsv({ skipColumnHeaders: true })).toBe('"2020-10-10"\r\n"2020-10-10T08:00:00"');
         });
 
         test('a leaf in the group column shows its date group (showOpenedGroup)', async () => {

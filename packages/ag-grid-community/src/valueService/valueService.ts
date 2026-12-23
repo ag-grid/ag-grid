@@ -147,6 +147,8 @@ export class ValueService extends BeanStub implements NamedBean {
     }): {
         value: any;
         valueFormatted: string | null;
+        /** Group cells only: the node the value was taken from. */
+        displayedNode?: IRowNode;
     } {
         const column = params.column;
         const node = params.node;
@@ -175,6 +177,7 @@ export class ValueService extends BeanStub implements NamedBean {
                 valueFormatted: params.includeValueFormatted
                     ? showRowGroupColValueSvc.formatAndPrefixGroupColValue(groupValue, column, params.exporting)
                     : null,
+                displayedNode: groupValue.displayedNode,
             };
         }
 

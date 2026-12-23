@@ -157,6 +157,19 @@ describeInTimezones('date lock-in: Excel export', () => {
         ]);
     });
 
+    test('a leaf in a typed group column keeps its own type (multipleColumns)', async () => {
+        const api = await gridsManager.createGridAndWait('excel', {
+            columnDefs: [{ field: 'date', cellDataType: 'date', rowGroup: true, hide: true }],
+            autoGroupColumnDef: { field: 'dateTime', cellDataType: 'dateTime', cellClass: 'text' },
+            rowData: rowData().slice(0, 1),
+            groupDisplayType: 'multipleColumns',
+            groupDefaultExpanded: -1,
+            excelStyles: [{ id: 'text', dataType: 'String' }],
+        });
+
+        expect(await bodyCells(api)).toEqual([[['s', '2020-10-10']], [['s', '2020-10-10T23:30:15']]]);
+    });
+
     test('a Date returned by processCellCallback is written as local ISO text in s and d cells', async () => {
         const api = await gridsManager.createGridAndWait('excel', {
             excelStyles: [{ id: 'dateTimeStyle', dataType: 'DateTime' }],

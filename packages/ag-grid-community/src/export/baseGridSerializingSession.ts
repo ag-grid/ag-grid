@@ -207,22 +207,15 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         return _getExportDateText(this.dataTypeSvc, value, this.getDateTypeColumn(column, node));
     }
 
+    /** The column whose value the cell shows: the grouped column for a group value, otherwise the column itself. */
     private getDateTypeColumn(column: AgColumn | undefined, node: RowNode): AgColumn | undefined {
-        if (!column) {
-            return node.rowGroupColumn ?? undefined;
-        }
-        if (column.showRowGroupSource) {
-            return column.showRowGroupSource;
-        }
-        if (column.showRowGroup !== true) {
+        if (column && !column.showRowGroup) {
             return column;
         }
-        if (node.rowGroupColumn) {
-            return node.rowGroupColumn;
-        }
-        // an untyped group column on a leaf shows the parent group's value (showOpenedGroup)
-        const ownType = this.dataTypeSvc?.getBaseDataType(column);
-        return (!ownType && node.parent?.rowGroupColumn) || column;
+        const { displayedNode } = this.valueSvc.getValueForDisplay({ column, node, from: this.valueFrom });
+        const groupedColumn = displayedNode?.rowGroupColumn as AgColumn | null | undefined;
+        const showsGroupValue = groupedColumn && (!column || column.isRowGroupDisplayed(groupedColumn.colId));
+        return showsGroupValue ? groupedColumn : column;
     }
 
     private getHeaderName(
