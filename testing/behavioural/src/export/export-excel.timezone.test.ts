@@ -1,5 +1,4 @@
 import { TestGridsManager } from 'ag-test-utils';
-import { it } from 'vitest';
 import * as XLSX from 'xlsx';
 
 import type { ColDef, ExcelExportParams, GridApi, GridOptions } from 'ag-grid-community';
@@ -88,20 +87,19 @@ describeInTimezones('date lock-in: Excel export', () => {
         ]);
     });
 
-    // AG-19887
-    it.fails('with useValueFormatterForExport false, writes ISO instants for Dates', async () => {
+    test('with useValueFormatterForExport false, writes Dates as local ISO text, date-only for date columns', async () => {
         const api = await createGrid({ useValueFormatterForExport: false });
 
         expect(await bodyCells(api)).toEqual([
             [
-                ['s', local(2020, 10, 10, 23, 30, 15).toISOString()],
-                ['s', local(2020, 10, 10, 23, 30, 15).toISOString()],
+                ['s', '2020-10-10'],
+                ['s', '2020-10-10T23:30:15'],
                 ['s', '2020-10-10'],
                 ['s', '2020-10-10T23:30:00'],
             ],
             [
-                ['s', local(2020, 10, 11).toISOString()],
-                ['s', local(2020, 10, 11).toISOString()],
+                ['s', '2020-10-11'],
+                ['s', '2020-10-11T00:00:00'],
                 ['s', '2020-10-11'],
                 ['s', '2020-10-10T23:30:00+05:00'],
             ],
@@ -136,6 +134,84 @@ describeInTimezones('date lock-in: Excel export', () => {
                 [null, null],
                 ['d', '2020-10-12'],
                 ['d', '2020-10-10T23:30:00Z'],
+            ],
+        ]);
+    });
+
+    test('String-styled and merged cells write Dates as local ISO text', async () => {
+        const api = await gridsManager.createGridAndWait('excel', {
+            excelStyles: [{ id: 'text', dataType: 'String' }],
+            columnDefs: [
+                { field: 'text', cellDataType: 'date', cellClass: 'text' },
+                { field: 'merged', cellDataType: 'date', colSpan: () => 2 },
+                { field: 'covered' },
+            ],
+            rowData: [{ text: local(2020, 10, 10, 23, 30), merged: local(2020, 10, 10, 23, 30) }],
+        });
+
+        expect(await bodyCells(api)).toEqual([
+            [
+                ['s', '2020-10-10'],
+                ['s', '2020-10-10'],
+            ],
+        ]);
+    });
+
+    test('a leaf in a typed group column keeps its own type (multipleColumns)', async () => {
+        const api = await gridsManager.createGridAndWait('excel', {
+            columnDefs: [{ field: 'date', cellDataType: 'date', rowGroup: true, hide: true }],
+            autoGroupColumnDef: { field: 'dateTime', cellDataType: 'dateTime', cellClass: 'text' },
+            rowData: rowData().slice(0, 1),
+            groupDisplayType: 'multipleColumns',
+            groupDefaultExpanded: -1,
+            excelStyles: [{ id: 'text', dataType: 'String' }],
+        });
+
+        expect(await bodyCells(api)).toEqual([[['s', '2020-10-10']], [['s', '2020-10-10T23:30:15']]]);
+    });
+
+    test.each([undefined, 'text'])(
+        'a Date returned by processRowGroupCallback for a full width group takes the type of the grouped column (cellClass: %s)',
+        async (cellClass) => {
+            const api = await gridsManager.createGridAndWait('excel', {
+                columnDefs: [
+                    { field: 'dateTime', cellDataType: 'dateTime', rowGroup: true, hide: true },
+                    { field: 'date', cellDataType: 'date', cellClass },
+                ],
+                rowData: rowData().slice(0, 1),
+                groupDisplayType: 'groupRows',
+                groupDefaultExpanded: -1,
+                excelStyles: [{ id: 'text', dataType: 'String' }],
+            });
+
+            expect(
+                await bodyCells(api, { processRowGroupCallback: ({ node }) => node.allLeafChildren![0].data.dateTime })
+            ).toEqual([[['s', '2020-10-10T23:30:15']], [['s', '2020-10-10']]]);
+        }
+    );
+
+    test('a Date returned by processCellCallback is written as local ISO text in s and d cells', async () => {
+        const api = await gridsManager.createGridAndWait('excel', {
+            excelStyles: [{ id: 'dateTimeStyle', dataType: 'DateTime' }],
+            columnDefs: [
+                { field: 'date', cellDataType: 'date' },
+                { field: 'dateTime', cellDataType: 'dateTime' },
+                { field: 'styled', cellDataType: 'date', cellClass: 'dateTimeStyle' },
+            ],
+            rowData: [
+                {
+                    date: local(2020, 10, 10, 23, 30, 15),
+                    dateTime: local(2020, 10, 10, 23, 30, 15),
+                    styled: local(2020, 10, 10, 23, 30, 15),
+                },
+            ],
+        });
+
+        expect(await bodyCells(api, { processCellCallback: ({ value }) => value })).toEqual([
+            [
+                ['s', '2020-10-10'],
+                ['s', '2020-10-10T23:30:15'],
+                ['d', '2020-10-10T23:30:15.000'],
             ],
         ]);
     });
