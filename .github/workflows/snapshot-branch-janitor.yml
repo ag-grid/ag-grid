@@ -1,0 +1,75 @@
+name: Snapshot branch janitor
+
+# Deletes old gha/snapshots-<run id> branches. CI pushes one for each run without a PR (mostly
+# pushes to latest) whose package test screenshots differ from the committed ones. Snapshot branches
+# named after a PR's branch are deleted by pr-cleanup.yml when the PR closes.
+
+on:
+  schedule:
+    # 03:47 UTC daily — off-peak, and off the hour to avoid the scheduler's rush.
+    - cron: '47 3 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'List what would be deleted without deleting.'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snapshot-branch-janitor
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    name: Delete old snapshot branches
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      MAX_AGE_DAYS: 7
+      DRY_RUN: ${{ inputs.dry_run || false }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Find old branches
+        run: |
+          set -euo pipefail
+
+          export CUTOFF="$(date -u -d "${MAX_AGE_DAYS} days ago" +%Y-%m-%dT%H:%M:%SZ)"
+
+          # All-digit suffixes only, so branches named after a PR's branch never match. Skips any
+          # with an open PR, as deleting the branch would close it.
+          gh api graphql --paginate -F owner='{owner}' -F repo='{repo}' -f query='
+            query($owner: String!, $repo: String!, $endCursor: String) {
+              repository(owner: $owner, name: $repo) {
+                refs(refPrefix: "refs/heads/gha/", query: "snapshots-", first: 100, after: $endCursor) {
+                  pageInfo { hasNextPage endCursor }
+                  nodes {
+                    name
+                    associatedPullRequests(states: OPEN) { totalCount }
+                    target { ... on Commit { committedDate } }
+                  }
+                }
+              }
+            }' --jq '
+              .data.repository.refs.nodes[]
+              | select(.name | test("^snapshots-[0-9]+$"))
+              | select(.associatedPullRequests.totalCount == 0)
+              | select(.target.committedDate < env.CUTOFF)
+              | "refs/heads/gha/" + .name' > "${RUNNER_TEMP}/branches.txt"
+
+          cat "${RUNNER_TEMP}/branches.txt"
+          echo "$(wc -l < "${RUNNER_TEMP}/branches.txt") branches older than ${CUTOFF}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete old branches
+        if: env.DRY_RUN != 'true'
+        run: xargs -r -n 50 git push origin --delete < "${RUNNER_TEMP}/branches.txt"
