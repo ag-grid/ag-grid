@@ -590,6 +590,15 @@ export class DataTypeService extends BeanStub implements NamedBean {
         );
     }
 
+    public isDefaultValueParser(column: AgColumn): boolean {
+        const { cellDataType, valueParser } = column.colDef;
+        return (
+            typeof cellDataType === 'string' &&
+            !this.gos.get('dataTypeDefinitions')?.[cellDataType] &&
+            valueParser === this.dataTypeDefinitions[cellDataType]?.valueParser
+        );
+    }
+
     public isNumericBaseDataType(column: AgColumn): boolean {
         return isNumberOrBigintBaseDataType(this.getBaseDataType(column));
     }

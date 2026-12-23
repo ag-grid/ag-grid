@@ -34,6 +34,7 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
     private readonly dataTypeSvc?: DataTypeService;
     public gos: GridOptionsService;
     public readonly log: LogService;
+    private readonly formatCellText?: GridSerializingParams['formatCellText'];
     public processCellCallback?: (params: ProcessCellForExportParams) => string;
     public processHeaderCallback?: (params: ProcessHeaderForExportParams) => string;
     public processGroupHeaderCallback?: (params: ProcessGroupHeaderForExportParams) => string;
@@ -51,6 +52,7 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
             dataTypeSvc,
             gos,
             log,
+            formatCellText,
             processCellCallback,
             processHeaderCallback,
             processGroupHeaderCallback,
@@ -66,6 +68,7 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         this.dataTypeSvc = dataTypeSvc;
         this.gos = gos;
         this.log = log;
+        this.formatCellText = formatCellText;
         this.processCellCallback = processCellCallback;
         this.processHeaderCallback = processHeaderCallback;
         this.processGroupHeaderCallback = processGroupHeaderCallback;
@@ -172,7 +175,10 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         }
 
         const { value, valueFormatted } = this.getExportValue(column, node, useRawFormula);
-        return { value: value ?? '', valueFormatted };
+        return {
+            value: value ?? '',
+            valueFormatted: this.formatCellText ? this.formatCellText(column, value, valueFormatted) : valueFormatted,
+        };
     }
 
     protected isFullWidthGroupCell(node: RowNode, currentColumnIndex: number): boolean {

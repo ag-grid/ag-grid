@@ -64,6 +64,8 @@ export interface GridSerializingParams {
     valueFrom?: CellValueResolveFrom;
     /** Apply the Show Values As transform on top of the `valueFrom` base. */
     transformValues?: boolean;
+    /** Replaces the text of ordinary cells, i.e. not group cells or those handled by `processCellCallback`. */
+    formatCellText?: (column: AgColumn, value: unknown, text: string | null) => string | null;
     processCellCallback?: (params: ProcessCellForExportParams) => string;
     processHeaderCallback?: (params: ProcessHeaderForExportParams) => string;
     processGroupHeaderCallback?: (params: ProcessGroupHeaderForExportParams) => string;
