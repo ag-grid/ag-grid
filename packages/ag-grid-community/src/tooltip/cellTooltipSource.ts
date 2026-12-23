@@ -12,7 +12,6 @@ import {
     _isCellTooltipConfigured,
     _resolveGroupTooltipValue,
 } from './cellTooltipOptions';
-import { _getGroupTextElement } from './groupRowTooltipSource';
 import { TextTooltipSource } from './textTooltipSource';
 import type { TooltipCallbackParams, TooltipLocation } from './tooltipComponent';
 import type { ResolvedTooltip, TooltipCallbackValues, TooltipSourceParams } from './tooltipFeature';
@@ -32,15 +31,6 @@ export class CellTooltipSource extends TextTooltipSource {
 
     public getGui(): HTMLElement {
         return this.ctrl.eGui;
-    }
-
-    public getTextElement(): HTMLElement | undefined {
-        const ctrl = this.ctrl;
-        const eCell = ctrl.eGui;
-        const overflowTarget = eCell.classList.contains('ag-cell-value')
-            ? eCell
-            : (eCell.querySelector<HTMLElement>('.ag-cell-value') ?? undefined);
-        return ctrl.hasConfiguredCellRenderer() ? _getGroupTextElement(overflowTarget, ':scope > ') : overflowTarget;
     }
 
     public getTooltip(): ResolvedTooltip {
@@ -125,6 +115,10 @@ export class CellTooltipSource extends TextTooltipSource {
     public override shouldDisplayTooltip(): boolean {
         const editing = this.location === 'cell' && this.beans.editSvc?.isEditing(this.ctrl, WITH_OPEN_EDITOR);
         return !editing && super.shouldDisplayTooltip();
+    }
+
+    protected override isTextTruncated(): boolean | undefined {
+        return this.ctrl.isTextTruncated();
     }
 
     /** The single auto column shows each group row's grouped column, so it shows that column's tooltip there. */

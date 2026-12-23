@@ -16,6 +16,7 @@ import type { TooltipFeature } from './tooltipFeature';
 export class FullWidthRowTooltips extends BeanStub {
     private readonly tooltipFeatures = new Map<HTMLElement, TooltipFeature>();
     private readonly rendererGuards = new Map<HTMLElement, ComponentInstanceGuard>();
+    private readonly truncationChecks = new Map<HTMLElement, () => boolean | undefined>();
 
     public constructor(private readonly rowCtrl: RowCtrl) {
         super();
@@ -32,7 +33,21 @@ export class FullWidthRowTooltips extends BeanStub {
             guard = new ComponentInstanceGuard();
             rendererGuards.set(eGui, guard);
         }
-        return adopt ? guard.claim() : guard.provisionalClaim();
+        if (!adopt) {
+            return guard.provisionalClaim();
+        }
+        this.truncationChecks.delete(eGui);
+        return guard.claim();
+    }
+
+    public setTruncationCheck(
+        eGui: HTMLElement,
+        isTruncated: () => boolean | undefined,
+        claim: ComponentInstanceClaim
+    ): void {
+        if (this.isAlive() && claim.isCurrent()) {
+            this.truncationChecks.set(eGui, isTruncated);
+        }
     }
 
     public pruneStaleElements(): void {
@@ -59,6 +74,7 @@ export class FullWidthRowTooltips extends BeanStub {
             if (!currentElements.has(element)) {
                 guard.invalidate();
                 rendererGuards.delete(element);
+                this.truncationChecks.delete(element);
             }
         }
     }
@@ -147,7 +163,9 @@ export class FullWidthRowTooltips extends BeanStub {
             rowCtrl.getRowType() === 'FullWidthGroup' ? GroupRowTooltipSource : FullWidthRowTooltipSource;
         tooltipFeatures.set(
             eGui,
-            beans.tooltipSvc!.createTooltip(new SourceClass(beans, eGui, rowNode, rendererValue, rendererShouldDisplay))
+            beans.tooltipSvc!.createTooltip(
+                new SourceClass(beans, eGui, rowNode, rendererValue, rendererShouldDisplay, this.truncationChecks)
+            )
         );
     }
 
@@ -167,6 +185,7 @@ export class FullWidthRowTooltips extends BeanStub {
             guard.invalidate();
         }
         rendererGuards.clear();
+        this.truncationChecks.clear();
         super.destroy();
     }
 }
