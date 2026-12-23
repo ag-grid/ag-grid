@@ -99,12 +99,11 @@ describeInTimezones('date lock-in: date filter presets and DST', (timezone) => {
         expect(passingPerPreset(api, type)).toEqual(PASSING_STRING_COLUMN[timezone]);
     });
 
-    // AG-19882
+    // A time repeated when the clocks go back is read as its first occurrence, as documented on the Date Filter page.
     const dst = DST_TIMES[timezone];
     if (dst) {
         for (const colId of ['dateTime', 'dateTimeString']) {
-            const check = colId === 'dateTime' ? it.fails : it;
-            check(colId + ': models across the DST changes are read as local wall-clock times', async () => {
+            it(colId + ': models across the DST changes are read as local wall-clock times', async () => {
                 const [gapDay, gapTime] = dst.gap.split('T');
                 const [overlapDay, overlapTime] = dst.overlap.split('T');
                 const [gapYear, gapMonth, gapDate] = gapDay.split('-').map(Number);
@@ -161,7 +160,7 @@ describeInTimezones('date lock-in: date filter presets and DST', (timezone) => {
                 expect(passing).toEqual({
                     // The gap time in the model moves forward by the hour skipped, as the data does.
                     equalsGap: ['gap'],
-                    equalsOverlap: colId === 'dateTime' ? ['overlap', 'overlapRepeat'] : ['overlap'],
+                    equalsOverlap: ['overlap'],
                     equalsGapDay: ['gapMidnight'],
                     inRangeGapDay: ['gap'],
                 });

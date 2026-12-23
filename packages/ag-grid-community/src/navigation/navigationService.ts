@@ -15,6 +15,7 @@ import type { TabToNextCellParams } from '../interfaces/iCallbackParams';
 import type { CellPosition } from '../interfaces/iCellPosition';
 import type { Column } from '../interfaces/iColumn';
 import type { WithoutGridCommon } from '../interfaces/iCommon';
+import type { HeaderPosition } from '../interfaces/iHeaderPosition';
 import type { RowPinnedType, VerticalScrollPosition } from '../interfaces/iRowNode';
 import type { RowPosition } from '../interfaces/iRowPosition';
 import { CellCtrl } from '../rendering/cell/cellCtrl';
@@ -38,7 +39,6 @@ interface NavigateParams {
 type FindNextCellToFocusOnParams = {
     backwards: boolean;
     startEditing: boolean;
-    skipToNextEditableCell?: boolean;
 };
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
@@ -424,7 +424,7 @@ export class NavigationService extends BeanStub implements NamedBean {
         const movedToNextCell = this.tabToNextCellCommon(previous, backwards, keyboardEvent);
 
         const beans = this.beans;
-        const { ctrlsSvc, pageBounds, focusSvc, gos } = beans;
+        const { ctrlsSvc, focusSvc, gos } = beans;
 
         if (movedToNextCell !== false) {
             if (movedToNextCell) {
@@ -439,20 +439,20 @@ export class NavigationService extends BeanStub implements NamedBean {
             return;
         }
 
-        // if we didn't move to next cell, then need to tab out of the cells, ie to the header (if going
-        // backwards)
+        // validation can block navigation and keep the editor open in either direction.
+        if (beans.editModelSvc?.hasOpenEditors()) {
+            return;
+        }
+
         if (backwards) {
-            const { rowIndex, rowPinned } = previous.getRowPosition();
-            const firstRow = rowPinned ? rowIndex === 0 : rowIndex === pageBounds.getFirstRow();
-            if (firstRow) {
-                if (gos.get('headerHeight') === 0 || _isHeaderFocusSuppressed(beans)) {
-                    if (_focusNextGridCoreContainer(beans, true, 'force')) {
-                        keyboardEvent.preventDefault();
-                    }
-                } else {
+            // the search found no earlier navigable cell, even if there are rows above.
+            if (gos.get('headerHeight') === 0 || _isHeaderFocusSuppressed(beans)) {
+                if (_focusNextGridCoreContainer(beans, true, 'force')) {
                     keyboardEvent.preventDefault();
-                    focusSvc.focusPreviousFromFirstCell(keyboardEvent);
                 }
+            } else {
+                keyboardEvent.preventDefault();
+                focusSvc.focusPreviousFromFirstCell(keyboardEvent);
             }
         } else {
             // anchor container navigation on the cell when focus is in an editor or renderer child.
@@ -497,29 +497,16 @@ export class NavigationService extends BeanStub implements NamedBean {
         event?: KeyboardEvent,
         source: 'api' | 'ui' = 'ui'
     ): boolean | null {
-        const { editSvc, focusSvc } = this.beans;
-
-        let res: boolean | null | undefined;
-        const cellCtrl = previous instanceof CellCtrl ? previous : previous.getAllCellCtrls()?.[0];
-
-        const wasEditing = editSvc?.isEditing();
-        if (wasEditing) {
-            res = editSvc?.moveToNextCell(cellCtrl, backwards, event, source);
+        const { editSvc, editModelSvc } = this.beans;
+        if (editSvc?.isEditing()) {
+            const result = editSvc.moveToNextCell(previous, backwards, event, source);
+            // retry with read-only cells once the editor closes, even if batch changes are pending.
+            if (result !== false || editModelSvc?.hasOpenEditors()) {
+                return result;
+            }
         }
 
-        // if the cell was editing and res is false, it could be because validation blocked the edit
-        // if that is not the case and we are no longer editing, this means the `moveToNextCell` couldn't find
-        // another editable cell, so we switch to `moveToNextCellNotEditing` to find the next cell to focus on.
-        if (!wasEditing || (res === false && !editSvc?.isEditing())) {
-            res = this.moveToNextCellNotEditing(previous, backwards);
-        }
-
-        if (res === null) {
-            return res;
-        }
-
-        // if a cell wasn't found, it's possible that focus was moved to the header
-        return res || !!focusSvc.focusedHeader;
+        return this.moveToNextCellNotEditing(previous, backwards);
     }
 
     // returns null if no navigation should be performed
@@ -539,31 +526,25 @@ export class NavigationService extends BeanStub implements NamedBean {
         } else {
             cellPos = previousCell.getFocusedCellPosition();
         }
-        // find the next cell to start editing
         const nextCell = this.findNextCellToFocusOn(cellPos, { backwards, startEditing: false });
-
-        // only prevent default if we found a cell. so if user is on last cell and hits tab, then we default
-        // to the normal tabbing so user can exit the grid.
         if (nextCell === false) {
             return null;
         }
         if (nextCell instanceof CellCtrl) {
             nextCell.focusCell({ forceBrowserFocus: true });
-        } else if (nextCell) {
-            return this.tryToFocusFullWidthRow(nextCell, backwards);
         }
 
-        return _exists(nextCell);
+        return nextCell != null;
     }
 
     /**
-     * called by the cell, when tab is pressed while editing.
-     * @returns RenderedCell when navigation successful, false if navigation should not be performed, otherwise null
+     * Finds the next cell or, while editing, the requested header. Returns true if focus was handled,
+     * false for browser tabbing, or null when no target was found.
      */
     public findNextCellToFocusOn(
         previousPosition: CellPosition,
-        { backwards, startEditing, skipToNextEditableCell }: FindNextCellToFocusOnParams
-    ): CellCtrl | CellPosition | null | false {
+        { backwards, startEditing }: FindNextCellToFocusOnParams
+    ): CellCtrl | HeaderPosition | boolean | null {
         let nextPosition: CellPosition | null | undefined = previousPosition;
         const beans = this.beans;
         const { cellNavigation, gos, focusSvc, rowRenderer } = beans;
@@ -581,9 +562,9 @@ export class NavigationService extends BeanStub implements NamedBean {
             // allow user to override what cell to go to next
             const userFunc = gos.getCallback('tabToNextCell');
 
-            if (_exists(userFunc)) {
+            if (userFunc) {
                 const params: WithoutGridCommon<TabToNextCellParams> = {
-                    backwards: backwards,
+                    backwards,
                     editing: startEditing,
                     previousCellPosition: previousPosition,
                     nextCellPosition: nextPosition ?? null,
@@ -609,26 +590,18 @@ export class NavigationService extends BeanStub implements NamedBean {
             }
 
             if (nextPosition.rowIndex < 0) {
-                const headerLen = getFocusHeaderRowCount(beans);
-
-                focusSvc.focusHeaderPosition({
-                    headerPosition: {
-                        headerRowIndex: headerLen + nextPosition.rowIndex,
-                        column: nextPosition.column,
-                    },
-                    fromCell: true,
-                });
-
-                return null;
+                const headerPosition = {
+                    headerRowIndex: getFocusHeaderRowCount(beans) + nextPosition.rowIndex,
+                    column: nextPosition.column,
+                };
+                if (startEditing) {
+                    return headerPosition;
+                }
+                return focusSvc.focusHeaderPosition({ headerPosition, fromCell: true }) || null;
             }
 
-            // if editing, but cell not editable, skip cell. we do this before we do all of
-            // the 'ensure index visible' and 'flush all frames', otherwise if we are skipping
-            // a bunch of cells (eg 10 rows) then all the work on ensuring cell visible is useless
-            // (except for the last one) which causes grid to stall for a while.
-            // note - for full row edit, we do focus non-editable cells, as the row stays in edit mode.
-            const fullRowEdit = gos.get('editType') === 'fullRow';
-            if (startEditing && (!fullRowEdit || skipToNextEditableCell)) {
+            // skip read-only cells before scrolling them into view. full-row editing can focus them.
+            if (startEditing && gos.get('editType') !== 'fullRow') {
                 const rowNode = _getRowNode(beans, nextPosition);
                 if (!rowNode) {
                     continue;
@@ -651,15 +624,12 @@ export class NavigationService extends BeanStub implements NamedBean {
             // or row that is not currently in view, hence the renderedCell would not exist
             const nextCell = _getCellByPosition(beans, nextPosition);
 
-            // if next cell is fullWidth row, then no rendered cell,
-            // as fullWidth rows have no cells, so we skip it
+            // full-width rows have no cell controller and cannot be edited.
             if (!nextCell) {
-                const row = rowRenderer.getRowByPosition(nextPosition);
-                if (!row || !row.isFullWidth() || startEditing) {
-                    continue;
+                if (!startEditing && this.tryToFocusFullWidthRow(nextPosition, backwards)) {
+                    return true;
                 }
-
-                return { ...row.getRowPosition(), column: nextPosition?.column };
+                continue;
             }
 
             if (cellNavigation!.isSuppressNavigable(nextCell.column, nextCell.rowNode)) {
@@ -680,7 +650,6 @@ export class NavigationService extends BeanStub implements NamedBean {
             // consistent, we set into range here also.
             this.setRangeToCellIfSupported(nextPosition);
 
-            // we successfully tabbed onto a grid cell, so return true
             return nextCell;
         }
     }

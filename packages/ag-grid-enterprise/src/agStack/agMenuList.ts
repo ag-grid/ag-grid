@@ -31,6 +31,7 @@ type AgMenuListEvent = AgMenuItemComponentEvent;
 
 const NO_FOCUS_RING_CLASS = 'ag-menu-list-no-focus-ring';
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgMenuList<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,

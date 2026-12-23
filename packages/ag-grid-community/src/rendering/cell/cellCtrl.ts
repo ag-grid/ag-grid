@@ -4,6 +4,8 @@ import {
     _addOrRemoveAttribute,
     _findFocusableElements,
     _getActiveDomElement,
+    _isHorizontalScrollShowing,
+    _isVerticalScrollShowing,
     _makeNull,
     _placeCaretAtEnd,
     _setAriaColIndex,
@@ -172,6 +174,8 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
      * feature so registering or clearing it never rebuilds the bean. Cleared when that renderer goes. */
     public rendererTooltipValue: string | undefined = undefined;
     public rendererTooltipShouldDisplay: (() => boolean) | undefined = undefined;
+    /** Registered by the live cellRenderer via `params.setTooltipTruncationCheck`. */
+    private rendererTruncationCheck: (() => boolean | undefined) | undefined = undefined;
 
     constructor(
         public readonly column: AgColumn,
@@ -237,10 +241,13 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         this.tooltipFeature = this.beans.context.destroyBean(this.tooltipFeature);
         this.rendererTooltipValue = undefined;
         this.rendererTooltipShouldDisplay = undefined;
+        this.rendererTruncationCheck = undefined;
     }
 
     /** Drops the outgoing renderer's tooltip so the column default applies again. */
     public resetCellRendererTooltip(): void {
+        this.rendererTruncationCheck = undefined;
+
         // Runs for every cell of every repaint, so exit before touching the feature.
         if (this.rendererTooltipValue == null || !this.isAlive()) {
             return;
@@ -376,10 +383,20 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         return colDef.cellRenderer != null || colDef.cellRendererSelector != null;
     }
 
-    // Tracks the resolved renderer, excluding the grid's plain-text/Find fallback.
-    public hasConfiguredCellRenderer(): boolean {
-        return this.hasConfiguredRenderer;
+    public isTextTruncated(): boolean | undefined {
+        const comp = this.comp;
+        if (!comp) {
+            return undefined;
+        }
+        // a configured renderer owns the text. Plain values and grid highlights share the cell's label, which can
+        // clip wrapped lines even when its renderer clips horizontally
+        const label = this.hasConfiguredRenderer ? null : comp.getParentOfValue();
+        if (label && (_isHorizontalScrollShowing(label) || _isVerticalScrollShowing(label))) {
+            return true;
+        }
+        return this.rendererTruncationCheck?.() ?? (label ? false : undefined);
     }
+
     public getValueToDisplay(): any {
         return this.valueFormatted ?? this.value;
     }
@@ -590,6 +607,9 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
                 this.rendererTooltipShouldDisplay = shouldDisplayTooltip;
 
                 this.tooltipFeature?.refreshTooltip();
+            },
+            setTooltipTruncationCheck: (isTruncated: () => boolean | undefined) => {
+                this.rendererTruncationCheck = isTruncated;
             },
         });
 

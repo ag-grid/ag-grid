@@ -1,23 +1,30 @@
-import type { TooltipCallbackValues, TooltipSource } from 'ag-grid-community';
+import type { TooltipCtrl, TooltipDetails } from 'ag-stack';
 
-import type { AgRichSelect } from './agRichSelect';
-import type { RichSelectRow } from './agRichSelectRow';
+type RichSelectTooltipLocation = 'richSelectValue' | 'richSelectListItem';
+
+interface RichSelectTooltipComp {
+    getGui(): HTMLElement;
+    getValue(): unknown;
+}
 
 /** The tooltip of a rich select's value or of one of its list rows. */
-export class RichSelectTooltipSource<TValue> implements TooltipSource {
+export class AgRichSelectTooltipSource implements TooltipCtrl<
+    RichSelectTooltipLocation,
+    TooltipDetails<RichSelectTooltipLocation>
+> {
     public valueFormatted: string | undefined;
     public shouldDisplay: (() => boolean) | undefined;
 
     constructor(
-        private readonly comp: AgRichSelect<TValue> | RichSelectRow<TValue>,
-        private readonly location: 'richSelectValue' | 'richSelectListItem'
+        private readonly comp: RichSelectTooltipComp,
+        private readonly location: RichSelectTooltipLocation
     ) {}
 
     public getGui(): HTMLElement {
         return this.comp.getGui();
     }
 
-    public getLocation(): 'richSelectValue' | 'richSelectListItem' {
+    public getLocation(): RichSelectTooltipLocation {
         return this.location;
     }
 
@@ -28,7 +35,7 @@ export class RichSelectTooltipSource<TValue> implements TooltipSource {
     }
 
     /** The value and formatted value a tooltip callback gets; the tooltip text comes from `setTooltipAndRefresh`. */
-    public getTooltipCallbackValues(): TooltipCallbackValues {
+    public getTooltipCallbackValues(): { value: unknown; valueFormatted: string | undefined } {
         return { value: this.comp.getValue(), valueFormatted: this.valueFormatted };
     }
 

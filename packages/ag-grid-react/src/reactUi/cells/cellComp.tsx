@@ -339,6 +339,7 @@ const CellComp = ({
                     const { loadingComp, onReady } = cellCtrl.getDeferLoadingCellRenderer();
 
                     if (loadingComp) {
+                        cellCtrl.resetCellRendererTooltip();
                         setRenderDetails({
                             value: undefined,
                             compDetails: loadingComp,
@@ -370,6 +371,7 @@ const CellComp = ({
                         compProxy,
                     });
                     if (!popup) {
+                        cellCtrl.resetCellRendererTooltip();
                         setRenderDetails(undefined);
                     }
                 } else {

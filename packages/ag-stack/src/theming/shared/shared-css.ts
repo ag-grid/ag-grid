@@ -276,6 +276,16 @@ export interface SharedThemeParams {
     selectedRowBackgroundColor: ColorValue;
 
     /**
+     * Background color for selected items within the multiple select widget
+     */
+    selectCellBackgroundColor: ColorValue;
+
+    /**
+     * Border for selected items within the multiple select widget
+     */
+    selectCellBorder: BorderValue;
+
+    /**
      * Width of the indicator line used to show where an item will be inserted when dragging to reorder items in a list, e.g. columns in the Columns Tool Panel
      */
     listDragIndicatorWidth: LengthValue;
@@ -554,6 +564,10 @@ export const sharedDefaults: Readonly<SharedThemeParams> = {
     panelTitleBarHorizontalPadding: { calc: 'spacing * 2' },
     listItemSelectedIconColor: 'inherit',
     selectedRowBackgroundColor: accentMix(0.12),
+    selectCellBackgroundColor: foregroundMix(0.07),
+    selectCellBorder: {
+        color: foregroundMix(0.13),
+    },
     listDragIndicatorWidth: 1,
     wrapperBackgroundColor: backgroundColor,
     // Unlike other picker field params, pickerFieldHeight must be a shared param

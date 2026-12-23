@@ -560,24 +560,6 @@ export class ChartController extends BeanStub<ChartControllerEvent> {
         return this.isComboChart(targetChartType) ? ['line', 'bar', 'area'] : [getSeriesType(targetChartType)];
     }
 
-    public getChartSeriesType(): ChartSeriesType {
-        const seriesChartTypes = this.getSeriesChartTypes();
-
-        if (seriesChartTypes.length === 0) {
-            return 'bar';
-        }
-        const ct = seriesChartTypes[0].chartType;
-
-        if (ct === 'columnLineCombo') {
-            return 'bar';
-        }
-
-        if (ct === 'areaColumnCombo') {
-            return 'area';
-        }
-        return getSeriesType(ct);
-    }
-
     public isEnterprise = () => this.agChartsExports.isEnterprise;
 
     private getCellRanges(): CellRange[] {

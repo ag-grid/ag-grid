@@ -463,8 +463,9 @@ const addHeaderFooter = (resources: WorksheetResources, headerFooterConfig?: Hea
 };
 
 const buildHeaderFooter = (headerFooterConfig: HeaderFooterConfig, resources: WorksheetResources): XmlTreeElement[] => {
-    const rules: ['all', 'first', 'even'] = ['all', 'first', 'even'];
-    const headersAndFooters = [] as XmlTreeElement[];
+    // SpreadsheetML requires odd, even, then first, with each header before its footer.
+    const rules = ['all', 'even', 'first'] as const;
+    const headersAndFooters: XmlTreeElement[] = [];
 
     for (const rule of rules) {
         const headerFooter = headerFooterConfig[rule];
@@ -474,10 +475,10 @@ const buildHeaderFooter = (headerFooterConfig: HeaderFooterConfig, resources: Wo
             continue;
         }
 
-        for (const key of Object.keys(headerFooter)) {
-            const value: HeaderContent[] = (headerFooter as any)[key];
-            const nameSuffix = `${key.charAt(0).toUpperCase()}${key.slice(1)}`;
-            const location: 'H' | 'F' = key[0].toUpperCase() as 'H' | 'F';
+        for (const key of ['header', 'footer'] as const) {
+            const value = headerFooter[key];
+            const nameSuffix = key === 'header' ? 'Header' : 'Footer';
+            const location = key === 'header' ? 'H' : 'F';
 
             if (value) {
                 const normalizedRule: 'FIRST' | 'EVEN' | '' =

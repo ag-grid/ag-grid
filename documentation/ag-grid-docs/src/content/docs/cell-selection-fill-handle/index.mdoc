@@ -31,16 +31,18 @@ The default Fill Handle behaviour will be as close as possible to other spreadsh
 
 - When a single cell is selected and the range is increased, the value of that cell will be copied to the cells added to the range.
 - When a single cell containing a **number** value is selected and the range is increased while pressing the {% kbd "⌥ Alt" /%} key, that value will be incremented (or decremented if dragging to the left or up) by the value of one until all new cells have been filled.
+- When a single cell containing a **date** is selected and the range is increased while pressing the {% kbd "⌥ Alt" /%} key, the date will move forward (or back if dragging to the left or up) by one day per cell, keeping its time of day.
 
 ### Multi Cell
 
 - When a range of numbers is selected and that range is extended, the Grid will detect the linear progression of the selected items and fill the extra cells with calculated values.
+- When a range of dates is selected in a column with a `date`, `dateString`, `dateTime` or `dateTimeString` [Cell Data Type](./cell-data-types/), the Grid will continue the series in the same way. Dates that share a time of day step by whole days and keep that time; otherwise the time between them is continued. Steps are linear, so 1 January and 1 February continue in steps of 31 days rather than by month. Date strings keep their own format. Continued dates are written as they are, without passing through the column's `valueParser`.
 - When a range of strings or a mix of strings and numbers are selected and that range is extended, the range items will be copied in order until all new cells have been properly filled.
-- When a range of numbers is selected and the range is increased while pressing the {% kbd "⌥ Alt" /%} key, the behaviour will be the same as when a range of strings or mixed values is selected.
+- When a range of numbers or dates is selected and the range is increased while pressing the {% kbd "⌥ Alt" /%} key, the behaviour will be the same as when a range of strings or mixed values is selected.
 
 ### Date Values
 
-- When a `Date` value is filled into a `date` or `dateTime` column, the full value, including the time and milliseconds, is copied. The column's `valueFormatter` and `valueParser` are not used for these values.
+- When a `Date` value is copied into a `date` or `dateTime` column, the full value is kept, including the time and milliseconds. The columns' `valueFormatter` and `valueParser` are not used for these values.
 
 ### Range Reduction
 

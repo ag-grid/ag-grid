@@ -1,6 +1,6 @@
 import { RefPlaceholder } from 'ag-stack';
 
-import type { BeanCollection, GridSelect, ListOption } from 'ag-grid-community';
+import type { BeanCollection, ElementParams, GridSelect, ListOption } from 'ag-grid-community';
 import { AgSelect, Component } from 'ag-grid-community';
 
 import { AgGroupComponent, AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -17,6 +17,20 @@ import { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
 import type { FontPanelParams } from '../fontPanel';
 import { FontPanel } from '../fontPanel';
 import type { FormatPanelOptions } from '../formatPanel';
+
+const PolarAxisPanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        {
+            tag: 'ag-group-component',
+            ref: 'axisGroup',
+            children: [
+                { tag: 'ag-color-picker', ref: 'axisColorInput' },
+                { tag: 'ag-slider', ref: 'axisLineWidthSlider' },
+            ],
+        },
+    ],
+};
 
 export class PolarAxisPanel extends Component {
     private readonly axisGroup: GroupComponent = RefPlaceholder;
@@ -48,20 +62,11 @@ export class PolarAxisPanel extends Component {
             'thickness',
             10
         );
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="axisGroup">
-                <ag-color-picker data-ref="axisColorInput"></ag-color-picker>
-                <ag-slider data-ref="axisLineWidthSlider"></ag-slider>
-            </ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector, ColorPickerSelector, AgSliderSelector],
-            {
-                axisGroup: axisGroupParams,
-                axisColorInput: axisColorInputParams,
-                axisLineWidthSlider: axisLineWidthSliderParams,
-            }
-        );
+        this.setTemplate(PolarAxisPanelElement, [AgGroupComponentSelector, ColorPickerSelector, AgSliderSelector], {
+            axisGroup: axisGroupParams,
+            axisColorInput: axisColorInputParams,
+            axisLineWidthSlider: axisLineWidthSliderParams,
+        });
         registerGroupComponent(this.axisGroup);
 
         this.initAxis(chartAxisThemeOverrides);

@@ -35,10 +35,6 @@ export class ExpandAllStrategy extends BeanStub implements IExpansionStrategy<Ro
         return this.allExpanded !== this.flipped.has(rowId);
     }
 
-    public isRowInitialised(): boolean {
-        return true;
-    }
-
     public expandAll(expanded: boolean): void {
         this.allExpanded = expanded;
         this.flipped.clear();

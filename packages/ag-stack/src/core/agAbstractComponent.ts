@@ -12,14 +12,7 @@ import type { BaseProperties } from '../interfaces/baseProperties';
 import type { IPropertiesService } from '../interfaces/iProperties';
 import { CssClassManager } from '../rendering/cssClassManager';
 import type { AgElementParams } from '../utils/dom';
-import {
-    DataRefAttribute,
-    _createAgElement,
-    _isNodeOrElement,
-    _loadTemplate,
-    _setDisplayed,
-    _setVisible,
-} from '../utils/dom';
+import { DataRefAttribute, _createAgElement, _isNodeOrElement, _setDisplayed, _setVisible } from '../utils/dom';
 import { AgAbstractBean } from './agAbstractBean';
 
 let compIdSequence = 0;
@@ -68,7 +61,7 @@ export class AgAbstractComponent<
     private readonly cssManager: CssClassManager;
 
     constructor(
-        templateOrParams?: string | AgElementParams<TComponentSelectorType>,
+        elementParams?: AgElementParams<TComponentSelectorType>,
         componentSelectors?: AgComponentSelector<TComponentSelectorType, TBeanCollection>[]
     ) {
         super();
@@ -76,8 +69,8 @@ export class AgAbstractComponent<
         this.cssManager = new CssClassManager(() => this.eGui);
 
         this.componentSelectors = new Map((componentSelectors ?? []).map((comp) => [comp.selector, comp]));
-        if (templateOrParams) {
-            this.setTemplate(templateOrParams);
+        if (elementParams) {
+            this.setTemplate(elementParams);
         }
     }
 
@@ -255,18 +248,11 @@ export class AgAbstractComponent<
     }
 
     protected setTemplate(
-        templateOrParams: AgElementParams<TComponentSelectorType> | string | null | undefined,
+        elementParams: AgElementParams<TComponentSelectorType>,
         componentSelectors?: AgComponentSelector<TComponentSelectorType, TBeanCollection>[],
         paramsMap?: { [key: string]: any }
     ): void {
-        let eGui: HTMLElement;
-        if (typeof templateOrParams === 'string' || templateOrParams == null) {
-            eGui = _loadTemplate(templateOrParams);
-        } else {
-            eGui = _createAgElement(templateOrParams);
-        }
-
-        this.setTemplateFromElement(eGui, componentSelectors, paramsMap);
+        this.setTemplateFromElement(_createAgElement(elementParams), componentSelectors, paramsMap);
     }
 
     protected setTemplateFromElement(

@@ -1,4 +1,4 @@
-import { RefPlaceholder, _removeFromParent, _setDisplayed, _toString } from 'ag-stack';
+import { RefPlaceholder, _loadTemplate, _removeFromParent, _setDisplayed, _toString } from 'ag-stack';
 
 import { _getInnerHeaderCompDetails } from '../../../components/framework/userCompUtils';
 import type { UserComponentFactory } from '../../../components/framework/userComponentFactory';
@@ -200,9 +200,12 @@ export class AgColumnHeader extends Component implements IHeaderComp, ControlToo
         const column = params.column as AgColumn;
         const template = this.workOutTemplate(params);
         this.currentTemplate = template;
-        this.setTemplate(typeof template === 'string' ? template : getHeaderCompElementParams(template), [
-            sortSvc.SortIndicatorSelector,
-        ]);
+        const selectors = [sortSvc.SortIndicatorSelector];
+        if (typeof template === 'string') {
+            this.setTemplateFromElement(_loadTemplate(template), selectors);
+        } else {
+            this.setTemplate(getHeaderCompElementParams(template), selectors);
+        }
         this.currentFilterButton = params.enableFilterButton;
         this.currentFilterIcon = params.enableFilterIcon;
         this.currentIcons = column.colDef.icons;

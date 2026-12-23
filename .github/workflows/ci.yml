@@ -806,7 +806,7 @@ jobs:
         uses: ./.github/actions/snapshot-branch
         with:
           path: testing/*-package-tests/e2e/*-snapshots/
-          source_branch: ${{ github.head_ref || 'latest' }}
+          source_branch: ${{ github.head_ref || github.ref_name }}
           branch: ${{ needs.init.outputs.snapshot_branch }}
           type: ${{ matrix.framework }}-package-tests:test:package
 

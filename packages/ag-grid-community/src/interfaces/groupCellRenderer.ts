@@ -91,7 +91,8 @@ export interface IGroupCellRendererCtrl<TData = any, TValue = any> {
         eExpanded: HTMLElement,
         eContracted: HTMLElement,
         compClass: any,
-        params: GroupCellRendererParams<TData, TValue>
+        params: GroupCellRendererParams<TData, TValue>,
+        eValue?: HTMLElement
     ): void;
     destroy(): void;
     getCellAriaRole(): string;

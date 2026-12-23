@@ -476,6 +476,7 @@ export interface ExcelWorksheetConfigParams {
      * The name of the worksheet in the Excel workbook where the grid will be exported. Provide a string or a
      * function that returns a string. The function is called once per worksheet.
      * Worksheet names are limited to 31 characters, including any suffix added to distinguish duplicate names.
+     * Invalid characters are replaced with underscores. Blank names and the reserved name 'History' use the default.
      * @default 'ag-grid'
      */
     sheetName?: string | ExcelSheetNameGetter;
@@ -842,7 +843,7 @@ export interface ExcelSheetPageSetup {
 
 export interface ExcelTableConfig {
     /**
-     * This property is used to set the table name. It should be an alphanumeric string with no special characters.
+     * The table name. Use letters, numbers and underscores. Names that match cell references are prefixed with an underscore.
      * @default 'AG-GRID-TABLE'
      */
     name?: string;

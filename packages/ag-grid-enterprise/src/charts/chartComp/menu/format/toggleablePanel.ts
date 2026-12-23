@@ -1,5 +1,6 @@
 import { RefPlaceholder, _removeFromParent } from 'ag-stack';
 
+import type { ElementParams } from 'ag-grid-community';
 import { Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../agStack/agGroupComponent';
@@ -14,6 +15,12 @@ interface ToggleablePanelParams {
     chartMenuParamsFactory: ChartMenuParamsFactory;
     cssIdentifier?: string;
 }
+
+const ToggleablePanelElement: ElementParams = {
+    tag: 'div',
+    cls: 'ag-toggleable-group-panel',
+    children: [{ tag: 'ag-group-component', ref: 'toggleableGroup' }],
+};
 
 export class ToggleablePanel extends Component {
     private readonly toggleableGroup: GroupComponent = RefPlaceholder;
@@ -37,16 +44,9 @@ export class ToggleablePanel extends Component {
                 suppressEnabledCheckbox: true,
                 useToggle: !suppressEnabledCheckbox,
             });
-        this.setTemplate(
-            /* html */ `<div class="ag-toggleable-group-panel">
-                <ag-group-component data-ref="toggleableGroup">
-                </ag-group-component>
-            </div>`,
-            [AgGroupComponentSelector],
-            {
-                toggleableGroup: groupParams,
-            }
-        );
+        this.setTemplate(ToggleablePanelElement, [AgGroupComponentSelector], {
+            toggleableGroup: groupParams,
+        });
         this.toggleCss(`ag-toggleable-group-panel-no-header`, !title);
     }
 
