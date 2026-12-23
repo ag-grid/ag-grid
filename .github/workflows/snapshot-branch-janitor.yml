@@ -68,8 +68,25 @@ jobs:
               | "refs/heads/gha/" + .name' > "${RUNNER_TEMP}/branches.txt"
 
           cat "${RUNNER_TEMP}/branches.txt"
-          echo "$(wc -l < "${RUNNER_TEMP}/branches.txt") branches older than ${CUTOFF}" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Delete old branches
-        if: env.DRY_RUN != 'true'
-        run: xargs -r -n 50 git push origin --delete < "${RUNNER_TEMP}/branches.txt"
+        run: |
+          set -euo pipefail
+
+          total=$(grep -c . "${RUNNER_TEMP}/branches.txt" || true)
+          status=0
+
+          if [[ "${DRY_RUN}" == "true" ]] ; then
+            message="Dry run: would delete ${total} snapshot branches older than ${MAX_AGE_DAYS} days"
+          else
+            # A failed batch doesn't stop the rest. Count what git reports as deleted, then fail the job.
+            xargs -r -n 50 git push origin --delete --porcelain < "${RUNNER_TEMP}/branches.txt" \
+              | tee "${RUNNER_TEMP}/deleted.txt" || status=$?
+            deleted=$(grep -cF '[deleted]' "${RUNNER_TEMP}/deleted.txt" || true)
+            message="Deleted ${deleted} of ${total} snapshot branches older than ${MAX_AGE_DAYS} days"
+          fi
+
+          echo "${message}" >> "$GITHUB_STEP_SUMMARY"
+          # Logs the message and shows it as an annotation on the run page.
+          echo "::notice title=Snapshot branch janitor::${message}"
+          exit "${status}"
