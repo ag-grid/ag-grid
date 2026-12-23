@@ -169,6 +169,25 @@ describe('group cell: custom innerRenderer follows allChildrenCount', () => {
         expect(groupValueText(api, golf, countryColId)).toBe('US - 1 items');
     });
 
+    test('groupHideOpenParents: a leaf cell showing its hidden parent follows the count of that parent', async () => {
+        const api = await createGrid({
+            groupDisplayType: 'multipleColumns',
+            autoGroupColumnDef: {
+                cellRendererParams: {
+                    innerRenderer: ({ value, node }: ICellRendererParams) =>
+                        `${value} - ${node.parent!.allChildrenCount} items`,
+                },
+            },
+            groupHideOpenParents: true,
+            groupDefaultExpanded: -1,
+        });
+        const text = () => groupValueText(api, '1', 'ag-Grid-AutoColumn-country');
+        expect(text()).toBe('US - 2 items');
+
+        await addLeaf(api, '3');
+        expect(text()).toBe('US - 3 items');
+    });
+
     test.each([
         { refreshResult: true, created: 1, destroyed: 0 },
         { refreshResult: undefined, created: 1, destroyed: 0 },

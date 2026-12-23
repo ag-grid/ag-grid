@@ -76,9 +76,10 @@ export const setAggDataWithSiblings = (
 
 /** Sets allChildrenCount on a row node and all its siblings (footer + pinned). */
 export const setAllChildrenCountWithSiblings = (rowNode: RowNode, count: number | null): void => {
-    const sibling = rowNode.sibling;
     rowNode.setAllChildrenCount(count);
     rowNode.pinnedSibling?.setAllChildrenCount(count);
+
+    const sibling = rowNode.sibling;
     sibling?.setAllChildrenCount(count);
     sibling?.pinnedSibling?.setAllChildrenCount(count);
 };
