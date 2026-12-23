@@ -1,6 +1,6 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { asyncSetTimeout } from 'ag-test-utils';
-import React, { memo } from 'react';
+import React, { PureComponent, memo } from 'react';
 
 import type { GridApi, GridReadyEvent, ICellRendererParams } from 'ag-grid-community';
 import { ClientSideRowModelApiModule, ClientSideRowModelModule, ModuleRegistry } from 'ag-grid-community';
@@ -19,6 +19,11 @@ const ROW_DATA: Row[] = [
 
 const CountRenderer = ({ value, node }: ICellRendererParams) => <b>{`${value} - ${node.allChildrenCount} items`}</b>;
 const MemoCountRenderer = memo(CountRenderer);
+class PureCountRenderer extends PureComponent<ICellRendererParams> {
+    public override render() {
+        return CountRenderer(this.props);
+    }
+}
 
 describe('React: group row innerRenderer follows allChildrenCount', () => {
     beforeAll(() => {
@@ -35,6 +40,7 @@ describe('React: group row innerRenderer follows allChildrenCount', () => {
     test.each([
         { name: 'function', innerRenderer: CountRenderer },
         { name: 'memo()', innerRenderer: MemoCountRenderer },
+        { name: 'PureComponent', innerRenderer: PureCountRenderer },
     ])('adding leaves updates a $name component when suppressCount is set', async ({ innerRenderer }) => {
         const groupRowRendererParams = { innerRenderer, suppressCount: true };
         let api!: GridApi<Row>;

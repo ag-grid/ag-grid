@@ -19,7 +19,7 @@ import type {
 
 import { BeansContext } from '../beansContext';
 import { showJsComp } from '../jsComp';
-import { CssClasses, isMemoComponent } from '../utils';
+import { CssClasses, isPureOrMemoComponent } from '../utils';
 
 const GroupCellRenderer = forwardRef((props: GroupCellRendererParams, ref) => {
     const { registry, context } = useContext(BeansContext);
@@ -111,8 +111,8 @@ const GroupCellRenderer = forwardRef((props: GroupCellRendererParams, ref) => {
 
     const useFwRenderer = innerCompDetails?.componentFromFramework;
     const FwRenderer = useFwRenderer ? innerCompDetails!.componentClass : undefined;
-    // memo() skips a render when only the contents of `node` changed, so it needs a new key
-    const fwRendererKey = isMemoComponent(FwRenderer) ? innerRenderKey : undefined;
+    // these skip a render when only the contents of `node` changed, so they need a new key
+    const fwRendererKey = isPureOrMemoComponent(FwRenderer) ? innerRenderKey : undefined;
     const useValue = innerCompDetails == null && value != null;
     const escapedValue = _toString(value);
 

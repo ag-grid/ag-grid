@@ -41,8 +41,12 @@ export class CssClasses {
 
 const REACT_MEMO_TYPE = Symbol.for('react.memo');
 
-export const isMemoComponent = (Component: any): boolean =>
+const isMemoComponent = (Component: any): boolean =>
     typeof Component === 'object' && Component?.$$typeof === REACT_MEMO_TYPE;
+
+/** Whether React skips rendering the component when its props are shallowly equal. */
+export const isPureOrMemoComponent = (Component: any): boolean =>
+    isMemoComponent(Component) || !!Component?.prototype?.isPureReactComponent;
 
 export const isComponentStateless = (Component: any): boolean => {
     if (typeof Component === 'function') {
