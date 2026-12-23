@@ -230,7 +230,9 @@ The `Refresh Data` button triggers the cell components to refresh by randomising
 
 ### Tooltips
 
-To use the column's tooltip with `tooltipShowMode: 'auto'` or `'whenTruncated'`, pass a function to `params.setTooltipTruncationCheck`. Return `true` when the text is clipped, `false` when it fits, or `undefined` if you cannot measure it. See [Tooltips for Custom Components](./tooltips-columns/#tooltips-for-custom-components) for an example.
+Pass a function to `params.setTooltipTruncationCheck` to tell the grid whether your renderer's text is truncated. Return `true` when the text is clipped, `false` when it fits, or `undefined` if you cannot measure it.
+
+With `tooltipShowMode: 'whenTruncated'`, the column must also configure a tooltip. With `'auto'`, the grid can show the cell value without one. `'standard'` and `'whenDifferent'` ignore the check. See [Tooltips for Custom Components](./tooltips-columns/#tooltips-for-custom-components) for an example.
 
 To set the tooltip content from the renderer, call `params.setTooltip(value, shouldDisplayTooltip)`. The optional display callback takes precedence over the grid's display mode and the renderer's truncation check.
 {% if isFramework("javascript", "angular", "vue") %}

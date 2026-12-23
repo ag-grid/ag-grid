@@ -113,7 +113,9 @@ Tooltips are not shown for the missing values `undefined`, `null` and `''` (empt
 
 ## Tooltips for Custom Components
 
-In `'whenTruncated'` mode, the grid measures plain text returned by a JavaScript cell renderer function. For a [custom cell renderer](./component-cell-renderer/#tooltips) with its own layout, call `params.setTooltipTruncationCheck` with a function that reports whether the text is truncated. This lets the grid apply `tooltipShowMode` while the column defines the tooltip content.
+In `'whenTruncated'` mode, the grid measures plain text returned by a JavaScript cell renderer function. For a [custom cell renderer](./component-cell-renderer/#tooltips) with its own layout, call `params.setTooltipTruncationCheck` with a function that reports whether the text is truncated.
+
+With `'whenTruncated'`, the column must also configure a tooltip. With `'auto'`, the grid can show the cell value without one. `'standard'` and `'whenDifferent'` ignore the check.
 
 The function returns `true` when the text is truncated or `false` when it fits. If the renderer registers no function, or the function returns `undefined`, the grid treats the text as unmeasured. In this case, `'whenTruncated'` shows configured tooltips and `'auto'` shows only tooltips that differ from the displayed value.
 
