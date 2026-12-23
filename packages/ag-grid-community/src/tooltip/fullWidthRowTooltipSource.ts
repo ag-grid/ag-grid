@@ -1,5 +1,5 @@
 import type { BeanCollection } from '../context/context';
-import type { RowCtrl } from '../rendering/row/rowCtrl';
+import type { RowNode } from '../entities/rowNode';
 import { TextTooltipSource } from './textTooltipSource';
 import type { TooltipLocation } from './tooltipComponent';
 import type { ResolvedTooltip, TooltipSourceParams } from './tooltipFeature';
@@ -8,9 +8,10 @@ export class FullWidthRowTooltipSource extends TextTooltipSource {
     constructor(
         beans: BeanCollection,
         private readonly eGui: HTMLElement,
-        protected readonly rowCtrl: RowCtrl,
+        protected readonly rowNode: RowNode,
         public rendererValue: string | undefined,
-        public rendererShouldDisplay: (() => boolean) | undefined
+        public rendererShouldDisplay: (() => boolean) | undefined,
+        private readonly truncationChecks: ReadonlyMap<HTMLElement, () => boolean | undefined>
     ) {
         super(beans);
     }
@@ -32,7 +33,7 @@ export class FullWidthRowTooltipSource extends TextTooltipSource {
     }
 
     public getTooltipParams(): TooltipSourceParams {
-        const rowNode = this.rowCtrl.rowNode;
+        const rowNode = this.rowNode;
         return {
             colDef: undefined,
             column: undefined,
@@ -43,6 +44,6 @@ export class FullWidthRowTooltipSource extends TextTooltipSource {
     }
 
     protected override isTextTruncated(): boolean | undefined {
-        return this.rowCtrl.rowModeFeature.isTextTruncated?.(this.getGui());
+        return this.truncationChecks.get(this.getGui())?.();
     }
 }

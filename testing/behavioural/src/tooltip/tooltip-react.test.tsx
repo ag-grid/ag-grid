@@ -18,7 +18,7 @@ import {
     enableDevValidations,
     setupAgTestIds,
 } from 'ag-grid-community';
-import type { CellRendererSelectorResult, ColDef, ColGroupDef, GridApi, ICellRenderer } from 'ag-grid-community';
+import type { CellRendererSelectorResult, ColDef, ColGroupDef, GridApi } from 'ag-grid-community';
 import { FindModule, FormulaModule, RowGroupingModule } from 'ag-grid-enterprise';
 import { AgGridReact } from 'ag-grid-react';
 import type {
@@ -349,10 +349,10 @@ describe('Tooltips (React)', () => {
 
     test('whenTruncated checks the current React renderer and group inner renderer on hover', async () => {
         const measure = vi.fn<() => boolean | undefined>();
-        const Renderer = forwardRef<Pick<ICellRenderer, 'isTextTruncated'>, CustomCellRendererProps>((props, ref) => {
-            useImperativeHandle(ref, () => ({ isTextTruncated: measure }));
-            return <span>{props.value}</span>;
-        });
+        const Renderer = ({ value, setTooltipTruncationCheck }: CustomCellRendererProps) => {
+            useEffect(() => setTooltipTruncationCheck(measure), []);
+            return <span>{value}</span>;
+        };
         const row = { name: 'Alice', group: 'Australia' };
         const { container } = render(
             <React.StrictMode>

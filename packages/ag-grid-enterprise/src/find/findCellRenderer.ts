@@ -1,4 +1,4 @@
-import { _clearElement, _isHorizontalScrollShowing, _toString } from 'ag-stack';
+import { _clearElement, _isHorizontalScrollShowing, _isVerticalScrollShowing, _toString } from 'ag-stack';
 
 import type { AgColumn, ElementParams, ICellRenderer, ICellRendererParams } from 'ag-grid-community';
 import { Component, _createElement } from 'ag-grid-community';
@@ -10,11 +10,18 @@ export class FindCellRenderer extends Component implements ICellRenderer {
     }
 
     public init(params: ICellRendererParams): void {
+        params.setTooltipTruncationCheck?.(() => this.isClipped());
         this.refresh(params);
     }
 
-    public isTextTruncated(): boolean {
-        return _isHorizontalScrollShowing(this.getGui());
+    /** A group label around this renderer can clip wrapped lines. */
+    private isClipped(): boolean {
+        const eGui = this.getGui();
+        const label = eGui.parentElement;
+        return (
+            _isHorizontalScrollShowing(eGui) ||
+            (!!label && (_isHorizontalScrollShowing(label) || _isVerticalScrollShowing(label)))
+        );
     }
 
     public refresh(params: ICellRendererParams): boolean {

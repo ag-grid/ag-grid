@@ -122,10 +122,7 @@ export class RowComp extends Component {
             refreshPinnedSections: () => this.refreshPinnedSections(),
             showFullWidth: (compDetails) => this.showFullWidth(compDetails),
             showEmbeddedFullWidth: (compDetails) => this.showEmbeddedFullWidth(compDetails),
-            getFullWidthCellRenderer: (pinned) =>
-                this.rowCtrl.isEmbeddedFullWidth
-                    ? this.fullWidthCellRenderersBySection?.[this.getEmbeddedSectionForPinned(pinned)]
-                    : this.fullWidthCellRenderer,
+            getFullWidthCellRenderers: () => this.getAllFullWidthCellRenderers(),
             getFullWidthCellRendererParams: () => this.getPrimaryFullWidthCellRendererParams(),
             getFullWidthCellRendererParamsForPinned: (pinned: ColumnPinnedSide) =>
                 this.getFullWidthCellRendererParamsForPinned(pinned),
@@ -267,6 +264,15 @@ export class RowComp extends Component {
         return (
             renderer?.refresh?.(params) ?? !(section === 'center' || this.rowCtrl.embeddedSectionHasContent[section])
         );
+    }
+
+    private getAllFullWidthCellRenderers(): (ICellRendererComp | null | undefined)[] | undefined {
+        if (!this.rowCtrl.isEmbeddedFullWidth) {
+            const renderer = this.fullWidthCellRenderer;
+            return renderer ? [renderer] : undefined;
+        }
+        const renderers = this.fullWidthCellRenderersBySection;
+        return renderers === null ? undefined : [renderers.left, renderers.center, renderers.right];
     }
 
     private getPrimaryFullWidthCellRendererParams(): ICellRendererParams | undefined {
