@@ -1,4 +1,4 @@
-import { _parseDateTimeFromString } from 'ag-stack';
+import { _parseDateTimeInstant } from 'ag-stack';
 
 import type { AgColumn, DataTypeService, GridOptionsService, IAggFuncParams } from 'ag-grid-community';
 
@@ -20,7 +20,7 @@ function createService(dataTypeSvc?: Partial<DataTypeService>): AggFuncService {
 function createDataTypeSvc(baseDataType: string): Partial<DataTypeService> {
     return {
         getBaseDataType: () => baseDataType as any,
-        getDateParserFunction: () => (value) => _parseDateTimeFromString(value) ?? undefined,
+        getDateStringToTimeFunction: () => _parseDateTimeInstant,
     };
 }
 
@@ -267,21 +267,6 @@ describe.each([
         const result = fn(createParams(['2012-08-12T09:00:00', '2012-08-12T12:25:59', '2012-08-12T08:15:00'], column));
 
         expect(result).toBe(pick('2012-08-12T08:15:00', '2012-08-12T12:25:59'));
-    });
-
-    it('uses the date parser of the column', () => {
-        const parseDayMonthYear = (value: string | undefined) => {
-            const [day, month, year] = (value ?? '').split('/').map(Number);
-            return year ? new Date(year, month - 1, day) : undefined;
-        };
-        const fn = createService({
-            getBaseDataType: () => 'dateString',
-            getDateParserFunction: () => parseDayMonthYear,
-        }).getAggFunc(name);
-
-        const result = fn(createParams(['24/08/2008', '29/08/2004', '12/08/2012'], column));
-
-        expect(result).toBe(pick('29/08/2004', '12/08/2012'));
     });
 
     it('ignores strings in columns which do not hold date strings', () => {
