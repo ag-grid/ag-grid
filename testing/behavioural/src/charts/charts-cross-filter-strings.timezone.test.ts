@@ -13,10 +13,10 @@ import type {
 import { AllCommunityModule, ClientSideRowModelModule, setupAgTestIds } from 'ag-grid-community';
 import { IntegratedChartsModule, RowGroupingModule, SetFilterModule } from 'ag-grid-enterprise';
 
-import { DATE_STRINGS, local } from '../date-lock-in-utils';
+import { DATE_STRINGS, LOCAL_TIME_INSTANTS, SAME_INSTANT_STRINGS, local } from '../date-lock-in-utils';
 import { describeInTimezones } from '../timezone-test-utils';
 
-describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
+describeInTimezones('date lock-in: cross-filter chart of date strings', (timezone) => {
     const gridsManager = new TestGridsManager({
         modules: [
             AllCommunityModule,
@@ -74,9 +74,11 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         return count;
     }
 
+    /** The key of a local time in October 2020. */
+    const localKey = (value: keyof (typeof LOCAL_TIME_INSTANTS)['UTC']) => LOCAL_TIME_INSTANTS[timezone][value];
     const dateTimeStrings = () => [DATE_STRINGS.dateOnly, DATE_STRINGS.noOffset, DATE_STRINGS.spaceSeparator];
 
-    test('dateString, column chart: filters on the raw string', async () => {
+    test('dateString, column chart: filters on the key', async () => {
         const { api, clickFirstPoint, xAxis } = await crossFilterChart(
             { cellDataType: 'dateString' },
             ['2020-10-10', '2020-10-11'],
@@ -118,7 +120,7 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         expect(displayedRowCount(api)).toBe(1);
     });
 
-    test('dateTimeString, line chart: filters on the raw string', async () => {
+    test('dateTimeString, line chart: filters on the key', async () => {
         const { api, clickFirstPoint, xAxis } = await crossFilterChart(
             { cellDataType: 'dateTimeString' },
             dateTimeStrings(),
@@ -128,7 +130,7 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         await asyncSetTimeout(0);
 
         expect(xAxis).toBe('category');
-        expect(api.getFilterModel()).toEqual({ when: { filterType: 'set', values: ['2020-10-10'] } });
+        expect(filterValues(api)).toEqual([localKey('2020-10-10T00:00:00')]);
         expect(displayedRowCount(api)).toBe(1);
     });
 
@@ -142,7 +144,7 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         await asyncSetTimeout(0);
 
         expect(when).toEqual([local(2020, 10, 10), local(2020, 10, 10, 23, 30), local(2020, 10, 10, 23, 30)]);
-        expect(api.getFilterModel()).toEqual({ when: { filterType: 'set', values: ['2020-10-10'] } });
+        expect(filterValues(api)).toEqual([localKey('2020-10-10T00:00:00')]);
         expect(displayedRowCount(api)).toBe(1);
     });
 
@@ -150,7 +152,7 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         return (api.getFilterModel().when as SetFilterModel | undefined)?.values;
     }
 
-    test('dateTimeString with chartDataType time, line chart: filters on the raw string', async () => {
+    test('dateTimeString with chartDataType time, line chart: filters on the key', async () => {
         const { api, clickFirstPoint } = await crossFilterChart(
             { cellDataType: 'dateTimeString', chartDataType: 'time' },
             ['2020-10-10', '2020-10-11'],
@@ -159,7 +161,7 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         clickFirstPoint();
         await asyncSetTimeout(0);
 
-        expect(filterValues(api)).toEqual(['2020-10-10']);
+        expect(filterValues(api)).toEqual([localKey('2020-10-10T00:00:00')]);
         expect(displayedRowCount(api)).toBe(1);
     });
 
@@ -172,12 +174,13 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         clickPoint(1);
         await asyncSetTimeout(0);
 
-        expect(filterValues(api)).toEqual([DATE_STRINGS.noOffset, DATE_STRINGS.spaceSeparator]);
+        expect(filterValues(api)).toEqual([localKey(DATE_STRINGS.noOffset)]);
         expect(displayedRowCount(api)).toBe(2);
     });
 
     test('dateTimeString with chartDataType time, column chart: matches strings with milliseconds and offsets', async () => {
         const values = ['2020-10-10T10:00:00.123Z', '2020-10-11T11:00:00+05:00'];
+        const keys = ['2020-10-10T10:00:00.123Z', '2020-10-11T06:00:00.000Z'];
         const { api, clickPoint } = await crossFilterChart(
             { cellDataType: 'dateTimeString', chartDataType: 'time' },
             values,
@@ -187,7 +190,7 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
             clickPoint(i);
             await asyncSetTimeout(0);
 
-            expect(filterValues(api)).toEqual([values[i]]);
+            expect(filterValues(api)).toEqual([keys[i]]);
             expect(displayedRowCount(api)).toBe(1);
         }
     });
@@ -195,7 +198,7 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
     test('custom type based on dateTimeString with chartDataType time, column chart: selects the clicked date', async () => {
         const { api, clickPoint } = await crossFilterChart(
             { cellDataType: 'customDateTime', chartDataType: 'time' },
-            ['2020-10-10T10:00:00', '2020-10-11T10:00:00'],
+            ['2020-10-10T23:30:00', '2020-10-11T00:00:00'],
             'column',
             {
                 dataTypeDefinitions: {
@@ -206,8 +209,21 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         clickPoint(1);
         await asyncSetTimeout(0);
 
-        expect(filterValues(api)).toEqual(['2020-10-11T10:00:00']);
+        expect(filterValues(api)).toEqual([localKey('2020-10-11T00:00:00')]);
         expect(displayedRowCount(api)).toBe(1);
+    });
+
+    test('dateTimeString with chartDataType time, column chart: selects a clicked row whose key is listed as another string', async () => {
+        const { api, clickPoint } = await crossFilterChart(
+            { cellDataType: 'dateTimeString', chartDataType: 'time' },
+            [...SAME_INSTANT_STRINGS.slice(1, 3), DATE_STRINGS.milliseconds],
+            'column'
+        );
+        clickPoint(1);
+        await asyncSetTimeout(0);
+
+        expect(filterValues(api)).toEqual(['2020-10-10T23:30:00.000Z']);
+        expect(displayedRowCount(api)).toBe(2);
     });
 
     test.each([
@@ -273,13 +289,13 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         clickPoint(1, true);
         await asyncSetTimeout(0);
 
-        expect(filterValues(api)).toEqual(['2020-10-10', '2020-10-11']);
+        expect(filterValues(api)).toEqual([localKey('2020-10-10T00:00:00'), localKey('2020-10-11T00:00:00')]);
         expect(displayedRowCount(api)).toBe(2);
 
         clickPoint(1, true);
         await asyncSetTimeout(0);
 
-        expect(filterValues(api)).toEqual(['2020-10-10']);
+        expect(filterValues(api)).toEqual([localKey('2020-10-10T00:00:00')]);
         expect(displayedRowCount(api)).toBe(1);
     });
 
@@ -292,23 +308,23 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         );
         api.setFilterModel({
             gold: { filterType: 'number', type: 'lessThan', filter: 3 },
-            when: { filterType: 'set', values: [DATE_STRINGS.dateOnly] },
+            when: { filterType: 'set', values: [localKey('2020-10-10T00:00:00')] },
         });
         await asyncSetTimeout(0);
 
         clickPoint(1, true);
         await asyncSetTimeout(0);
 
-        expect(filterValues(api)).toEqual([DATE_STRINGS.dateOnly, DATE_STRINGS.noOffset, DATE_STRINGS.spaceSeparator]);
+        expect(filterValues(api)).toEqual([localKey('2020-10-10T00:00:00'), localKey(DATE_STRINGS.noOffset)]);
 
         clickPoint(1, true);
         await asyncSetTimeout(0);
 
-        expect(filterValues(api)).toEqual([DATE_STRINGS.dateOnly]);
+        expect(filterValues(api)).toEqual([localKey('2020-10-10T00:00:00')]);
         expect(displayedRowCount(api)).toBe(1);
     });
 
-    test('dateString with chartDataType time, pie chart: filters on the raw string', async () => {
+    test('dateString with chartDataType time, pie chart: filters on the key', async () => {
         const { api, clickFirstPoint } = await crossFilterChart(
             { cellDataType: 'dateString', chartDataType: 'time' },
             ['2020-10-10', '2020-10-11'],
@@ -324,7 +340,7 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
     test('dateTimeString with chartDataType time, column chart: selects a date hidden by another filter', async () => {
         const { api, clickPoint } = await crossFilterChart(
             { cellDataType: 'dateTimeString', chartDataType: 'time' },
-            ['2020-10-10T10:00:00', '2020-10-11T10:00:00', '2020-10-12T10:00:00'],
+            ['2020-10-10T23:30:00', '2020-10-11T00:00:00', '2020-10-12T10:00:00'],
             'column',
             { defaultColDef: { filter: 'agNumberColumnFilter' } }
         );
@@ -334,7 +350,7 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         clickPoint(1);
         await asyncSetTimeout(0);
 
-        expect(filterValues(api)).toEqual(['2020-10-11T10:00:00']);
+        expect(filterValues(api)).toEqual([localKey('2020-10-11T00:00:00')]);
         expect(displayedRowCount(api)).toBe(1);
     });
 });

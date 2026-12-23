@@ -1,12 +1,11 @@
 import { TestGridsManager } from 'ag-test-utils';
-import { it } from 'vitest';
 
-import type { ColDef, GridApi, GridOptions, RowNode } from 'ag-grid-community';
+import type { ColDef, DataTypeDefinition, GridApi, GridOptions, RowNode } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
 import { RowGroupingModule } from 'ag-grid-enterprise';
 
 import type { DateType } from '../date-lock-in-utils';
-import { DATE_STRINGS, local, localIso } from '../date-lock-in-utils';
+import { DATE_STRINGS, LOCAL_TIME_INSTANTS, SAME_INSTANT_STRINGS, local, localIso } from '../date-lock-in-utils';
 import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
 
@@ -212,42 +211,100 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
         expect((api.getDisplayedRowAtIndex(0) as RowNode).groupValue).toBe(values[0]);
     });
 
-    // AG-19892
-    it.fails('dateString groups by day', async () => {
-        const api = await createGroupedGrid('dateString', ['2020-10-10', '2020-10-11', '2020-10-10T00:00:00Z']);
+    test('dateString groups by the day as written', async () => {
+        const api = await createGroupedGrid('dateString', [
+            '2020-10-10T00:00:00Z',
+            '2020-10-11',
+            '2020-10-10',
+            '2020-10-10T23:30:00-07:00',
+        ]);
+
+        // current behaviour: a group shows its first leaf's string, which need not be its key
         expect(groupSummaries(api)).toEqual([
-            { key: '2020-10-10', display: '2020-10-10', leaves: ['0', '2'] },
+            { key: '2020-10-10', display: '2020-10-10T00:00:00Z', leaves: ['0', '2', '3'] },
             { key: '2020-10-11', display: '2020-10-11', leaves: ['1'] },
         ]);
     });
 
-    test('dateTimeString groups by the raw string, so each offset is its own group', async () => {
+    test('dateTimeString groups by the instant, reading a string without an offset as local time', async () => {
         const strings = [
             DATE_STRINGS.noOffset,
             DATE_STRINGS.spaceSeparator,
             DATE_STRINGS.utc,
             DATE_STRINGS.milliseconds,
             DATE_STRINGS.positiveOffset,
+            DATE_STRINGS.shortOffset,
             DATE_STRINGS.negativeOffset,
-            '2020-10-11T00:00:00',
         ];
         const api = await createGroupedGrid('dateTimeString', strings);
 
-        expect(groupSummaries(api)).toEqual(
-            strings.map((value, index) => ({ key: value, display: value, leaves: [String(index)] }))
-        );
+        const localKey = LOCAL_TIME_INSTANTS[timezone][DATE_STRINGS.noOffset];
+        const isUtc = timezone === 'UTC';
+        expect(groupSummaries(api)).toEqual([
+            { key: localKey, display: DATE_STRINGS.noOffset, leaves: isUtc ? ['0', '1', '2'] : ['0', '1'] },
+            ...(isUtc ? [] : [{ key: '2020-10-10T23:30:00.000Z', display: DATE_STRINGS.utc, leaves: ['2'] }]),
+            { key: '2020-10-10T23:30:00.123Z', display: DATE_STRINGS.milliseconds, leaves: ['3'] },
+            { key: '2020-10-10T18:30:00.000Z', display: DATE_STRINGS.positiveOffset, leaves: ['4', '5'] },
+            { key: '2020-10-11T06:30:00.000Z', display: DATE_STRINGS.negativeOffset, leaves: ['6'] },
+        ]);
     });
-    // AG-19892
-    it.fails('dateTimeString combines equivalent instants', async () => {
-        const values = [
-            DATE_STRINGS.utc,
-            '2020-10-10T23:30:00.000Z',
-            '2020-10-11T04:30:00+05:00',
-            '2020-10-11T00:30:00+01:00',
-            '2020-10-10T16:30:00-07:00',
-            '2020-10-11T08:30:00+09:00',
-        ];
-        const api = await createGroupedGrid('dateTimeString', values);
-        expect(groupSummaries(api).map((group) => group.leaves)).toEqual([['0', '1', '2', '3', '4', '5']]);
+
+    test('dateTimeString combines equivalent instants', async () => {
+        const api = await createGroupedGrid('dateTimeString', SAME_INSTANT_STRINGS);
+
+        expect(groupSummaries(api)).toEqual([
+            { key: '2020-10-10T23:30:00.000Z', display: DATE_STRINGS.utc, leaves: ['0', '1', '2', '3', '4', '5'] },
+        ]);
+        expect(api.getRowNode('row-group-v-2020-10-10T23:30:00.000Z')).toBe(api.getDisplayedRowAtIndex(0));
+    });
+
+    test.each<[string, string[], ColDef, DataTypeDefinition | undefined]>([
+        [
+            "the column's valueFormatter",
+            [DATE_STRINGS.utc, SAME_INSTANT_STRINGS[2]],
+            { valueFormatter: ({ value }) => value ?? '' },
+            undefined,
+        ],
+        [
+            "a custom type's valueFormatter",
+            [DATE_STRINGS.utc, SAME_INSTANT_STRINGS[2]],
+            {},
+            {
+                extendsDataType: 'dateTimeString',
+                baseDataType: 'dateTimeString',
+                valueFormatter: ({ value }) => value ?? '',
+            },
+        ],
+        [
+            "the text a custom type's dateParser reads",
+            [DATE_STRINGS.utc, SAME_INSTANT_STRINGS[2]],
+            {},
+            {
+                extendsDataType: 'dateTimeString',
+                baseDataType: 'dateTimeString',
+                dateParser: (value) => (value ? new Date(value) : undefined),
+            },
+        ],
+        [
+            'the instant with a custom type that keeps the built-in formatter and parser',
+            ['2020-10-10T23:30:00.000Z'],
+            {},
+            { extendsDataType: 'dateTimeString', baseDataType: 'dateTimeString' },
+        ],
+    ])('dateTimeString groups by %s', async (_, keys, colDef, definition) => {
+        const api = await createGroupedGrid(
+            definition ? 'custom' : 'dateTimeString',
+            [DATE_STRINGS.utc, SAME_INSTANT_STRINGS[2]],
+            colDef,
+            definition && { dataTypeDefinitions: { custom: definition } }
+        );
+
+        expect(groupNodes(api).map((group) => group.key)).toEqual(keys);
+    });
+
+    test.each(['dateString', 'dateTimeString'])('%s missing and invalid values are not grouped', async (type) => {
+        const api = await createGroupedGrid(type, ['2020-10-10', null, '', 'abc', '2020-13-40']);
+
+        expect(groupNodes(api).map((group) => group.allLeafChildren!.map((leaf) => leaf.id))).toEqual([['0']]);
     });
 });

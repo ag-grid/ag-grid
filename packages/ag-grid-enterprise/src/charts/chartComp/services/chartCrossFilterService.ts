@@ -2,13 +2,15 @@ import { _parseDateTimeFromString } from 'ag-stack';
 
 import type {
     FilterModel,
+    IClientSideRowModel,
     IMultiFilterModel,
     IProvidedFilter,
+    IRowNode,
     NamedBean,
     SetFilterModel,
     SetFilterModelValue,
 } from 'ag-grid-community';
-import { BeanStub } from 'ag-grid-community';
+import { BeanStub, _isClientSideRowModel } from 'ag-grid-community';
 
 import type { MultiFilter } from '../../../multiFilter/multiFilter';
 import type { MultiFilterUi } from '../../../multiFilter/multiFilterUi';
@@ -91,10 +93,10 @@ export class ChartCrossFilterService extends BeanStub implements NamedBean {
     private createKeys(
         colId: string,
         rawValue: any,
-        createKey: (value: any) => string | null,
+        createKey: (value: any, node?: IRowNode) => string | null,
         allValues: Map<string | null, any>
     ): (string | null)[] {
-        const { colModel, dataTypeSvc } = this.beans;
+        const { colModel, dataTypeSvc, gos, rowModel, valueSvc } = this.beans;
         const column = colModel.colsById[colId];
         if (!(rawValue instanceof Date) || !column || !dataTypeSvc || !isDateStringColumn(column, dataTypeSvc)) {
             return [createKey(rawValue)];
@@ -102,13 +104,24 @@ export class ChartCrossFilterService extends BeanStub implements NamedBean {
         // the chart parsed the row strings into this Date, so match it back to the rows by time
         const parseDate = getColumnDateParser(this.beans, column) ?? _parseDateTimeFromString;
         const time = rawValue.getTime();
-        const keys: (string | null)[] = [];
+        const keys = new Set<string | null>();
+        const isClicked = (value: any) => typeof value === 'string' && parseDate(value)?.getTime() === time;
         allValues.forEach((value, key) => {
-            if (typeof value === 'string' && parseDate(value)?.getTime() === time) {
-                keys.push(key);
+            if (isClicked(value)) {
+                keys.add(key);
             }
         });
-        return keys.length ? keys : [createKey(dataTypeSvc.getDateFormatterFunction(column)(rawValue))];
+        // `allValues` holds one string per key, and the clicked row may write the same date another way
+        if (_isClientSideRowModel(gos, rowModel)) {
+            (rowModel as IClientSideRowModel).forEachLeafNode((node) => {
+                const value = valueSvc.getValueFromData(column, node);
+                const key = isClicked(value) ? createKey(value, node) : null;
+                if (key != null && allValues.has(key)) {
+                    keys.add(key);
+                }
+            });
+        }
+        return keys.size ? Array.from(keys) : [createKey(dataTypeSvc.getDateFormatterFunction(column)(rawValue))];
     }
 }
 

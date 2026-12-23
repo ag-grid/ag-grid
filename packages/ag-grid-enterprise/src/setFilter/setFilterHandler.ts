@@ -738,7 +738,7 @@ export class SetFilterHandler<TValue = string>
 
     public getCrossFilterModel(
         callback: (
-            createKey: (value: TValue | null | undefined) => string | null,
+            createKey: (value: TValue | null | undefined, node?: IRowNode | null) => string | null,
             availableKeys: Set<string | null>,
             existingValues: SetFilterModelValue | undefined,
             allValues: Map<string | null, TValue | null>

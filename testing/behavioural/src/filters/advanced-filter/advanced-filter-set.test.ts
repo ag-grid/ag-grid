@@ -18,6 +18,7 @@ import type {
 import { NumberFilterModule, TextFilterModule } from 'ag-grid-community';
 import { AdvancedFilterModule, MultiFilterModule, ServerSideRowModelModule } from 'ag-grid-enterprise';
 
+import { DATE_STRINGS, SAME_INSTANT_STRINGS } from '../../date-lock-in-utils';
 import {
     DEFAULT_OPTIONS,
     ROW_DATA,
@@ -129,6 +130,29 @@ describe('Advanced Filter - Set Filter columns', () => {
 
         // The whole list, so an autocomplete that failed to open cannot pass as "neither option offered".
         expect(af.autocompleteEntries()).toEqual(TEXT_OPTIONS);
+    });
+
+    test('date strings of one instant are offered once, as displayed, and match every row holding one', async () => {
+        const api = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [
+                {
+                    field: 'when',
+                    cellDataType: 'dateTimeString',
+                    filter: 'agSetColumnFilter',
+                    filterParams: { treeList: false },
+                },
+            ],
+            rowData: [...SAME_INSTANT_STRINGS, DATE_STRINGS.milliseconds].map((when) => ({ when })),
+            enableAdvancedFilter: true,
+        });
+        const af = AdvancedFilterHarness.get(api);
+
+        await af.type('[When] is any of [');
+        expect(af.autocompleteEntries()).toEqual([DATE_STRINGS.utc, DATE_STRINGS.milliseconds]);
+        await af.applyExpression(`[When] is any of ["${DATE_STRINGS.utc}"]`);
+
+        expect(af.getModel()).toMatchObject({ values: ['2020-10-10T23:30:00.000Z'] });
+        expect(api.getDisplayedRowCount()).toBe(SAME_INSTANT_STRINGS.length);
     });
 
     test('blanks are offered and filter the rows with no value', async () => {
