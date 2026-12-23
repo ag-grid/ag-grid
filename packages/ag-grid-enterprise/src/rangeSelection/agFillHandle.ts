@@ -448,13 +448,12 @@ export class AgFillHandle extends AbstractSelectionHandle {
                 if (!skipValue && col.isCellEditable(rowNode)) {
                     const cellValue = valueSvc.getValue(col, rowNode, 'edit');
 
+                    const needsConversion = !fromUserFunction && !typedValue;
                     const dateToCopy =
-                        sourceCol && !fromUserFunction && !typedValue
-                            ? this.getDateToCopy(col, sourceCol, sourceRowNode!)
-                            : undefined;
+                        needsConversion && sourceCol ? this.getDateToCopy(col, sourceCol, sourceRowNode!) : undefined;
                     if (dateToCopy) {
                         currentValue = dateToCopy;
-                    } else if (!fromUserFunction && !typedValue) {
+                    } else if (needsConversion) {
                         if (sourceCol) {
                             const sourceColDef = sourceCol.colDef;
                             if (sourceColDef.useValueFormatterForExport !== false && sourceColDef.valueFormatter) {
