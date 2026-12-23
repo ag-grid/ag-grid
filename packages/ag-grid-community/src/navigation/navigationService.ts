@@ -15,6 +15,7 @@ import type { TabToNextCellParams } from '../interfaces/iCallbackParams';
 import type { CellPosition } from '../interfaces/iCellPosition';
 import type { Column } from '../interfaces/iColumn';
 import type { WithoutGridCommon } from '../interfaces/iCommon';
+import type { HeaderPosition } from '../interfaces/iHeaderPosition';
 import type { RowPinnedType, VerticalScrollPosition } from '../interfaces/iRowNode';
 import type { RowPosition } from '../interfaces/iRowPosition';
 import { CellCtrl } from '../rendering/cell/cellCtrl';
@@ -438,12 +439,12 @@ export class NavigationService extends BeanStub implements NamedBean {
             return;
         }
 
-        if (backwards) {
-            // validation can block navigation and keep the editor open.
-            if (beans.editModelSvc?.hasOpenEditors()) {
-                return;
-            }
+        // validation can block navigation and keep the editor open in either direction.
+        if (beans.editModelSvc?.hasOpenEditors()) {
+            return;
+        }
 
+        if (backwards) {
             // the search found no earlier navigable cell, even if there are rows above.
             if (gos.get('headerHeight') === 0 || _isHeaderFocusSuppressed(beans)) {
                 if (_focusNextGridCoreContainer(beans, true, 'force')) {
@@ -498,8 +499,7 @@ export class NavigationService extends BeanStub implements NamedBean {
     ): boolean | null {
         const { editSvc, editModelSvc } = this.beans;
         if (editSvc?.isEditing()) {
-            const cellCtrl = previous instanceof CellCtrl ? previous : previous.getAllCellCtrls()[0];
-            const result = editSvc.moveToNextCell(cellCtrl, backwards, event, source);
+            const result = editSvc.moveToNextCell(previous, backwards, event, source);
             // retry with read-only cells once the editor closes, even if batch changes are pending.
             if (result !== false || editModelSvc?.hasOpenEditors()) {
                 return result;
@@ -534,17 +534,17 @@ export class NavigationService extends BeanStub implements NamedBean {
             nextCell.focusCell({ forceBrowserFocus: true });
         }
 
-        return _exists(nextCell);
+        return nextCell != null;
     }
 
     /**
-     * Finds the next cell. Returns true if a header or full-width row handled focus,
+     * Finds the next cell or, while editing, the requested header. Returns true if focus was handled,
      * false for browser tabbing, or null when no target was found.
      */
     public findNextCellToFocusOn(
         previousPosition: CellPosition,
         { backwards, startEditing }: FindNextCellToFocusOnParams
-    ): CellCtrl | boolean | null {
+    ): CellCtrl | HeaderPosition | boolean | null {
         let nextPosition: CellPosition | null | undefined = previousPosition;
         const beans = this.beans;
         const { cellNavigation, gos, focusSvc, rowRenderer } = beans;
@@ -562,9 +562,9 @@ export class NavigationService extends BeanStub implements NamedBean {
             // allow user to override what cell to go to next
             const userFunc = gos.getCallback('tabToNextCell');
 
-            if (_exists(userFunc)) {
+            if (userFunc) {
                 const params: WithoutGridCommon<TabToNextCellParams> = {
-                    backwards: backwards,
+                    backwards,
                     editing: startEditing,
                     previousCellPosition: previousPosition,
                     nextCellPosition: nextPosition ?? null,
@@ -590,17 +590,14 @@ export class NavigationService extends BeanStub implements NamedBean {
             }
 
             if (nextPosition.rowIndex < 0) {
-                const headerLen = getFocusHeaderRowCount(beans);
-
-                const handled = focusSvc.focusHeaderPosition({
-                    headerPosition: {
-                        headerRowIndex: headerLen + nextPosition.rowIndex,
-                        column: nextPosition.column,
-                    },
-                    fromCell: true,
-                });
-
-                return handled ? true : null;
+                const headerPosition = {
+                    headerRowIndex: getFocusHeaderRowCount(beans) + nextPosition.rowIndex,
+                    column: nextPosition.column,
+                };
+                if (startEditing) {
+                    return headerPosition;
+                }
+                return focusSvc.focusHeaderPosition({ headerPosition, fromCell: true }) || null;
             }
 
             // skip read-only cells before scrolling them into view. full-row editing can focus them.

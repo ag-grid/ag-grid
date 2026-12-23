@@ -145,6 +145,13 @@ describe('Cell editing validation interacting with navigation', () => {
         await user.tab({ shift: true });
 
         expect(document.activeElement).toBe(ageInput);
+
+        // a custom header target must not bypass validation in either direction.
+        api.setGridOption('tabToNextCell', ({ previousCellPosition }) => ({ ...previousCellPosition, rowIndex: -1 }));
+        await user.tab();
+        expect(document.activeElement).toBe(ageInput);
+        await user.tab({ shift: true });
+        expect(document.activeElement).toBe(ageInput);
     });
 
     // --- singleCell revert: Tab / Shift+Tab out of an invalid cell reverts ---

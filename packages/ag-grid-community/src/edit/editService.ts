@@ -543,8 +543,19 @@ export class EditService extends BeanStub implements NamedBean {
             return this.handleStopOrCancel(context, validationCache);
         }
 
-        if (this.shouldHandleMidBatchKey(event, position)) {
-            return { res: false, edits: this.handleMidBatchKey(event, position, context, validationCache) };
+        // reverting can close the editor, so classify the key before discarding invalid attempts.
+        const isMidBatchKey = this.shouldHandleMidBatchKey(event, position);
+        if (
+            this.batch &&
+            validationCache &&
+            this.model.hasValidationErrors() &&
+            !this.cellEditingInvalidCommitBlocks()
+        ) {
+            this.revertInvalidEdits();
+        }
+
+        if (isMidBatchKey) {
+            return { res: false, edits: this.handleMidBatchKey(event, context, validationCache) };
         }
 
         _syncFromEditors(this.beans, { persist: true }, validationCache);
@@ -683,7 +694,6 @@ export class EditService extends BeanStub implements NamedBean {
 
     private handleMidBatchKey(
         event: KeyboardEvent,
-        position: EditPosition | undefined,
         context: StopContext,
         validationCache?: EditorValidationCache
     ): EditMap {
@@ -710,7 +720,10 @@ export class EditService extends BeanStub implements NamedBean {
                 _destroyEditors(beans, model.getEditPositions(), { event, cancel: isEscape }, validationCache);
             }
 
-            event.preventDefault();
+            // navigation cancels tab only when the grid, rather than the browser, moves focus.
+            if (!isTab) {
+                event.preventDefault();
+            }
 
             this.bulkRefreshMap(edits, { suppressFlash: true });
 
@@ -830,8 +843,8 @@ export class EditService extends BeanStub implements NamedBean {
     }
 
     /**
-     * Reverts each invalid cell to its previous pending value, so a revert-mode batch commit still
-     * writes an earlier valid edit and drops cells that never held one. A row error invalidates the row.
+     * Reverts each invalid cell to its previous pending value before staging or committing a batch.
+     * A row error invalidates the row.
      */
     private revertInvalidEdits(): void {
         const model = this.model;
@@ -1534,39 +1547,24 @@ export class EditService extends BeanStub implements NamedBean {
         event?: KeyboardEvent,
         source: 'api' | 'ui' = 'ui'
     ): boolean | null {
-        let res: boolean | null | undefined;
-
-        const editing = this.isEditing();
-
-        // check for validation errors
-        const validation = editing ? this.checkNavWithValidationAndCache(undefined, event) : undefined;
-        const preventNavigation = validation?.result === 'block-stop';
-
-        if (prev instanceof CellCtrl && editing) {
-            // if we are editing, we know it's not a Full Width Row (RowComp)
-            res = this.strategy?.moveToNextEditingCell(
-                prev,
-                backwards,
-                event,
-                source,
-                preventNavigation,
-                validation?.validationCache
-            );
+        const { result, validationCache } = this.checkNavWithValidationAndCache(undefined, event);
+        const preventNavigation = result === 'block-stop';
+        const target =
+            prev instanceof CellCtrl &&
+            this.strategy?.moveToNextEditingCell(prev, backwards, event, source, preventNavigation, validationCache);
+        if (target === true || target === null) {
+            return target;
         }
 
-        if (res === null) {
-            return res;
+        if (preventNavigation) {
+            return false;
         }
 
-        // if a cell wasn't found, it's possible that focus was moved to the header
-        res = res || !!this.beans.focusSvc.focusedHeader;
-
-        if (!res && !preventNavigation) {
-            // not a header and not the table
-            this.stopEditing(undefined, undefined, validation?.validationCache);
+        // close the editor before requesting header focus: teardown can return focus to the cell.
+        if (this.model.hasOpenEditors()) {
+            this.stopEditing(undefined, undefined, validationCache);
         }
-
-        return res;
+        return !!target && this.beans.focusSvc.focusHeaderPosition({ headerPosition: target, fromCell: true });
     }
 
     /**

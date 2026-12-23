@@ -1,14 +1,16 @@
 import type { BeanName } from '../../context/context';
 import type { AgColumn } from '../../entities/agColumn';
 import type { CellFocusedEvent, CommonCellFocusParams } from '../../events';
+import { isHeaderPosition } from '../../headerRendering/headerUtils';
 import type { EditValue } from '../../interfaces/iEditModelService';
 import type { EditPosition, EditRowPosition, StartEditWithPositionParams } from '../../interfaces/iEditService';
+import type { HeaderPosition } from '../../interfaces/iHeaderPosition';
 import type { IRowNode } from '../../interfaces/iRowNode';
 import type { CellCtrl } from '../../rendering/cell/cellCtrl';
 import { _getCellCtrl, _getRowCtrl } from '../utils/controllers';
 import type { EditorValidationCache } from '../utils/editors';
 import { _destroyEditor, _setupEditor, _sourceAndPendingDiffer } from '../utils/editors';
-import type { EditValidationAction, EditValidationResult } from './baseEditStrategy';
+import type { EditTabResult, EditValidationAction, EditValidationResult } from './baseEditStrategy';
 import { BaseEditStrategy } from './baseEditStrategy';
 
 export class FullRowEditStrategy extends BaseEditStrategy {
@@ -248,7 +250,6 @@ export class FullRowEditStrategy extends BaseEditStrategy {
         }
     }
 
-    // returns null if no navigation should be performed
     public override moveToNextEditingCell(
         prevCell: CellCtrl,
         backwards: boolean,
@@ -256,11 +257,11 @@ export class FullRowEditStrategy extends BaseEditStrategy {
         source: 'api' | 'ui' = 'ui',
         preventNavigation = false,
         validationCache?: EditorValidationCache
-    ): boolean | null {
+    ): EditTabResult {
         const { beans, model, gos, editSvc } = this;
         const prevPos = prevCell.cellPosition;
 
-        let nextCell: CellCtrl | boolean | null | undefined;
+        let nextCell: CellCtrl | HeaderPosition | boolean | null | undefined;
         // suspend the model so rendering cells during navigation doesn't initialise editors.
         model.suspend(true);
         try {
@@ -269,20 +270,16 @@ export class FullRowEditStrategy extends BaseEditStrategy {
             model.suspend(false);
         }
 
-        if (nextCell === false) {
-            return null;
+        if (typeof nextCell === 'boolean') {
+            return nextCell ? true : null;
         }
-        if (nextCell === true || nextCell == null) {
+        if (nextCell == null || isHeaderPosition(nextCell)) {
             if (preventNavigation) {
                 editSvc.announceFullRowEditValidationErrors(prevCell.rowNode);
                 this.focusFirstInvalidCell(prevCell, event);
                 return true;
             }
-            if (nextCell === true) {
-                editSvc.stopEditing(undefined, undefined, validationCache);
-                return true;
-            }
-            return false;
+            return nextCell ?? false;
         }
 
         const nextPos = nextCell.cellPosition;
