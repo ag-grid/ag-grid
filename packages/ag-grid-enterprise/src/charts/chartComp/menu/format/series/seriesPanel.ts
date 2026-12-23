@@ -1,7 +1,7 @@
 import type { AgRangeBarSeriesLabelPlacement } from 'ag-charts-types';
 import { RefPlaceholder, _removeFromParent } from 'ag-stack';
 
-import type { BeanCollection, GridSelect, ListOption } from 'ag-grid-community';
+import type { BeanCollection, ElementParams, GridSelect, ListOption } from 'ag-grid-community';
 import { AgSelect, Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -44,6 +44,8 @@ const markers = 'markers';
 type ComposableComponent = Component & {
     addItem: (item: Component) => void;
 };
+
+const SeriesPanelElement: ElementParams = { tag: 'div', children: [{ tag: 'ag-group-component', ref: 'seriesGroup' }] };
 
 export class SeriesPanel extends Component {
     private readonly seriesGroup: GroupComponent = RefPlaceholder;
@@ -129,14 +131,7 @@ export class SeriesPanel extends Component {
             expanded,
             suppressEnabledCheckbox: true,
         };
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="seriesGroup">
-            </ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector],
-            { seriesGroup: seriesGroupParams }
-        );
+        this.setTemplate(SeriesPanelElement, [AgGroupComponentSelector], { seriesGroup: seriesGroupParams });
 
         registerGroupComponent(this.seriesGroup);
 

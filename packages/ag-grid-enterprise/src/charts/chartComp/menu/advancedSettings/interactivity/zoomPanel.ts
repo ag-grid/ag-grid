@@ -1,6 +1,6 @@
 import { RefPlaceholder } from 'ag-stack';
 
-import type { BeanCollection } from 'ag-grid-community';
+import type { BeanCollection, ElementParams } from 'ag-grid-community';
 import { AgCheckboxSelector, Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -8,6 +8,21 @@ import { AgSliderSelector } from '../../../../../agStack/agSlider';
 import type { GridSlider, GroupComponentParams } from '../../../../../widgets/gridEnterpriseWidgetTypes';
 import type { ChartTranslationService } from '../../../services/chartTranslationService';
 import type { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
+
+const ZoomPanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        {
+            tag: 'ag-group-component',
+            ref: 'zoomGroup',
+            children: [
+                { tag: 'ag-checkbox', ref: 'zoomSelectingCheckbox' },
+                { tag: 'ag-checkbox', ref: 'zoomScrollingCheckbox' },
+                { tag: 'ag-slider', ref: 'zoomScrollingStepInput' },
+            ],
+        },
+    ],
+};
 
 export class ZoomPanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -56,22 +71,12 @@ export class ZoomPanel extends Component {
             this.zoomScrollingStepInput.setDisabled(!value);
         })(zoomScrollingCheckboxParams.onValueChange);
 
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="zoomGroup">
-                <ag-checkbox data-ref="zoomSelectingCheckbox"></ag-checkbox>
-                <ag-checkbox data-ref="zoomScrollingCheckbox"></ag-checkbox>
-                <ag-slider data-ref="zoomScrollingStepInput"></ag-slider>
-            </ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector, AgCheckboxSelector, AgSliderSelector],
-            {
-                zoomGroup: zoomGroupParams,
-                zoomScrollingCheckbox: zoomScrollingCheckboxParams,
-                zoomScrollingStepInput: zoomScrollingStepSliderParams,
-                zoomSelectingCheckbox: zoomSelectingCheckboxParams,
-            }
-        );
+        this.setTemplate(ZoomPanelElement, [AgGroupComponentSelector, AgCheckboxSelector, AgSliderSelector], {
+            zoomGroup: zoomGroupParams,
+            zoomScrollingCheckbox: zoomScrollingCheckboxParams,
+            zoomScrollingStepInput: zoomScrollingStepSliderParams,
+            zoomSelectingCheckbox: zoomSelectingCheckboxParams,
+        });
 
         // Set the initial state of the scrolling step input according to whether the scrolling checkbox is checked
         this.zoomScrollingStepInput.setDisabled(!zoomScrollingCheckboxParams.value);

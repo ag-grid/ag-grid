@@ -27,7 +27,7 @@ export class HeaderTooltipSource extends ColumnHeaderTooltipSource {
     }
 
     /** The text a default header component shows; none for a custom one. */
-    public getTextElement(): HTMLElement | undefined {
+    public override getTextElement(): HTMLElement | undefined {
         const ctrl = this.ctrl;
         const headerComp = ctrl.getUserCompInstance();
         const compDetails = ctrl.userCompDetails;

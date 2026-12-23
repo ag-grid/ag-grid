@@ -9,7 +9,7 @@ import type { TooltipCtrl, TooltipDetails } from '../interfaces/iTooltip';
 import { getTooltipSourceRect, isSourceClipped, positionPopupForTooltip } from '../popup/tooltipPopupPositioning';
 import type { TooltipPosition } from '../popup/tooltipPositionUtils';
 import { _getAriaDescribedBy, _setAriaDescribedBy, _setAriaHidden, _setAriaRole } from '../utils/aria';
-import { _getDocument } from '../utils/document';
+import { _getDocument, _getShadowHost } from '../utils/document';
 import { _observeResize, _throttleToFrame } from '../utils/dom';
 import { _addManagedElementListeners, _isElementOnListenerPath, _isPointInside } from '../utils/event';
 import { _findFocusableElements } from '../utils/focus';
@@ -959,7 +959,7 @@ export abstract class BaseTooltipService<
             while (parent && !ancestors.has(parent)) {
                 ancestors.add(parent);
                 shown.listeners.push(...this.addManagedListeners(parent, { scroll: onScroll }));
-                parent = parent.parentNode ?? (parent as ShadowRoot).host;
+                parent = parent.parentNode ?? _getShadowHost(parent) ?? null;
             }
         }
         shown.listeners.push(

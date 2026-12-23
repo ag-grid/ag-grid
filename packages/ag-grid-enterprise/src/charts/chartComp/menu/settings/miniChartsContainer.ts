@@ -1,7 +1,7 @@
 import type { AgColorType } from 'ag-charts-types';
 import { _getDocument, _setAriaLabel, _setAriaLabelledBy, _setAriaPressed, _setAriaRole } from 'ag-stack';
 
-import type { BeanCollection, ChartGroupsDef, ChartType } from 'ag-grid-community';
+import type { BeanCollection, ChartGroupsDef, ChartType, ElementParams } from 'ag-grid-community';
 import { Component, KeyCode, _createElement } from 'ag-grid-community';
 
 import { AgGroupComponent } from '../../../../agStack/agGroupComponent';
@@ -105,6 +105,8 @@ const DEFAULT_CHART_GROUPS: ChartGroupsDef = {
     combinationGroup: ['columnLineCombo', 'areaColumnCombo', 'customCombo'],
 };
 
+const MiniChartsContainerElement: ElementParams = { tag: 'div', cls: 'ag-chart-settings-mini-wrapper' };
+
 export class MiniChartsContainer extends Component {
     private chartTranslation: ChartTranslationService;
 
@@ -127,7 +129,7 @@ export class MiniChartsContainer extends Component {
         isCustomTheme: boolean,
         chartGroups: ChartGroupsDef = DEFAULT_CHART_GROUPS
     ) {
-        super(/* html */ `<div class="ag-chart-settings-mini-wrapper"></div>`);
+        super(MiniChartsContainerElement);
 
         this.chartController = chartController;
         this.fills = fills;

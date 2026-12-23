@@ -24,7 +24,7 @@ const useJsCellRenderer = (
     const onRendererDestroyedRef = useRef(onRendererDestroyed);
     onRendererDestroyedRef.current = onRendererDestroyed;
 
-    const destroyCellRenderer = useCallback((resetTooltip = true) => {
+    const destroyCellRenderer = useCallback(() => {
         const comp = jsCellRendererRef.current;
         if (!comp) {
             return;
@@ -38,12 +38,6 @@ const useJsCellRenderer = (
 
         context.destroyBean(comp);
         jsCellRendererRef.current = undefined;
-
-        if (!resetTooltip) {
-            return;
-        }
-
-        onRendererDestroyedRef.current?.();
     }, []);
 
     // create or refresh JS cell renderer
@@ -55,6 +49,7 @@ const useJsCellRenderer = (
 
         // if not showing comp, destroy any existing one and return
         if (!showComp) {
+            // no tooltip reset: a React replacement has already registered its own
             destroyCellRenderer();
             return;
         }
@@ -75,6 +70,7 @@ const useJsCellRenderer = (
 
             // if refresh didn't work, we destroy it and continue, so new cell renderer created below
             destroyCellRenderer();
+            onRendererDestroyedRef.current?.();
         }
 
         const promise = compDetails!.newAgStackInstance();
@@ -107,7 +103,7 @@ const useJsCellRenderer = (
     // component is destroyed. as the other effect only updates when there
     // is a change in state
     useEffect(() => {
-        return () => destroyCellRenderer(false);
+        return () => destroyCellRenderer();
     }, []);
 };
 

@@ -1,6 +1,6 @@
 import type { AgAxisGridLineOptions } from 'ag-charts-types';
 
-import type { BeanCollection } from 'ag-grid-community';
+import type { BeanCollection, ElementParams } from 'ag-grid-community';
 import { Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -12,6 +12,21 @@ import { ColorPickerSelector } from '../../../../widgets/colorPicker';
 import type { ChartOptionsProxy } from '../../../services/chartOptionsService';
 import type { ChartTranslationKey, ChartTranslationService } from '../../../services/chartTranslationService';
 import type { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
+
+const GridLinePanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        {
+            tag: 'ag-group-component',
+            ref: 'gridLineGroup',
+            children: [
+                { tag: 'ag-color-picker', ref: 'gridLineColorPicker' },
+                { tag: 'ag-slider', ref: 'gridLineWidthSlider' },
+                { tag: 'ag-slider', ref: 'gridLineLineDashSlider' },
+            ],
+        },
+    ],
+};
 
 export class GridLinePanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -38,22 +53,12 @@ export class GridLinePanel extends Component {
         const gridLineColorPickerParams = this.getGridLineColorPickerParams('color');
         const gridLineWidthSliderParams = this.getGridLineWidthSliderParams('thickness');
         const gridLineLineDashSliderParams = this.getGridLineDashSliderParams('lineDash');
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="gridLineGroup">
-                <ag-color-picker data-ref="gridLineColorPicker"></ag-color-picker>
-                <ag-slider data-ref="gridLineWidthSlider"></ag-slider>
-                <ag-slider data-ref="gridLineLineDashSlider"></ag-slider>
-            </ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector, ColorPickerSelector, AgSliderSelector],
-            {
-                gridLineGroup: gridLineGroupParams,
-                gridLineColorPicker: gridLineColorPickerParams,
-                gridLineWidthSlider: gridLineWidthSliderParams,
-                gridLineLineDashSlider: gridLineLineDashSliderParams,
-            }
-        );
+        this.setTemplate(GridLinePanelElement, [AgGroupComponentSelector, ColorPickerSelector, AgSliderSelector], {
+            gridLineGroup: gridLineGroupParams,
+            gridLineColorPicker: gridLineColorPickerParams,
+            gridLineWidthSlider: gridLineWidthSliderParams,
+            gridLineLineDashSlider: gridLineLineDashSliderParams,
+        });
     }
 
     private getGridLineColorPickerParams(labelKey: ChartTranslationKey): ColorPickerParams {

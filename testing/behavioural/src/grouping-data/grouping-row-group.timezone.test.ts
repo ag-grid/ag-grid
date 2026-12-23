@@ -1,12 +1,12 @@
 import { TestGridsManager } from 'ag-test-utils';
 import { it } from 'vitest';
 
-import type { GridApi, RowNode } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, RowNode } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
 import { RowGroupingModule } from 'ag-grid-enterprise';
 
 import type { DateType } from '../date-lock-in-utils';
-import { DATE_STRINGS, local } from '../date-lock-in-utils';
+import { DATE_STRINGS, local, localIso } from '../date-lock-in-utils';
 import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
 
@@ -86,31 +86,52 @@ const DATE_TIME_GROUPS: Record<TestTimezone, GroupSummary[]> = {
     ],
 };
 
+/** Local midnight of a `yyyy-MM-dd` group key. */
+function localDay(key: string): Date {
+    const [year, month, day] = key.split('-').map(Number);
+    return local(year, month, day);
+}
+
+const AUTO_COL = 'ag-Grid-AutoColumn';
+
 describeInTimezones('date lock-in: row grouping', (timezone) => {
     const gridsManager = new TestGridsManager({ modules: [ClientSideRowModelModule, RowGroupingModule] });
 
     afterEach(() => gridsManager.reset());
 
-    function createGroupedGrid(type: DateType, values: unknown[]): Promise<GridApi> {
+    function createGroupedGrid(
+        type: DateType | string,
+        values: unknown[],
+        colDef: ColDef = {},
+        gridOptions: GridOptions = {}
+    ): Promise<GridApi> {
         return gridsManager.createGridAndWait('grouped', {
-            columnDefs: [{ field: 'v', cellDataType: type, rowGroup: true }],
+            columnDefs: [{ field: 'v', cellDataType: type, rowGroup: true, ...colDef }],
             rowData: values.map((v) => ({ v })),
             groupDefaultExpanded: -1,
+            ...gridOptions,
         });
     }
 
-    function groupSummaries(api: GridApi): GroupSummary[] {
-        const groups: GroupSummary[] = [];
-        api.forEachNode((node) => {
-            if (node.group) {
-                groups.push({
-                    key: node.key ?? null,
-                    display: api.getCellValue({ rowNode: node, colKey: 'ag-Grid-AutoColumn', useFormatter: true }),
-                    leaves: node.allLeafChildren!.map((leaf) => leaf.id!),
-                });
-            }
-        });
+    function groupNodes(api: GridApi): RowNode[] {
+        const groups: RowNode[] = [];
+        api.forEachNode((node) => node.group && groups.push(node as RowNode));
         return groups;
+    }
+
+    function sortedGroupKeys(api: GridApi, sort: 'asc' | 'desc'): (string | null)[] {
+        api.applyColumnState({ state: [{ colId: AUTO_COL, sort }] });
+        const keys: (string | null)[] = [];
+        api.forEachNodeAfterFilterAndSort((node) => node.group && keys.push(node.key));
+        return keys;
+    }
+
+    function groupSummaries(api: GridApi): GroupSummary[] {
+        return groupNodes(api).map((node) => ({
+            key: node.key ?? null,
+            display: api.getCellValue({ rowNode: node, colKey: AUTO_COL, useFormatter: true }),
+            leaves: node.allLeafChildren!.map((leaf) => leaf.id!),
+        }));
     }
 
     test('date groups by the local date', async () => {
@@ -121,10 +142,66 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
         expect(api.getRowNode('row-group-v-2020-10-10')).toBe(api.getDisplayedRowAtIndex(0));
     });
 
-    // AG-19888
-    it.fails('date group value is the day at local midnight', async () => {
-        const api = await createGroupedGrid('date', dateValues());
-        expect((api.getDisplayedRowAtIndex(0) as RowNode).groupValue).toEqual(local(2020, 10, 10));
+    test('date group value is the day at local midnight', async () => {
+        // 6 September 2020 has no local midnight in Santiago.
+        const values = [...dateValues(), local(2020, 9, 6, 12)];
+        const api = await createGroupedGrid('date', values);
+
+        for (const group of groupNodes(api)) {
+            const day = localDay(group.key!);
+            expect(group.groupValue).toEqual(day);
+            expect(group.groupData![AUTO_COL]).toEqual(day);
+            expect(api.getCellValue({ rowNode: group, colKey: AUTO_COL, useFormatter: true })).toBe(group.key);
+        }
+        expect(api.getRowNode('0')!.data.v).toBe(values[0]);
+        expect(values[0]).toEqual(local(2020, 10, 10, 23, 30));
+    });
+
+    test('date group keeps its first leaf at local midnight', async () => {
+        const values = [local(2020, 10, 10), local(2020, 10, 10, 12)];
+        const api = await createGroupedGrid('date', values);
+
+        expect(groupNodes(api)[0].groupValue).toBe(values[0]);
+    });
+
+    test('date groups sort by day', async () => {
+        const api = await createGroupedGrid('date', [
+            local(2020, 10, 11, 5),
+            local(2020, 10, 9, 23),
+            local(2020, 10, 10, 12),
+        ]);
+
+        expect(sortedGroupKeys(api, 'asc')).toEqual(['2020-10-09', '2020-10-10', '2020-10-11']);
+        expect(sortedGroupKeys(api, 'desc')).toEqual(['2020-10-11', '2020-10-10', '2020-10-09']);
+    });
+
+    test.each<[string, ColDef, GridOptions?, string?]>([
+        ['a day-level valueFormatter', { valueFormatter: ({ value }) => value && localIso(value).slice(5) }],
+        ['a day-level keyCreator', { keyCreator: ({ value }) => localIso(value) }],
+        ['a month-level valueFormatter', { valueFormatter: ({ value }) => value && localIso(value).slice(0, 7) }],
+        [
+            'a custom type extending date',
+            {},
+            { dataTypeDefinitions: { myDate: { extendsDataType: 'date', baseDataType: 'date' } } },
+            'myDate',
+        ],
+    ])('date group value is the day with %s', async (_, colDef, gridOptions, type = 'date') => {
+        const api = await createGroupedGrid(type, [local(2020, 10, 10, 23, 30)], colDef, gridOptions);
+
+        expect(groupNodes(api)[0].groupValue).toEqual(local(2020, 10, 10));
+    });
+
+    test.each<[string, ColDef]>([
+        ['valueFormatter', { valueFormatter: ({ value }) => value && localIso(value, true) }],
+        ['keyCreator', { keyCreator: ({ value }) => localIso(value, true).slice(0, 13) }],
+        ['keyCreator reading the row data', { keyCreator: ({ data }) => localIso(data.v, true).slice(0, 13) }],
+    ])('date group keyed finer than a day by its %s keeps the leaf value', async (_, colDef) => {
+        const values = [local(2020, 10, 10, 0, 30), local(2020, 10, 10, 8), local(2020, 10, 10, 23, 30)];
+        const api = await createGroupedGrid('date', values, colDef);
+
+        expect(groupNodes(api).map((group) => group.groupValue)).toEqual(values);
+        const keys = groupNodes(api).map((group) => group.key);
+        expect(sortedGroupKeys(api, 'desc')).toEqual(keys.reverse());
     });
 
     test('dateTime groups by the local date and time', async () => {

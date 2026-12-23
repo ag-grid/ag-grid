@@ -24,7 +24,8 @@ import { CellFormula } from './cellFormula';
 import type { Addr, FormulaResolver, FormulaVisitorContext } from './functions/resolver';
 import { evalAst, formulaVisitorSetVisited, formulaVisitorSetVisiting, unresolvedDeps } from './functions/resolver';
 import SUPPORTED_FUNCTIONS from './functions/supportedFuncs';
-import { shiftNode } from './functions/utils';
+import type { StringDateMode } from './functions/utils';
+import { StringDate, shiftNode } from './functions/utils';
 import type { FormulaErrorId, FormulaErrorType } from './i18n';
 import { isFormulaErrorType } from './i18n';
 import { isValidFunctionName } from './refUtils';
@@ -638,6 +639,19 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
         return !!cell && cell.isValueReady() && cell.errorType === value;
     }
 
+    public isFormulaDateValue(column: AgColumn, node: RowNode | null, value: unknown): value is Date {
+        if (
+            !(column.allowFormula || column.calculated) ||
+            !(value instanceof Date) ||
+            Number.isNaN(value.getTime()) ||
+            !node
+        ) {
+            return false;
+        }
+        const cell = this.cachedResult.get(node)?.get(column);
+        return !!cell && cell.isValueReady() && cell.getValue() === value;
+    }
+
     /** Get a registered function by name (used by the evaluator). */
     public getFunction(name: string) {
         const supportedOperations = this.supportedOperations;
@@ -768,6 +782,9 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
             const asNumber = Number(value);
             return Number.isFinite(asNumber) ? asNumber : value;
         }
+        if ((baseDataType === 'dateString' || baseDataType === 'dateTimeString') && value instanceof Date) {
+            return this.beans.dataTypeSvc!.getDateFormatterFunction(cell.column)(value) ?? value;
+        }
         return value;
     }
 
@@ -810,9 +827,10 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
      * `CellFormula` itself if it holds an error — the outer catch decomposes it, avoiding a
      * FormulaError allocation on the eval hot path.
      */
-    public resolveAddrRef(addr: Addr): unknown {
+    public resolveAddrRef(addr: Addr, stringDateMode: StringDateMode): unknown {
         const { row, column } = addr;
         const cachedRefFormula = this.ensureCellFormula(row, column);
+        let value: unknown;
         if (cachedRefFormula) {
             if (!cachedRefFormula.isValueReady()) {
                 throw new FormulaError(53);
@@ -820,9 +838,27 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
             if (cachedRefFormula.errorType) {
                 throw cachedRefFormula;
             }
-            return cachedRefFormula.getValue();
+            value = cachedRefFormula.getValue();
+        } else {
+            value = this.fetchRawValue(column, row);
         }
-        return this.fetchRawValue(column, row);
+        if (stringDateMode !== 'text' && typeof value === 'string') {
+            return this.parseStringDate(column, value, stringDateMode);
+        }
+        return value;
+    }
+
+    private parseStringDate(column: AgColumn, value: string, stringDateMode: StringDateMode): unknown {
+        const dataTypeSvc = this.beans.dataTypeSvc;
+        const baseDataType = dataTypeSvc?.getBaseDataType(column);
+        if (baseDataType !== 'dateString' && baseDataType !== 'dateTimeString') {
+            return value;
+        }
+        const date = dataTypeSvc!.getDateParserFunction(column)(value);
+        if (!date) {
+            return value;
+        }
+        return stringDateMode === 'both' ? new StringDate(value, date) : date;
     }
 
     private makeFormulaFrame(address: Addr): FormulaFrame {

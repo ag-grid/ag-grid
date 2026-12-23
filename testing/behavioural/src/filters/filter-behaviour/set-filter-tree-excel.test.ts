@@ -226,6 +226,56 @@ describe('Set Filter — tree list with dates', () => {
             └── LEAF id:1 when:"2020-01-20"
         `);
     });
+
+    test.each([
+        ['date', new Date(2020, 2, 8)],
+        ['dateString', '2020-03-08'],
+    ])('a %s column labels a single-digit month by name', async (cellDataType, when) => {
+        const api: GridApi = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [
+                { field: 'when', cellDataType, filter: 'agSetColumnFilter', filterParams: { treeList: true } },
+            ],
+            rowData: [{ when }],
+        });
+
+        await ColumnFilterHarness.open(api, 'when');
+        await toggleGroupExpand('2020');
+        expect(setItemLabels()).toEqual(['(Select All)', '2020', 'March']);
+    });
+
+    test('treeListFormatter receives a two-digit month path key', async () => {
+        const treeListFormatter = vi.fn((pathKey: string | null, _level: number) => String(pathKey));
+        const api: GridApi = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [
+                {
+                    field: 'when',
+                    cellDataType: 'date',
+                    filter: 'agSetColumnFilter',
+                    filterParams: { treeList: true, treeListFormatter },
+                },
+            ],
+            rowData: [{ when: new Date(2020, 2, 8) }],
+        });
+
+        await ColumnFilterHarness.open(api, 'when');
+        await toggleGroupExpand('2020');
+        expect(treeListFormatter.mock.calls.filter(([, level]) => level === 1).map(([pathKey]) => pathKey)).toContain(
+            '03'
+        );
+    });
+
+    test('raw Date values with no cell data type show a two-digit month in the inferred tree', async () => {
+        const api: GridApi = await gridsManager.createGridAndWait('grid1', {
+            columnDefs: [
+                { field: 'when', cellDataType: false, filter: 'agSetColumnFilter', filterParams: { treeList: true } },
+            ],
+            rowData: [{ when: new Date(2020, 2, 8) }],
+        });
+
+        await ColumnFilterHarness.open(api, 'when');
+        await toggleGroupExpand('2020');
+        expect(setItemLabels()).toEqual(['(Select All)', '2020', '03']);
+    });
 });
 
 describe('Set Filter — dates before 1000AD', () => {

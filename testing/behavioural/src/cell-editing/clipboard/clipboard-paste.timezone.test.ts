@@ -9,7 +9,8 @@ import { describeInTimezones } from '../../timezone-test-utils';
 
 /**
  * Locks in pasting text into date cells. Each string is pasted into all four columns of its own row, in one paste.
- * The Date columns read the wall-clock part as local time; the string columns store the text as it is.
+ * The Date columns read the wall-clock part as local time; the string columns store the text as it is, or keep the old
+ * value when it is not of their format.
  */
 
 /** The instant pasted into the Date columns for each zone's DST strings. A gap time moves forward by the hour skipped. */
@@ -36,7 +37,7 @@ describeInTimezones('date lock-in: clipboard paste', (timezone) => {
     });
 
     test('pasted text in every date column', async () => {
-        // A string the `dateTimeString` column rejects logs warning #135.
+        // A string the `dateString` or `dateTimeString` column rejects logs warning #135.
         enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [135] });
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         onTestFinished(() => warn.mockRestore());
@@ -91,26 +92,26 @@ describeInTimezones('date lock-in: clipboard paste', (timezone) => {
         }
 
         // current behaviour: text that does not parse clears the cell; `dateTimeString` rejects a date-only or
-        // seconds-less string and keeps the old value, but `dateString` stores any time and offset as they are.
+        // seconds-less string and `dateString` rejects any time, each keeping the old value.
         const strings = Object.fromEntries(
             keys.map((key) => [key, { dateString: stored[key].dateString, dateTimeString: stored[key].dateTimeString }])
         );
         expect(strings).toEqual({
             dateOnly: { dateString: '2020-10-10', dateTimeString: ORIGINAL.dateTimeString },
-            noOffset: { dateString: '2020-10-10T23:30:00', dateTimeString: '2020-10-10T23:30:00' },
-            spaceSeparator: { dateString: '2020-10-10 23:30:00', dateTimeString: '2020-10-10 23:30:00' },
-            utc: { dateString: '2020-10-10T23:30:00Z', dateTimeString: '2020-10-10T23:30:00Z' },
-            milliseconds: { dateString: '2020-10-10T23:30:00.123Z', dateTimeString: '2020-10-10T23:30:00.123Z' },
-            positiveOffset: { dateString: '2020-10-10T23:30:00+05:00', dateTimeString: '2020-10-10T23:30:00+05:00' },
-            negativeOffset: { dateString: '2020-10-10T23:30:00-07:00', dateTimeString: '2020-10-10T23:30:00-07:00' },
-            shortOffset: { dateString: '2020-10-10T23:30:00+05', dateTimeString: '2020-10-10T23:30:00+05' },
+            noOffset: { dateString: ORIGINAL.dateString, dateTimeString: '2020-10-10T23:30:00' },
+            spaceSeparator: { dateString: ORIGINAL.dateString, dateTimeString: '2020-10-10 23:30:00' },
+            utc: { dateString: ORIGINAL.dateString, dateTimeString: '2020-10-10T23:30:00Z' },
+            milliseconds: { dateString: ORIGINAL.dateString, dateTimeString: '2020-10-10T23:30:00.123Z' },
+            positiveOffset: { dateString: ORIGINAL.dateString, dateTimeString: '2020-10-10T23:30:00+05:00' },
+            negativeOffset: { dateString: ORIGINAL.dateString, dateTimeString: '2020-10-10T23:30:00-07:00' },
+            shortOffset: { dateString: ORIGINAL.dateString, dateTimeString: '2020-10-10T23:30:00+05' },
             ...(dst
                 ? {
-                      gap: { dateString: dst.gap, dateTimeString: dst.gap },
-                      overlap: { dateString: dst.overlap, dateTimeString: dst.overlap },
+                      gap: { dateString: ORIGINAL.dateString, dateTimeString: dst.gap },
+                      overlap: { dateString: ORIGINAL.dateString, dateTimeString: dst.overlap },
                   }
                 : {}),
-            noSeconds: { dateString: '2020-10-10T23:30', dateTimeString: ORIGINAL.dateTimeString },
+            noSeconds: { dateString: ORIGINAL.dateString, dateTimeString: ORIGINAL.dateTimeString },
             slashes: { dateString: null, dateTimeString: null },
             garbage: { dateString: null, dateTimeString: null },
         });

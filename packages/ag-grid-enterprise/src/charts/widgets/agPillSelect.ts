@@ -4,6 +4,7 @@ import type {
     DragAndDropIcon,
     DragItem,
     DropTarget,
+    ElementParams,
     GridDraggingEvent,
     GridSelect,
     ListOption,
@@ -32,6 +33,8 @@ export interface AgPillSelectChangeParams<TValue> {
     selected: TValue[];
 }
 
+const AgPillSelectElement: ElementParams = { tag: 'div', cls: 'ag-pill-select', role: 'presentation' };
+
 export class AgPillSelect<TValue = string | null> extends Component {
     private dropZonePanel: PillSelectDropZonePanel<TValue>;
     private eSelect?: GridSelect<TValue>;
@@ -43,7 +46,7 @@ export class AgPillSelect<TValue = string | null> extends Component {
     private onValuesChange?: (params: AgPillSelectChangeParams<TValue>) => void;
 
     constructor(config: AgPillSelectParams<TValue>) {
-        super(/* html */ `<div class="ag-pill-select" role="presentation"></div>`);
+        super(AgPillSelectElement);
         this.config = config;
 
         const { selectedValueList, valueFormatter, valueList } = this.config;

@@ -1,7 +1,6 @@
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { it } from 'vitest';
 
-import type { GridApi } from 'ag-grid-community';
+import type { ColDef, GridApi } from 'ag-grid-community';
 import {
     AllCommunityModule,
     ClientSideRowModelModule,
@@ -9,6 +8,7 @@ import {
     getGridElement,
     setupAgTestIds,
 } from 'ag-grid-community';
+import { MultiFilterModule } from 'ag-grid-enterprise';
 
 import type { DateType } from '../date-lock-in-utils';
 import { DATE_TYPES, local } from '../date-lock-in-utils';
@@ -59,7 +59,9 @@ const SHOWN: Record<DateType, Record<ModelName, { date: string; text: string }>>
 };
 
 describeInTimezones('date lock-in: date floating filter', () => {
-    const gridsManager = new TestGridsManager({ modules: [AllCommunityModule, ClientSideRowModelModule] });
+    const gridsManager = new TestGridsManager({
+        modules: [AllCommunityModule, ClientSideRowModelModule, MultiFilterModule],
+    });
 
     beforeAll(() => setupAgTestIds());
     afterEach(() => gridsManager.reset());
@@ -89,9 +91,12 @@ describeInTimezones('date lock-in: date floating filter', () => {
         };
     }
 
-    async function typeIntoFloatingFilter(api: GridApi, type: DateType): Promise<void> {
-        const { inputType, value } = TYPED[type];
-        const { date } = floatingInputs(api, type);
+    async function typeIntoFloatingFilter(
+        api: GridApi,
+        colId: string,
+        { inputType, value }: { inputType: string; value: string }
+    ): Promise<void> {
+        const { date } = floatingInputs(api, colId);
 
         expect(date.type).toBe(inputType);
         date.value = value;
@@ -103,7 +108,7 @@ describeInTimezones('date lock-in: date floating filter', () => {
     test.each(DATE_TYPES)('%s floating filter by default writes the same model as the popup', async (type) => {
         const api = await createGrid(type);
 
-        await typeIntoFloatingFilter(api, type);
+        await typeIntoFloatingFilter(api, type, TYPED[type]);
 
         expect(api.getFilterModel()).toEqual({
             [type]: { filterType: 'date', type: 'equals', dateFrom: EXPECTED_DATE_FROM[type], dateTo: null },
@@ -111,18 +116,136 @@ describeInTimezones('date lock-in: date floating filter', () => {
         expect(api.getDisplayedRowCount()).toBe(1);
     });
 
-    // AG-19882
-    it.fails.each(DATE_TYPES)(
+    test.each(DATE_TYPES)(
         '%s floating filter with filter handlers writes the same model as the popup',
         async (type) => {
             const api = await createGrid(type, true);
 
-            await typeIntoFloatingFilter(api, type);
+            await typeIntoFloatingFilter(api, type, TYPED[type]);
 
             expect(api.getFilterModel()).toEqual({
                 [type]: { filterType: 'date', type: 'equals', dateFrom: EXPECTED_DATE_FROM[type], dateTo: null },
             });
             expect(api.getDisplayedRowCount()).toBe(1);
+        }
+    );
+
+    async function modelAfterTyping(
+        colDef: ColDef,
+        value: unknown,
+        typed: { inputType: string; value: string },
+        enableFilterHandlers?: boolean
+    ): Promise<unknown> {
+        const api = await gridsManager.createGridAndWait('floating', {
+            enableFilterHandlers,
+            columnDefs: [{ field: 'value', floatingFilter: true, ...colDef }],
+            rowData: [{ value }],
+        });
+        await asyncSetTimeout(0);
+        await typeIntoFloatingFilter(api, 'value', typed);
+        const model = api.getFilterModel();
+        gridsManager.reset();
+        return model;
+    }
+
+    const DATE_TYPED = TYPED.date;
+    const DATE_TIME_TYPED = TYPED.dateTime;
+    const PARITY_CASES: [string, ColDef, unknown, { inputType: string; value: string }, string][] = [
+        [
+            'dateTime with useIsoSeparator',
+            { cellDataType: 'dateTime', filter: 'agDateColumnFilter', filterParams: { useIsoSeparator: true } },
+            local(2020, 10, 10, 23, 30),
+            DATE_TIME_TYPED,
+            '2020-10-10T23:30:00',
+        ],
+        [
+            'date with includeTime: true',
+            { cellDataType: 'date', filter: 'agDateColumnFilter', filterParams: { includeTime: true } },
+            local(2020, 10, 10),
+            DATE_TIME_TYPED,
+            '2020-10-10 23:30:00',
+        ],
+        [
+            'dateTime with includeTime: false',
+            { cellDataType: 'dateTime', filter: 'agDateColumnFilter', filterParams: { includeTime: false } },
+            local(2020, 10, 10, 23, 30),
+            DATE_TYPED,
+            '2020-10-10',
+        ],
+        [
+            'cellDataType: false',
+            { cellDataType: false, filter: 'agDateColumnFilter' },
+            local(2020, 10, 10),
+            DATE_TYPED,
+            '2020-10-10',
+        ],
+        ['inferred date', { filter: 'agDateColumnFilter' }, local(2020, 10, 10), DATE_TYPED, '2020-10-10'],
+        ['inferred dateString', { filter: 'agDateColumnFilter' }, '2020-10-10', DATE_TYPED, '2020-10-10'],
+    ];
+
+    test.each(PARITY_CASES)(
+        '%s: floating filter writes the same model with and without filter handlers',
+        async (_name, colDef, value, typed, dateFrom) => {
+            const expected = { value: { filterType: 'date', type: 'equals', dateFrom, dateTo: null } };
+
+            expect(await modelAfterTyping(colDef, value, typed)).toEqual(expected);
+            expect(await modelAfterTyping(colDef, value, typed, true)).toEqual(expected);
+        }
+    );
+
+    test.each(DATE_TYPES)(
+        '%s date child of a multi filter writes the same model with and without filter handlers',
+        async (type) => {
+            const colDef: ColDef = {
+                cellDataType: type,
+                filter: 'agMultiColumnFilter',
+                filterParams: { filters: [{ filter: 'agDateColumnFilter' }] },
+            };
+            const value =
+                type === 'date'
+                    ? local(2020, 10, 10)
+                    : type === 'dateTime'
+                      ? local(2020, 10, 10, 23, 30)
+                      : TYPED[type].value;
+
+            const withoutHandlers = await modelAfterTyping(colDef, value, TYPED[type]);
+            const withHandlers = await modelAfterTyping(colDef, value, TYPED[type], true);
+
+            expect(withHandlers).toEqual(withoutHandlers);
+            expect(JSON.stringify(withHandlers)).toContain(`"dateFrom":"${EXPECTED_DATE_FROM[type]}"`);
+        }
+    );
+
+    test.each(DATE_TYPES)(
+        '%s floating filter with filter handlers replaces dateTo when typing over an API-set model',
+        async (type) => {
+            const api = await createGrid(type, true);
+            api.setFilterModel({ [type]: { ...MODELS.inRange, type: 'equals' } });
+            await asyncSetTimeout(0);
+
+            await typeIntoFloatingFilter(api, type, TYPED[type]);
+
+            expect(api.getFilterModel()).toEqual({
+                [type]: { filterType: 'date', type: 'equals', dateFrom: EXPECTED_DATE_FROM[type], dateTo: null },
+            });
+        }
+    );
+
+    test.each([
+        ['date', '2020-10-10T00:00:00', '2020-10-10'],
+        ['dateString', '2020-10-10T00:00:00', '2020-10-10'],
+        ['dateTime', '2020-10-10T23:30:00', '2020-10-10T23:30'],
+        ['dateTimeString', '2020-10-10T23:30:00', '2020-10-10T23:30'],
+    ] as [DateType, string, string][])(
+        '%s with filter handlers still applies an old T-separated model',
+        async (type, dateFrom, shown) => {
+            const api = await createGrid(type, true);
+
+            api.setFilterModel({ [type]: { filterType: 'date', type: 'equals', dateFrom } });
+            await asyncSetTimeout(0);
+
+            expect(api.getDisplayedRowCount()).toBe(1);
+            expect(floatingInputs(api, type).date.value).toBe(shown);
         }
     );
 

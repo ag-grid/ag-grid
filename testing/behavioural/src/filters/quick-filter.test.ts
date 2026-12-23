@@ -2,7 +2,15 @@ import { waitFor } from '@testing-library/dom';
 import { GridRows, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 
 import type { ColDef, GetQuickFilterTextParams, GridApi } from 'ag-grid-community';
-import { ClientSideRowModelModule, QuickFilterModule } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    DateEditorModule,
+    QuickFilterModule,
+    TextEditorModule,
+    TextFilterModule,
+    ValidationModule,
+} from 'ag-grid-community';
+import { NewFiltersToolPanelModule, PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 interface Animal {
     name: string;
@@ -697,5 +705,181 @@ describe('QuickFilterService', () => {
             await asyncSetTimeout(0);
             expect(events).toEqual(['filterChanged', 'modelUpdated']);
         });
+    });
+});
+
+describe('Quick Filter on date cell data types', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [
+            ClientSideRowModelModule,
+            QuickFilterModule,
+            RowGroupingModule,
+            PivotModule,
+            NewFiltersToolPanelModule,
+            TextFilterModule,
+        ],
+    });
+
+    afterEach(() => gridsManager.reset());
+
+    function createGrid(columnDefs: ColDef[], rowData: any[], defaultColDef?: ColDef): Promise<GridApi> {
+        return gridsManager.createGridAndWait('grid', {
+            columnDefs,
+            defaultColDef,
+            rowData,
+            getRowId: (params) => params.data.id,
+        });
+    }
+
+    function quickFilterIds(api: GridApi, text: string): string[] {
+        api.setGridOption('quickFilterText', text);
+        const ids: string[] = [];
+        api.forEachNodeAfterFilterAndSort((node) => ids.push(node.id!));
+        return ids;
+    }
+
+    test.each([
+        [
+            'date',
+            new Date(2020, 9, 10),
+            ({ value }: any) => `${value.getDate()}/${value.getMonth() + 1}/${value.getFullYear()}`,
+        ],
+        ['dateString', '2020-10-10', ({ value }: any) => value.split('-').reverse().join('/')],
+    ] as const)(
+        'a %s column with a valueFormatter searches the formatted text',
+        async (cellDataType, v, valueFormatter) => {
+            const api = await createGrid([{ field: 'v', cellDataType, valueFormatter }], [{ id: 'a', v }]);
+
+            expect(quickFilterIds(api, '10/10/2020')).toEqual(['a']);
+            expect(quickFilterIds(api, '2020-10-10')).toEqual([]);
+        }
+    );
+
+    test.each([
+        ['date', new Date(2020, 9, 10)],
+        ['dateString', '2020-10-10'],
+    ] as const)(
+        'a %s cell with no value is searched by the text its valueFormatter displays',
+        async (cellDataType, v) => {
+            const valueFormatter = ({ value }: any) => (value == null ? 'Unknown' : 'A date');
+            const api = await createGrid(
+                [{ field: 'v', cellDataType, valueFormatter }],
+                [{ id: 'set', v }, { id: 'null', v: null }, { id: 'missing' }]
+            );
+
+            expect(quickFilterIds(api, 'Unknown')).toEqual(['null', 'missing']);
+        }
+    );
+
+    test('a missing value from a filterValueGetter on a date column is not searched by the formatted text', async () => {
+        const api = await createGrid(
+            [
+                {
+                    field: 'v',
+                    cellDataType: 'date',
+                    valueFormatter: ({ value }: any) => (value == null ? 'Unknown' : 'A date'),
+                    filterValueGetter: () => null,
+                },
+            ],
+            [{ id: 'a', v: null }]
+        );
+
+        expect(quickFilterIds(api, 'Unknown')).toEqual([]);
+    });
+
+    test('a dateString cell holding an invalid date is not searched by its raw text', async () => {
+        const api = await createGrid(
+            [{ field: 'v', cellDataType: 'dateString' }],
+            [
+                { id: 'valid', v: '2020-10-10' },
+                { id: 'invalid', v: 'not a date' },
+            ]
+        );
+
+        expect(quickFilterIds(api, 'not a date')).toEqual([]);
+        expect(quickFilterIds(api, '2020-10-10')).toEqual(['valid']);
+    });
+
+    test('a getQuickFilterText on the defaultColDef is kept for date columns', async () => {
+        const api = await createGrid([{ field: 'v', cellDataType: 'date' }], [{ id: 'a', v: new Date(2020, 9, 10) }], {
+            getQuickFilterText: () => 'from default',
+        });
+
+        expect(quickFilterIds(api, 'from default')).toEqual(['a']);
+        expect(quickFilterIds(api, '2020-10-10')).toEqual([]);
+    });
+
+    test.each([
+        ['date', new Date(2020, 9, 10), 2020],
+        ['dateString', '2020-10-10', 'Q4 2020'],
+    ] as const)('a %s column searches the value a filterValueGetter returns', async (cellDataType, v, filterValue) => {
+        const api = await createGrid(
+            [{ field: 'v', cellDataType, filterValueGetter: () => filterValue }],
+            [{ id: 'a', v }]
+        );
+
+        expect(quickFilterIds(api, String(filterValue))).toEqual(['a']);
+    });
+
+    test('a dateString column searches the value a selectable filter value getter returns', async () => {
+        const api = await gridsManager.createGridAndWait('grid', {
+            columnDefs: [
+                {
+                    field: 'v',
+                    cellDataType: 'dateString',
+                    filter: 'agSelectableColumnFilter',
+                    filterParams: { filters: [{ filter: 'agTextColumnFilter', filterValueGetter: () => 'Q4 2020' }] },
+                },
+            ],
+            rowData: [{ id: 'a', v: '2020-10-10' }],
+            getRowId: (params) => params.data.id,
+            enableFilterHandlers: true,
+        });
+
+        expect(quickFilterIds(api, 'Q4 2020')).toEqual(['a']);
+    });
+
+    test('in pivot mode, aggregated date values are searched as displayed', async () => {
+        const api = await gridsManager.createGridAndWait('grid', {
+            columnDefs: [
+                { field: 'country', rowGroup: true },
+                { field: 'sport', pivot: true },
+                { colId: 'latest', field: 'v', cellDataType: 'date', aggFunc: 'max' },
+                { colId: 'count', field: 'v', cellDataType: 'date', aggFunc: 'count' },
+            ],
+            rowData: [
+                { country: 'Ireland', sport: 'Golf', v: new Date(2020, 9, 10) },
+                { country: 'Ireland', sport: 'Golf', v: new Date(2020, 9, 9) },
+                { country: 'Ireland', sport: 'Golf', v: new Date(2020, 9, 8) },
+                { country: 'Spain', sport: 'Golf', v: new Date(2021, 0, 2) },
+            ],
+            pivotMode: true,
+        });
+        const groupIds = (text: string) => quickFilterIds(api, text).filter((id) => id.startsWith('row-group-'));
+
+        expect(groupIds('2020-10-10')).toEqual(['row-group-country-Ireland']);
+        expect(groupIds('Oct 10 2020')).toEqual([]);
+        expect(groupIds('3')).toEqual(['row-group-country-Ireland']);
+    });
+});
+
+describe('date cell data types without the Quick Filter module', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [ClientSideRowModelModule, ValidationModule, DateEditorModule, TextEditorModule],
+    });
+
+    afterEach(() => gridsManager.reset());
+
+    test('are not given a getQuickFilterText, so no missing module is reported', async () => {
+        const api = await gridsManager.createGridAndWait('grid', {
+            columnDefs: [
+                { field: 'date', cellDataType: 'date' },
+                { field: 'dateString', cellDataType: 'dateString' },
+            ],
+            rowData: [{ date: new Date(2020, 9, 10), dateString: '2020-10-10' }],
+        });
+
+        expect(api.getColumn('date')!.getColDef().getQuickFilterText).toBeUndefined();
+        expect(api.getColumn('dateString')!.getColDef().getQuickFilterText).toBeUndefined();
     });
 });

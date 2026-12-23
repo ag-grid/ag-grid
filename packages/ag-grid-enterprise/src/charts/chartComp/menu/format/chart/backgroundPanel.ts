@@ -1,4 +1,4 @@
-import type { BeanCollection } from 'ag-grid-community';
+import type { BeanCollection, ElementParams } from 'ag-grid-community';
 import { Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -6,6 +6,17 @@ import type { GroupComponentParams } from '../../../../../widgets/gridEnterprise
 import { ColorPickerSelector } from '../../../../widgets/colorPicker';
 import type { ChartTranslationService } from '../../../services/chartTranslationService';
 import type { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
+
+const BackgroundPanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        {
+            tag: 'ag-group-component',
+            ref: 'chartBackgroundGroup',
+            children: [{ tag: 'ag-color-picker', ref: 'colorPicker' }],
+        },
+    ],
+};
 
 export class BackgroundPanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -30,17 +41,9 @@ export class BackgroundPanel extends Component {
             }
         );
         const colorPickerParams = this.chartMenuUtils.getDefaultColorPickerParams('background.fill');
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="chartBackgroundGroup">
-                <ag-color-picker data-ref="colorPicker"></ag-color-picker>
-            </ag-group-component>
-        <div>`,
-            [AgGroupComponentSelector, ColorPickerSelector],
-            {
-                chartBackgroundGroup: chartBackgroundGroupParams,
-                colorPicker: colorPickerParams,
-            }
-        );
+        this.setTemplate(BackgroundPanelElement, [AgGroupComponentSelector, ColorPickerSelector], {
+            chartBackgroundGroup: chartBackgroundGroupParams,
+            colorPicker: colorPickerParams,
+        });
     }
 }

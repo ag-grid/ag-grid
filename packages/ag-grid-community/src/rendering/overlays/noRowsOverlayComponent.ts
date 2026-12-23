@@ -1,4 +1,4 @@
-import { _makeNull } from 'ag-stack';
+import { _loadTemplate, _makeNull } from 'ag-stack';
 
 import type { ElementParams } from '../../utils/element';
 import type {
@@ -32,14 +32,15 @@ export class NoRowsOverlayComponent
         const { beans, gos } = this;
         const customTemplate = _makeNull(gos.get('overlayNoRowsTemplate')?.trim());
 
-        this.setTemplate(customTemplate ?? NoRowsOverlayElement);
-
-        if (!customTemplate) {
-            const noRowsText =
-                params.noRows?.overlayText ?? this.getLocaleTextFunc()('noRowsToShow', 'No Rows To Show');
-            this.getGui().textContent = noRowsText;
-
-            beans.ariaAnnounce.announceValue(noRowsText, 'overlay');
+        if (customTemplate) {
+            this.setTemplateFromElement(_loadTemplate(customTemplate));
+            return;
         }
+
+        this.setTemplate(NoRowsOverlayElement);
+        const noRowsText = params.noRows?.overlayText ?? this.getLocaleTextFunc()('noRowsToShow', 'No Rows To Show');
+        this.getGui().textContent = noRowsText;
+
+        beans.ariaAnnounce.announceValue(noRowsText, 'overlay');
     }
 }

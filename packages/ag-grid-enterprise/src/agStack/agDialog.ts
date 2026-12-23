@@ -19,6 +19,7 @@ import {
 import type { AgPanelOptions, AgPanelPostProcessPopupParams } from './agPanel';
 import { AgPanel } from './agPanel';
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgDialogOptions<
     TBeanCollection,
     TProperties extends BaseProperties,
@@ -42,6 +43,7 @@ export interface AgDialogCallbacks<TBeanCollection, TDialog> {
     configureFocusableContainer(beans: TBeanCollection, dialog: TDialog): void;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgDialog<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,
