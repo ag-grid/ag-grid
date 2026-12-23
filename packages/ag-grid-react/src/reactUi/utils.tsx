@@ -41,11 +41,14 @@ export class CssClasses {
 
 const REACT_MEMO_TYPE = Symbol.for('react.memo');
 
+export const isMemoComponent = (Component: any): boolean =>
+    typeof Component === 'object' && Component?.$$typeof === REACT_MEMO_TYPE;
+
 export const isComponentStateless = (Component: any): boolean => {
     if (typeof Component === 'function') {
         return !Component.prototype?.isReactComponent;
     }
-    return typeof Component === 'object' && Component.$$typeof === REACT_MEMO_TYPE;
+    return isMemoComponent(Component);
 };
 
 const reactVersion = React.version?.split('.')[0];

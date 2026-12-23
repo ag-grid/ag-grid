@@ -1,6 +1,6 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { asyncSetTimeout } from 'ag-test-utils';
-import React from 'react';
+import React, { memo } from 'react';
 
 import type { GridApi, GridReadyEvent, ICellRendererParams } from 'ag-grid-community';
 import { ClientSideRowModelApiModule, ClientSideRowModelModule, ModuleRegistry } from 'ag-grid-community';
@@ -18,7 +18,7 @@ const ROW_DATA: Row[] = [
 ];
 
 const CountRenderer = ({ value, node }: ICellRendererParams) => <b>{`${value} - ${node.allChildrenCount} items`}</b>;
-const PARAMS = { innerRenderer: CountRenderer, suppressCount: true };
+const MemoCountRenderer = memo(CountRenderer);
 
 describe('React: group row innerRenderer follows allChildrenCount', () => {
     beforeAll(() => {
@@ -32,7 +32,11 @@ describe('React: group row innerRenderer follows allChildrenCount', () => {
         });
     });
 
-    test('adding leaves updates a function component when suppressCount is set', async () => {
+    test.each([
+        { name: 'function', innerRenderer: CountRenderer },
+        { name: 'memo()', innerRenderer: MemoCountRenderer },
+    ])('adding leaves updates a $name component when suppressCount is set', async ({ innerRenderer }) => {
+        const groupRowRendererParams = { innerRenderer, suppressCount: true };
         let api!: GridApi<Row>;
         const { container } = render(
             <div style={{ height: 400, width: 600 }}>
@@ -40,7 +44,7 @@ describe('React: group row innerRenderer follows allChildrenCount', () => {
                     rowData={ROW_DATA}
                     columnDefs={[{ field: 'country', rowGroup: true, hide: true }, { field: 'id' }]}
                     groupDisplayType="groupRows"
-                    groupRowRendererParams={PARAMS}
+                    groupRowRendererParams={groupRowRendererParams}
                     getRowId={({ data }) => data.id}
                     onGridReady={(event: GridReadyEvent<Row>) => {
                         api = event.api;

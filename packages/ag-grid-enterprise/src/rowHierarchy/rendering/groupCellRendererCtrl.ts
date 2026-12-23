@@ -1,4 +1,4 @@
-import { _isElementInEventPath, _removeAriaExpanded, _setAriaExpanded } from 'ag-stack';
+import { _batchCall, _isElementInEventPath, _removeAriaExpanded, _setAriaExpanded } from 'ag-stack';
 
 import type {
     AgColumn,
@@ -184,10 +184,34 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
 
     /** Displays the group value, and re-applies it when a child count its inner renderer may show changes. */
     private setupGroupValue(): void {
-        this.addGroupValue();
-
         const { node, displayedNode } = this;
-        const listeners = { allChildrenCountChanged: () => this.addGroupValue() };
+        let nodeCount: number | null;
+        let displayedNodeCount: number | null;
+        const applyValue = () => {
+            nodeCount = node.allChildrenCount;
+            displayedNodeCount = displayedNode.allChildrenCount;
+            this.addGroupValue();
+        };
+        applyValue();
+
+        let pending = false;
+        const onCountChanged = () => {
+            if (pending) {
+                return;
+            }
+            pending = true;
+            // aggregate filtering can move the count away and back within one model refresh
+            _batchCall(() => {
+                pending = false;
+                const changed =
+                    nodeCount !== node.allChildrenCount || displayedNodeCount !== displayedNode.allChildrenCount;
+                if (changed && this.isAlive()) {
+                    applyValue();
+                }
+            });
+        };
+
+        const listeners = { allChildrenCountChanged: onCountChanged };
         this.addManagedListeners(node, listeners);
         if (displayedNode !== node) {
             this.addManagedListeners(displayedNode, listeners);

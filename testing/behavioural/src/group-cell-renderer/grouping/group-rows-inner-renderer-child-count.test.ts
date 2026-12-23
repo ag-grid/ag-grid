@@ -1,13 +1,19 @@
 import { TestGridsManager, asyncSetTimeout, getRowHtmlElement } from 'ag-test-utils';
 
 import type { GridApi, GridOptions, ICellRendererComp, ICellRendererParams } from 'ag-grid-community';
-import { ClientSideRowModelApiModule, ExternalFilterModule, PinnedRowModule } from 'ag-grid-community';
+import {
+    ClientSideRowModelApiModule,
+    ExternalFilterModule,
+    NumberFilterModule,
+    PinnedRowModule,
+} from 'ag-grid-community';
 import { RowGroupingModule, TreeDataModule } from 'ag-grid-enterprise';
 
 interface Row {
     id: string;
     country: string;
     sport?: string;
+    amount?: number;
 }
 
 /** A custom inner renderer that shows the group's child count itself. */
@@ -27,6 +33,7 @@ describe('group cell: custom innerRenderer follows allChildrenCount', () => {
         modules: [
             ClientSideRowModelApiModule,
             ExternalFilterModule,
+            NumberFilterModule,
             PinnedRowModule,
             RowGroupingModule,
             TreeDataModule,
@@ -228,6 +235,38 @@ describe('group cell: custom innerRenderer follows allChildrenCount', () => {
             expect(calls).toEqual({ created, destroyed: created });
         }
     );
+
+    test('aggregate filtering: an update that leaves the count as it was does not re-render', async () => {
+        const rendered: (number | null)[] = [];
+        const api = await createGrid({
+            columnDefs: [
+                { field: 'country', rowGroup: true, hide: true },
+                { field: 'amount', aggFunc: 'sum', filter: true },
+            ],
+            groupDisplayType: 'groupRows',
+            groupAggFiltering: true,
+            groupRowRendererParams: {
+                innerRenderer: (params: ICellRendererParams) => {
+                    rendered.push(params.node.allChildrenCount);
+                    return countInnerRenderer(params);
+                },
+            },
+            rowData: [
+                { id: '1', country: 'US', amount: 10 },
+                { id: '2', country: 'US', amount: 10 },
+            ],
+        });
+        // only the group's total passes, not its leaves
+        api.setFilterModel({ amount: { filterType: 'number', type: 'greaterThan', filter: 15 } });
+        await asyncSetTimeout(0);
+        rendered.length = 0;
+
+        api.applyTransaction({ update: [{ id: '1', country: 'US', amount: 11 }] });
+        await asyncSetTimeout(0);
+
+        expect(rendered).toEqual([]);
+        expect(groupValueText(api, US)).toBe('US - 2 items');
+    });
 
     test('innerRendererSelector switches between plain text and a component as the count changes', async () => {
         const api = await createGrid({

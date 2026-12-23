@@ -19,7 +19,7 @@ import type {
 
 import { BeansContext } from '../beansContext';
 import { showJsComp } from '../jsComp';
-import { CssClasses } from '../utils';
+import { CssClasses, isMemoComponent } from '../utils';
 
 const GroupCellRenderer = forwardRef((props: GroupCellRendererParams, ref) => {
     const { registry, context } = useContext(BeansContext);
@@ -32,6 +32,7 @@ const GroupCellRenderer = forwardRef((props: GroupCellRendererParams, ref) => {
     const ctrlRef = useRef<IGroupCellRendererCtrl>();
 
     const [innerCompDetails, setInnerCompDetails] = useState<UserCompDetails>();
+    const [innerRenderKey, setInnerRenderKey] = useState<number>(0);
     const [childCount, setChildCount] = useState<string>();
     const [value, setValue] = useState<any>();
     const [cssClasses, setCssClasses] = useState<CssClasses>(() => new CssClasses());
@@ -64,6 +65,7 @@ const GroupCellRenderer = forwardRef((props: GroupCellRendererParams, ref) => {
         const compProxy: IGroupCellRenderer = {
             setInnerRenderer: (details, valueToDisplay) => {
                 setInnerCompDetails(details);
+                setInnerRenderKey((prev) => prev + 1);
                 setValue(valueToDisplay);
             },
             setChildCount: (count) => setChildCount(count),
@@ -109,6 +111,8 @@ const GroupCellRenderer = forwardRef((props: GroupCellRendererParams, ref) => {
 
     const useFwRenderer = innerCompDetails?.componentFromFramework;
     const FwRenderer = useFwRenderer ? innerCompDetails!.componentClass : undefined;
+    // memo() skips a render when only the contents of `node` changed, so it needs a new key
+    const fwRendererKey = isMemoComponent(FwRenderer) ? innerRenderKey : undefined;
     const useValue = innerCompDetails == null && value != null;
     const escapedValue = _toString(value);
 
@@ -123,7 +127,11 @@ const GroupCellRenderer = forwardRef((props: GroupCellRendererParams, ref) => {
             <span className={contractedClassName} ref={eContractedRef} aria-hidden={contractedAriaHidden}></span>
             <span className={checkboxClassName} ref={eCheckboxRef} aria-hidden={checkboxAriaHidden}></span>
             <span className="ag-group-value" ref={eValueRef}>
-                {useValue ? escapedValue : useFwRenderer ? <FwRenderer {...innerCompDetails!.params} /> : null}
+                {useValue ? (
+                    escapedValue
+                ) : useFwRenderer ? (
+                    <FwRenderer {...innerCompDetails!.params} key={fwRendererKey} />
+                ) : null}
             </span>
             <span className="ag-group-child-count">{childCount}</span>
         </span>
