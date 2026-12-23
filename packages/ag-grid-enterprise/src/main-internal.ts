@@ -51,3 +51,11 @@ export {
     AgGroupComponentSelector as _AgGroupComponentSelector,
 } from './agStack/agGroupComponent';
 export type { AgGroupComponentParams as _AgGroupComponentParams } from './agStack/agGroupComponent';
+export { AgRichSelect as _AgRichSelect } from './agStack/agRichSelect';
+export type {
+    AgRichSelectCallbacks as _AgRichSelectCallbacks,
+    AgRichSelectRendererParams as _AgRichSelectRendererParams,
+    AgRichSelectEvent as _AgRichSelectEvent,
+    AgFieldPickerValueSelectedEvent as _AgFieldPickerValueSelectedEvent,
+    AgRichSelectListRowSelectedEvent as _AgRichSelectListRowSelectedEvent,
+} from './agStack/agRichSelect';

@@ -1,7 +1,5 @@
 import type { VerticalDirection } from 'ag-stack';
 
-import { _consoleError } from 'ag-grid-community';
-
 const DEFAULT_VALUES_PAGE_SIZE = 100;
 
 interface RichSelectAsyncValuesPageParams {
@@ -33,6 +31,7 @@ interface RichSelectAsyncRequestsFeatureParams<TValue> {
     source: RichSelectAsyncValuesSource<TValue>;
     onMisconfiguredSearchSource?: () => void;
     onFirstValuesPageLoaded: () => void;
+    logError: (error: unknown) => void;
 }
 
 export interface RichSelectAsyncValuesSource<TValue> {
@@ -50,18 +49,20 @@ export function createRichSelectAsyncRequestBindings<TValue>(params: {
     useAsyncSearch?: boolean;
     onMisconfiguredSearchSource?: () => void;
     onFirstValuesPageLoaded?: () => void;
+    logError: (error: unknown) => void;
 }): {
     controller: RichSelectAsyncRequestsFeature<TValue>;
     hasPagedSource: boolean;
     onSearch?: (searchString: string) => void;
     onLoadMoreRows?: (direction?: VerticalDirection) => void;
 } {
-    const { host, source, useAsyncSearch, onMisconfiguredSearchSource, onFirstValuesPageLoaded } = params;
+    const { host, source, useAsyncSearch, onMisconfiguredSearchSource, onFirstValuesPageLoaded, logError } = params;
     const controller = new RichSelectAsyncRequestsFeature<TValue>({
         host,
         source,
         onMisconfiguredSearchSource,
         onFirstValuesPageLoaded: onFirstValuesPageLoaded ?? (() => {}),
+        logError,
     });
     const hasPagedSource = typeof source.loadValuesPage === 'function';
 
@@ -125,7 +126,7 @@ export class RichSelectAsyncRequestsFeature<TValue = any> {
         try {
             valuesPromise = source.searchValues(searchString);
         } catch (error) {
-            _consoleError('Rich Select', error);
+            this.ctrlParams.logError(error);
             if (currentRequest === this.currentSearchRequest) {
                 host.setValueList({ refresh: true, valueList: [] });
             }
@@ -148,7 +149,7 @@ export class RichSelectAsyncRequestsFeature<TValue = any> {
                     }
                 })
                 .catch((error) => {
-                    _consoleError('Rich Select', error);
+                    this.ctrlParams.logError(error);
                     if (currentRequest === this.currentSearchRequest) {
                         return [];
                     }
@@ -295,7 +296,7 @@ export class RichSelectAsyncRequestsFeature<TValue = any> {
     }
 
     private handleValuesPageError(error: unknown, requestVersion: number): void {
-        _consoleError('Rich Select', error);
+        this.ctrlParams.logError(error);
 
         if (this.destroyed || requestVersion !== this.currentValuesPageRequest) {
             return;

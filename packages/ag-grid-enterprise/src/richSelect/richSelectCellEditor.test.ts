@@ -2,8 +2,8 @@ import type { MockInstance } from 'vitest';
 
 import type { RichCellEditorParams } from 'ag-grid-community';
 
-import { AgRichSelect } from '../widgets/agRichSelect';
-import { RichSelectAsyncRequestsFeature } from './richSelectAsyncRequestsFeature';
+import { RichSelectAsyncRequestsFeature } from '../agStack/agRichSelectAsyncRequestsFeature';
+import { RichSelect } from '../widgets/richSelect';
 import { RichSelectCellEditor } from './richSelectCellEditor';
 
 type TestValue = { id: number; label: string };
@@ -85,6 +85,7 @@ function createRichSelectMock() {
                 source: params.source,
                 onMisconfiguredSearchSource: params.onMisconfiguredSearchSource,
                 onFirstValuesPageLoaded: params.onFirstValuesPageLoaded ?? (() => {}),
+                logError: vi.fn(),
             });
 
             if (params.source?.loadValuesPage) {
@@ -130,7 +131,7 @@ describe('RichSelectCellEditor', () => {
         errorSpy.mockRestore();
     });
 
-    it('builds params with required picker fields that can be consumed by AgRichSelect', () => {
+    it('builds params with required picker fields that can be consumed by RichSelect', () => {
         const editor = createEditor({
             values: [{ id: 1, label: 'one' }],
             formatValue: (value) => value?.label ?? '',
@@ -138,7 +139,7 @@ describe('RichSelectCellEditor', () => {
         });
 
         const { params } = (editor as any).buildRichSelectParams();
-        const richSelect = new AgRichSelect<TestValue>(params);
+        const richSelect = new RichSelect<TestValue>(params);
 
         expect((richSelect as any).config.pickerAriaLabelKey).toBe('ariaLabelRichSelectField');
         expect((richSelect as any).config.pickerAriaLabelValue).toBe('Rich Select Field');

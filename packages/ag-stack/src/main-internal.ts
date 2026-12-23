@@ -200,6 +200,8 @@ export {
     _symmetricDiff,
 } from './utils/array';
 export { _parseBigIntOrNull } from './utils/bigInt';
+export { ComponentInstanceGuard } from './utils/componentInstanceGuard';
+export type { ComponentInstanceClaim } from './utils/componentInstanceGuard';
 export {
     _getMaxDivHeight,
     _getTabIndex,

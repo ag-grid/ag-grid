@@ -1,14 +1,12 @@
-import { RefPlaceholder, _addManagedElementListeners } from 'ag-stack';
-
-import type { ElementParams } from 'ag-grid-community';
-import { Component } from 'ag-grid-community';
+import type { AgBeanCollection, AgElementParams, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
+import { AgAbstractComponent, RefPlaceholder, _addManagedElementListeners } from 'ag-stack';
 
 interface PillConfig {
     onKeyDown?: (e?: KeyboardEvent) => void;
     onButtonClick?: (e?: MouseEvent) => void;
 }
 
-const AgPillElement: ElementParams = {
+const AgPillElement: AgElementParams<never> = {
     tag: 'div',
     cls: 'ag-pill',
     role: 'option',
@@ -26,7 +24,21 @@ const AgPillElement: ElementParams = {
         },
     ],
 };
-export class AgPill extends Component {
+export class AgPill<
+    TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
+    TProperties extends BaseProperties,
+    TGlobalEvents extends BaseEvents,
+    TCommon,
+    TPropertiesService extends IPropertiesService<TProperties>,
+    TComponentSelectorType extends string,
+> extends AgAbstractComponent<
+    TBeanCollection,
+    TProperties,
+    TGlobalEvents,
+    TCommon,
+    TPropertiesService,
+    TComponentSelectorType
+> {
     private readonly eText: HTMLElement = RefPlaceholder;
     private readonly eButton: HTMLElement = RefPlaceholder;
 

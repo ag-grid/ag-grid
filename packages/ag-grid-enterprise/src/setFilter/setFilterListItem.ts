@@ -1,5 +1,6 @@
-import type { ITooltipFeature } from 'ag-stack';
+import type { ComponentInstanceClaim, ITooltipFeature } from 'ag-stack';
 import {
+    ComponentInstanceGuard,
     RefPlaceholder,
     _addManagedElementListeners,
     _getAriaLabelWithState,
@@ -17,7 +18,6 @@ import {
 import type {
     AgColumn,
     AgEvent,
-    ComponentInstanceClaim,
     ElementParams,
     FilterDisplayParams,
     GridCheckbox,
@@ -31,7 +31,6 @@ import type {
 import {
     AgCheckboxSelector,
     Component,
-    ComponentInstanceGuard,
     _addGridCommonParams,
     _createElement,
     _createIcon,
