@@ -120,6 +120,7 @@ export {
 } from './theming/styledRoot';
 export type { _ThemeHooks, _ThemeType } from './theming/themeHooks';
 export { _asThemeImpl, createSharedTheme, ThemeImpl } from './theming/themeImpl';
+export type { SharedThemeOptions } from './theming/themeImpl';
 export type { ThemeLogger } from './theming/themeLogger';
 export {
     colorValueToCss,
@@ -129,7 +130,7 @@ export {
     imageValueToCss,
     paramValueToCss,
 } from './theming/themeTypeUtils';
-export type { ParamType } from './theming/themeTypeUtils';
+export type { AdditionalParamTypes, ParamType, ParamValueToCss } from './theming/themeTypeUtils';
 export { _themePartFeatures } from './theming/themeTypes';
 export {
     accentColor,
@@ -199,6 +200,8 @@ export {
     _symmetricDiff,
 } from './utils/array';
 export { _parseBigIntOrNull } from './utils/bigInt';
+export { ComponentInstanceGuard } from './utils/componentInstanceGuard';
+export type { ComponentInstanceClaim } from './utils/componentInstanceGuard';
 export {
     _getMaxDivHeight,
     _getTabIndex,
@@ -209,11 +212,13 @@ export {
     _isRealCssEngine,
 } from './utils/browser';
 export {
+    _compareDateTimeInstants,
     _dateToFormattedString,
     _getDateParts,
     _isValidDate,
     _isValidDateTime,
     _parseDateTimeFromString,
+    _parseDateTimeInstant,
     _serialiseDate,
     MONTHS,
 } from './utils/date';

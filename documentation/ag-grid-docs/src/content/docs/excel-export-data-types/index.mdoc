@@ -75,17 +75,16 @@ Note that:
 
 - For `Boolean` cells, use `1` for true and `0` for false. The exporter also converts `'true'` and `'false'` to `1` and `0` regardless of case.
 - When you provide a `numberFormat`, the value gets exported as a number using the format provided. You can set the decimal places, format negative values differently and change the exported value color based on the value.
-- When using dataType: 'DateTime', the date time format for Excel is `yyyy-mm-ddThh:MM:ss.mmm:`
-- If you try to export a value that is not compatible with the underlying data type Excel will display an error when opening the file.
+- If a value is incompatible with `Number`, `Boolean`, `DateTime` or `Error`, the exporter warns and writes the value as text.
 - When using `dataType: 'DateTime'` Excel doesn't format the resultant value, in this example it shows `39923`. You need to add the formatting inside Excel. You can see a better example of how to handle Date Formatting in the [Dates](./excel-export-data-types/#dates) section below.
 
 {% gridExampleRunner title="Excel Data Types" name="excel-export-data-types"  exampleHeight=200 /%}
 
 ## Dates
 
-When exporting dates to Excel format, you should use an Excel Style with `dataType="DateTime"`. The DateTime format only accepts dates in ISO Format, so all date values need to be provided in the `yyyy-mm-ddThh:mm:ss` format.
+Use an Excel Style with `dataType: 'DateTime'` for JavaScript `Date` objects or ISO date strings. The exporter preserves the local date and time, including milliseconds, without adding a timezone. Valid ISO strings are exported unchanged.
 
-If your date values are not in ISO format, please use the `processCellCallback` method to convert them. As demonstrated in example above, by default Excel displays these date values as numbers. To format these numbers like regular dates in Excel, please enter a numberFormat value containing the desired date value format in the Excel Style as shown below:
+For other date strings, use `processCellCallback` to convert them to ISO format. Set `numberFormat` to control how Excel displays the dates:
 
 ```{% frameworkTransform=true %}
 const gridOptions = {

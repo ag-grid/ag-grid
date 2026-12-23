@@ -1,6 +1,6 @@
 import { RefPlaceholder } from 'ag-stack';
 
-import type { BeanCollection } from 'ag-grid-community';
+import type { BeanCollection, ElementParams } from 'ag-grid-community';
 import { Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -11,6 +11,8 @@ import { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
 import type { FormatPanelOptions } from '../formatPanel';
 import { ChartTitlePanel } from './chartTitlePanel';
 import { TitlePanel } from './titlePanel';
+
+const TitlesPanelElement: ElementParams = { tag: 'div', children: [{ tag: 'ag-group-component', ref: 'titleGroup' }] };
 
 export class TitlesPanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -65,13 +67,7 @@ export class TitlesPanel extends Component {
                 ...axisTitlePanels,
             ],
         };
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="titleGroup"></ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector],
-            { titleGroup: titleGroupParams }
-        );
+        this.setTemplate(TitlesPanelElement, [AgGroupComponentSelector], { titleGroup: titleGroupParams });
         registerGroupComponent(this.titleGroup);
     }
 }

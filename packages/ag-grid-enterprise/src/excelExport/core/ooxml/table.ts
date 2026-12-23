@@ -1,18 +1,12 @@
-import { _escapeString } from 'ag-stack/core';
-
 import { SPREADSHEET_NAMESPACE } from '../assets/excelConstants';
-import { getExcelColumnName, sanitizeTableName } from '../assets/excelUtils';
+import { escapeExcelAttribute, getExcelColumnName } from '../assets/excelUtils';
 import type { XmlTreeElement } from '../assets/xmlFactory';
 import type { OoxmlTable } from '../workbookTypes';
-
-export function getTableDisplayName(displayName: string, index: number): string {
-    return index ? `${displayName}_${index + 1}` : displayName;
-}
 
 const tableFactory = {
     getTemplate(dataTable: OoxmlTable, idx: number, displayNameToUse: string): XmlTreeElement {
         const {
-            name,
+            hideHeader,
             columns,
             rowRange,
             showRowStripes,
@@ -20,27 +14,24 @@ const tableFactory = {
             showFilterButtons,
             highlightFirstColumn,
             highlightLastColumn,
-        } = dataTable || {};
-
-        const noRows = !rowRange || rowRange[0] - rowRange[1] === 0;
-        if (!dataTable || !name || !Array.isArray(columns) || !columns.length || noRows) {
-            return { name: 'table' };
-        }
-
-        const filterColumns = columns.map((col: string, idx: number) => ({
-            name: 'filterColumn',
-            properties: {
-                rawMap: {
-                    colId: idx.toString(), // for filters, this should start with 0
-                    hiddenButton: showFilterButtons[idx] ? 0 : 1,
-                },
-            },
-        }));
+        } = dataTable;
 
         const firstCell = `A${rowRange[0]}`;
         const lastCell = `${getExcelColumnName(columns.length)}${rowRange[1]}`;
         const ref = `${firstCell}:${lastCell}`;
         const id: string = `${idx + 1}`;
+
+        const filters: XmlTreeElement[] = [];
+        if (!hideHeader) {
+            filters.push({
+                name: 'autoFilter',
+                properties: { rawMap: { ref } },
+                children: showFilterButtons.map((visible, index) => ({
+                    name: 'filterColumn',
+                    properties: { rawMap: { colId: index, hiddenButton: visible ? 0 : 1 } },
+                })),
+            });
+        }
 
         return {
             name: 'table',
@@ -54,20 +45,13 @@ const tableFactory = {
                     name: displayNameToUse,
                     displayName: displayNameToUse,
                     ref,
+                    headerRowCount: hideHeader ? 0 : undefined,
                     totalsRowShown: 0,
                     id,
                 },
             },
             children: [
-                {
-                    name: 'autoFilter',
-                    properties: {
-                        rawMap: {
-                            ref,
-                        },
-                    },
-                    children: filterColumns,
-                },
+                ...filters,
                 {
                     name: 'tableColumns',
                     properties: {
@@ -84,7 +68,7 @@ const tableFactory = {
                         properties: {
                             rawMap: {
                                 id: (idx + 1).toString(),
-                                name: _escapeString(sanitizeTableName(col)),
+                                name: escapeExcelAttribute(col),
                                 dataCellStyle: 'Normal',
                             },
                         },

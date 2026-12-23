@@ -24,7 +24,13 @@ export type {
     IPropertiesChangedSource,
 } from './interfaces/iProperties';
 export type { BaseCoreProperties } from './interfaces/baseCoreProperties';
-export { _isValidDate, _parseDateTimeFromString, _serialiseDate } from './utils/date';
+export {
+    _compareDateTimeInstants,
+    _isValidDate,
+    _parseDateTimeFromString,
+    _parseDateTimeInstant,
+    _serialiseDate,
+} from './utils/date';
 export { _getOwn } from './utils/generic';
 export { _camelCaseToHumanText, _escapeString, _splitBracketed } from './utils/string';
 export type { IconValue } from './interfaces/iIcon';

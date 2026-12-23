@@ -1,4 +1,4 @@
-import type { GridToggleButton } from 'ag-grid-community';
+import type { ElementParams, GridToggleButton } from 'ag-grid-community';
 import { AgToggleButton } from 'ag-grid-community';
 
 import { AgGroupComponent } from '../../../../agStack/agGroupComponent';
@@ -6,6 +6,8 @@ import type { ChartController } from '../../chartController';
 import type { ColState } from '../../model/chartDataModel';
 import type { ChartOptionsService } from '../../services/chartOptionsService';
 import { DragDataPanel } from './dragDataPanel';
+
+const SeriesDataPanelElement: ElementParams = { tag: 'div', attrs: { id: 'seriesGroup' } };
 
 export class SeriesDataPanel extends DragDataPanel {
     private pairedModeToggle?: GridToggleButton;
@@ -19,7 +21,7 @@ export class SeriesDataPanel extends DragDataPanel {
         private readonly valueCols: ColState[],
         private readonly isOpen?: boolean
     ) {
-        super(chartController, allowMultipleSelect, maxSelection, /* html */ `<div id="seriesGroup"></div>`);
+        super(chartController, allowMultipleSelect, maxSelection, SeriesDataPanelElement);
     }
 
     public postConstruct() {

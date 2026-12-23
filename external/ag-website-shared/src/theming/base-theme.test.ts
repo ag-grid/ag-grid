@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { getEffectiveParts } from './base-theme';
 
 const ignore = () => {};
-const emptyTheme = createSharedTheme({ error: ignore, warn: ignore, preInitErr: ignore });
+const emptyTheme = createSharedTheme({ themeLogger: { error: ignore, warn: ignore, preInitErr: ignore } });
 
 describe('getEffectiveParts', () => {
     it('keeps the last part of each feature and every part without one, as the theme renders them', () => {

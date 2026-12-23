@@ -8,7 +8,9 @@ import type {
     GridSerializingParams,
 } from 'ag-grid-community';
 
+import { formatExcelDate } from '../../core/assets/excelUtils';
 import type { ExcelAdapter } from '../gridAdapterTypes';
+import { toExcelDate } from './utils/excelDate';
 
 type ExcelCellConfig = Pick<ExcelExportParams, 'autoConvertFormulas'> & Pick<GridSerializingParams, 'log'>;
 
@@ -33,33 +35,42 @@ export class ExcelCellAdapter implements ExcelAdapter<ExcelCellInput, AdaptedCel
     public adapt(input: ExcelCellInput): AdaptedCellValue {
         const { style } = input;
         let { value } = input;
-        const type =
-            input.source === 'custom'
-                ? getCustomCellType(this.config, input.declaredType, input.value, style)
-                : (input.type ?? getDataTypeForValue(input.rawValue));
-
-        if (input.source === 'grid' && !style?.dataType && type === 's' && input.valueFormatted != null) {
-            value = input.valueFormatted;
+        let inferredType: ExcelOOXMLDataType | undefined;
+        if (input.source === 'grid') {
+            inferredType = input.type ?? getDataTypeForValue(input.rawValue);
+            if (!style?.dataType && inferredType === 's' && input.valueFormatted != null) {
+                value = input.valueFormatted;
+            }
         }
 
-        return convertCellValue(getTypeFromStyle(this.config, style, value) ?? type, value);
+        if (value == null || value === '') {
+            return { type: 'empty', value: null, escaped: false };
+        }
+        if (isFormula(this.config, value)) {
+            return convertCellValue('f', value);
+        }
+        const styleType = getNamedDataType(style?.dataType);
+        if (style?.dataType && !styleType) {
+            this.config.log.warn(162, { id: style.id, dataType: style.dataType });
+        }
+        const declaredType = styleType ? style?.dataType : input.source === 'custom' ? input.declaredType : undefined;
+        if (!declaredType) {
+            return convertCellValue(inferredType ?? getDataTypeForValue(value), value);
+        }
+        const type = styleType ?? getNamedDataType(declaredType) ?? declaredType;
+        if (type === 'd' && input.source === 'grid' && input.rawValue instanceof Date) {
+            const date = toExcelDate(input.rawValue);
+            value = Number.isFinite(date.getTime()) ? formatExcelDate(date) : String(input.rawValue);
+        }
+        const cellType = validateCellType(type, value);
+        if (!cellType) {
+            this.config.log.warn(364, { dataType: declaredType });
+        }
+        return convertCellValue(cellType ?? 's', value);
     }
 }
 
-function getCustomCellType(
-    config: ExcelCellConfig,
-    declaredType: ExcelData['type'] | undefined,
-    value: string,
-    style: ExcelStyle | null
-): ExcelOOXMLDataType {
-    if (value === '') {
-        return 'empty';
-    }
-
-    if (declaredType == null) {
-        return getDataTypeForValue(value);
-    }
-    const type = getNamedDataType(declaredType) ?? declaredType;
+function validateCellType(type: ExcelData['type'], value: string): ExcelOOXMLDataType | undefined {
     switch (type) {
         case 's':
         case 'str':
@@ -67,7 +78,7 @@ function getCustomCellType(
         case 'f':
             return type;
         case 'n':
-            if (isNumerical(value)) {
+            if (typeof value === 'number' ? Number.isFinite(value) : isNumerical(value)) {
                 return type;
             }
             break;
@@ -92,11 +103,7 @@ function getCustomCellType(
             return getDataTypeForValue(value);
     }
 
-    // a style or automatic formula conversion can supersede an incompatible declaration.
-    if (!isFormula(config, value) && !getNamedDataType(style?.dataType)) {
-        config.log.warn(364, { dataType: declaredType });
-    }
-    return 's';
+    return undefined;
 }
 
 function getDataTypeForValue(valueForCell?: any): ExcelOOXMLDataType {
@@ -116,26 +123,6 @@ function getDataTypeForValue(valueForCell?: any): ExcelOOXMLDataType {
         // no need to handle - error thrown to avoid type conversion
     }
     return dataType;
-}
-
-function getTypeFromStyle(
-    config: ExcelCellConfig,
-    style: ExcelStyle | null,
-    value: string | null
-): ExcelOOXMLDataType | null {
-    if (isFormula(config, value)) {
-        return 'f';
-    }
-
-    if (style?.dataType) {
-        const type = getNamedDataType(style.dataType);
-        if (type) {
-            return type;
-        }
-        config.log.warn(162, { id: style.id, dataType: style.dataType });
-    }
-
-    return null;
 }
 
 function getNamedDataType(type?: string): ExcelOOXMLDataType | undefined {
@@ -189,10 +176,10 @@ function isFormula(config: ExcelCellConfig, value: string | null) {
     return _isExpressionString(String(value));
 }
 
-function convertCellValue(type: ExcelOOXMLDataType, value: string | null): AdaptedCellValue {
+function convertCellValue(type: ExcelOOXMLDataType, value: string): AdaptedCellValue {
     let escaped = false;
 
-    if (value == null || value === '' || type === 'empty') {
+    if (type === 'empty') {
         return { type: 'empty', value: null, escaped: false };
     }
 

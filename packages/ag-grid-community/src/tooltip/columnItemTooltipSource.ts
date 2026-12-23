@@ -30,7 +30,7 @@ export class ColumnItemTooltipSource extends ColumnHeaderTooltipSource {
         return this.eLabel;
     }
 
-    public getTextElement(): HTMLElement | undefined {
+    public override getTextElement(): HTMLElement | undefined {
         return this.host.getTooltipTextElement();
     }
 

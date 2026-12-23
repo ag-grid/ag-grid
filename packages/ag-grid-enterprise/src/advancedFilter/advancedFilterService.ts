@@ -356,10 +356,6 @@ export class AdvancedFilterService extends BeanStub implements NamedBean, IAdvan
         return expressionParser;
     }
 
-    public getAppliedExpressionDisplayValue(): string | null {
-        return this.appliedExpression;
-    }
-
     private applyExpressionFromParser(
         expressionParser: FilterExpressionParser | null,
         expression: string | null

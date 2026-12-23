@@ -19,7 +19,7 @@ import {
     setupAgTestIds,
 } from 'ag-grid-community';
 import type { CellRendererSelectorResult, ColDef, ColGroupDef, GridApi } from 'ag-grid-community';
-import { FormulaModule, RowGroupingModule } from 'ag-grid-enterprise';
+import { FindModule, FormulaModule, RowGroupingModule } from 'ag-grid-enterprise';
 import { AgGridReact } from 'ag-grid-react';
 import type {
     CustomCellRendererProps,
@@ -346,6 +346,196 @@ describe('Tooltips (React)', () => {
             vi.restoreAllMocks();
         }
     });
+
+    test('whenTruncated checks the current React renderer and group inner renderer on hover', async () => {
+        const measure = vi.fn<() => boolean | undefined>();
+        const Renderer = ({ value, setTooltipTruncationCheck }: CustomCellRendererProps) => {
+            useEffect(() => setTooltipTruncationCheck(measure), []);
+            return <span>{value}</span>;
+        };
+        const row = { name: 'Alice', group: 'Australia' };
+        const { container } = render(
+            <React.StrictMode>
+                <AgGridReact
+                    columnDefs={[
+                        { field: 'name', cellRenderer: Renderer },
+                        {
+                            field: 'group',
+                            cellRenderer: 'agGroupCellRenderer',
+                            cellRendererParams: { innerRenderer: Renderer },
+                        },
+                    ]}
+                    defaultColDef={{ tooltip: true }}
+                    rowData={[row]}
+                    enableBrowserTooltips
+                    tooltipShowMode="whenTruncated"
+                />
+            </React.StrictMode>
+        );
+
+        const group = await waitFor(() => getByTestId(container, agTestIdFor.cell('0', 'group')));
+        await waitFor(() => expect(group).toHaveTextContent(row.group));
+        expect(measure).not.toHaveBeenCalled();
+        for (const field of ['name', 'group'] as const) {
+            const cell = getByTestId(container, agTestIdFor.cell('0', field));
+            for (const truncated of [false, true, undefined]) {
+                measure.mockReturnValue(truncated);
+                fireEvent.mouseEnter(cell);
+                expect(cell).toHaveAttribute('title', truncated === false ? '' : row[field]);
+                fireEvent.mouseLeave(cell);
+            }
+        }
+    });
+
+    describe('truncation checks of replaced renderers', () => {
+        const checkTitle = (cell: HTMLElement, expected: string) => {
+            fireEvent.mouseEnter(cell);
+            expect(cell).toHaveAttribute('title', expected);
+            fireEvent.mouseLeave(cell);
+        };
+
+        test('removing a JS renderer keeps the check of the React renderer that replaced it', async () => {
+            class JsRenderer {
+                private readonly eGui = document.createElement('span');
+                public init(params: CustomCellRendererProps): void {
+                    this.eGui.textContent = params.value;
+                    params.setTooltipTruncationCheck(() => false);
+                }
+                public getGui(): HTMLElement {
+                    return this.eGui;
+                }
+                public refresh(): boolean {
+                    return false;
+                }
+            }
+            // an unmeasured tooltip shows, so only a surviving `false` hides it
+            let api!: GridApi;
+            const measure = vi.fn(() => false);
+            const ReactRenderer = ({ value, setTooltipTruncationCheck }: CustomCellRendererProps) => {
+                useEffect(() => setTooltipTruncationCheck(measure), []);
+                return <b>{value}</b>;
+            };
+            const { container } = render(
+                <AgGridReact
+                    columnDefs={[
+                        {
+                            field: 'value',
+                            tooltip: true,
+                            cellRendererSelector: ({ value }) => ({
+                                component: value === 'old' ? JsRenderer : ReactRenderer,
+                            }),
+                        },
+                    ]}
+                    rowData={[{ value: 'old' }]}
+                    enableBrowserTooltips
+                    tooltipShowMode="whenTruncated"
+                    onGridReady={(event) => (api = event.api)}
+                />
+            );
+            const cell = await waitFor(() => getByTestId(container, agTestIdFor.cell('0', 'value')));
+            await waitFor(() => expect(cell).toHaveTextContent('old'));
+            await act(async () => {
+                api.getDisplayedRowAtIndex(0)!.setDataValue('value', 'new');
+            });
+            await waitFor(() => expect(cell.querySelector('b')).toHaveTextContent('new'));
+            checkTitle(cell, '');
+            expect(measure).toHaveBeenCalled();
+        });
+
+        test('a deferred renderer does not keep the check of its loading renderer', async () => {
+            const registerLoading = vi.fn();
+            const LoadingRenderer = ({ setTooltipTruncationCheck }: CustomCellRendererProps) => {
+                useEffect(() => {
+                    registerLoading();
+                    setTooltipTruncationCheck(() => false);
+                }, []);
+                return <i>Loading</i>;
+            };
+            const DeferredRenderer = ({ value }: CustomCellRendererProps) => <b>{value}</b>;
+            const { container } = render(
+                <React.StrictMode>
+                    <AgGridReact
+                        columnDefs={[
+                            {
+                                field: 'value',
+                                tooltip: true,
+                                cellRenderer: DeferredRenderer,
+                                cellRendererParams: { deferRender: true },
+                                loadingCellRenderer: LoadingRenderer,
+                            },
+                        ]}
+                        rowData={[{ value: 'Deferred' }]}
+                        enableBrowserTooltips
+                        tooltipShowMode="whenTruncated"
+                    />
+                </React.StrictMode>
+            );
+            const cell = await waitFor(() => getByTestId(container, agTestIdFor.cell('0', 'value')));
+            await waitFor(() => expect(cell.querySelector('b')).toHaveTextContent('Deferred'));
+            expect(registerLoading).toHaveBeenCalled();
+            checkTitle(cell, 'Deferred');
+        });
+    });
+
+    test('whenTruncated measures the default label of a React group cell', async () => {
+        const { container } = render(
+            <React.StrictMode>
+                <AgGridReact
+                    columnDefs={[{ field: 'country', tooltip: true, cellRenderer: 'agGroupCellRenderer' }]}
+                    rowData={[{ country: 'Australia' }]}
+                    enableBrowserTooltips
+                    tooltipShowMode="whenTruncated"
+                />
+            </React.StrictMode>
+        );
+        const cell = await waitFor(() => getByTestId(container, agTestIdFor.cell('0', 'country')));
+        await waitFor(() => expect(cell).toHaveTextContent('Australia'));
+        for (const truncated of [false, true]) {
+            setTruncated(cell.querySelector<HTMLElement>('.ag-group-value')!, truncated);
+            fireEvent.mouseEnter(cell);
+            expect(cell).toHaveAttribute('title', truncated ? 'Australia' : '');
+            fireEvent.mouseLeave(cell);
+        }
+    });
+
+    test.each(['singleColumn', 'groupRows'] as const)(
+        'native group titles measure the current Find highlight after StrictMode renders (%s)',
+        async (groupDisplayType) => {
+            let api!: GridApi;
+            const { container } = render(
+                <React.StrictMode>
+                    <AgGridReact
+                        modules={[FindModule]}
+                        columnDefs={[{ field: 'country', rowGroup: true, hide: true }, { field: 'athlete' }]}
+                        rowData={[{ country: 'Australia', athlete: 'Alice' }]}
+                        groupDisplayType={groupDisplayType}
+                        findSearchValue="Aus"
+                        enableBrowserTooltips
+                        tooltipShowMode="auto"
+                        onGridReady={(event) => (api = event.api)}
+                    />
+                </React.StrictMode>
+            );
+
+            const checkTitle = async (match: string, truncated: boolean) => {
+                await waitFor(() => expect(container.querySelector('.ag-find-match')).toHaveTextContent(match));
+                const label = container.querySelector<HTMLElement>('.ag-group-value')!;
+                const source = label.closest<HTMLElement>(
+                    groupDisplayType === 'groupRows' ? '.ag-full-width-row' : '.ag-cell'
+                )!;
+                setTruncated(label, false);
+                setTruncated(label.querySelector<HTMLElement>('.ag-find-cell')!, truncated);
+                fireEvent.mouseEnter(source);
+                expect(source).toHaveAttribute('title', truncated ? 'Australia' : '');
+                fireEvent.mouseLeave(source);
+            };
+
+            await checkTitle('Aus', true);
+            await act(async () => api.setGridOption('findSearchValue', 'lia'));
+            await checkTitle('lia', false);
+            await checkTitle('lia', true);
+        }
+    );
 
     test("a custom header's setTooltip reads shouldDisplay at each hover after StrictMode mounts it, and a later setTooltip replaces it", async () => {
         let display = false;

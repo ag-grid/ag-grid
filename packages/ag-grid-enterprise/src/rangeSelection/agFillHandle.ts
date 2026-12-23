@@ -27,6 +27,7 @@ import {
 } from 'ag-grid-community';
 
 import { AbstractSelectionHandle, SelectionHandleType } from './abstractSelectionHandle';
+import { getDateFillValue } from './dateFillSeries';
 import type { OverlayRect } from './rangeRowOverlays';
 import type { RangeService } from './rangeService';
 import { findLineByLeastSquares } from './utils';
@@ -419,18 +420,25 @@ export class AgFillHandle extends AbstractSelectionHandle {
                 );
                 withinInitialRange = updateInitialSet();
             } else {
-                const { value, fromUserFunction, sourceCol, sourceRowNode, includeUnchangedValue, skipCell } =
-                    this.processValues({
-                        event: e,
-                        values: currentValues,
-                        initialValues,
-                        initialNonAggregatedValues,
-                        initialFormattedValues,
-                        col,
-                        rowNode,
-                        previousRowNode,
-                        idx: idx++,
-                    });
+                const {
+                    value,
+                    fromUserFunction,
+                    typedValue,
+                    sourceCol,
+                    sourceRowNode,
+                    includeUnchangedValue,
+                    skipCell,
+                } = this.processValues({
+                    event: e,
+                    values: currentValues,
+                    initialValues,
+                    initialNonAggregatedValues,
+                    initialFormattedValues,
+                    col,
+                    rowNode,
+                    previousRowNode,
+                    idx: idx++,
+                });
 
                 valueSourceCol = sourceCol ?? col;
                 valueSourceRowNode = sourceRowNode ?? rowNode;
@@ -440,7 +448,7 @@ export class AgFillHandle extends AbstractSelectionHandle {
                 if (!skipValue && col.isCellEditable(rowNode)) {
                     const cellValue = valueSvc.getValue(col, rowNode, 'edit');
 
-                    if (!fromUserFunction) {
+                    if (!fromUserFunction && !typedValue) {
                         if (sourceCol) {
                             const sourceColDef = sourceCol.colDef;
                             if (sourceColDef.useValueFormatterForExport !== false && sourceColDef.valueFormatter) {
@@ -531,12 +539,14 @@ export class AgFillHandle extends AbstractSelectionHandle {
     }): {
         value: any;
         fromUserFunction: boolean;
+        /** The value already has the column's type, so it is written without the format/parse round trip. */
+        typedValue?: boolean;
         sourceCol?: AgColumn;
         sourceRowNode?: RowNode;
         includeUnchangedValue?: boolean;
         skipCell?: boolean;
     } {
-        const { formula, valueSvc } = this.beans;
+        const { formula, valueSvc, dataTypeSvc } = this.beans;
         const {
             event,
             values,
@@ -591,6 +601,18 @@ export class AgFillHandle extends AbstractSelectionHandle {
             } else if (userResult !== false) {
                 return { value: userResult, fromUserFunction: true };
             }
+        }
+
+        const step = this.isUp || this.isLeft ? -1 : 1;
+        const dateValue = getDateFillValue({
+            dataTypeSvc,
+            column: col,
+            values,
+            sourceCount: initialValues.length,
+            altStep: event.altKey ? step : undefined,
+        });
+        if (dateValue !== undefined) {
+            return { value: dateValue, fromUserFunction: false, typedValue: true };
         }
 
         const isNumeric = (v: any) =>

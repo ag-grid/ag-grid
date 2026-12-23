@@ -13,7 +13,7 @@ import {
     _setDisplayed,
 } from 'ag-stack';
 
-import type { BeanCollection } from 'ag-grid-community';
+import type { BeanCollection, ElementParams } from 'ag-grid-community';
 import { Component, _createElement, _createIconNoSpan } from 'ag-grid-community';
 
 import type { ChartController } from '../../chartController';
@@ -25,6 +25,38 @@ type AnimationDirection = 'left' | 'right';
 
 /** Matches the `ag-animating` slide transition; a palette change is ignored until it ends. */
 const PALETTE_SLIDE_DURATION = FAST_TEST_TIMINGS ? 0 : 300;
+
+const ChartSettingsPanelElement: ElementParams = {
+    tag: 'div',
+    cls: 'ag-chart-settings-wrapper',
+    children: [
+        {
+            tag: 'div',
+            ref: 'eMiniChartsContainer',
+            cls: 'ag-chart-settings-mini-charts-container ag-scrollable-container',
+        },
+        {
+            tag: 'div',
+            ref: 'eNavBar',
+            cls: 'ag-chart-settings-nav-bar',
+            children: [
+                {
+                    tag: 'div',
+                    ref: 'ePrevBtn',
+                    cls: 'ag-chart-settings-prev',
+                    children: [{ tag: 'button', ref: 'ePrevButton', cls: 'ag-button ag-chart-settings-prev-button' }],
+                },
+                { tag: 'div', ref: 'eCardSelector', cls: 'ag-chart-settings-card-selector' },
+                {
+                    tag: 'div',
+                    ref: 'eNextBtn',
+                    cls: 'ag-chart-settings-next',
+                    children: [{ tag: 'button', ref: 'eNextButton', cls: 'ag-button ag-chart-settings-next-button' }],
+                },
+            ],
+        },
+    ],
+};
 
 export class ChartSettingsPanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -51,18 +83,7 @@ export class ChartSettingsPanel extends Component {
     private isAnimating: boolean;
 
     constructor(private readonly chartController: ChartController) {
-        super(/* html */ `<div class="ag-chart-settings-wrapper">
-            <div data-ref="eMiniChartsContainer" class="ag-chart-settings-mini-charts-container ag-scrollable-container"></div>
-            <div data-ref="eNavBar" class="ag-chart-settings-nav-bar">
-                <div data-ref="ePrevBtn" class="ag-chart-settings-prev">
-                    <button type="button" data-ref="ePrevButton" class="ag-button ag-chart-settings-prev-button"></button>
-                </div>
-                <div data-ref="eCardSelector" class="ag-chart-settings-card-selector"></div>
-                <div data-ref="eNextBtn" class="ag-chart-settings-next">
-                    <button type="button" data-ref="eNextButton" class="ag-button ag-chart-settings-next-button"></button>
-                </div>
-            </div>
-        </div>`);
+        super(ChartSettingsPanelElement);
     }
 
     public postConstruct() {
