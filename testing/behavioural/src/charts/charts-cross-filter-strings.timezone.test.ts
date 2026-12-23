@@ -230,6 +230,8 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
                                 const [day, month, year] = (value ?? '').split('/').map(Number);
                                 return year ? new Date(year, month - 1, day) : undefined;
                             },
+                            dateFormatter: (value: Date | undefined) => value?.toLocaleDateString('en-GB'),
+                            valueFormatter: ({ value }) => value ?? '',
                         } as DataTypeDefinition,
                     },
                 }
