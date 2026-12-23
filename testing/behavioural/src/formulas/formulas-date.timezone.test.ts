@@ -5,7 +5,7 @@ import type { ColDef, DataTypeDefinition, GridApi, GridOptions } from 'ag-grid-c
 import { ClientSideRowModelModule, CsvExportModule } from 'ag-grid-community';
 import { CalculatedColumnsModule, FormulaModule } from 'ag-grid-enterprise';
 
-import { DATE_STRINGS, local, localIso } from '../date-lock-in-utils';
+import { DATE_STRINGS, DST_TIMES, local, localIso } from '../date-lock-in-utils';
 import { describeInTimezones } from '../timezone-test-utils';
 
 const NOW = '2020-10-10T23:30:00Z';
@@ -49,52 +49,115 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
     }
 
     // AG-19889
-    (timezone === 'UTC' || timezone === 'Asia/Kolkata' ? it : it.fails)(
-        'date arithmetic uses calendar days',
-        async () => {
-            vi.useFakeTimers({ toFake: ['Date'] });
-            vi.setSystemTime(new Date(NOW));
-            const { raw, iso, formatted } = await createFormulaGrid({
-                a: { value: local(2020, 9, 1) },
-                b: { value: local(2020, 11, 30) },
-                today: { value: '=TODAY()' },
-                todayPlusOne: { value: '=TODAY()+1' },
-                aPlus90: { value: `=${A}+90` },
-                bMinus90: { value: `=${B}-90` },
-                bMinusA: { value: `=${B}-${A}` },
-                sumAOne: { value: `=SUM(${A},1)` },
-                bAfterA: { value: `=${B}>${A}` },
-                typedDate: { value: `=${A}+90`, cellDataType: 'date' },
-                typedDateTime: { value: `=${A}+90`, cellDataType: 'dateTime' },
-            });
-            const today = new Date(NOW);
-            today.setHours(0, 0, 0, 0);
-            const tomorrow = new Date(today);
-            tomorrow.setDate(today.getDate() + 1);
-            const expected = {
-                today: today.toISOString(),
-                todayPlusOne: tomorrow.toISOString(),
-                aPlus90: local(2020, 11, 30).toISOString(),
-                bMinus90: local(2020, 9, 1).toISOString(),
-                bMinusA: 90,
-                sumAOne: local(2020, 9, 2).toISOString(),
-                formattedDate: '2020-11-30',
-                formattedDateTime: '2020-11-30T00:00:00',
-            };
-            expect({
-                today: iso('today'),
-                todayPlusOne: iso('todayPlusOne'),
-                aPlus90: iso('aPlus90'),
-                bMinus90: iso('bMinus90'),
-                bMinusA: raw('bMinusA'),
-                sumAOne: iso('sumAOne'),
-                formattedDate: formatted('typedDate'),
-                formattedDateTime: formatted('typedDateTime'),
-            }).toEqual(expected);
-            expect(raw('bAfterA')).toBe(true);
-            expect(formatted('aPlus90')).toBe('2020-11-30');
-        }
-    );
+    it('date arithmetic uses calendar days', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(NOW));
+        const { raw, iso, formatted } = await createFormulaGrid({
+            a: { value: local(2020, 9, 1) },
+            b: { value: local(2020, 11, 30) },
+            today: { value: '=TODAY()' },
+            todayPlusOne: { value: '=TODAY()+1' },
+            aPlus90: { value: `=${A}+90` },
+            bMinus90: { value: `=${B}-90` },
+            bMinusA: { value: `=${B}-${A}` },
+            sumAOne: { value: `=SUM(${A},1)` },
+            bAfterA: { value: `=${B}>${A}` },
+            typedDate: { value: `=${A}+90`, cellDataType: 'date' },
+            typedDateTime: { value: `=${A}+90`, cellDataType: 'dateTime' },
+        });
+        const today = new Date(NOW);
+        today.setHours(0, 0, 0, 0);
+        const tomorrow = new Date(today);
+        tomorrow.setDate(today.getDate() + 1);
+        const expected = {
+            today: today.toISOString(),
+            todayPlusOne: tomorrow.toISOString(),
+            aPlus90: local(2020, 11, 30).toISOString(),
+            bMinus90: local(2020, 9, 1).toISOString(),
+            bMinusA: 90,
+            sumAOne: local(2020, 9, 2).toISOString(),
+            formattedDate: '2020-11-30',
+            formattedDateTime: '2020-11-30T00:00:00',
+        };
+        expect({
+            today: iso('today'),
+            todayPlusOne: iso('todayPlusOne'),
+            aPlus90: iso('aPlus90'),
+            bMinus90: iso('bMinus90'),
+            bMinusA: raw('bMinusA'),
+            sumAOne: iso('sumAOne'),
+            formattedDate: formatted('typedDate'),
+            formattedDateTime: formatted('typedDateTime'),
+        }).toEqual(expected);
+        expect(raw('bAfterA')).toBe(true);
+        expect(formatted('aPlus90')).toBe('2020-11-30');
+    });
+
+    it('AVERAGE and MEDIAN of dates are exact calendar dates', async () => {
+        const { raw } = await createFormulaGrid({
+            a: { value: local(2020, 9, 1) },
+            b: { value: local(2020, 11, 30) },
+            c: { value: local(2020, 10, 10) },
+            averageAB: { value: `=AVERAGE(${A},${B})` },
+            medianAB: { value: `=MEDIAN(${A},${B})` },
+            medianABC: { value: `=MEDIAN(${A},${B},REF(COLUMN("c"),ROW("r")))` },
+        });
+        expect(raw('averageAB')).toEqual(local(2020, 10, 16));
+        expect(raw('medianAB')).toEqual(local(2020, 10, 16));
+        expect(raw('medianABC')).toEqual(local(2020, 10, 10));
+    });
+
+    it('date arithmetic keeps the time of day to the millisecond', async () => {
+        const { raw } = await createFormulaGrid({
+            a: { value: new Date(2020, 9, 10, 23, 30, 15, 123) },
+            b: { value: local(2020, 11, 30) },
+            aPlusOne: { value: `=${A}+1` },
+            bMinusA: { value: `=${B}-${A}` },
+        });
+        expect(raw('aPlusOne')).toEqual(new Date(2020, 9, 11, 23, 30, 15, 123));
+        const wallClockDays = (Date.UTC(2020, 10, 30) - Date.UTC(2020, 9, 10, 23, 30, 15, 123)) / 86400000;
+        expect(raw('bMinusA')).toBeCloseTo(wallClockDays, 9);
+    });
+
+    it('date arithmetic handles years before 100', async () => {
+        const yearFifty = new Date(0);
+        yearFifty.setFullYear(50, 0, 1);
+        yearFifty.setHours(0, 0, 0, 0);
+        const { raw } = await createFormulaGrid({
+            a: { value: yearFifty },
+            aPlusOne: { value: `=${A}+1` },
+        });
+        expect(localIso(raw('aPlusOne') as Date, true)).toBe('0050-01-02T00:00:00');
+    });
+
+    const dst = DST_TIMES[timezone];
+    it.skipIf(!dst)('date arithmetic keeps the wall clock across DST changes', async () => {
+        const gap = new Date(dst!.gap);
+        const overlap = new Date(dst!.overlap);
+        // Santiago skips midnight, so its gap day starts at 01:00.
+        const gapDay = new Date(gap.getFullYear(), gap.getMonth(), gap.getDate());
+        const { raw } = await createFormulaGrid({
+            a: { value: new Date(gap.getFullYear(), gap.getMonth(), gap.getDate() - 1) },
+            b: { value: overlap },
+            c: { value: gapDay },
+            aPlusTwo: { value: `=${A}+2` },
+            aPlusTwoMinusA: { value: `=(${A}+2)-${A}` },
+            bPlusOne: { value: `=${B}+1` },
+            cPlusOne: { value: '=REF(COLUMN("c"),ROW("r"))+1' },
+            cPlusOneHour: { value: '=REF(COLUMN("c"),ROW("r"))+1/24' },
+        });
+        expect(raw('aPlusTwo')).toEqual(new Date(gap.getFullYear(), gap.getMonth(), gap.getDate() + 1));
+        expect(raw('aPlusTwoMinusA')).toBe(2);
+        const gapNextDay = new Date(gapDay);
+        gapNextDay.setDate(gapDay.getDate() + 1);
+        expect(raw('cPlusOne')).toEqual(gapNextDay);
+        const gapDayPlusHour = new Date(gapDay);
+        gapDayPlusHour.setHours(gapDay.getHours() + 1);
+        expect(raw('cPlusOneHour')).toEqual(gapDayPlusHour);
+        const overlapNextDay = new Date(overlap);
+        overlapNextDay.setDate(overlap.getDate() + 1);
+        expect(raw('bPlusOne')).toEqual(overlapNextDay);
+    });
 
     // AG-19889
     it('AVERAGE displays a formatted date', async () => {
