@@ -27,7 +27,7 @@ import type { DateFilter } from './dateFilter';
 import { DEFAULT_DATE_FILTER_OPTIONS } from './dateFilterConstants';
 import { DateFilterModelFormatter } from './dateFilterModelFormatter';
 import { serialiseDateFilterValue } from './dateFilterUtils';
-import type { DateFilterModel, DateFilterParams, IDateFilterParams } from './iDateFilter';
+import type { DateFilterModel, IDateFilterParams } from './iDateFilter';
 
 const DateFloatingFilterElement: ElementParams = {
     tag: 'div',
@@ -141,7 +141,7 @@ export class DateFloatingFilter extends SimpleFloatingFilter<IFloatingFilterPara
             const model = reactiveParams.model;
             const filterValueText = serialiseDateFilterValue(
                 filterValueDate,
-                this.params.filterParams as DateFilterParams,
+                this.params.filterParams,
                 this.beans.dataTypeSvc
             );
             const newModel =
