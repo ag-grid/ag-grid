@@ -174,14 +174,10 @@ export class SingleCellEditStrategy extends BaseEditStrategy {
 
         const prevPos = prevCell.cellPosition;
 
-        // find the next cell to start editing
-        let nextCell: CellCtrl | false | undefined;
-
         const shouldSuspend = this.beans.gos.get('editType') === 'fullRow';
 
         if (shouldSuspend) {
-            // fineNextCell in fullRow mode causes CellComps to initialise editors, this is
-            // undesirable so we suspend the model while we find the next cell.
+            // suspend the model so rendering cells during navigation doesn't initialise editors.
             this.model.suspend(true);
         }
 
@@ -201,25 +197,17 @@ export class SingleCellEditStrategy extends BaseEditStrategy {
             );
         }
 
+        let nextCell: CellCtrl | boolean | null | undefined;
         try {
-            nextCell = this.beans.navigation?.findNextCellToFocusOn(prevPos, {
-                backwards,
-                startEditing: true,
-                // Default behaviour for fullRow is skip to the next cell,
-                // editable or not. FullRow editing might have some editable
-                // and some not editable cells in the row.
-                // More complex logic needed to skip to the
-                // next FullRow editable cell,
-                // skipToNextEditableCell: false,
-            }) as CellCtrl | false;
+            nextCell = this.beans.navigation?.findNextCellToFocusOn(prevPos, { backwards, startEditing: true });
         } finally {
             if (shouldSuspend) {
                 this.model.suspend(false);
             }
         }
 
-        if (nextCell === false) {
-            return null;
+        if (typeof nextCell === 'boolean') {
+            return nextCell ? true : null;
         }
         if (nextCell == null) {
             return false;

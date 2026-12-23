@@ -1,7 +1,7 @@
-import { cleanup } from '@testing-library/react';
+import { act, cleanup, waitFor } from '@testing-library/react';
 
 import type { ColDef } from 'ag-grid-community';
-import { ClientSideRowModelModule, KeyCode, ModuleRegistry, ValidationModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, ColumnApiModule, KeyCode, ModuleRegistry, ValidationModule } from 'ag-grid-community';
 
 import { renderNavGrid } from './navigation-react-test-utils';
 import { dispatchKeyDown, getFocusedColId, getFocusedRowIndex } from './navigation-test-utils';
@@ -26,7 +26,7 @@ const rowData: RowData[] = [
 
 describe('Tab Cell Navigation (React)', () => {
     beforeAll(() => {
-        ModuleRegistry.registerModules([ClientSideRowModelModule, ValidationModule]);
+        ModuleRegistry.registerModules([ClientSideRowModelModule, ColumnApiModule, ValidationModule]);
     });
 
     afterEach(() => {
@@ -63,6 +63,22 @@ describe('Tab Cell Navigation (React)', () => {
         dispatchKeyDown(KeyCode.TAB, { shiftKey: true });
         expect(getFocusedRowIndex(api)).toBe(0);
         expect(getFocusedColId(api)).toBe('c');
+    });
+
+    test('Shift+Tab honours a custom header target before React mounts it', async () => {
+        const api = await renderNavGrid({
+            rowData,
+            columnDefs: [{ field: 'a' }, { field: 'b', hide: true }, { field: 'c' }],
+        });
+        api.setGridOption('tabToNextCell', () => ({ rowIndex: -1, rowPinned: null, column: api.getColumn('b')! }));
+        api.setFocusedCell(1, 'a');
+
+        act(() => {
+            api.setColumnsVisible(['b'], true);
+            dispatchKeyDown(KeyCode.TAB, { shiftKey: true });
+        });
+
+        await waitFor(() => expect(document.activeElement?.closest('.ag-header-cell')?.getAttribute('col-id')).toBe('b'));
     });
 
     test('Tab at last cell of last row does not move focus off grid', async () => {

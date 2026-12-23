@@ -52,6 +52,33 @@ describe('Cell Editing Batch', () => {
         vi.clearAllMocks();
     });
 
+    test.each([
+        { key: 'Shift+Tab', shift: true, target: 'a' },
+        { key: 'Tab', shift: false, target: 'c' },
+    ])('$key from the only editable cell keeps the change pending', async ({ shift, target }) => {
+        const api = await gridMgr.createGridAndWait('myGrid', {
+            columnDefs: [{ field: 'a' }, { field: 'b', editable: ({ node }) => node.rowIndex === 1 }, { field: 'c' }],
+            rowData: [
+                { a: 'a0', b: 'b0', c: 'c0' },
+                { a: 'a1', b: 'b1', c: 'c1' },
+            ],
+        });
+        const grid = getGridElement(api) as HTMLElement;
+        const user = userEvent.setup();
+        api.startBatchEdit();
+        const cell = await waitFor(() => getByTestId(grid, agTestIdFor.cell('1', 'b')));
+        await user.dblClick(cell);
+        const input = await waitForInput(grid, cell);
+        await user.clear(input);
+        await user.type(input, 'pending');
+        await user.tab({ shift });
+
+        expect(getByTestId(grid, agTestIdFor.cell('1', target))).toHaveFocus();
+        const rowNode = api.getRowNode('1')!;
+        expect(api.getCellValue({ rowNode, colKey: 'b', from: 'batch' })).toBe('pending');
+        expect(rowNode.data.b).toBe('b1');
+    });
+
     test('batch edit: pending decoration, commit and cancel lifecycle', async () => {
         const api = await gridMgr.createGridAndWait('myGrid', {
             columnDefs: [
