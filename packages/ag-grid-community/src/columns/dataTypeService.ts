@@ -576,6 +576,11 @@ export class DataTypeService extends BeanStub implements NamedBean {
         return this.getDateStringTypeDefinition(column).dateParser!;
     }
 
+    /** Returns the column's date string to epoch milliseconds conversion, which gives `NaN` for invalid values. */
+    public getDateStringToTimeFunction(column: AgColumn): (value: string) => number {
+        return getDateStringToTime(this.getDateParserFunction(column));
+    }
+
     public getDateFormatterFunction(column?: AgColumn | null): (value: Date | undefined) => string | undefined {
         return this.getDateStringTypeDefinition(column).dateFormatter!;
     }
@@ -1135,6 +1140,15 @@ function parseDateString(value: string | undefined): Date | undefined {
     return _parseDateTimeFromString(value) ?? undefined;
 }
 
+/** The built-in parser drops the offset, so its values are read by instant instead; a custom parser is used as is. */
+function getDateStringToTime(
+    dateParser: ((value: string | undefined) => Date | undefined) | undefined
+): (value: string) => number {
+    return !dateParser || dateParser === parseDateString
+        ? _parseDateTimeInstant
+        : (value) => dateParser(value)?.getTime() ?? Number.NaN;
+}
+
 /** The comparators date string data types set, which the Set Filter does not order its values by. */
 const dateStringComparators = new WeakSet<SortComparatorFn>();
 const dateParserComparators = new WeakMap<(value: string | undefined) => Date | undefined, SortComparatorFn>();
@@ -1165,7 +1179,7 @@ function getDateStringComparator(dateParser: ((value: string | undefined) => Dat
     }
     let comparator = dateParserComparators.get(dateParser);
     if (!comparator) {
-        const toTime = (value: string) => dateParser(value)?.getTime() ?? Number.NaN;
+        const toTime = getDateStringToTime(dateParser);
         comparator = markDateStringComparator((valueA: any, valueB: any) =>
             typeof valueA === 'string' && typeof valueB === 'string'
                 ? _defaultComparator(toTime(valueA), toTime(valueB))
