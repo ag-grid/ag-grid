@@ -1,8 +1,6 @@
 import { _parseDateTimeFromString } from 'ag-stack';
 
 import type {
-    AgColumn,
-    DataTypeService,
     FilterModel,
     IMultiFilterModel,
     IProvidedFilter,
@@ -16,7 +14,7 @@ import type { MultiFilter } from '../../../multiFilter/multiFilter';
 import type { MultiFilterUi } from '../../../multiFilter/multiFilterUi';
 import type { SetFilter } from '../../../setFilter/setFilter';
 import type { SetFilterHandler } from '../../../setFilter/setFilterHandler';
-import { getColumnDateParser } from '../utils/dateParser';
+import { getColumnDateParser, isDateStringColumn } from '../utils/dateParser';
 
 export class ChartCrossFilterService extends BeanStub implements NamedBean {
     beanName = 'chartCrossFilterSvc' as const;
@@ -141,11 +139,6 @@ function extractFromMultiFilter(multiFilter: MultiFilterUi | MultiFilter): {
 
 function extractFilterColId(event: any): string {
     return event.xKey || event.calloutLabelKey;
-}
-
-function isDateStringColumn(column: AgColumn, dataTypeSvc: DataTypeService): boolean {
-    const baseDataType = dataTypeSvc.getBaseDataType(column);
-    return baseDataType === 'dateString' || baseDataType === 'dateTimeString';
 }
 
 function getSetFilterModel(
