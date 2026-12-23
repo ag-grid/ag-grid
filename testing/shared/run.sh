@@ -30,9 +30,11 @@ function snapshot_versions {
 # Versions of a framework run in parallel and share one snapshots folder, so copy back only the files
 # this run wrote. Copying the whole folder would overwrite other versions' updates with old images.
 function copy_updated_snapshots {
-    local snapshot
+    local snapshot dest
     find */e2e/*-snapshots -type f -newer .snapshots-start | while read -r snapshot ; do
-        cp "${snapshot}" "${project_dir}/e2e/$(basename "$(dirname "${snapshot}")")/"
+        dest="${project_dir}/e2e/$(basename "$(dirname "${snapshot}")")"
+        mkdir -p "${dest}"
+        cp "${snapshot}" "${dest}/"
     done
 }
 
