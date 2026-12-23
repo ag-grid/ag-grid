@@ -117,15 +117,6 @@ export class ExpandStrategy extends BeanStub implements IExpansionStrategy<RowGr
     }
 
     /**
-     * if the row is expanded or has been collapsed intentionally, do not apply initial state.
-     * @param rowId the row id to check
-     * @returns true if the row has been toggled
-     */
-    public isRowInitialised(rowId: string): boolean {
-        return this.initialState.has(rowId);
-    }
-
-    /**
      * Expand or collapse all loaded rows.
      * @param expanded true to expand all rows, false to collapse all rows
      */

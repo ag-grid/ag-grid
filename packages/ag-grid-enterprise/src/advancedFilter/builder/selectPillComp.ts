@@ -3,7 +3,7 @@ import { _getInnerWidth, _setAriaLabel, _setAriaLabelledBy } from 'ag-stack';
 import type { ElementParams, RichSelectParams } from 'ag-grid-community';
 import { AgInputTextFieldSelector, _stopPropagationForAgGrid } from 'ag-grid-community';
 
-import { AgRichSelect } from '../../widgets/agRichSelect';
+import { RichSelect } from '../../widgets/richSelect';
 import type { AutocompleteEntry } from '../autocomplete/autocompleteParams';
 
 interface SelectPillParams extends Omit<RichSelectParams<AutocompleteEntry>, 'selectedTick'> {
@@ -43,7 +43,7 @@ const SelectPillElement: ElementParams = {
         },
     ],
 };
-export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
+export class SelectPillComp extends RichSelect<AutocompleteEntry> {
     constructor(private readonly params: SelectPillParams) {
         super({
             ...params,

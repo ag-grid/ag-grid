@@ -20,7 +20,6 @@ export class HeaderRowsComp extends BeanStub {
     public postConstruct(): void {
         const compProxy: IHeaderRowsComp = {
             setCtrls: (ctrls) => this.setCtrls(ctrls),
-            setViewportScrollLeft: (_left) => {},
         };
 
         const rowContainerCtrl = this.createManagedBean(new HeaderRowContainerCtrl());

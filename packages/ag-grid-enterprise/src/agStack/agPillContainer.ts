@@ -1,4 +1,7 @@
+import type { AgBeanCollection, AgElementParams, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
 import {
+    AgAbstractComponent,
+    KeyCode,
     _clearElement,
     _findFocusableElements,
     _findNextFocusableElement,
@@ -7,9 +10,6 @@ import {
     _setAriaRole,
     _setAriaSetSize,
 } from 'ag-stack';
-
-import type { ElementParams } from 'ag-grid-community';
-import { Component, KeyCode } from 'ag-grid-community';
 
 import { AgPill } from './agPill';
 
@@ -25,13 +25,30 @@ interface PillRendererParams<TValue> {
     setValue: (value: TValue[] | null) => void;
 }
 
-const AgPillContainerElement: ElementParams = {
+const AgPillContainerElement: AgElementParams<never> = {
     tag: 'div',
     cls: 'ag-pill-container',
 };
-export class AgPillContainer<TValue> extends Component {
+type AnyPill = AgPill<any, any, any, any, any, any>;
+
+export class AgPillContainer<
+    TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
+    TProperties extends BaseProperties,
+    TGlobalEvents extends BaseEvents,
+    TCommon,
+    TPropertiesService extends IPropertiesService<TProperties>,
+    TComponentSelectorType extends string,
+    TValue,
+> extends AgAbstractComponent<
+    TBeanCollection,
+    TProperties,
+    TGlobalEvents,
+    TCommon,
+    TPropertiesService,
+    TComponentSelectorType
+> {
     private params: PillRendererParams<TValue>;
-    private pills: { pill: AgPill; key: string }[] = [];
+    private pills: { pill: AnyPill; key: string }[] = [];
     private getKey: (value: TValue | TValue[]) => string | null;
 
     constructor() {
@@ -65,8 +82,15 @@ export class AgPillContainer<TValue> extends Component {
 
         for (let i = 0; i < len; i++) {
             const value = values[i];
-            const pill: AgPill = this.createBean(
-                new AgPill({
+            const pill: AnyPill = this.createBean(
+                new AgPill<
+                    TBeanCollection,
+                    TProperties,
+                    TGlobalEvents,
+                    TCommon,
+                    TPropertiesService,
+                    TComponentSelectorType
+                >({
                     onButtonClick: () => this.onPillButtonClick(pill),
                     onKeyDown: onPillKeyDown.bind(this),
                 })
@@ -142,7 +166,7 @@ export class AgPillContainer<TValue> extends Component {
         this.pills = [];
     }
 
-    private onPillButtonClick(pill: AgPill): void {
+    private onPillButtonClick(pill: AnyPill): void {
         this.deletePill(pill);
     }
 
@@ -179,7 +203,7 @@ export class AgPillContainer<TValue> extends Component {
         }
     }
 
-    private deletePill(p: AgPill, restoreFocusToIndex?: number): void {
+    private deletePill(p: AnyPill, restoreFocusToIndex?: number): void {
         const { getKey, pills, params } = this;
         const pillKey = (pills[restoreFocusToIndex ?? -1] ?? pills.find(({ pill }) => pill === p))?.key;
         const values = (params.getValue() ?? []).filter((val) => getKey(val) !== pillKey);

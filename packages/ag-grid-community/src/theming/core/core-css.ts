@@ -671,16 +671,6 @@ export interface CoreParams extends SharedThemeParams {
     rowVerticalPaddingScale: ScaleValue;
 
     /**
-     * Background color for selected items within the multiple select widget
-     */
-    selectCellBackgroundColor: ColorValue;
-
-    /**
-     * Border for selected items within the multiple select widget
-     */
-    selectCellBorder: BorderValue;
-
-    /**
      * Text color of selected rows in the grid. Icons in selected rows also use this color unless `iconColor` is set. When not set, selected rows keep their normal text color.
      */
     selectedRowTextColor: ColorValue;
@@ -1247,10 +1237,6 @@ export const coreDefaults: Readonly<
     columnDropVerticalEmptyMessageTextColor: { ref: 'textColor' },
     columnDropHorizontalEmptyMessageFontSize: 'inherit',
     columnDropVerticalEmptyMessageFontSize: 'inherit',
-    selectCellBackgroundColor: foregroundMix(0.07),
-    selectCellBorder: {
-        color: foregroundMix(0.13),
-    },
     advancedFilterBuilderButtonBarBorder: true,
     advancedFilterBuilderIndentSize: {
         calc: 'spacing * 2 + iconSize',

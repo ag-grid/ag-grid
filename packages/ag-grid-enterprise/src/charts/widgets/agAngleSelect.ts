@@ -247,16 +247,6 @@ export class AgAngleSelect extends AgAbstractLabel<
         return this.radius;
     }
 
-    public setRadius(r: number): this {
-        if (this.radius === r) {
-            return this;
-        }
-        this.radius = r;
-        this.calculateCartesian();
-
-        return this;
-    }
-
     public onValueChange(callbackFn: (newValue: number) => void): this {
         this.addManagedListeners(this, {
             fieldValueChanged: () => {

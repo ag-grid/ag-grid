@@ -1,12 +1,10 @@
 import { ColumnFilterHarness, TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
-import { it } from 'vitest';
 
 import type { GridApi, IDateFilterParams } from 'ag-grid-community';
 import { AllCommunityModule, ClientSideRowModelModule, setupAgTestIds } from 'ag-grid-community';
 
 import type { DateType } from '../date-lock-in-utils';
 import { DATE_TYPES, local } from '../date-lock-in-utils';
-import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
 
 /** What each popup input takes, and the `dateFrom` it writes for it. */
@@ -17,11 +15,7 @@ const TYPED: Record<DateType, { inputType: string; value: string; dateFrom: stri
     dateTimeString: { inputType: 'datetime-local', value: '2020-10-10T23:30:00', dateFrom: '2020-10-10 23:30:00' },
 };
 
-/** Zones whose UTC year differs from the local year at the date typed, so the date is rejected. */
-const REJECTED_BY_MIN_VALID_YEAR: TestTimezone[] = ['Asia/Kolkata', 'Pacific/Auckland'];
-const REJECTED_BY_MAX_VALID_YEAR: TestTimezone[] = ['America/New_York', 'America/Santiago'];
-
-describeInTimezones('date lock-in: date filter popup model', (timezone) => {
+describeInTimezones('date lock-in: date filter popup model', () => {
     const gridsManager = new TestGridsManager({ modules: [AllCommunityModule, ClientSideRowModelModule] });
 
     beforeAll(() => setupAgTestIds());
@@ -65,7 +59,7 @@ describeInTimezones('date lock-in: date filter popup model', (timezone) => {
     });
 
     // AG-19881
-    (REJECTED_BY_MIN_VALID_YEAR.includes(timezone) ? it.fails : it).each([
+    test.each([
         ['date', '2021-01-01', '2021-01-01'],
         ['dateTime', '2021-01-01T00:30:00', '2021-01-01 00:30:00'],
     ] as const)('minValidYear 2021 on a %s column judges %s by its local year', async (type, value, dateFrom) => {
@@ -80,18 +74,31 @@ describeInTimezones('date lock-in: date filter popup model', (timezone) => {
     });
 
     // AG-19881
-    (REJECTED_BY_MAX_VALID_YEAR.includes(timezone) ? it.fails : it)(
-        "maxValidYear 2020 judges a New Year's Eve time by its local year",
-        async () => {
-            const api = await createGrid('dateTime', { maxValidYear: 2020 });
+    test("maxValidYear 2020 judges a New Year's Eve time by its local year", async () => {
+        const api = await createGrid('dateTime', { maxValidYear: 2020 });
 
-            await typeIntoPopup(api, 'dateTime', '2020-12-31T23:30:00');
+        await typeIntoPopup(api, 'dateTime', '2020-12-31T23:30:00');
 
-            expect(api.getFilterModel()).toEqual({
-                dateTime: { filterType: 'date', type: 'equals', dateFrom: '2020-12-31 23:30:00', dateTo: null },
-            });
-        }
-    );
+        expect(api.getFilterModel()).toEqual({
+            dateTime: { filterType: 'date', type: 'equals', dateFrom: '2020-12-31 23:30:00', dateTo: null },
+        });
+    });
+
+    test('maxValidYear 2020 rejects 2021-01-01 on a date column in every zone', async () => {
+        const api = await createGrid('date', { maxValidYear: 2020 });
+
+        await typeIntoPopup(api, 'date', '2021-01-01');
+
+        expect(api.getFilterModel()).toEqual({});
+    });
+
+    test("minValidYear 2021 rejects a New Year's Eve 2020 time on a dateTime column in every zone", async () => {
+        const api = await createGrid('dateTime', { minValidYear: 2021 });
+
+        await typeIntoPopup(api, 'dateTime', '2020-12-31T23:30:00');
+
+        expect(api.getFilterModel()).toEqual({});
+    });
 
     test("maxValidYear 2020 accepts local midnight on New Year's Eve in every zone", async () => {
         const api = await createGrid('date', { maxValidYear: 2020 });

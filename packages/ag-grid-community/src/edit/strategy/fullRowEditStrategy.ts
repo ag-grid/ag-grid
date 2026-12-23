@@ -50,10 +50,6 @@ export class FullRowEditStrategy extends BaseEditStrategy {
         return this.model.hasEdits({ rowNode });
     }
 
-    public override clearEdits(position: EditPosition): void {
-        this.model.clearEditValue(position);
-    }
-
     public override start(params: StartEditWithPositionParams): void {
         const { position, silent, startedEdit, event, ignoreEventKey } = params;
         const { rowNode } = position;
