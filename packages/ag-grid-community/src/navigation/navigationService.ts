@@ -424,7 +424,7 @@ export class NavigationService extends BeanStub implements NamedBean {
         const movedToNextCell = this.tabToNextCellCommon(previous, backwards, keyboardEvent);
 
         const beans = this.beans;
-        const { ctrlsSvc, pageBounds, focusSvc, gos } = beans;
+        const { ctrlsSvc, focusSvc, gos } = beans;
 
         if (movedToNextCell !== false) {
             if (movedToNextCell) {
@@ -439,20 +439,20 @@ export class NavigationService extends BeanStub implements NamedBean {
             return;
         }
 
-        // if we didn't move to next cell, then need to tab out of the cells, ie to the header (if going
-        // backwards)
         if (backwards) {
-            const { rowIndex, rowPinned } = previous.getRowPosition();
-            const firstRow = rowPinned ? rowIndex === 0 : rowIndex === pageBounds.getFirstRow();
-            if (firstRow) {
-                if (gos.get('headerHeight') === 0 || _isHeaderFocusSuppressed(beans)) {
-                    if (_focusNextGridCoreContainer(beans, true, 'force')) {
-                        keyboardEvent.preventDefault();
-                    }
-                } else {
+            // validation can block navigation and keep the editor open.
+            if (beans.editModelSvc?.hasOpenEditors()) {
+                return;
+            }
+
+            // the search found no earlier navigable cell, even if there are rows above.
+            if (gos.get('headerHeight') === 0 || _isHeaderFocusSuppressed(beans)) {
+                if (_focusNextGridCoreContainer(beans, true, 'force')) {
                     keyboardEvent.preventDefault();
-                    focusSvc.focusPreviousFromFirstCell(keyboardEvent);
                 }
+            } else {
+                keyboardEvent.preventDefault();
+                focusSvc.focusPreviousFromFirstCell(keyboardEvent);
             }
         } else {
             // anchor container navigation on the cell when focus is in an editor or renderer child.
