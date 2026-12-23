@@ -19,6 +19,7 @@ The feature root wires the module and Grid APIs. Dependencies run from `grid-ada
 | `grid-adapter/adapters/worksheetSelectionAdapter.ts`                      | Match caller-supplied worksheet XML to prepared sheet handles.                                |
 | `grid-adapter/adapters/excelWorksheetAdapter.ts`                          | Grid columns, sheet options, table and filter policy.                                         |
 | `grid-adapter/adapters/excelCellAdapter.ts`                               | Value types, conversions, escaping and formula text.                                          |
+| `grid-adapter/adapters/utils/excelDate.ts`                                | Local date and time conversion for regular cells and native PivotTables.                      |
 | `grid-adapter/adapters/excelStyleAdapter.ts`                              | Header and cell classes mapped to ordered Excel style IDs.                                    |
 | `grid-adapter/adapters/utils/excelSheetStyles.ts`                         | Generated style IDs and mixed-style cache for regular and pivot exports.                      |
 | `grid-adapter/adapters/excelImageAdapter.ts`                              | Image snapshots, positions and legacy span measurements.                                      |

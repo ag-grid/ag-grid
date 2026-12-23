@@ -14,6 +14,11 @@ export const getExcelColumnWidth = (width = 1): number => (width > 1 ? Math.ceil
 export const dateFromExcelSerial = (serial: number): Date =>
     new Date(Math.round((serial - (serial < 60 ? 25568 : 25569)) * 86400000));
 
+/** Writes the UTC fields of an Excel date as ISO text without a timezone suffix. */
+export function formatExcelDate(date: Date): string {
+    return date.toISOString().slice(0, -1);
+}
+
 export const getFontFamilyId = (name?: string): number | undefined => {
     if (name === undefined) {
         return;

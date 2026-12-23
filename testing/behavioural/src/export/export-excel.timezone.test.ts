@@ -112,7 +112,7 @@ describeInTimezones('date lock-in: Excel export', () => {
         ]);
     });
 
-    it('an Excel style with dataType DateTime writes ISO dates in d cells', async () => {
+    it('a DateTime style preserves local dates and times and leaves ISO strings unchanged', async () => {
         const api = await createGrid(
             { cellClass: 'dateTimeStyle' },
             { excelStyles: [{ id: 'dateTimeStyle', dataType: 'DateTime', numberFormat: { format: 'yyyy-mm-dd' } }] }
@@ -120,14 +120,14 @@ describeInTimezones('date lock-in: Excel export', () => {
 
         expect(await bodyCells(api)).toEqual([
             [
-                ['d', local(2020, 10, 10, 23, 30, 15).toISOString()],
-                ['d', local(2020, 10, 10, 23, 30, 15).toISOString()],
+                ['d', '2020-10-10T23:30:15.000'],
+                ['d', '2020-10-10T23:30:15.000'],
                 ['d', '2020-10-10'],
                 ['d', '2020-10-10T23:30:00'],
             ],
             [
-                ['d', local(2020, 10, 11).toISOString()],
-                ['d', local(2020, 10, 11).toISOString()],
+                ['d', '2020-10-11T00:00:00.000'],
+                ['d', '2020-10-11T00:00:00.000'],
                 ['d', '2020-10-11'],
                 ['d', '2020-10-10T23:30:00+05:00'],
             ],
@@ -138,6 +138,31 @@ describeInTimezones('date lock-in: Excel export', () => {
                 ['d', '2020-10-10T23:30:00Z'],
             ],
         ]);
+    });
+
+    test('regular cells and the PivotTable cache preserve the same local time across seasons', async () => {
+        const api = await gridsManager.createGridAndWait('date-parity', {
+            columnDefs: [{ field: 'country' }, { field: 'when', cellDataType: 'dateTime', cellClass: 'timestamp' }],
+            excelStyles: [{ id: 'timestamp', dataType: 'DateTime' }],
+            rowData: [
+                { country: 'A', when: new Date(2020, 0, 1) },
+                { country: 'B', when: new Date(2020, 6, 1, 23, 59, 59, 123) },
+            ],
+        });
+        const expected = ['2020-01-01T00:00:00.000', '2020-07-01T23:59:59.123'];
+        const cells = await bodyCells(api);
+        expect(cells.map((row) => row[1])).toEqual(expected.map((value) => ['d', value]));
+
+        api.applyColumnState({
+            state: [
+                { colId: 'country', rowGroup: true },
+                { colId: 'when', aggFunc: 'max' },
+            ],
+        });
+        api.setGridOption('pivotMode', true);
+        const { readXml } = await readExcelWorkbook(api.getDataAsExcel({ exportAsExcelPivotTable: true }));
+        const records = readXml('/xl/pivotCache/pivotCacheRecords1.xml');
+        expect(Array.from(records.querySelectorAll('r > d'), (date) => date.getAttribute('v'))).toEqual(expected);
     });
 
     test('processCellCallback gets the Date instant, written as the string it returns', async () => {

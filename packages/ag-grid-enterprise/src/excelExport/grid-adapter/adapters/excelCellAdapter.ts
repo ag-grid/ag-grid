@@ -8,7 +8,9 @@ import type {
     GridSerializingParams,
 } from 'ag-grid-community';
 
+import { formatExcelDate } from '../../core/assets/excelUtils';
 import type { ExcelAdapter } from '../gridAdapterTypes';
+import { toExcelDate } from './utils/excelDate';
 
 type ExcelCellConfig = Pick<ExcelExportParams, 'autoConvertFormulas'> & Pick<GridSerializingParams, 'log'>;
 
@@ -57,8 +59,8 @@ export class ExcelCellAdapter implements ExcelAdapter<ExcelCellInput, AdaptedCel
         }
         const type = styleType ?? getNamedDataType(declaredType) ?? declaredType;
         if (type === 'd' && input.source === 'grid' && input.rawValue instanceof Date) {
-            const date = input.rawValue;
-            value = Number.isFinite(date.getTime()) ? date.toISOString() : String(date);
+            const date = toExcelDate(input.rawValue);
+            value = Number.isFinite(date.getTime()) ? formatExcelDate(date) : String(input.rawValue);
         }
         const cellType = validateCellType(type, value);
         if (!cellType) {

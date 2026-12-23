@@ -222,7 +222,7 @@ describe('Excel workbook integrity', () => {
         expect(warn.mock.calls[0]?.[0]).toBe('AG Grid: warning #364');
     });
 
-    test('Date objects under a DateTime style are written as ISO instants', async () => {
+    test('Date objects under a DateTime style are written as local ISO dates', async () => {
         const date = new Date(2020, 0, 1);
         const xml = await sheetXml(
             {
@@ -232,6 +232,6 @@ describe('Excel workbook integrity', () => {
             },
             {}
         );
-        expect(xml.querySelector('c[r="A2"][t="d"] v')?.textContent).toBe(date.toISOString());
+        expect(xml.querySelector('c[r="A2"][t="d"] v')?.textContent).toBe('2020-01-01T00:00:00.000');
     });
 });
