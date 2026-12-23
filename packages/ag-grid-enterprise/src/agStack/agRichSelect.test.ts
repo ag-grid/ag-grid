@@ -22,7 +22,7 @@ function stubBean<T extends object>(name: string, members: T): T {
 }
 
 /** A bean collection holding only the services ag-stack declares: no grid beans such as `userCompFactory`. */
-function createBeans(): TestBeans {
+function createBeans(createIcon: () => Element | undefined): TestBeans {
     const popupParent = document.body;
     const context = new AgContext<any, any, any, any, any>({
         providedBeanInstances: {
@@ -37,7 +37,7 @@ function createBeans(): TestBeans {
                 isElementInThisInstance: () => true,
             }),
             eventSvc: stubBean('eventSvc', { __addEventListener: () => {} }),
-            iconSvc: { createIconNoSpan: () => document.createElement('span') },
+            iconSvc: { createIconNoSpan: createIcon },
             ariaAnnounce: { announceValue: vi.fn(), cancelAnnouncement: vi.fn() },
             popupSvc: stubBean('popupSvc', {
                 positionPopupByComponent: () => {},
@@ -59,11 +59,14 @@ const CALLBACKS: AgRichSelectCallbacks<TestBeans> = {
     logError: () => {},
 };
 
-function createRichSelect(params: Partial<AgRichSelectParams<string, string>> = {}): {
+function createRichSelect(
+    params: Partial<AgRichSelectParams<string, string>> = {},
+    createIcon: () => Element | undefined = () => document.createElement('span')
+): {
     select: TestRichSelect;
     beans: TestBeans;
 } {
-    const beans = createBeans();
+    const beans = createBeans(createIcon);
     const select = beans.context.createBean(
         new AgRichSelect<TestBeans, BaseProperties, BaseEvents, unknown, TestProperties, string, string>(
             {
@@ -105,6 +108,18 @@ describe('AgRichSelect with a bean collection that has no grid services', () => 
         const ePicker = document.body.querySelector<HTMLElement>('.ag-rich-select-list')!;
         expect(ePicker).not.toBeNull();
         expect(ePicker.style.maxHeight).toBe('120px');
+        await vi.waitFor(() => expect(getRowLabels()).toEqual(['Apple', 'Banana']));
+    });
+
+    it('renders and opens the picker when the icon service provides no icons', async () => {
+        const { select } = createRichSelect(
+            { valueList: ['Apple', 'Banana'], value: 'Banana', selectedTick: true },
+            () => undefined
+        );
+
+        expect(select.getGui().querySelector('.ag-picker-field-display')!.textContent).toBe('Banana');
+
+        select.showPicker();
         await vi.waitFor(() => expect(getRowLabels()).toEqual(['Apple', 'Banana']));
     });
 

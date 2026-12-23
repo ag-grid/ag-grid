@@ -257,7 +257,11 @@ export class AgRichSelect<
         super.postConstruct();
         this.spaceKeyAction = _addSpaceKeyAction(this, this.getAriaElement());
         this.createListComponent();
-        this.eDeselect.appendChild(this.beans.iconSvc.createIconNoSpan('richSelectRemove')!);
+
+        const removeIcon = this.beans.iconSvc.createIconNoSpan('richSelectRemove');
+        if (removeIcon) {
+            this.eDeselect.appendChild(removeIcon);
+        }
 
         const {
             allowTyping,
