@@ -468,12 +468,15 @@ export class ExcelSerializingSession
 
             const mergeAcross = colSpan > 1 ? colSpan - 1 : undefined;
             skipCols = mergeAcross ?? 0;
+            // the group callback's value belongs to the full width group, not to the first column
+            const isGroupCallbackValue = this.processRowGroupCallback && this.isFullWidthGroupCell(node, index);
+            const valueColumn = isGroupCallbackValue ? undefined : column;
             const input: Extract<ExcelCellInput, { source: 'grid' }> = {
                 source: 'grid',
                 style,
                 rawValue,
                 // text for string cells; `DateTime` cells convert the Date in `rawValue`
-                value: (rawValue instanceof Date && this.serialiseDate(rawValue, column, node)) || cellValue,
+                value: (rawValue instanceof Date && this.serialiseDate(rawValue, valueColumn, node)) || cellValue,
                 valueFormatted,
             };
             this.applyBodyCellFormat(input, column, node, rowIndex, mergeAcross != null);

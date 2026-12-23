@@ -108,8 +108,8 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         useRawFormula: boolean;
     }): { value: any; valueFormatted?: string | null } {
         const { column, node, currentColumnIndex, accumulatedRowIndex, type, useRawFormula } = params;
-        const isFullWidthGroup =
-            currentColumnIndex === 0 && _isFullWidthGroupRow(this.gos, node, this.colModel.pivotMode);
+        const isFullWidthGroup = this.isFullWidthGroupCell(node, currentColumnIndex);
+        const groupColumn = isFullWidthGroup ? undefined : column; // full width group doesn't have a column
         if (
             this.processRowGroupCallback &&
             (this.gos.get('treeData') || node.group) &&
@@ -117,7 +117,10 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         ) {
             const groupValue: unknown =
                 this.processRowGroupCallback(_addGridCommonParams(this.gos, { column, node })) ?? '';
-            return { value: groupValue, valueFormatted: this.formatUnformattedDate(groupValue, null, column, node) };
+            return {
+                value: groupValue,
+                valueFormatted: this.formatUnformattedDate(groupValue, null, groupColumn, node),
+            };
         }
 
         const valueSvc = this.valueSvc;
@@ -155,7 +158,6 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         if (!isGrandTotalRow && (isFullWidthGroup || isMultiAutoCol)) {
             let concatenatedGroupValue: string = '';
             let pointer: RowNode | null = node;
-            const groupColumn = isFullWidthGroup ? undefined : column; // full width group doesn't have a column
             while (pointer && pointer.level !== -1) {
                 const { value, valueFormatted } = this.getExportValue(groupColumn, pointer);
                 const text = valueFormatted ?? value;
@@ -171,6 +173,10 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
 
         const { value, valueFormatted } = this.getExportValue(column, node, useRawFormula);
         return { value: value ?? '', valueFormatted };
+    }
+
+    protected isFullWidthGroupCell(node: RowNode, currentColumnIndex: number): boolean {
+        return currentColumnIndex === 0 && _isFullWidthGroupRow(this.gos, node, this.colModel.pivotMode);
     }
 
     /** The display value for export, with an unformatted Date given its export text. */

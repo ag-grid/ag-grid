@@ -170,6 +170,26 @@ describeInTimezones('date lock-in: Excel export', () => {
         expect(await bodyCells(api)).toEqual([[['s', '2020-10-10']], [['s', '2020-10-10T23:30:15']]]);
     });
 
+    test.each([undefined, 'text'])(
+        'a Date returned by processRowGroupCallback for a full width group takes the type of the grouped column (cellClass: %s)',
+        async (cellClass) => {
+            const api = await gridsManager.createGridAndWait('excel', {
+                columnDefs: [
+                    { field: 'dateTime', cellDataType: 'dateTime', rowGroup: true, hide: true },
+                    { field: 'date', cellDataType: 'date', cellClass },
+                ],
+                rowData: rowData().slice(0, 1),
+                groupDisplayType: 'groupRows',
+                groupDefaultExpanded: -1,
+                excelStyles: [{ id: 'text', dataType: 'String' }],
+            });
+
+            expect(
+                await bodyCells(api, { processRowGroupCallback: ({ node }) => node.allLeafChildren![0].data.dateTime })
+            ).toEqual([[['s', '2020-10-10T23:30:15']], [['s', '2020-10-10']]]);
+        }
+    );
+
     test('a Date returned by processCellCallback is written as local ISO text in s and d cells', async () => {
         const api = await gridsManager.createGridAndWait('excel', {
             excelStyles: [{ id: 'dateTimeStyle', dataType: 'DateTime' }],

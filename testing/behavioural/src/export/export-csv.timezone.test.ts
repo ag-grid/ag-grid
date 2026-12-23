@@ -276,5 +276,32 @@ describeInTimezones('date lock-in: CSV export', () => {
                 })
             ).toBe('"2020-10-10"\r\n""\r\n""');
         });
+
+        test.each([
+            { grouped: 'at', first: 'day', expected: '"2020-10-10T23:30:15",""\r\n"2020-10-10",""' },
+            { grouped: 'day', first: 'at', expected: '"2020-10-10",""\r\n"2020-10-10T23:30:15",""' },
+        ])(
+            'a Date returned by processRowGroupCallback for a full width group takes the type of the grouped column ($grouped)',
+            async ({ grouped, first, expected }) => {
+                const types: Record<string, string> = { day: 'date', at: 'dateTime' };
+                const api = await gridsManager.createGridAndWait('group', {
+                    columnDefs: [
+                        { field: grouped, cellDataType: types[grouped], rowGroup: true, hide: true },
+                        { field: first, cellDataType: types[first] },
+                        { field: 'kind' },
+                    ],
+                    rowData: [{ day: local(2020, 10, 10), at: local(2020, 10, 10, 23, 30, 15) }],
+                    groupDisplayType: 'groupRows',
+                    groupDefaultExpanded: -1,
+                });
+
+                expect(
+                    api.getDataAsCsv({
+                        skipColumnHeaders: true,
+                        processRowGroupCallback: ({ node }) => node.allLeafChildren![0].data[grouped],
+                    })
+                ).toBe(expected);
+            }
+        );
     });
 });

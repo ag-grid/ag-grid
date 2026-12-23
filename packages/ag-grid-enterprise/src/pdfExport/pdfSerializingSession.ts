@@ -21,12 +21,7 @@ import type {
     RowNode,
     RowPinnedType,
 } from 'ag-grid-community';
-import {
-    BaseGridSerializingSession,
-    _addGridCommonParams,
-    _getDrawnColSpan,
-    _isFullWidthGroupRow,
-} from 'ag-grid-community';
+import { BaseGridSerializingSession, _addGridCommonParams, _getDrawnColSpan } from 'ag-grid-community';
 
 import { createPdfDocument } from './pdfDocument';
 import { resolvePdfCellStyleColors } from './utils/colors';
@@ -485,10 +480,6 @@ export class PdfSerializingSession extends BaseGridSerializingSession<PdfCustomC
         }
 
         return column.isRowGroupDisplayed(node.rowGroupColumn?.getColId() ?? '') || isFullWidthGroup;
-    }
-
-    private isFullWidthGroupCell(node: RowNode, currentColumnIndex: number): boolean {
-        return currentColumnIndex === 0 && _isFullWidthGroupRow(this.gos, node, this.colModel.pivotMode);
     }
 
     private shouldSkipGridStyles(): boolean {

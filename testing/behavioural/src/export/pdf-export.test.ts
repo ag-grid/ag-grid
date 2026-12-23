@@ -164,6 +164,25 @@ describe('PDF export', () => {
         expect(pdf).not.toContain('GMT');
     });
 
+    test('a Date returned by processRowGroupCallback for a full width group takes the type of the grouped column', async () => {
+        const api = await gridsManager.createGridAndWait('pdf-dates', {
+            columnDefs: [
+                { field: 'at', cellDataType: 'dateTime', rowGroup: true, hide: true },
+                { field: 'day', cellDataType: 'date' },
+            ],
+            rowData: [{ day: new Date(2020, 9, 10), at: new Date(2020, 9, 10, 23, 30, 15) }],
+            groupDisplayType: 'groupRows',
+            groupDefaultExpanded: -1,
+        });
+
+        const pdf = await readBlobAsText(
+            api.getDataAsPdf({ processRowGroupCallback: ({ node }) => node.allLeafChildren![0].data.at })!
+        );
+
+        expect(pdf).toContain('(2020-10-10T23:30:15) Tj');
+        expect(pdf).toContain('(2020-10-10) Tj');
+    });
+
     test('exports default and suppressed column header height spanning', async () => {
         const createHeaderGrid = (id: string, suppressSpanHeaderHeight: boolean) =>
             gridsManager.createGrid(id, {
