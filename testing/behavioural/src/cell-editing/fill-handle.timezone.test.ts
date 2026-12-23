@@ -108,6 +108,64 @@ describeInTimezones('date lock-in: fill handle', (timezone) => {
         expect(rows.map((row) => row.dateString)).toEqual(['2020-10-10', '2020-10-11', '2020-10-10', '2020-10-11']);
     });
 
+    it.each([
+        ['a single cell', { sources: [10], filled: [10, 10], alt: false }],
+        ['a range with Alt', { sources: [10, 11], filled: [10, 11], alt: true }],
+    ])('copies the full date value of %s', async (_name, { sources, filled, alt }) => {
+        const row = (n: number) => ({ ...day(n), unformatted: day(n).dateTime });
+        const { rows } = await fill(
+            {
+                columnDefs: [
+                    ...dateColumns,
+                    {
+                        field: 'unformatted',
+                        cellDataType: 'dateTime',
+                        editable: true,
+                        useValueFormatterForExport: false,
+                    },
+                ],
+                rowData: [...sources.map(row), { ...filler }, { ...filler }],
+            },
+            sources.length,
+            { alt }
+        );
+
+        expect(rows).toEqual([...sources, ...filled].map(row));
+        for (const field of ['date', 'dateTime', 'unformatted']) {
+            expect(new Set(rows.map((data) => data[field])).size).toBe(rows.length);
+        }
+    });
+
+    it('copies the full date value when a blank cell stops the series', async () => {
+        const { date, dateTime } = day(10);
+        const { rows } = await fill(
+            {
+                columnDefs: dateColumns.filter(({ field }) => field === 'date' || field === 'dateTime'),
+                rowData: [{ date, dateTime }, { date: null, dateTime: null }, {}, {}],
+            },
+            2
+        );
+
+        expect(rows[2]).toEqual({ date, dateTime });
+        expect(rows[3]).toEqual({ date: null, dateTime: null });
+    });
+
+    it.skipIf(!DST_TIMES[timezone])('copies the second occurrence of a repeated DST time', async () => {
+        const first = new Date(DST_TIMES[timezone]!.overlap);
+        const second = new Date(first.getTime() + 60 * 60 * 1000);
+        expect(second.getHours()).toBe(first.getHours());
+
+        const { rows } = await fill(
+            {
+                columnDefs: [{ field: 'dateTime', cellDataType: 'dateTime', editable: true }],
+                rowData: [{ dateTime: second }, {}],
+            },
+            1
+        );
+
+        expect(rows[1].dateTime).toEqual(second);
+    });
+
     it.skipIf(!DST_TIMES[timezone])(
         'keeps the wall-clock time across a DST change, including sources on the skipped day',
         async () => {
@@ -311,5 +369,25 @@ describeInTimezones('date lock-in: fill handle', (timezone) => {
             c: local(2020, 10, 10),
             d: '2020-10-11',
         });
+    });
+
+    it('keeps the time when a date is copied across columns of other date types', async () => {
+        const { date } = day(10);
+        const { rows } = await fill(
+            {
+                columnDefs: [
+                    { field: 'date', cellDataType: 'date', editable: true },
+                    { field: 'dateString', cellDataType: 'dateString', editable: true },
+                    { field: 'dateTime', cellDataType: 'dateTime', editable: true },
+                    { field: 'dateTime2', cellDataType: 'dateTime', editable: true },
+                ],
+                cellSelection: { handle: { mode: 'fill', direction: 'x' } },
+                rowData: [{ date }],
+            },
+            1,
+            { columns: ['date'] }
+        );
+
+        expect(rows[0]).toEqual({ date, dateString: '2020-10-10', dateTime: date, dateTime2: date });
     });
 });

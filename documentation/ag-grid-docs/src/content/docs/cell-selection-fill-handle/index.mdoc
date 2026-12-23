@@ -40,6 +40,10 @@ The default Fill Handle behaviour will be as close as possible to other spreadsh
 - When a range of strings or a mix of strings and numbers are selected and that range is extended, the range items will be copied in order until all new cells have been properly filled.
 - When a range of numbers or dates is selected and the range is increased while pressing the {% kbd "⌥ Alt" /%} key, the behaviour will be the same as when a range of strings or mixed values is selected.
 
+### Date Values
+
+- When a `Date` value is copied into a `date` or `dateTime` column, the full value is kept, including the time and milliseconds. The columns' `valueFormatter` and `valueParser` are not used for these values.
+
 ### Range Reduction
 
 - When reducing the size of the range, cells that are no longer part of the range will be cleared (set to `null`). If your column uses a `valueParser`, it will receive an empty string (`''`) as the new value.
