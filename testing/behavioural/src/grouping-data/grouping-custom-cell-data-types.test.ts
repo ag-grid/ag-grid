@@ -136,7 +136,7 @@ describe('grouping providing custom cell data types', () => {
 
         const colPrefix = GROUP_HIERARCHY_COLUMN_ID_PREFIX;
         const level0GroupRowId = `row-group-${colPrefix}-date-year-2008`;
-        const level1GroupRowId = `${level0GroupRowId}-${colPrefix}-date-month-8`;
+        const level1GroupRowId = `${level0GroupRowId}-${colPrefix}-date-month-08`;
         const level2GroupRowId = `${level1GroupRowId}-date-24/08/2008`;
 
         const getRowNodeOrFail = (rowId: string) => {
@@ -168,7 +168,7 @@ describe('grouping providing custom cell data types', () => {
 
         const level0RowNode = getRowNodeOrFail(level0GroupRowId);
         level0RowNode.setExpanded(true, undefined, true);
-        expectGroupLabelAndCount(level1GroupRowId, '8', 2);
+        expectGroupLabelAndCount(level1GroupRowId, '08', 2);
 
         const level1RowNode = getRowNodeOrFail(level1GroupRowId);
         level1RowNode.setExpanded(true, undefined, true);
@@ -178,19 +178,19 @@ describe('grouping providing custom cell data types', () => {
         await new GridRows(api, 'custom cell data hierarchy').check(`
             ROOT id:ROOT_NODE_ID ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:9
             ├─┬ filler id:row-group-ag-Grid-HierarchyColumn-date-year-2008 ag-Grid-AutoColumn:"2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
-            │ ├─┬ filler id:row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-8 ag-Grid-AutoColumn:"8" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
-            │ │ ├─┬ LEAF_GROUP id:"row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-8-date-24/08/2008" ag-Grid-AutoColumn:"24/08/2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
-            │ │ │ ├── LEAF id:1 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"8" athlete:"Athlete A" countryObject:"US" sportObject:"Swimming" date:"24/08/2008" total:4
-            │ │ │ └─ footer id:"rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-8-date-24/08/2008" ag-Grid-AutoColumn:"Total 24/08/2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:4
-            │ │ ├─┬ LEAF_GROUP id:"row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-8-date-25/08/2008" ag-Grid-AutoColumn:"25/08/2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
-            │ │ │ ├── LEAF id:2 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"8" athlete:"Athlete B" countryObject:"GB" sportObject:"Cycling" date:"25/08/2008" total:2
-            │ │ │ └─ footer id:"rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-8-date-25/08/2008" ag-Grid-AutoColumn:"Total 25/08/2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:2
-            │ │ └─ footer id:rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-8 ag-Grid-AutoColumn:"Total 8" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:6
-            │ ├─┬ filler id:row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-9 ag-Grid-AutoColumn:"9" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
-            │ │ ├─┬ LEAF_GROUP id:"row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-9-date-01/09/2008" ag-Grid-AutoColumn:"01/09/2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
-            │ │ │ ├── LEAF id:3 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"9" athlete:"Athlete C" countryObject:"BR" sportObject:"Running" date:"01/09/2008" total:3
-            │ │ │ └─ footer id:"rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-9-date-01/09/2008" ag-Grid-AutoColumn:"Total 01/09/2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:3
-            │ │ └─ footer id:rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-9 ag-Grid-AutoColumn:"Total 9" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:3
+            │ ├─┬ filler id:row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-08 ag-Grid-AutoColumn:"08" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
+            │ │ ├─┬ LEAF_GROUP id:"row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-08-date-24/08/2008" ag-Grid-AutoColumn:"24/08/2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
+            │ │ │ ├── LEAF id:1 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"08" athlete:"Athlete A" countryObject:"US" sportObject:"Swimming" date:"24/08/2008" total:4
+            │ │ │ └─ footer id:"rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-08-date-24/08/2008" ag-Grid-AutoColumn:"Total 24/08/2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:4
+            │ │ ├─┬ LEAF_GROUP id:"row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-08-date-25/08/2008" ag-Grid-AutoColumn:"25/08/2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
+            │ │ │ ├── LEAF id:2 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"08" athlete:"Athlete B" countryObject:"GB" sportObject:"Cycling" date:"25/08/2008" total:2
+            │ │ │ └─ footer id:"rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-08-date-25/08/2008" ag-Grid-AutoColumn:"Total 25/08/2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:2
+            │ │ └─ footer id:rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-08 ag-Grid-AutoColumn:"Total 08" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:6
+            │ ├─┬ filler id:row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-09 ag-Grid-AutoColumn:"09" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
+            │ │ ├─┬ LEAF_GROUP id:"row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-09-date-01/09/2008" ag-Grid-AutoColumn:"01/09/2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
+            │ │ │ ├── LEAF id:3 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"09" athlete:"Athlete C" countryObject:"BR" sportObject:"Running" date:"01/09/2008" total:3
+            │ │ │ └─ footer id:"rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-09-date-01/09/2008" ag-Grid-AutoColumn:"Total 01/09/2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:3
+            │ │ └─ footer id:rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-09 ag-Grid-AutoColumn:"Total 09" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:3
             │ └─ footer id:rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008 ag-Grid-AutoColumn:"Total 2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:9
             └─ footer id:rowGroupFooter_ROOT_NODE_ID ag-Grid-AutoColumn:"Total " ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:9
         `);
@@ -212,13 +212,13 @@ describe('grouping providing custom cell data types', () => {
         await new GridRows(api, 'after removing original date group').check(`
             ROOT id:ROOT_NODE_ID ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:9
             ├─┬ filler id:row-group-ag-Grid-HierarchyColumn-date-year-2008 ag-Grid-AutoColumn:"2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
-            │ ├─┬ LEAF_GROUP id:row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-8 ag-Grid-AutoColumn:"8" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
-            │ │ ├── LEAF id:1 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"8" athlete:"Athlete A" countryObject:"US" sportObject:"Swimming" date:"24/08/2008" total:4
-            │ │ ├── LEAF id:2 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"8" athlete:"Athlete B" countryObject:"GB" sportObject:"Cycling" date:"25/08/2008" total:2
-            │ │ └─ footer id:rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-8 ag-Grid-AutoColumn:"Total 8" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:6
-            │ ├─┬ LEAF_GROUP id:row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-9 ag-Grid-AutoColumn:"9" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
-            │ │ ├── LEAF id:3 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"9" athlete:"Athlete C" countryObject:"BR" sportObject:"Running" date:"01/09/2008" total:3
-            │ │ └─ footer id:rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-9 ag-Grid-AutoColumn:"Total 9" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:3
+            │ ├─┬ LEAF_GROUP id:row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-08 ag-Grid-AutoColumn:"08" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
+            │ │ ├── LEAF id:1 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"08" athlete:"Athlete A" countryObject:"US" sportObject:"Swimming" date:"24/08/2008" total:4
+            │ │ ├── LEAF id:2 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"08" athlete:"Athlete B" countryObject:"GB" sportObject:"Cycling" date:"25/08/2008" total:2
+            │ │ └─ footer id:rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-08 ag-Grid-AutoColumn:"Total 08" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:6
+            │ ├─┬ LEAF_GROUP id:row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-09 ag-Grid-AutoColumn:"09" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
+            │ │ ├── LEAF id:3 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"09" athlete:"Athlete C" countryObject:"BR" sportObject:"Running" date:"01/09/2008" total:3
+            │ │ └─ footer id:rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008-ag-Grid-HierarchyColumn-date-month-09 ag-Grid-AutoColumn:"Total 09" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:3
             │ └─ footer id:rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008 ag-Grid-AutoColumn:"Total 2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:9
             └─ footer id:rowGroupFooter_ROOT_NODE_ID ag-Grid-AutoColumn:"Total " ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:9
         `);
@@ -230,9 +230,9 @@ describe('grouping providing custom cell data types', () => {
         await new GridRows(api, 'after removing month hierarchy group').check(`
             ROOT id:ROOT_NODE_ID ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:9
             ├─┬ LEAF_GROUP id:row-group-ag-Grid-HierarchyColumn-date-year-2008 ag-Grid-AutoColumn:"2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null
-            │ ├── LEAF id:1 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"8" athlete:"Athlete A" countryObject:"US" sportObject:"Swimming" date:"24/08/2008" total:4
-            │ ├── LEAF id:2 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"8" athlete:"Athlete B" countryObject:"GB" sportObject:"Cycling" date:"25/08/2008" total:2
-            │ ├── LEAF id:3 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"9" athlete:"Athlete C" countryObject:"BR" sportObject:"Running" date:"01/09/2008" total:3
+            │ ├── LEAF id:1 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"08" athlete:"Athlete A" countryObject:"US" sportObject:"Swimming" date:"24/08/2008" total:4
+            │ ├── LEAF id:2 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"08" athlete:"Athlete B" countryObject:"GB" sportObject:"Cycling" date:"25/08/2008" total:2
+            │ ├── LEAF id:3 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"09" athlete:"Athlete C" countryObject:"BR" sportObject:"Running" date:"01/09/2008" total:3
             │ └─ footer id:rowGroupFooter_row-group-ag-Grid-HierarchyColumn-date-year-2008 ag-Grid-AutoColumn:"Total 2008" ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:9
             └─ footer id:rowGroupFooter_ROOT_NODE_ID ag-Grid-AutoColumn:"Total " ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:9
         `);
@@ -243,9 +243,9 @@ describe('grouping providing custom cell data types', () => {
         setAllGroupNodesExpanded(true);
         await new GridRows(api, 'after removing all hierarchy groups').check(`
             ROOT id:ROOT_NODE_ID ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:9
-            ├── LEAF id:1 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"8" athlete:"Athlete A" countryObject:"US" sportObject:"Swimming" date:"24/08/2008" total:4
-            ├── LEAF id:2 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"8" athlete:"Athlete B" countryObject:"GB" sportObject:"Cycling" date:"25/08/2008" total:2
-            ├── LEAF id:3 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"9" athlete:"Athlete C" countryObject:"BR" sportObject:"Running" date:"01/09/2008" total:3
+            ├── LEAF id:1 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"08" athlete:"Athlete A" countryObject:"US" sportObject:"Swimming" date:"24/08/2008" total:4
+            ├── LEAF id:2 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"08" athlete:"Athlete B" countryObject:"GB" sportObject:"Cycling" date:"25/08/2008" total:2
+            ├── LEAF id:3 ag-Grid-HierarchyColumn-date-year:"2008" ag-Grid-HierarchyColumn-date-month:"09" athlete:"Athlete C" countryObject:"BR" sportObject:"Running" date:"01/09/2008" total:3
             └─ footer id:rowGroupFooter_ROOT_NODE_ID ag-Grid-HierarchyColumn-date-year:null ag-Grid-HierarchyColumn-date-month:null total:9
         `);
 

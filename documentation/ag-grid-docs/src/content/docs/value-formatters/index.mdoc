@@ -76,4 +76,4 @@ Note that if any of the following conditions are true, then `useValueFormatterFo
 - If the underlying value is a number when using Excel export. To export formatted number values to Excel, please use the [Excel Data Type](./excel-export-data-types/#strings-number-and-booleans) feature.
 - If `processCellCallback` is provided when using PDF export.
 
-When the value formatter is not used, JavaScript `Date` values are exported as local time text: `yyyy-mm-dd` for columns with a `date` [Cell Data Type](./cell-data-types/) and `yyyy-mm-ddThh:mm:ss` for other columns. Excel cells with a `DateTime` [Excel Data Type](./excel-export-data-types/#dates) always receive the full `yyyy-mm-ddThh:mm:ss` value.
+When the value formatter is not used, JavaScript `Date` values are exported as local time text: `yyyy-mm-dd` for columns with a `date` [Cell Data Type](./cell-data-types/) and `yyyy-mm-ddThh:mm:ss` for other columns. Excel cells with a `DateTime` [Excel Data Type](./excel-export-data-types/#dates) keep the full local date and time, including milliseconds.

@@ -49,7 +49,7 @@ export function _serialiseDate(date: Date | null, includeTime = true, separator 
 }
 
 /**
- * Helper function to get the date parts of a date. Used in set filter.
+ * Helper function to get the date parts of a date, with the month and smaller parts two-digit. Used in set filter and group hierarchy.
  * @param d The date to get the parts from
  * @param includeTime Whether to include the time in the returned array
  * @returns The date parts as an array of strings or null if the date is null or undefined
@@ -60,18 +60,21 @@ export function _getDateParts(d: Date | null | undefined, includeTime: boolean =
         return null;
     }
 
+    const dateParts = [
+        String(d.getFullYear()),
+        _padStartWidthZeros(d.getMonth() + 1, 2),
+        _padStartWidthZeros(d.getDate(), 2),
+    ];
+
     if (includeTime) {
-        return [
-            String(d.getFullYear()),
-            String(d.getMonth() + 1),
-            _padStartWidthZeros(d.getDate(), 2),
+        dateParts.push(
             _padStartWidthZeros(d.getHours(), 2),
             `:${_padStartWidthZeros(d.getMinutes(), 2)}`,
-            `:${_padStartWidthZeros(d.getSeconds(), 2)}`,
-        ];
+            `:${_padStartWidthZeros(d.getSeconds(), 2)}`
+        );
     }
 
-    return [d.getFullYear(), d.getMonth() + 1, _padStartWidthZeros(d.getDate(), 2)].map(String);
+    return dateParts;
 }
 
 const calculateOrdinal = (value: number) => {

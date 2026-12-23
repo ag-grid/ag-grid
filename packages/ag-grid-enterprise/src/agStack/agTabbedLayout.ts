@@ -51,6 +51,7 @@ function getTabbedLayoutTemplate<TComponentSelectorType extends string>(
     };
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgTabbedLayout<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,

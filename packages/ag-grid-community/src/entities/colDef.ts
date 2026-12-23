@@ -621,7 +621,7 @@ export interface ColDef<TData = any, TValue = any> extends AbstractColDef<TData,
     // *** Columns: Filtering *** //
 
     /**
-     *  A function to tell the grid what Quick Filter text to use for this column if you don't want to use the default (which is calling `toString` on the value).
+     *  A function to tell the grid what Quick Filter text to use for this column if you don't want to use the default (which is calling `toString` on the value, or the formatted value for date cell data types).
      * @agModule `QuickFilterModule`
      */
     getQuickFilterText?: GetQuickFilterText<TData, TValue>;

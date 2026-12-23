@@ -417,6 +417,53 @@ test('selectively interactive tooltips support native Tab navigation and restore
     await expect(page.getByRole('dialog', { name: 'Tooltip' })).toHaveCount(0);
 });
 
+for (const tag of ['iframe', 'form'] as const) {
+    test(`keyboard focus shows the cell tooltip with <${tag} name="host"> on the page`, async ({ page }) => {
+        const { cell } = await mountGrid(page, {
+            options: () => ({
+                columnDefs: [{ field: 'value', tooltip: true }],
+                rowData: [{ value: 'Alpha' }, { value: 'Bravo' }],
+                tooltipTrigger: 'focus',
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+            }),
+        });
+        await cell(0, 'value').click();
+        await page.evaluate((tag) => {
+            const element = document.createElement(tag);
+            element.name = 'host';
+            // a zero-sized clipping form stops an incorrect walk before it can loop back to the document
+            element.hidden = true;
+            element.style.overflow = 'hidden';
+            document.body.appendChild(element);
+        }, tag);
+
+        await page.keyboard.press('ArrowDown');
+        await expect(cell(1, 'value')).toBeFocused();
+        await expect(page.getByRole('tooltip')).toHaveText('Bravo');
+        expect(await page.pageErrors()).toEqual([]);
+    });
+}
+
+test('hover tooltips ignore multiple elements named host when listening for scroll', async ({ page }) => {
+    const { cell } = await mountGrid(page, {
+        options: () => ({
+            columnDefs: [{ field: 'value', tooltip: true }],
+            rowData: [{ value: 'Alpha' }],
+            tooltipShowDelay: 0,
+        }),
+    });
+    await page.evaluate(() => {
+        const form = document.createElement('form');
+        form.name = 'host';
+        document.body.append(form, form.cloneNode());
+    });
+
+    await cell(0, 'value').hover();
+    await expect(page.getByRole('tooltip')).toHaveText('Alpha');
+    expect(await page.pageErrors()).toEqual([]);
+});
+
 test('focus descriptions resolve inside a shadow root before visual display', async ({ page }) => {
     const { cell } = await mountGrid(page, {
         shadowDom: true,

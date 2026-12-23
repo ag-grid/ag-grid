@@ -117,6 +117,9 @@ export class ClientSideNodeManager<TData = any> extends BeanStub {
                 }
                 let node = this.getRowNode(getRowIdFunc({ data, level }));
                 if (node) {
+                    if (processedNodes.has(node)) {
+                        this.warn(2, { nodeId: node.id! });
+                    }
                     updateNode(node, data);
                     treeUpdated ||= !!nestedDataGetter && node.treeParent !== parent;
                 } else {

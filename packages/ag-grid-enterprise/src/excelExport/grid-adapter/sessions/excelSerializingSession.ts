@@ -84,7 +84,7 @@ export class ExcelSerializingSession
             let outlineLevel: number | undefined;
 
             if (!this.config.suppressRowOutline && row.outlineLevel != null) {
-                outlineLevel = row.outlineLevel;
+                outlineLevel = Math.max(0, Math.min(7, Math.trunc(row.outlineLevel)));
             }
 
             let columnIndex = 0;
@@ -380,12 +380,7 @@ export class ExcelSerializingSession
             currentRow.collapsed = !isExpanded;
         }
 
-        currentRow.hidden =
-            // always show the node if there is no parent to be expanded
-            !!node.parent &&
-            // or if it is a child of the root node
-            node.parent.level !== -1 &&
-            (collapseAll || this.isAnyParentCollapsed(node.parent));
+        currentRow.hidden = this.hasCollapsedExportedParent(node.parent, collapseAll);
     }
 
     // count exported ancestors because uiLevel can be stale inside collapsed groups.
@@ -404,9 +399,12 @@ export class ExcelSerializingSession
         return level;
     }
 
-    private isAnyParentCollapsed(node?: RowNode | null): boolean {
+    private hasCollapsedExportedParent(node: RowNode | null | undefined, collapseAll: boolean): boolean {
+        const gos = this.gos;
+
         while (node && node.level !== -1) {
-            if (!node.expanded) {
+            // a hidden single-child group is not exported, so it has no row to expand its child
+            if ((collapseAll || !node.expanded) && !_isHiddenSingleChildGroup(gos, node)) {
                 return true;
             }
 
@@ -474,9 +472,9 @@ export class ExcelSerializingSession
                 source: 'grid',
                 style,
                 rawValue,
-                value: cellValue,
+                // text for string cells; `DateTime` cells convert the Date in `rawValue`
+                value: (rawValue instanceof Date && this.serialiseDate(rawValue, column, node)) || cellValue,
                 valueFormatted,
-                dateText: rawValue instanceof Date ? this.serialiseDate(rawValue, column, node) : undefined,
             };
             this.applyBodyCellFormat(input, column, node, rowIndex, mergeAcross != null);
             currentCells.push(this.createCell(input, note, mergeAcross));

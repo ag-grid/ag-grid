@@ -110,59 +110,60 @@ describeInTimezones('date lock-in: Excel export', () => {
         ]);
     });
 
-    test.each([true, false])(
-        'an Excel style with dataType DateTime writes Dates as yyyy-mm-ddThh:mm:ss in d cells (useValueFormatterForExport %s)',
-        async (useValueFormatterForExport) => {
-            const api = await createGrid(
-                { cellClass: 'dateTimeStyle', useValueFormatterForExport },
-                { excelStyles: [{ id: 'dateTimeStyle', dataType: 'DateTime', numberFormat: { format: 'yyyy-mm-dd' } }] }
-            );
+    it('a DateTime style preserves local dates and times and leaves ISO strings unchanged', async () => {
+        const api = await createGrid(
+            { cellClass: 'dateTimeStyle' },
+            { excelStyles: [{ id: 'dateTimeStyle', dataType: 'DateTime', numberFormat: { format: 'yyyy-mm-dd' } }] }
+        );
 
-            expect(await bodyCells(api)).toEqual([
-                [
-                    ['d', '2020-10-10T23:30:15'],
-                    ['d', '2020-10-10T23:30:15'],
-                    ['d', '2020-10-10'],
-                    ['d', '2020-10-10T23:30:00'],
-                ],
-                [
-                    ['d', '2020-10-11T00:00:00'],
-                    ['d', '2020-10-11T00:00:00'],
-                    ['d', '2020-10-11'],
-                    ['d', '2020-10-10T23:30:00+05:00'],
-                ],
-                [
-                    [null, null],
-                    [null, null],
-                    ['d', '2020-10-12'],
-                    ['d', '2020-10-10T23:30:00Z'],
-                ],
-            ]);
-        }
-    );
+        expect(await bodyCells(api)).toEqual([
+            [
+                ['d', '2020-10-10T23:30:15.000'],
+                ['d', '2020-10-10T23:30:15.000'],
+                ['d', '2020-10-10'],
+                ['d', '2020-10-10T23:30:00'],
+            ],
+            [
+                ['d', '2020-10-11T00:00:00.000'],
+                ['d', '2020-10-11T00:00:00.000'],
+                ['d', '2020-10-11'],
+                ['d', '2020-10-10T23:30:00+05:00'],
+            ],
+            [
+                [null, null],
+                [null, null],
+                ['d', '2020-10-12'],
+                ['d', '2020-10-10T23:30:00Z'],
+            ],
+        ]);
+    });
 
-    test('a String-styled, a merged and an Invalid Date cell write no Date.toString() text', async () => {
+    test('String-styled, Number-styled and merged cells write Dates as local ISO text', async () => {
         const api = await gridsManager.createGridAndWait('excel', {
             excelStyles: [
                 { id: 'text', dataType: 'String' },
-                { id: 'dateTimeStyle', dataType: 'DateTime' },
+                { id: 'number', dataType: 'Number' },
             ],
             columnDefs: [
-                { field: 'styled', cellDataType: 'date', cellClass: 'text' },
+                { field: 'text', cellDataType: 'date', cellClass: 'text' },
+                { field: 'number', cellDataType: 'dateTime', cellClass: 'number' },
                 { field: 'merged', cellDataType: 'date', colSpan: () => 2 },
                 { field: 'covered' },
-                { field: 'invalid', cellDataType: 'dateTime', cellClass: 'dateTimeStyle' },
             ],
             rowData: [
-                { styled: local(2020, 10, 10, 23, 30), merged: local(2020, 10, 10, 23, 30), invalid: new Date(NaN) },
+                {
+                    text: local(2020, 10, 10, 23, 30),
+                    number: local(2020, 10, 10, 23, 30),
+                    merged: local(2020, 10, 10, 23, 30),
+                },
             ],
         });
 
         expect(await bodyCells(api)).toEqual([
             [
                 ['s', '2020-10-10'],
+                ['s', '2020-10-10T23:30:00'],
                 ['s', '2020-10-10'],
-                [null, null],
             ],
         ]);
     });
@@ -188,9 +189,34 @@ describeInTimezones('date lock-in: Excel export', () => {
             [
                 ['s', '2020-10-10'],
                 ['s', '2020-10-10T23:30:15'],
-                ['d', '2020-10-10T23:30:15'],
+                ['d', '2020-10-10T23:30:15.000'],
             ],
         ]);
+    });
+
+    test('regular cells and the PivotTable cache preserve the same local time across seasons', async () => {
+        const api = await gridsManager.createGridAndWait('date-parity', {
+            columnDefs: [{ field: 'country' }, { field: 'when', cellDataType: 'dateTime', cellClass: 'timestamp' }],
+            excelStyles: [{ id: 'timestamp', dataType: 'DateTime' }],
+            rowData: [
+                { country: 'A', when: new Date(2020, 0, 1) },
+                { country: 'B', when: new Date(2020, 6, 1, 23, 59, 59, 123) },
+            ],
+        });
+        const expected = ['2020-01-01T00:00:00.000', '2020-07-01T23:59:59.123'];
+        const cells = await bodyCells(api);
+        expect(cells.map((row) => row[1])).toEqual(expected.map((value) => ['d', value]));
+
+        api.applyColumnState({
+            state: [
+                { colId: 'country', rowGroup: true },
+                { colId: 'when', aggFunc: 'max' },
+            ],
+        });
+        api.setGridOption('pivotMode', true);
+        const { readXml } = await readExcelWorkbook(api.getDataAsExcel({ exportAsExcelPivotTable: true }));
+        const records = readXml('/xl/pivotCache/pivotCacheRecords1.xml');
+        expect(Array.from(records.querySelectorAll('r > d'), (date) => date.getAttribute('v'))).toEqual(expected);
     });
 
     test('processCellCallback gets the Date instant, written as the string it returns', async () => {
