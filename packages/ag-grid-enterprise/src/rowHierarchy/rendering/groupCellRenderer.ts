@@ -1,4 +1,4 @@
-import { RefPlaceholder, _setAriaRole, _setDisplayed, _setVisible } from 'ag-stack';
+import { RefPlaceholder, _clearElement, _setAriaRole, _setDisplayed, _setVisible } from 'ag-stack';
 
 import type {
     ElementParams,
@@ -31,7 +31,9 @@ export class GroupCellRenderer extends Component implements ICellRendererComp {
     private readonly eChildCount: HTMLElement = RefPlaceholder;
 
     // this cell renderer
-    private readonly innerCellRenderer: ICellRendererComp;
+    private innerCellRenderer?: ICellRendererComp;
+    private innerCellRendererClass: any;
+    private innerCellRendererVersion = 0;
 
     constructor() {
         super(GroupCellRendererElement);
@@ -59,27 +61,51 @@ export class GroupCellRenderer extends Component implements ICellRendererComp {
     }
 
     private setRenderDetails(compDetails: UserCompDetails | undefined, valueToDisplay: any): void {
-        if (compDetails) {
-            compDetails.newAgStackInstance().then((comp) => {
-                if (!comp) {
-                    return;
-                }
-                const destroyComp = () => this.destroyBean(comp);
-                if (this.isAlive()) {
-                    this.eValue.appendChild(comp.getGui());
-                    this.addDestroyFunc(destroyComp);
-                } else {
-                    destroyComp();
-                }
-            });
-        } else {
+        const version = ++this.innerCellRendererVersion;
+
+        if (!compDetails) {
+            this.clearInnerCellRenderer();
             // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
             this.eValue.innerText = valueToDisplay;
+            return;
         }
+
+        if (this.refreshInnerCellRenderer(compDetails)) {
+            return;
+        }
+
+        compDetails.newAgStackInstance().then((comp) => {
+            if (!comp) {
+                return;
+            }
+            if (version !== this.innerCellRendererVersion || !this.isAlive()) {
+                this.destroyBean(comp);
+                return;
+            }
+            this.clearInnerCellRenderer();
+            this.eValue.appendChild(comp.getGui());
+            this.innerCellRenderer = comp;
+            this.innerCellRendererClass = compDetails.componentClass;
+        });
+    }
+
+    private refreshInnerCellRenderer({ componentClass, params }: UserCompDetails): boolean {
+        const { innerCellRenderer, innerCellRendererClass } = this;
+        if (!innerCellRenderer?.refresh || innerCellRendererClass !== componentClass) {
+            return false;
+        }
+        // as for cell renderers, a `refresh` that returns nothing counts as refreshed
+        const result: unknown = innerCellRenderer.refresh(params);
+        return result === true || result === undefined;
+    }
+
+    private clearInnerCellRenderer(): void {
+        this.innerCellRenderer = this.destroyBean(this.innerCellRenderer);
+        _clearElement(this.eValue);
     }
 
     public override destroy(): void {
-        this.destroyBean(this.innerCellRenderer);
+        this.innerCellRenderer = this.destroyBean(this.innerCellRenderer);
         super.destroy();
     }
 

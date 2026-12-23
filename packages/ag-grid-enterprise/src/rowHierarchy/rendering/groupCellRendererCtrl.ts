@@ -92,13 +92,13 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
             (this.beans.showRowGroupColValueSvc?.getDisplayedNode(node, column as AgColumn) as RowNode) ?? this.node;
         this.setupExpand();
         this.setupCheckbox();
-        this.addGroupValue();
+        this.setupGroupValue();
         this.setupIndent();
     }
 
     private initFooterCell(): void {
         const { node } = this.params;
-        this.addGroupValue();
+        this.setupGroupValue();
         this.setupIndent();
 
         const isGrandTotal = node.level === -1;
@@ -123,7 +123,7 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
         this.setupExpand();
         setupDragger();
         this.setupCheckbox();
-        this.addGroupValue();
+        this.setupGroupValue();
         this.setupIndent();
     }
 
@@ -180,6 +180,18 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
         }
 
         return !bodyCell;
+    }
+
+    /** Displays the group value, and re-applies it when a child count its inner renderer may show changes. */
+    private setupGroupValue(): void {
+        this.addGroupValue();
+
+        const { node, displayedNode } = this;
+        const listeners = { allChildrenCountChanged: () => this.addGroupValue() };
+        this.addManagedListeners(node, listeners);
+        if (displayedNode !== node) {
+            this.addManagedListeners(displayedNode, listeners);
+        }
     }
 
     /**

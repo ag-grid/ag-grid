@@ -8,6 +8,8 @@ import type {
 } from 'ag-grid-community';
 import { BeanStub, _forEachChangedGroupDepthFirst, _getGroupAggFiltering } from 'ag-grid-community';
 
+import { setAllChildrenCountWithSiblings } from './aggDataUtils';
+
 export class FilterAggregatesStage extends BeanStub implements NamedBean, _IRowNodeFilterAggregateStage {
     beanName = 'filterAggStage' as const;
 
@@ -55,8 +57,7 @@ export class FilterAggregatesStage extends BeanStub implements NamedBean, _IRowN
                 if (node.hasChildren()) {
                     setAllChildrenCount(node);
                 } else {
-                    node.setAllChildrenCount(null);
-                    node.pinnedSibling?.setAllChildrenCount(null);
+                    setAllChildrenCountWithSiblings(node, null);
                 }
             }
 
@@ -83,8 +84,7 @@ export class FilterAggregatesStage extends BeanStub implements NamedBean, _IRowN
             if (node.hasChildren()) {
                 setAllChildrenCount(node);
             } else {
-                node.setAllChildrenCount(null);
-                node.pinnedSibling?.setAllChildrenCount(null);
+                setAllChildrenCountWithSiblings(node, null);
             }
             if (node.sibling) {
                 node.sibling.childrenAfterAggFilter = node.childrenAfterAggFilter;
@@ -124,8 +124,7 @@ export class FilterAggregatesStage extends BeanStub implements NamedBean, _IRowN
             // - allChildrenCount is 0 in the root if there are no children
             // - allChildrenCount is null in any non-root row if there are no children
             allChildrenCount === 0 && rowNode.level >= 0 ? null : allChildrenCount;
-        rowNode.setAllChildrenCount(count);
-        rowNode.pinnedSibling?.setAllChildrenCount(count);
+        setAllChildrenCountWithSiblings(rowNode, count);
     };
 
     /* for grid data, we only count the leafs */
@@ -140,7 +139,6 @@ export class FilterAggregatesStage extends BeanStub implements NamedBean, _IRowN
                 allChildrenCount++;
             }
         }
-        rowNode.setAllChildrenCount(allChildrenCount);
-        rowNode.pinnedSibling?.setAllChildrenCount(allChildrenCount);
+        setAllChildrenCountWithSiblings(rowNode, allChildrenCount);
     };
 }

@@ -74,6 +74,15 @@ export const setAggDataWithSiblings = (
     }
 };
 
+/** Sets allChildrenCount on a row node and all its siblings (footer + pinned). */
+export const setAllChildrenCountWithSiblings = (rowNode: RowNode, count: number | null): void => {
+    const sibling = rowNode.sibling;
+    rowNode.setAllChildrenCount(count);
+    rowNode.pinnedSibling?.setAllChildrenCount(count);
+    sibling?.setAllChildrenCount(count);
+    sibling?.pinnedSibling?.setAllChildrenCount(count);
+};
+
 /** Cold path: dispatches cell-changed events for changed/added/removed agg values. */
 const fireAggDataChangedEvents = (
     rowNode: RowNode,

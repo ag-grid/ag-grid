@@ -181,4 +181,26 @@ describe('SSRM getChildCount callback (characterization)', () => {
         // The children are nonetheless loaded and displayed.
         expect(api.getDisplayedRowCount()).toBe(8);
     });
+
+    test('scenario 5: refreshing a group updates the child count of its total row', async () => {
+        let ukCount = 5;
+        const api = gridsManager.createGrid(null, {
+            columnDefs: [{ field: 'country', rowGroup: true, hide: true }, { field: 'athlete' }],
+            rowModelType: 'serverSide',
+            groupTotalRow: 'bottom',
+            getChildCount: (data) => (data.country === 'UK' ? ukCount : CHILD_COUNTS[data.country]),
+            getRowId: (p) => p.data.id,
+            serverSideDatasource: makeDatasource([]),
+        });
+        await waitForEvent('firstDataRendered', api);
+        await waitForNoLoadingRows(api);
+
+        const group = api.getRowNode('group-UK')!;
+        const footer = api.getRowNode('rowGroupFooter_group-UK')!;
+        expect([group.allChildrenCount, footer.allChildrenCount]).toEqual([5, 5]);
+
+        ukCount = 6;
+        api.applyServerSideTransaction({ update: [{ id: 'group-UK', country: 'UK' }] });
+        expect([group.allChildrenCount, footer.allChildrenCount]).toEqual([6, 6]);
+    });
 });

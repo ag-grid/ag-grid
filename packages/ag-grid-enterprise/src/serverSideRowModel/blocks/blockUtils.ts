@@ -16,6 +16,7 @@ import {
     _getRowHeightForNode,
 } from 'ag-grid-community';
 
+import { setAllChildrenCountWithSiblings } from '../../aggregation/aggDataUtils';
 import { _createRowNodeFooter, _destroyRowNodeFooter } from '../../aggregation/footerUtils';
 import type { NodeManager } from '../nodeManager';
 import type { ServerSideRowModel } from '../serverSideRowModel';
@@ -244,7 +245,7 @@ export class BlockUtils extends BeanStub implements NamedBean {
     private setChildCountIntoRowNode(rowNode: RowNode): void {
         const getChildCount = this.gos.get('getChildCount');
         if (getChildCount) {
-            rowNode.setAllChildrenCount(getChildCount(rowNode.data));
+            setAllChildrenCountWithSiblings(rowNode, getChildCount(rowNode.data));
         }
     }
 
