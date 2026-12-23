@@ -140,12 +140,6 @@ const gridOptions = {
 
 Focus tooltips and the new [Built-in Control Tooltips](./tooltips-built-in/) always anchor to the target; `tooltipMouseTrack: true` implies pointer anchoring for ordinary hover tooltips. See [Tooltip Positioning](./tooltips-positioning/).
 
-#### Row Grouping
-
-- The `month` part of a [Date Grouping Hierarchy](./grouping-data/#grouping-by-dates-and-times) is now two-digit (`'03'` instead of `'3'`), like the day and hour parts. The group row IDs and pivot result column IDs that contain it change too, for example a row ID ending `-date-month-3` now ends `-date-month-03`, so update saved column or row state, and any code that looks these IDs up or compares month keys. With the Server-Side Row Model, the `groupKeys` sent to the datasource also carry `'03'`.
-- Sorted month groups and month pivot columns are now in chronological order (`02` before `10`).
-- In a Set Filter [Tree List](./filter-set-tree-list/) of dates, the month `pathKey` passed to `treeListFormatter` is now two-digit, as is the month label of `Date` values shown without a formatter. Month labels formatted by the grid are unchanged.
-
 #### Calculated Columns
 
 - **Remove Calculated Column** is now **Remove Column**
