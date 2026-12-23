@@ -82,7 +82,7 @@ Note that:
 
 ## Dates
 
-Use an Excel Style with `dataType: 'DateTime'` for JavaScript `Date` objects or ISO date strings. The exporter converts `Date` objects to UTC using `toISOString()` and preserves valid ISO strings.
+Use an Excel Style with `dataType: 'DateTime'` for JavaScript `Date` objects or ISO date strings. The exporter preserves the local date and time, including milliseconds, without adding a timezone. Valid ISO strings are exported unchanged.
 
 For other date strings, use `processCellCallback` to convert them to ISO format. Set `numberFormat` to control how Excel displays the dates:
 
