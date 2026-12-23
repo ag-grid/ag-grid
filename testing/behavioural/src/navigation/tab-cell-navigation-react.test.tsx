@@ -1,7 +1,13 @@
 import { act, cleanup, waitFor } from '@testing-library/react';
 
 import type { ColDef } from 'ag-grid-community';
-import { ClientSideRowModelModule, ColumnApiModule, KeyCode, ModuleRegistry, ValidationModule } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    ColumnApiModule,
+    KeyCode,
+    ModuleRegistry,
+    ValidationModule,
+} from 'ag-grid-community';
 
 import { renderNavGrid } from './navigation-react-test-utils';
 import { dispatchKeyDown, getFocusedColId, getFocusedRowIndex } from './navigation-test-utils';
@@ -78,7 +84,9 @@ describe('Tab Cell Navigation (React)', () => {
             dispatchKeyDown(KeyCode.TAB, { shiftKey: true });
         });
 
-        await waitFor(() => expect(document.activeElement?.closest('.ag-header-cell')?.getAttribute('col-id')).toBe('b'));
+        await waitFor(() =>
+            expect(document.activeElement?.closest('.ag-header-cell')?.getAttribute('col-id')).toBe('b')
+        );
     });
 
     test('Tab at last cell of last row does not move focus off grid', async () => {
