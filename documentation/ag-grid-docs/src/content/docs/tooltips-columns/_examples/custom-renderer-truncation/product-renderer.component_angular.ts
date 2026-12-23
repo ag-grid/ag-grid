@@ -22,6 +22,10 @@ export class ProductRenderer implements ICellRendererAngularComp {
     @ViewChild('label') private label!: ElementRef<HTMLSpanElement>;
 
     public agInit(params: ICellRendererParams<StockItem, string>): void {
+        params.setTooltipTruncationCheck(() => {
+            const label = this.label.nativeElement;
+            return label.scrollWidth > label.clientWidth;
+        });
         this.refresh(params);
     }
 
@@ -29,10 +33,5 @@ export class ProductRenderer implements ICellRendererAngularComp {
         this.code.set(params.data?.code ?? '');
         this.product.set(params.value ?? '');
         return true;
-    }
-
-    public isTextTruncated(): boolean {
-        const label = this.label.nativeElement;
-        return label.scrollWidth > label.clientWidth;
     }
 }

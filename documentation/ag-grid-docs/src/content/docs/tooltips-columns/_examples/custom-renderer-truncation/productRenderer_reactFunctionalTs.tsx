@@ -1,26 +1,25 @@
-import React, { Component, createRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 import type { CustomCellRendererProps } from 'ag-grid-react';
 
 import type { StockItem } from './interfaces';
 
-export default class ProductRenderer extends Component<CustomCellRendererProps<StockItem, string>> {
-    private readonly label = createRef<HTMLSpanElement>();
+export default ({ data, value, setTooltipTruncationCheck }: CustomCellRendererProps<StockItem, string>) => {
+    const label = useRef<HTMLSpanElement>(null);
 
-    public isTextTruncated(): boolean | undefined {
-        const label = this.label.current;
-        return label ? label.scrollWidth > label.clientWidth : undefined;
-    }
+    useEffect(() => {
+        setTooltipTruncationCheck(() => {
+            const element = label.current;
+            return element ? element.scrollWidth > element.clientWidth : undefined;
+        });
+    }, [setTooltipTruncationCheck]);
 
-    public override render() {
-        const { data, value } = this.props;
-        return (
-            <div className="product">
-                <span className="product-code">{data?.code}</span>
-                <span className="product-name" ref={this.label}>
-                    {value}
-                </span>
-            </div>
-        );
-    }
-}
+    return (
+        <div className="product">
+            <span className="product-code">{data?.code}</span>
+            <span className="product-name" ref={label}>
+                {value}
+            </span>
+        </div>
+    );
+};

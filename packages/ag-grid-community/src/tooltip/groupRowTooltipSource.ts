@@ -14,8 +14,7 @@ export class GroupRowTooltipSource extends FullWidthRowTooltipSource {
     private groupDisplay: TooltipCallbackValues | undefined = undefined;
 
     public override getTooltip(): ResolvedTooltip {
-        const { beans, rendererValue } = this;
-        const rowNode = this.rowCtrl.rowNode;
+        const { beans, rowNode, rendererValue } = this;
         const gos = beans.gos;
         if (rendererValue != null) {
             const readsDisplay = !gos.get('enableBrowserTooltips') || gos.get('tooltipShowMode') !== 'standard';
@@ -32,8 +31,7 @@ export class GroupRowTooltipSource extends FullWidthRowTooltipSource {
     }
 
     public override getTooltipParams(): TooltipSourceParams {
-        const rowNode = this.rowCtrl.rowNode;
-        const groupDisplay = this.groupDisplay;
+        const { rowNode, groupDisplay } = this;
         const params = super.getTooltipParams();
         params.colDef = _getGroupRowColDef(this.beans.gos, rowNode);
         params.column = rowNode.rowGroupColumn ?? undefined;
@@ -51,7 +49,7 @@ export class GroupRowTooltipSource extends FullWidthRowTooltipSource {
     }
 
     public getTooltipComponentDefinition(): ColDef | undefined {
-        return _getGroupRowColDef(this.beans.gos, this.rowCtrl.rowNode);
+        return _getGroupRowColDef(this.beans.gos, this.rowNode);
     }
 
     public override getTooltipSourceValue(): any {
@@ -67,7 +65,7 @@ export class GroupRowTooltipSource extends FullWidthRowTooltipSource {
 
     private readDisplay(): TooltipCallbackValues {
         return this.beans.valueSvc.getValueForDisplay({
-            node: this.rowCtrl.rowNode,
+            node: this.rowNode,
             includeValueFormatted: true,
             from: 'edit',
         });

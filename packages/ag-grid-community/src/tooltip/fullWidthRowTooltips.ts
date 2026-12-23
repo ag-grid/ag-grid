@@ -15,6 +15,7 @@ import type { TooltipFeature } from './tooltipFeature';
 export class FullWidthRowTooltips extends BeanStub {
     private readonly tooltipFeatures = new Map<HTMLElement, TooltipFeature>();
     private readonly rendererGuards = new Map<HTMLElement, ComponentInstanceGuard>();
+    private readonly truncationChecks = new Map<HTMLElement, () => boolean | undefined>();
 
     public constructor(private readonly rowCtrl: RowCtrl) {
         super();
@@ -31,7 +32,21 @@ export class FullWidthRowTooltips extends BeanStub {
             guard = new ComponentInstanceGuard();
             rendererGuards.set(eGui, guard);
         }
-        return adopt ? guard.claim() : guard.provisionalClaim();
+        if (!adopt) {
+            return guard.provisionalClaim();
+        }
+        this.truncationChecks.delete(eGui);
+        return guard.claim();
+    }
+
+    public setTruncationCheck(
+        eGui: HTMLElement,
+        isTruncated: () => boolean | undefined,
+        claim: ComponentInstanceClaim
+    ): void {
+        if (this.isAlive() && claim.isCurrent()) {
+            this.truncationChecks.set(eGui, isTruncated);
+        }
     }
 
     public pruneStaleElements(): void {
@@ -58,6 +73,7 @@ export class FullWidthRowTooltips extends BeanStub {
             if (!currentElements.has(element)) {
                 guard.invalidate();
                 rendererGuards.delete(element);
+                this.truncationChecks.delete(element);
             }
         }
     }
@@ -74,9 +90,9 @@ export class FullWidthRowTooltips extends BeanStub {
         }
 
         if (value != null) {
-            this.setTooltip(eGui, value, shouldDisplayTooltip);
+            this.setTooltip(eGui, rowNode, value, shouldDisplayTooltip);
         } else if (this.rowCtrl.getRowType() === 'FullWidthGroup' && this.groupColHasTooltip(rowNode)) {
-            this.setTooltip(eGui, undefined, undefined);
+            this.setTooltip(eGui, rowNode, undefined, undefined);
         } else {
             this.clearTooltip(eGui);
         }
@@ -89,7 +105,7 @@ export class FullWidthRowTooltips extends BeanStub {
             return;
         }
         if (this.groupColHasTooltip(rowNode)) {
-            this.setTooltip(eGui, undefined, undefined);
+            this.setTooltip(eGui, rowNode, undefined, undefined);
         } else {
             this.clearTooltip(eGui);
         }
@@ -105,7 +121,7 @@ export class FullWidthRowTooltips extends BeanStub {
                 // a renderer's tooltip re-reads the definition, as a cell's does
                 feature.refreshTooltip();
             } else if (hasTooltip) {
-                this.setTooltip(eGui, undefined, undefined);
+                this.setTooltip(eGui, rowNode, undefined, undefined);
             } else if (feature) {
                 this.clearTooltip(eGui);
             }
@@ -125,6 +141,7 @@ export class FullWidthRowTooltips extends BeanStub {
     /** A kept element's source takes the renderer's value; its refresh closes an open tooltip only if that changes. */
     private setTooltip(
         eGui: HTMLElement,
+        rowNode: RowNode,
         rendererValue: string | undefined,
         rendererShouldDisplay: (() => boolean) | undefined
     ): void {
@@ -145,7 +162,9 @@ export class FullWidthRowTooltips extends BeanStub {
             rowCtrl.getRowType() === 'FullWidthGroup' ? GroupRowTooltipSource : FullWidthRowTooltipSource;
         tooltipFeatures.set(
             eGui,
-            beans.tooltipSvc!.createTooltip(new SourceClass(beans, eGui, rowCtrl, rendererValue, rendererShouldDisplay))
+            beans.tooltipSvc!.createTooltip(
+                new SourceClass(beans, eGui, rowNode, rendererValue, rendererShouldDisplay, this.truncationChecks)
+            )
         );
     }
 
@@ -165,6 +184,7 @@ export class FullWidthRowTooltips extends BeanStub {
             guard.invalidate();
         }
         rendererGuards.clear();
+        this.truncationChecks.clear();
         super.destroy();
     }
 }

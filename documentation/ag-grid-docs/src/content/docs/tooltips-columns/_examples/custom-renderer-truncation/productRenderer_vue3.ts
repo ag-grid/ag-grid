@@ -18,10 +18,10 @@ export default defineComponent({
             <span class="product-name" ref="label">{{ params.value }}</span>
         </div>
     `,
-    methods: {
-        isTextTruncated(): boolean {
+    mounted() {
+        this.params.setTooltipTruncationCheck(() => {
             const label = this.$refs.label as HTMLSpanElement;
             return label.scrollWidth > label.clientWidth;
-        },
+        });
     },
 });

@@ -21,8 +21,9 @@ import {
 class LabelRenderer implements ICellRendererComp {
     private readonly label = document.createElement('span');
 
-    public init({ value }: ICellRendererParams): void {
-        this.label.textContent = value;
+    public init(params: ICellRendererParams): void {
+        this.label.textContent = params.value;
+        params.setTooltipTruncationCheck(() => this.checkTruncation());
     }
 
     public getGui(): HTMLElement {
@@ -33,7 +34,7 @@ class LabelRenderer implements ICellRendererComp {
         return false;
     }
 
-    public isTextTruncated(): boolean | undefined {
+    public checkTruncation(): boolean | undefined {
         return this.label.scrollWidth > this.label.clientWidth;
     }
 }
@@ -80,7 +81,7 @@ describe('Tooltip show modes', () => {
         '$mode checks renderer truncation only when needed (truncated=$truncated, native=$native)',
         async ({ mode, truncated, visible, native }) => {
             allowLegacyTooltipProperties();
-            const measure = vi.spyOn(LabelRenderer.prototype, 'isTextTruncated');
+            const measure = vi.spyOn(LabelRenderer.prototype, 'checkTruncation');
             const api = await grids.createGridAndWait('renderer-modes', {
                 defaultColDef: { ...SHOW_MODE_DEFAULT_COL_DEF, cellRenderer: LabelRenderer },
                 columnDefs: SHOW_MODE_COLUMN_DEFS,
@@ -111,19 +112,17 @@ describe('Tooltip show modes', () => {
     );
 
     test.each(['auto', 'whenTruncated'] as const)('%s preserves the unmeasured fallback', async (mode) => {
-        class ExistingRenderer {
-            public isTextTruncated = true;
-
+        class UnmeasuredRenderer {
             public getGui(): HTMLElement {
                 return document.createElement('span');
             }
         }
-        vi.spyOn(LabelRenderer.prototype, 'isTextTruncated').mockReturnValue(undefined);
+        vi.spyOn(LabelRenderer.prototype, 'checkTruncation').mockReturnValue(undefined);
         const api = await grids.createGridAndWait('renderer-fallback', {
             defaultColDef: { field: 'value', tooltip: true },
             columnDefs: [
                 { colId: 'unknown', cellRenderer: LabelRenderer },
-                { colId: 'property', cellRenderer: ExistingRenderer },
+                { colId: 'unregistered', cellRenderer: UnmeasuredRenderer },
                 { colId: 'markup', cellRenderer: () => '<b>Displayed value</b>' },
                 { colId: 'element', cellRenderer: () => document.createElement('span') },
             ],
@@ -157,6 +156,7 @@ describe('Tooltip show modes', () => {
     test('a full-width renderer can measure a tooltip it registered without a predicate', async () => {
         class FullWidthRenderer extends LabelRenderer {
             public override init(params: ICellRendererParams): void {
+                super.init(params);
                 this.getGui().textContent = params.data.value;
                 params.setTooltip('Details');
             }
@@ -180,7 +180,7 @@ describe('Tooltip show modes', () => {
 
     test('a setTooltip predicate takes precedence over the renderer measurement on each hover', async () => {
         let show = true;
-        const measure = vi.spyOn(LabelRenderer.prototype, 'isTextTruncated');
+        const measure = vi.spyOn(LabelRenderer.prototype, 'checkTruncation');
         class Renderer extends LabelRenderer {
             public override init(params: ICellRendererParams): void {
                 super.init(params);
