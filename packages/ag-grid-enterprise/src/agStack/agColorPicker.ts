@@ -10,6 +10,7 @@ import agColorPickerCSS from './agColorPicker.css';
 import type { AgDialogCallbacks } from './agDialog';
 import { AgDialog } from './agDialog';
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgColorPickerParams<TComponentSelectorType extends string> extends Omit<
     AgPickerFieldParams<TComponentSelectorType>,
     'pickerType' | 'pickerAriaLabelKey' | 'pickerAriaLabelValue'
@@ -20,6 +21,7 @@ export interface AgColorPickerParams<TComponentSelectorType extends string> exte
     dialogCallbacks?: AgDialogCallbacks<any, any>;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgColorPicker<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,
@@ -188,6 +190,7 @@ export class AgColorPicker<
     }
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const AgColorPickerSelector: AgComponentSelector<_AgWidgetSelectorType> = {
     selector: 'AG-COLOR-PICKER',
     component: AgColorPicker,

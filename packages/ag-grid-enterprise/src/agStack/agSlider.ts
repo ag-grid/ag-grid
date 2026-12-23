@@ -8,6 +8,7 @@ import type { AgInputRange } from './agInputRange';
 import { AgInputRangeSelector } from './agInputRange';
 import agSliderCSS from './agSlider.css';
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgSliderParams extends AgLabelParams {
     minValue?: number;
     maxValue?: number;
@@ -18,6 +19,7 @@ export interface AgSliderParams extends AgLabelParams {
 }
 
 type AgSliderEvent = 'fieldValueChanged';
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgSlider<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,
@@ -178,6 +180,7 @@ export class AgSlider<
     }
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const AgSliderSelector: AgComponentSelector<_AgWidgetSelectorType> = {
     selector: 'AG-SLIDER',
     component: AgSlider,

@@ -26,6 +26,7 @@ import {
 import agVirtualListCSS from './agVirtualList.css';
 import type { VirtualListModel } from './iVirtualList';
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface VirtualListParams<C> {
     cssIdentifier?: string;
     ariaRole?: string;
@@ -58,6 +59,7 @@ function getVirtualListTemplate<TComponentSelectorType extends string>(
     };
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgVirtualList<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,
