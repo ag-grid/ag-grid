@@ -15,7 +15,7 @@ import type {
     IServerSideGetRowsRequest,
     ISetFilterParams,
 } from 'ag-grid-community';
-import { NumberFilterModule, TextFilterModule } from 'ag-grid-community';
+import { DateFilterModule, NumberFilterModule, TextFilterModule } from 'ag-grid-community';
 import { AdvancedFilterModule, MultiFilterModule, ServerSideRowModelModule } from 'ag-grid-enterprise';
 
 import { DATE_STRINGS, SAME_INSTANT_STRINGS } from '../../date-lock-in-utils';
@@ -29,7 +29,7 @@ import {
 } from './advancedFilterSetFixture';
 
 describe('Advanced Filter - Set Filter columns', () => {
-    const gridsManager = new TestGridsManager({ modules: SET_MODULES });
+    const gridsManager = new TestGridsManager({ modules: [...SET_MODULES, DateFilterModule] });
 
     beforeAll(() => installFilterLayoutMock());
     afterAll(() => uninstallFilterLayoutMock());
@@ -132,16 +132,12 @@ describe('Advanced Filter - Set Filter columns', () => {
         expect(af.autocompleteEntries()).toEqual(TEXT_OPTIONS);
     });
 
-    test('date strings of one instant are offered once, as displayed, and match every row holding one', async () => {
+    test.each<ColDef>([
+        { filter: 'agSetColumnFilter', filterParams: { treeList: false } },
+        { filter: 'agDateColumnFilter', filterParams: { filterOptions: ['equals', 'isAnyOf'] } },
+    ])('date strings of one instant are offered once, as displayed, with $filter', async (colDef) => {
         const api = await gridsManager.createGridAndWait('grid1', {
-            columnDefs: [
-                {
-                    field: 'when',
-                    cellDataType: 'dateTimeString',
-                    filter: 'agSetColumnFilter',
-                    filterParams: { treeList: false },
-                },
-            ],
+            columnDefs: [{ field: 'when', cellDataType: 'dateTimeString', ...colDef }],
             rowData: [...SAME_INSTANT_STRINGS, DATE_STRINGS.milliseconds].map((when) => ({ when })),
             enableAdvancedFilter: true,
         });
