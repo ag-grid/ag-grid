@@ -1,10 +1,10 @@
 import { waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
-import { TestGridsManager, waitForEvent } from 'ag-test-utils';
+import { ALL_SEVERITIES, TestGridsManager, waitForEvent } from 'ag-test-utils';
 import { it } from 'vitest';
 
 import type { GridApi, GridOptions } from 'ag-grid-community';
-import { AllCommunityModule, ClientSideRowModelModule, getGridElement } from 'ag-grid-community';
+import { AllCommunityModule, ClientSideRowModelModule, enableDevValidations, getGridElement } from 'ag-grid-community';
 import { CellSelectionModule } from 'ag-grid-enterprise';
 
 import { DATE_STRINGS, DATE_TYPES, DST_TIMES, local } from '../date-lock-in-utils';
@@ -147,6 +147,12 @@ describeInTimezones('date lock-in: fill handle', (timezone) => {
                     '/' +
                     value.getFullYear(),
         };
+        // A column typed `dateString` itself rejects a time.
+        const dateStringWithTime = {
+            baseDataType: 'dateString' as const,
+            extendsDataType: 'dateString' as const,
+            dataTypeMatcher: (value: unknown) => typeof value === 'string',
+        };
         const valueParser = vi.fn((params) => params.newValue);
         const shapes = {
             utc: DATE_STRINGS.utc,
@@ -164,18 +170,40 @@ describeInTimezones('date lock-in: fill handle', (timezone) => {
         });
         const columnDefs = [
             ...Object.keys(shapes).map((field) => ({ field, cellDataType: 'dateTimeString', editable: true })),
-            { field: 'dateStringWithTime', cellDataType: 'dateString', editable: true, valueParser },
-            { field: 'dateStringNoSeconds', cellDataType: 'dateString', editable: true },
+            { field: 'dateStringWithTime', cellDataType: 'dateStringWithTime', editable: true, valueParser },
+            { field: 'dateStringNoSeconds', cellDataType: 'dateStringWithTime', editable: true },
             { field: 'custom', cellDataType: 'ddmmyyyy', editable: true },
         ];
 
         const { rows } = await fill(
-            { columnDefs, dataTypeDefinitions: { ddmmyyyy: custom }, rowData: [10, 11, 10, 10].map(row) },
+            {
+                columnDefs,
+                dataTypeDefinitions: { ddmmyyyy: custom, dateStringWithTime },
+                rowData: [10, 11, 10, 10].map(row),
+            },
             2
         );
 
         expect(rows).toEqual([10, 11, 12, 13].map(row));
         expect(valueParser).not.toHaveBeenCalled();
+    });
+
+    it('does not fill date-times into a dateString column', async () => {
+        enableDevValidations({ throwOn: ALL_SEVERITIES, suppress: [135] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        onTestFinished(() => warn.mockRestore());
+        const values = ['2020-10-10T23:30:00', '2020-10-11T23:30:00', '1999-01-01', '1999-01-01'];
+
+        const { rows } = await fill(
+            {
+                columnDefs: [{ field: 'dateString', cellDataType: 'dateString', editable: true }],
+                rowData: values.map((dateString) => ({ dateString })),
+            },
+            2
+        );
+
+        expect(rows.map((row) => row.dateString)).toEqual(values);
+        expect(warn.mock.calls.some((args) => args.join(' ').includes('#135'))).toBe(true);
     });
 
     it('steps by elapsed time when the times of day differ', async () => {
