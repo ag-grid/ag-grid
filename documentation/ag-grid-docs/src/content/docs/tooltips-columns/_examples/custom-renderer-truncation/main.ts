@@ -1,4 +1,4 @@
-import type { GridOptions, ICellRendererComp, ICellRendererParams } from 'ag-grid-community';
+import type { GridOptions } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -7,46 +7,14 @@ import {
     enableDevValidations,
 } from 'ag-grid-community';
 
+import type { StockItem } from './interfaces';
+import { ProductRenderer } from './productRenderer_typescript';
+
 if (process.env.NODE_ENV !== 'production') {
     enableDevValidations();
 }
 
 ModuleRegistry.registerModules([ClientSideRowModelModule, TooltipModule]);
-
-interface StockItem {
-    code: string;
-    product: string;
-    category: string;
-    stock: number;
-}
-
-class ProductRenderer implements ICellRendererComp<StockItem, string> {
-    private readonly container = document.createElement('div');
-    private readonly code = document.createElement('span');
-    private readonly label = document.createElement('span');
-
-    public init(params: ICellRendererParams<StockItem, string>): void {
-        this.container.className = 'product';
-        this.code.className = 'product-code';
-        this.label.className = 'product-name';
-        this.container.append(this.code, this.label);
-        this.refresh(params);
-    }
-
-    public getGui(): HTMLElement {
-        return this.container;
-    }
-
-    public refresh(params: ICellRendererParams<StockItem, string>): boolean {
-        this.code.textContent = params.data?.code ?? '';
-        this.label.textContent = params.value ?? '';
-        return true;
-    }
-
-    public isTextTruncated(): boolean {
-        return this.label.scrollWidth > this.label.clientWidth;
-    }
-}
 
 const gridOptions: GridOptions<StockItem> = {
     tooltipShowMode: 'whenTruncated',

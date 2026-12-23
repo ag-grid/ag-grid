@@ -8,6 +8,7 @@ test.agExample(import.meta, () => {
 
         const tooltip = page.getByRole('tooltip');
         const lamp = agIdFor.cell('1', 'product');
+        await expect(lamp).toContainText('L204');
         await expect(lamp).toContainText('Desk Lamp');
         await lamp.hover();
         await page.clock.runFor(600);
