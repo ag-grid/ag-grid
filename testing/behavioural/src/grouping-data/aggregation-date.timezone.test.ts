@@ -159,6 +159,13 @@ describeInTimezones('date lock-in: aggregation', (timezone) => {
             max: DATE_STRINGS.negativeOffset,
         },
         {
+            name: 'a type with its dateParser unset compares by instant',
+            type: 'unsetParser',
+            values: [DATE_STRINGS.utc, DATE_STRINGS.positiveOffset, DATE_STRINGS.negativeOffset],
+            min: DATE_STRINGS.positiveOffset,
+            max: DATE_STRINGS.negativeOffset,
+        },
+        {
             name: 'milliseconds break a tie',
             type: 'dateTimeString',
             values: ['2020-10-10T23:30:00.500Z', DATE_STRINGS.utc, '2020-10-10T23:30:00.900Z'],
@@ -175,6 +182,11 @@ describeInTimezones('date lock-in: aggregation', (timezone) => {
     ])('$name', async ({ type, values, min, max }) => {
         const { raw } = await aggregate(type, values, {
             extended: { baseDataType: 'dateTimeString', extendsDataType: 'dateTimeString' },
+            unsetParser: {
+                baseDataType: 'dateTimeString',
+                extendsDataType: 'dateTimeString',
+                dateParser: undefined,
+            },
             customParser: {
                 baseDataType: 'dateString',
                 extendsDataType: 'dateString',

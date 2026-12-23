@@ -563,8 +563,8 @@ export class DataTypeService extends BeanStub implements NamedBean {
     }
 
     /** Returns the column's date string to epoch milliseconds conversion, which gives `NaN` for invalid values. */
-    public getDateTimeParserFunction(column: AgColumn): (value: string) => number {
-        return getDateTimeParser(this.getDateParserFunction(column));
+    public getDateStringToTimeFunction(column: AgColumn): (value: string) => number {
+        return getDateStringToTime(this.getDateParserFunction(column));
     }
 
     public getDateFormatterFunction(column?: AgColumn | null): (value: Date | undefined) => string | undefined {
@@ -1084,7 +1084,7 @@ function parseDateString(value: string | undefined): Date | undefined {
 }
 
 /** The built-in parser drops the offset, so its values are read by instant instead; a custom parser is used as is. */
-function getDateTimeParser(
+function getDateStringToTime(
     dateParser: ((value: string | undefined) => Date | undefined) | undefined
 ): (value: string) => number {
     return !dateParser || dateParser === parseDateString
@@ -1122,7 +1122,7 @@ function getDateStringComparator(dateParser: ((value: string | undefined) => Dat
     }
     let comparator = dateParserComparators.get(dateParser);
     if (!comparator) {
-        const toTime = getDateTimeParser(dateParser);
+        const toTime = getDateStringToTime(dateParser);
         comparator = markDateStringComparator((valueA: any, valueB: any) =>
             typeof valueA === 'string' && typeof valueB === 'string'
                 ? _defaultComparator(toTime(valueA), toTime(valueB))

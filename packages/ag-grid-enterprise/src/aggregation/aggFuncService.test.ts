@@ -20,7 +20,7 @@ function createService(dataTypeSvc?: Partial<DataTypeService>): AggFuncService {
 function createDataTypeSvc(baseDataType: string): Partial<DataTypeService> {
     return {
         getBaseDataType: () => baseDataType as any,
-        getDateTimeParserFunction: () => _parseDateTimeInstant,
+        getDateStringToTimeFunction: () => _parseDateTimeInstant,
     };
 }
 
