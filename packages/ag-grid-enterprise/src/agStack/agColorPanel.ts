@@ -496,8 +496,10 @@ export class AgColorPanel<
                 cls: 'ag-recent-color',
                 attrs: { id: String(i), 'recent-color': color, tabindex: this.tabIndex },
             });
-            // CSSOM rather than a style attribute, so a CSP without 'unsafe-inline' styles still applies them
-            Object.assign(eColor.style, { backgroundColor: color, width: '15px', height: '15px' });
+            const style = eColor.style;
+            style.backgroundColor = color;
+            style.width = '15px';
+            style.height = '15px';
             eRecentColors.appendChild(eColor);
         }
         _setDisplayed(eRecentColors, !!recentColors.length);
