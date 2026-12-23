@@ -4,6 +4,7 @@ import type {
     BeanCollection,
     ChartToolPanelMenuOptions,
     ChartToolbarMenuItemOptions,
+    ElementParams,
     IconName,
 } from 'ag-grid-community';
 import { AgPromise, Component } from 'ag-grid-community';
@@ -26,6 +27,8 @@ type ChartToolbarButtons = {
         callback: (eventSource: HTMLElement) => void;
     };
 };
+
+const ChartMenuElement: ElementParams = { tag: 'div', cls: 'ag-chart-menu-wrapper' };
 
 export class ChartMenu extends Component {
     private chartMenuSvc: ChartMenuService;
@@ -65,7 +68,7 @@ export class ChartMenu extends Component {
         private readonly eMenuPanelContainer: HTMLElement,
         private readonly chartMenuContext: ChartMenuContext
     ) {
-        super(/* html */ `<div class="ag-chart-menu-wrapper"></div>`);
+        super(ChartMenuElement);
         this.chartController = chartMenuContext.chartController;
     }
 

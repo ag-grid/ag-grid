@@ -20,6 +20,7 @@ import type {
     ChartModel,
     ChartToolPanelName,
     ChartType,
+    ElementParams,
     FocusService,
     IAggFunc,
     PartialCellRange,
@@ -79,6 +80,29 @@ export interface GridChartParams {
     paired?: boolean;
 }
 
+const GridChartCompElement: ElementParams = {
+    tag: 'div',
+    children: [
+        {
+            tag: 'div',
+            ref: 'eWrapper',
+            cls: 'ag-chart',
+            children: [
+                {
+                    tag: 'div',
+                    ref: 'eChartContainer',
+                    cls: 'ag-chart-components-wrapper ag-chart-menu-hidden',
+                    children: [
+                        { tag: 'div', ref: 'eChart', cls: 'ag-chart-canvas-wrapper' },
+                        { tag: 'div', ref: 'eEmpty', cls: 'ag-chart-empty-text ag-unselectable' },
+                    ],
+                },
+                { tag: 'div', ref: 'eMenuContainer', cls: 'ag-chart-docked-container' },
+            ],
+        },
+    ],
+};
+
 export class GridChartComp extends Component {
     private crossFilterService: ChartCrossFilterService;
     private chartTranslation: ChartTranslationService;
@@ -119,17 +143,7 @@ export class GridChartComp extends Component {
     private readonly onDestroyColorSchemeChangeListener: () => void;
 
     constructor(params: GridChartParams) {
-        super(/* html */ `
-            <div>
-                <div class="ag-chart" data-ref="eWrapper">
-                    <div data-ref="eChartContainer" class="ag-chart-components-wrapper ag-chart-menu-hidden">
-                        <div data-ref="eChart" class="ag-chart-canvas-wrapper"></div>
-                        <div data-ref="eEmpty" class="ag-chart-empty-text ag-unselectable"></div>
-                    </div>
-                    <div data-ref="eMenuContainer" class="ag-chart-docked-container"></div>
-                </div>
-            </div>
-            `);
+        super(GridChartCompElement);
         const { style } = this.getGui();
         style.height = '100%';
         style.width = '100%';

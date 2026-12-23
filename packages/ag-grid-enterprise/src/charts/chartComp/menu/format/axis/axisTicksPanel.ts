@@ -1,6 +1,6 @@
 import { RefPlaceholder } from 'ag-stack';
 
-import type { BeanCollection } from 'ag-grid-community';
+import type { BeanCollection, ElementParams } from 'ag-grid-community';
 import { Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -9,6 +9,21 @@ import type { GridSlider, GroupComponentParams } from '../../../../../widgets/gr
 import { ColorPickerSelector } from '../../../../widgets/colorPicker';
 import type { ChartTranslationService } from '../../../services/chartTranslationService';
 import type { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
+
+const AxisTicksPanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        {
+            tag: 'ag-group-component',
+            ref: 'axisTicksGroup',
+            children: [
+                { tag: 'ag-color-picker', ref: 'axisTicksColorPicker' },
+                { tag: 'ag-slider', ref: 'axisTicksWidthSlider' },
+                { tag: 'ag-slider', ref: 'axisTicksSizeSlider' },
+            ],
+        },
+    ],
+};
 
 export class AxisTicksPanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -35,22 +50,12 @@ export class AxisTicksPanel extends Component {
         const axisTicksColorPickerParams = chartMenuUtils.getDefaultColorPickerParams('tick.stroke');
         const axisTicksWidthSliderParams = chartMenuUtils.getDefaultSliderParams('tick.width', 'width', 10);
         const axisTicksSizeSliderParams = chartMenuUtils.getDefaultSliderParams('tick.size', 'length', 30);
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="axisTicksGroup">
-                <ag-color-picker data-ref="axisTicksColorPicker"></ag-color-picker>
-                <ag-slider data-ref="axisTicksWidthSlider"></ag-slider>
-                <ag-slider data-ref="axisTicksSizeSlider"></ag-slider>
-            </ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector, ColorPickerSelector, AgSliderSelector],
-            {
-                axisTicksGroup: axisTicksGroupParams,
-                axisTicksColorPicker: axisTicksColorPickerParams,
-                axisTicksWidthSlider: axisTicksWidthSliderParams,
-                axisTicksSizeSlider: axisTicksSizeSliderParams,
-            }
-        );
+        this.setTemplate(AxisTicksPanelElement, [AgGroupComponentSelector, ColorPickerSelector, AgSliderSelector], {
+            axisTicksGroup: axisTicksGroupParams,
+            axisTicksColorPicker: axisTicksColorPickerParams,
+            axisTicksWidthSlider: axisTicksWidthSliderParams,
+            axisTicksSizeSlider: axisTicksSizeSliderParams,
+        });
     }
 
     public setTickSizeSliderDisplayed(displayed: boolean): void {

@@ -8,6 +8,7 @@ import type {
     BeanCollection,
     DragListenerParams,
     DragService,
+    ElementParams,
     GridInputNumberField,
     GridOptionsService,
     GridOptionsWithDefaults,
@@ -20,6 +21,34 @@ export interface AgAngleSelectParams extends AgLabelParams {
 }
 
 type AgAngleSelectEvent = 'fieldValueChanged';
+
+const AgAngleSelectElement: ElementParams = {
+    tag: 'div',
+    cls: 'ag-angle-select',
+    children: [
+        { tag: 'div', ref: 'eLabel' },
+        {
+            tag: 'div',
+            cls: 'ag-wrapper ag-angle-select-wrapper',
+            children: [
+                {
+                    tag: 'div',
+                    cls: 'ag-angle-select-field',
+                    children: [
+                        {
+                            tag: 'div',
+                            ref: 'eParentCircle',
+                            cls: 'ag-angle-select-parent-circle',
+                            children: [{ tag: 'div', ref: 'eChildCircle', cls: 'ag-angle-select-child-circle' }],
+                        },
+                    ],
+                },
+                { tag: 'ag-input-number-field', ref: 'eAngleValue' },
+            ],
+        },
+    ],
+};
+
 export class AgAngleSelect extends AgAbstractLabel<
     BeanCollection,
     GridOptionsWithDefaults,
@@ -49,21 +78,7 @@ export class AgAngleSelect extends AgAbstractLabel<
     private dragListener: DragListenerParams;
 
     constructor(config?: AgAngleSelectParams) {
-        super(
-            config,
-            /* html */ `<div class="ag-angle-select">
-            <div data-ref="eLabel"></div>
-            <div class="ag-wrapper ag-angle-select-wrapper">
-                <div class="ag-angle-select-field">
-                    <div data-ref="eParentCircle" class="ag-angle-select-parent-circle">
-                        <div data-ref="eChildCircle" class="ag-angle-select-child-circle"></div>
-                    </div>
-                </div>
-                <ag-input-number-field data-ref="eAngleValue"></ag-input-number-field>
-            </div>
-        </div>`,
-            [AgInputNumberFieldSelector]
-        );
+        super(config, AgAngleSelectElement, [AgInputNumberFieldSelector]);
     }
 
     public override postConstruct() {

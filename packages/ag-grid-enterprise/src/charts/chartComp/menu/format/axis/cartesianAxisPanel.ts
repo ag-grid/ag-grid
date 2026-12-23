@@ -6,6 +6,7 @@ import type {
     AgComponentSelectorType,
     AgSelectParams,
     BeanCollection,
+    ElementParams,
     GridCheckbox,
     GridSelect,
     ListOption,
@@ -42,6 +43,23 @@ type LabelRotation = number | number[];
 function fixedRotation(rotation: LabelRotation | undefined): number {
     return typeof rotation === 'number' ? rotation : 0;
 }
+
+const CartesianAxisPanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        {
+            tag: 'ag-group-component',
+            ref: 'axisGroup',
+            children: [
+                { tag: 'ag-select', ref: 'axisTypeSelect' },
+                { tag: 'ag-select', ref: 'axisTimeFormatSelect' },
+                { tag: 'ag-select', ref: 'axisPositionSelect' },
+                { tag: 'ag-color-picker', ref: 'axisColorInput' },
+                { tag: 'ag-slider', ref: 'axisLineWidthSlider' },
+            ],
+        },
+    ],
+};
 
 export class CartesianAxisPanel extends Component {
     private readonly axisGroup: GroupComponent = RefPlaceholder;
@@ -103,15 +121,7 @@ export class CartesianAxisPanel extends Component {
         const axisLineWidthSliderParams = this.getAxisLineWidthSliderParams(chartAxisThemeOverrides);
 
         this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="axisGroup">
-                <ag-select data-ref="axisTypeSelect"></ag-select>
-                <ag-select data-ref="axisTimeFormatSelect"></ag-select>
-                <ag-select data-ref="axisPositionSelect"></ag-select>
-                <ag-color-picker data-ref="axisColorInput"></ag-color-picker>
-                <ag-slider data-ref="axisLineWidthSlider"></ag-slider>
-            </ag-group-component>
-        </div>`,
+            CartesianAxisPanelElement,
             [AgGroupComponentSelector, AgSelectSelector, ColorPickerSelector, AgSliderSelector],
             {
                 axisGroup: axisGroupParams,

@@ -1,4 +1,4 @@
-import type { BeanCollection } from 'ag-grid-community';
+import type { BeanCollection, ElementParams } from 'ag-grid-community';
 import { AgSelectSelector, Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -7,6 +7,21 @@ import type { GroupComponentParams } from '../../../../../widgets/gridEnterprise
 import type { ChartTranslationService } from '../../../services/chartTranslationService';
 import type { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
 import { getShapeSelectOptions } from './seriesUtils';
+
+const MarkersPanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        {
+            tag: 'ag-group-component',
+            ref: 'seriesMarkersGroup',
+            children: [
+                { tag: 'ag-select', ref: 'seriesMarkerShapeSelect' },
+                { tag: 'ag-slider', ref: 'seriesMarkerSizeSlider' },
+                { tag: 'ag-slider', ref: 'seriesMarkerStrokeWidthSlider' },
+            ],
+        },
+    ],
+};
 
 export class MarkersPanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -28,29 +43,19 @@ export class MarkersPanel extends Component {
             suppressOpenCloseIcons: true,
         });
 
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="seriesMarkersGroup">
-                <ag-select data-ref="seriesMarkerShapeSelect"></ag-select>
-                <ag-slider data-ref="seriesMarkerSizeSlider"></ag-slider>
-                <ag-slider data-ref="seriesMarkerStrokeWidthSlider"></ag-slider>
-            </ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector, AgSelectSelector, AgSliderSelector],
-            {
-                seriesMarkersGroup: seriesMarkersGroupParams,
-                seriesMarkerShapeSelect: this.chartMenuUtils.getDefaultSelectParams(
-                    'marker.shape',
-                    'shape',
-                    getShapeSelectOptions(this.chartTranslation)
-                ),
-                seriesMarkerSizeSlider: this.chartMenuUtils.getDefaultSliderParams('marker.size', 'size', 60),
-                seriesMarkerStrokeWidthSlider: this.chartMenuUtils.getDefaultSliderParams(
-                    'marker.strokeWidth',
-                    'strokeWidth',
-                    10
-                ),
-            }
-        );
+        this.setTemplate(MarkersPanelElement, [AgGroupComponentSelector, AgSelectSelector, AgSliderSelector], {
+            seriesMarkersGroup: seriesMarkersGroupParams,
+            seriesMarkerShapeSelect: this.chartMenuUtils.getDefaultSelectParams(
+                'marker.shape',
+                'shape',
+                getShapeSelectOptions(this.chartTranslation)
+            ),
+            seriesMarkerSizeSlider: this.chartMenuUtils.getDefaultSliderParams('marker.size', 'size', 60),
+            seriesMarkerStrokeWidthSlider: this.chartMenuUtils.getDefaultSliderParams(
+                'marker.strokeWidth',
+                'strokeWidth',
+                10
+            ),
+        });
     }
 }
