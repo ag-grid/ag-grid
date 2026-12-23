@@ -54,7 +54,7 @@ export class AggFuncService extends BeanStub implements NamedBean, IAggFuncServi
         this.updateOrderedFuncNames();
     }
 
-    /** Returns the column's date parser when it holds date strings, otherwise `null` so strings are ignored. */
+    /** Returns the column's date string to time conversion, or `null` for other columns so strings are ignored. */
     private getDateStringParser({ column }: IAggFuncParams): DateStringParser | null {
         const dataTypeSvc = this.beans.dataTypeSvc;
         const agColumn = column as AgColumn | undefined;
@@ -65,7 +65,7 @@ export class AggFuncService extends BeanStub implements NamedBean, IAggFuncServi
         if (baseDataType !== 'dateString' && baseDataType !== 'dateTimeString') {
             return null;
         }
-        return dataTypeSvc.getDateParserFunction(agColumn);
+        return dataTypeSvc.getDateTimeParserFunction(agColumn);
     }
 
     public getDefaultFuncLabel(fctName: DefaultAggFuncName): string {
@@ -173,13 +173,14 @@ function aggLast(params: IAggFuncParams): any {
     return params.values.length > 0 ? _last(params.values) : null;
 }
 
-type DateStringParser = (value: string | undefined) => Date | undefined;
+type DateStringParser = (value: string) => number;
 
 /**
  * Shared implementation of `min` and `max`. Supports numbers and bigints, `Date` objects, and date strings when the
  * column's base data type is `dateString` or `dateTimeString`. Numeric values take precedence: if any are present, the
  * numeric result is returned. Otherwise, the earliest/latest valid date is returned as the original value (never a new
- * instance), so the result keeps the column's type and identity across re-aggregation.
+ * instance), so the result keeps the column's type and identity across re-aggregation. Date strings with a `Z` or UTC
+ * offset compare by instant, unless the column has a custom `dateParser`.
  */
 function aggMinMax(
     params: IAggFuncParams,
@@ -218,7 +219,7 @@ function aggMinMax(
             if (!dateStringParser) {
                 continue;
             }
-            time = dateStringParser(value)?.getTime() ?? Number.NaN;
+            time = dateStringParser(value);
         } else {
             continue;
         }
