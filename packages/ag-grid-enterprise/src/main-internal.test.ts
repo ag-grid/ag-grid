@@ -11,7 +11,6 @@ interface SymbolInfo {
     relativeSourcePath: string;
 }
 
-// Cache parsed source files for performance
 const sourceFileCache = new Map<string, { text: string; sourceFile: ts.SourceFile }>();
 
 function getSourceFile(filePath: string) {
@@ -78,7 +77,6 @@ function parseMainInternalExports(): SymbolInfo[] {
                 symbols.push({ originalName, sourceFilePath: resolvedPath, relativeSourcePath: relativePath });
             }
         } else if (!stmt.exportClause) {
-            // Wildcard: export * from '...'
             const wildcardNames = getExportedNamesFromFile(resolvedPath);
             for (const name of wildcardNames) {
                 symbols.push({ originalName: name, sourceFilePath: resolvedPath, relativeSourcePath: relativePath });
@@ -111,7 +109,6 @@ function findDeclarationNode(sourceFile: ts.SourceFile, symbolName: string): ts.
             }
         }
 
-        // Named re-exports: export { Foo } from '...' or export { Bar as Foo } from '...'
         if (ts.isExportDeclaration(stmt) && stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
             for (const element of stmt.exportClause.elements) {
                 if (element.name.text === symbolName) {
@@ -137,7 +134,6 @@ function getJSDocForSymbol(filePath: string, symbolName: string): string | null 
         return null;
     }
 
-    // Find the last JSDoc comment (/** ... */) before the declaration
     for (let i = comments.length - 1; i >= 0; i--) {
         const comment = comments[i];
         if (comment.kind === ts.SyntaxKind.MultiLineCommentTrivia) {
@@ -177,7 +173,6 @@ function getExportedNamesFromModule(filePath: string, excludeModules: string[] =
                 names.push(element.name.text);
             }
         } else if (!stmt.exportClause) {
-            // Wildcard re-export: expand the target file's direct declarations
             const resolvedPath = path.resolve(dir, modulePath + '.ts');
             names.push(...getExportedNamesFromFile(resolvedPath));
         }
