@@ -4,6 +4,7 @@ import { TestGridsManager, asyncSetTimeout, canvasPolyfill } from 'ag-test-utils
 import type {
     ColDef,
     CrossFilterChartType,
+    DataTypeDefinition,
     GridApi,
     GridOptions,
     KeyCreatorParams,
@@ -208,6 +209,39 @@ describeInTimezones('date lock-in: cross-filter chart of date strings', () => {
         expect(filterValues(api)).toEqual(['2020-10-11T10:00:00']);
         expect(displayedRowCount(api)).toBe(1);
     });
+
+    test.each([
+        ['a custom type based on dateString', 'dayMonthYear', 'dateString'],
+        ['a custom type based on dateTimeString', 'dayMonthYear', 'dateTimeString'],
+        ['an override of dateTimeString', 'dateTimeString', 'dateTimeString'],
+    ] as const)(
+        '%s with a non-ISO dateParser and chartDataType time, column chart: selects the clicked date',
+        async (_, cellDataType, base) => {
+            const { api, clickPoint, when } = await crossFilterChart(
+                { cellDataType, chartDataType: 'time' },
+                ['25/12/2020', '26/12/2020'],
+                'column',
+                {
+                    dataTypeDefinitions: {
+                        [cellDataType]: {
+                            extendsDataType: base,
+                            baseDataType: base,
+                            dateParser: (value: string | undefined) => {
+                                const [day, month, year] = (value ?? '').split('/').map(Number);
+                                return year ? new Date(year, month - 1, day) : undefined;
+                            },
+                        } as DataTypeDefinition,
+                    },
+                }
+            );
+            clickPoint(1);
+            await asyncSetTimeout(0);
+
+            expect(when).toEqual([local(2020, 12, 25), local(2020, 12, 26)]);
+            expect(filterValues(api)).toEqual(['26/12/2020']);
+            expect(displayedRowCount(api)).toBe(1);
+        }
+    );
 
     test('dateTimeString with chartDataType time and a keyCreator, column chart: selects the clicked row key', async () => {
         const { api, clickPoint } = await crossFilterChart(
