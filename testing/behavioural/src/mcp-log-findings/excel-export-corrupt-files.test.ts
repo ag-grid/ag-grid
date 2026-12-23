@@ -1,67 +1,18 @@
-/**
- * Issue: a set of Excel export inputs that typecheck against the public API but produce a workbook Excel refuses to
- * open ("We found a problem with some content ... Do you want us to try to recover as much as we can?").
- *
- * Setup: ExcelExportModule plus CellStyleModule, one small grid per case, each exported with the input named in the
- * test title. Every case was opened in Excel 16.114 for Mac and triggered the recovery prompt.
- *
- * Expected: the generated parts are valid SpreadsheetML, so Excel opens the file silently. Each test asserts the
- * specific invariant the part violates, so it stays red until that part is fixed.
- *
- * Actual: the part named in each test contains the invalid construct quoted in its assertion.
- *
- * Reported on: vue 34.3.1 (the prependContent cases); the remaining cases were found while reviewing the same code.
- *
- * Source: AG Grid docs MCP search log analysis (AG-18665). One search in January 2026 (vue 34.3.1) for:
- * "exportDataAsExcel prependContent ExcelRow cells format broken corrupt file".
- *
- * Four cases assert behaviour the docs already describe as a limitation; each is marked DOCUMENTED LIMITATION or
- * GENERALLY WARNED above its test. They are included because the input typechecks and the result is a corrupt file
- * rather than a reported error.
- */
 import { TestGridsManager, objectUrls } from 'ag-test-utils';
 import * as XLSX from 'xlsx';
 
 import type { ExcelExportParams, GridOptions } from 'ag-grid-community';
-import { CellStyleModule, ClientSideRowModelModule } from 'ag-grid-community';
+import { CellStyleModule, ClientSideRowModelModule, enableDevValidations } from 'ag-grid-community';
 import { ExcelExportModule } from 'ag-grid-enterprise';
+
+import { readExcelWorkbook } from '../export/excelWorkbookTestUtils';
 
 const PNG =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aVZsAAAAASUVORK5CYII=';
 
-const EXCEL_ERROR_LITERALS = ['#NULL!', '#DIV/0!', '#VALUE!', '#REF!', '#NAME?', '#NUM!', '#N/A'];
+const customRow = { cells: [{ data: { type: 'String' as const, value: 'Note' } }] };
 
-interface WorkbookParts {
-    find(path: string): string | undefined;
-    get(path: string): string;
-}
-
-const readParts = (bytes: Uint8Array): WorkbookParts => {
-    const zip = XLSX.CFB.read(bytes, { type: 'array' });
-    const find = (path: string) => {
-        const entry = XLSX.CFB.find(zip, path);
-        return entry ? new TextDecoder().decode(entry.content) : undefined;
-    };
-    return {
-        find,
-        get: (path) => {
-            const xml = find(path);
-            if (xml === undefined) {
-                throw new Error(`${path} is missing from the exported workbook`);
-            }
-            return xml;
-        },
-    };
-};
-
-const attrs = (xml: string, tag: string): string[] =>
-    [...xml.matchAll(new RegExp(`<${tag}\\b([^>]*)/?>`, 'g'))].map((m) => m[1]);
-
-const attr = (tagAttrs: string, name: string): string | undefined =>
-    new RegExp(`\\b${name}="([^"]*)"`).exec(tagAttrs)?.[1];
-
-// TODO: disabled due to AG-19198 - re-enable once fixed
-describe.skip('Excel export inputs that produce a file Excel refuses to open', () => {
+describe('Excel workbook integrity', () => {
     const gridsManager = new TestGridsManager({
         modules: [CellStyleModule, ClientSideRowModelModule, ExcelExportModule],
     });
@@ -72,6 +23,7 @@ describe.skip('Excel export inputs that produce a file Excel refuses to open', (
     });
 
     afterEach(() => {
+        vi.restoreAllMocks();
         gridsManager.reset();
     });
 
@@ -80,13 +32,14 @@ describe.skip('Excel export inputs that produce a file Excel refuses to open', (
     const exportParts = async (options: GridOptions, params: ExcelExportParams) => {
         const api = gridsManager.createGrid('excel-corrupt', options);
         void api.exportDataAsExcel(params);
-        return readParts(new Uint8Array(await (await objectUrls.pullBlob()).arrayBuffer()));
+        return readExcelWorkbook(await objectUrls.pullBlob());
     };
 
     const sheetXml = async (options: GridOptions, params: ExcelExportParams) =>
-        (await exportParts(options, params)).get('/xl/worksheets/sheet1.xml');
+        (await exportParts(options, params)).readXml('/xl/worksheets/sheet1.xml');
 
-    const sheetNames = (workbookXml: string) => attrs(workbookXml, 'sheet').map((a) => attr(a, 'name'));
+    const sheetNames = (workbook: Document) =>
+        Array.from(workbook.querySelectorAll('sheet'), (sheet) => sheet.getAttribute('name'));
 
     test('prependContent merged row wider than the grid: every <col> has min and max', async () => {
         const xml = await sheetXml(oneColumn, {
@@ -99,79 +52,92 @@ describe.skip('Excel export inputs that produce a file Excel refuses to open', (
                 },
             ],
         });
-        const cols = attrs(xml, 'col');
+        const cols = xml.querySelectorAll('col');
         expect(cols.length).toBeGreaterThan(0);
         for (const col of cols) {
-            expect(col).toMatch(/\bmin="\d+"/);
-            expect(col).toMatch(/\bmax="\d+"/);
+            expect(col.getAttribute('min')).toMatch(/^\d+$/);
+            expect(col.getAttribute('max')).toMatch(/^\d+$/);
         }
     });
 
-    test('exportAsExcelTable with a prependContent row wider than the grid: no empty table column name', async () => {
-        const parts = await exportParts(oneColumn, {
+    test('custom content wider than the grid does not extend the table', async () => {
+        const { readXml } = await exportParts(oneColumn, {
             exportAsExcelTable: true,
             prependContent: [
                 { cells: [{ data: { type: 'String', value: 'Title' } }, { data: { type: 'String', value: 'Note' } }] },
             ],
         });
-        const names = attrs(parts.get('/xl/tables/table1.xml'), 'tableColumn').map((a) => attr(a, 'name'));
-        expect(names.length).toBeGreaterThan(0);
-        for (const name of names) {
-            expect(name).toBeTruthy();
-        }
+        const table = readXml('/xl/tables/table1.xml');
+        expect(table.documentElement.getAttribute('ref')).toBe('A2:A4');
+        expect(table.querySelectorAll('tableColumn')).toHaveLength(1);
+        expect(table.querySelector('tableColumn')?.getAttribute('name')).toBe('A');
     });
 
-    /**
-     * DOCUMENTED LIMITATION (excel-export-tables: "Excel tables require non-empty and unique table column names").
-     * It would still be preferable to fix it automatically (e.g. append a number to a duplicate name), signal an
-     * error to the app, or put an error in the downloaded file - anything but appearing to save a file that is
-     * later found unopenable.
-     */
-    test('exportAsExcelTable with duplicate header names: table column names are unique', async () => {
-        const parts = await exportParts(
+    test('table columns and worksheet headers use the same non-empty, unique names', async () => {
+        const { readXml, data } = await exportParts(
             {
                 columnDefs: [
                     { field: 'a', headerName: 'Total' },
-                    { field: 'b', headerName: 'Total' },
+                    { field: 'b', headerName: 'total' },
+                    { field: 'c', headerName: '' },
+                    { field: 'd', headerName: 'Total_2' },
                 ],
-                rowData: [{ a: 1, b: 2 }],
+                rowData: [{ a: 1, b: 2, c: 3, d: 4 }],
             },
-            { exportAsExcelTable: true }
+            { exportAsExcelTable: true, prependContent: [customRow] }
         );
-        const names = attrs(parts.get('/xl/tables/table1.xml'), 'tableColumn').map((a) => attr(a, 'name'));
-        expect(names).toHaveLength(2);
-        expect(names).not.toContain(undefined);
-        expect(new Set(names).size).toBe(names.length);
+        const table = readXml('/xl/tables/table1.xml');
+        const names = Array.from(table.querySelectorAll('tableColumn'), (column) => column.getAttribute('name'));
+        expect(names).toEqual(['Total', 'total_2', 'Column3', 'Total_2_2']);
+        const sheet = XLSX.read(data, { type: 'array' }).Sheets['ag-grid'];
+        expect(['A2', 'B2', 'C2', 'D2'].map((ref) => sheet[ref].v)).toEqual(names);
     });
 
-    test('exportAsExcelTable with skipColumnHeaders: the table ref does not start at row 0', async () => {
-        const parts = await exportParts(oneColumn, { exportAsExcelTable: true, skipColumnHeaders: true });
-        const tableXml = parts.find('/xl/tables/table1.xml');
-        if (tableXml !== undefined) {
-            expect(attr(attrs(tableXml, 'table')[0], 'ref')).toMatch(/^[A-Z]+[1-9]\d*:[A-Z]+[1-9]\d*$/);
-        }
+    test.each([
+        { count: 2, prependContent: [], ref: 'A1:A2' },
+        { count: 1, prependContent: [customRow], ref: 'A2:A2' },
+    ])('headerless table includes exactly the data rows: $ref', async ({ count, prependContent, ref }) => {
+        const { readXml, data } = await exportParts(
+            { ...oneColumn, rowData: oneColumn.rowData!.slice(0, count) },
+            { exportAsExcelTable: true, skipColumnHeaders: true, prependContent, appendContent: [customRow] }
+        );
+        const table = readXml('/xl/tables/table1.xml');
+        expect(table.documentElement.getAttribute('ref')).toBe(ref);
+        expect(table.documentElement.getAttribute('headerRowCount')).toBe('0');
+        expect(table.querySelector('autoFilter')).toBeNull();
+        const sheet = XLSX.read(data, { type: 'array' }).Sheets['ag-grid'];
+        expect(sheet[ref.split(':')[0]].v).toBe('x');
     });
 
-    test('exportAsExcelTable with a name that is a cell reference: the table name is not a cell reference', async () => {
-        const parts = await exportParts(oneColumn, { exportAsExcelTable: { name: 'A1' } });
-        const table = attrs(parts.get('/xl/tables/table1.xml'), 'table')[0];
-        expect(attr(table, 'displayName')).not.toMatch(/^[A-Z]{1,3}\d+$/i);
-        expect(attr(table, 'name')).not.toMatch(/^[A-Z]{1,3}\d+$/i);
+    test('no data rows means no table part or reference', async () => {
+        const { readXml, zip } = await exportParts(
+            { ...oneColumn, rowData: [] },
+            { exportAsExcelTable: true, prependContent: [customRow], appendContent: [customRow] }
+        );
+        expect(readXml('/xl/worksheets/sheet1.xml').querySelector('tableParts')).toBeNull();
+        expect(XLSX.CFB.find(zip, '/xl/tables/table1.xml')).toBeNull();
     });
 
-    test('sheetName with a character Excel forbids: the sheet name is sanitised', async () => {
-        const parts = await exportParts(oneColumn, { sheetName: 'Sales/2024' });
-        const names = sheetNames(parts.get('/xl/workbook.xml'));
-        expect(names).toHaveLength(1);
-        expect(names[0]).toBeDefined();
-        expect(names[0]).not.toMatch(/[[\]:*?/\\]/);
+    test.each([
+        ['A1', '_A1'],
+        ['xfd1048576', '_xfd1048576'],
+        ['R1C1', '_R1C1'],
+        ['YTD2024', 'YTD2024'],
+    ])('table name %s does not conflict with a cell reference', async (name, expected) => {
+        const { readXml } = await exportParts(oneColumn, { exportAsExcelTable: { name } });
+        const table = readXml('/xl/tables/table1.xml').documentElement;
+        expect(table.getAttribute('displayName')).toBe(expected);
+        expect(table.getAttribute('name')).toBe(expected);
     });
 
-    test('empty sheetName: the sheet name is not empty', async () => {
-        const parts = await exportParts(oneColumn, { sheetName: '' });
-        const names = sheetNames(parts.get('/xl/workbook.xml'));
-        expect(names).toHaveLength(1);
-        expect(names[0]).toBeTruthy();
+    test.each([
+        ['Sales/2024', 'Sales_2024'],
+        ["'Sales'", '_Sales_'],
+        ['', 'ag-grid'],
+        ['History', 'ag-grid'],
+    ])('worksheet name "%s" is safe to open', async (sheetName, expected) => {
+        const { readXml } = await exportParts(oneColumn, { sheetName });
+        expect(sheetNames(readXml('/xl/workbook.xml'))).toEqual([expected]);
     });
 
     test('duplicate 31-character sheet names: the deduplicated name stays within 31 characters', async () => {
@@ -185,17 +151,13 @@ describe.skip('Excel export inputs that produce a file Excel refuses to open', (
         if (blob === undefined) {
             throw new Error('getMultipleSheetsAsExcel returned no workbook');
         }
-        const parts = readParts(new Uint8Array(await blob.arrayBuffer()));
-        const names = sheetNames(parts.get('/xl/workbook.xml'));
-        expect(names).toHaveLength(2);
-        for (const name of names) {
-            expect(name?.length).toBeLessThanOrEqual(31);
-        }
+        const { readXml } = await readExcelWorkbook(blob);
+        expect(sheetNames(readXml('/xl/workbook.xml'))).toEqual([sheetName, sheetName.slice(0, 29) + '_1']);
     });
 
-    test('author containing an ampersand: core.xml escapes it', async () => {
-        const parts = await exportParts(oneColumn, { author: 'Smith & Sons' });
-        expect(parts.get('/docProps/core.xml')).toContain('<dc:creator>Smith &amp; Sons</dc:creator>');
+    test('author containing an ampersand is preserved', async () => {
+        const { readXml } = await exportParts(oneColumn, { author: 'Smith & Sons' });
+        expect(readXml('/docProps/core.xml').getElementsByTagName('dc:creator')[0].textContent).toBe('Smith & Sons');
     });
 
     test('image id and altText containing XML characters: the drawing escapes them', async () => {
@@ -208,93 +170,68 @@ describe.skip('Excel export inputs that produce a file Excel refuses to open', (
                       }
                     : undefined,
         });
-        const pic = attrs(parts.get('/xl/drawings/drawing1.xml'), 'xdr:cNvPr')[0];
-        expect(pic).toBeDefined();
-        expect(attr(pic, 'name')).toBe('a&amp;b');
-        expect(attr(pic, 'descr')).toBe('x &quot;y&quot;');
+        const drawing = parts.readXml('/xl/drawings/drawing1.xml');
+        const pic = drawing.getElementsByTagName('xdr:cNvPr')[0];
+        expect(pic.getAttribute('name')).toBe('a&b');
+        expect(pic.getAttribute('descr')).toBe('x "y"');
     });
 
-    test('headerFooterConfig with first and even rules: children follow the schema order', async () => {
+    test('headerFooterConfig follows schema order regardless of property order', async () => {
         const xml = await sheetXml(oneColumn, {
             headerFooterConfig: {
-                all: { header: [{ value: 'h' }], footer: [{ value: 'f' }] },
+                all: { footer: [{ value: 'f' }], header: [{ value: 'h' }] },
                 first: { header: [{ value: 'fh' }] },
                 even: { header: [{ value: 'eh' }] },
             },
         });
-        const order = ['<oddHeader', '<oddFooter', '<evenHeader', '<firstHeader'].map((tag) => xml.indexOf(tag));
-        expect(order.every((index) => index >= 0)).toBe(true);
-        expect(order).toEqual([...order].sort((a, b) => a - b));
+        expect(Array.from(xml.querySelectorAll('headerFooter > *'), (child) => child.localName)).toEqual([
+            'oddHeader',
+            'oddFooter',
+            'evenHeader',
+            'firstHeader',
+        ]);
     });
 
-    test('prependContent row outlineLevel above 7: the row outline level is clamped', async () => {
+    test('custom outline levels are clamped on the row and worksheet', async () => {
         const xml = await sheetXml(oneColumn, {
-            prependContent: [{ cells: [{ data: { type: 'String', value: 'deep' } }], outlineLevel: 9 }],
+            prependContent: [{ ...customRow, outlineLevel: 9 }],
         });
-        for (const row of attrs(xml, 'row')) {
-            const level = attr(row, 'outlineLevel');
-            if (level !== undefined) {
-                expect(Number(level)).toBeLessThanOrEqual(7);
-            }
-        }
+        expect(xml.querySelector('row')?.getAttribute('outlineLevel')).toBe('7');
+        expect(xml.querySelector('sheetFormatPr')?.getAttribute('outlineLevelRow')).toBe('7');
     });
 
-    /**
-     * GENERALLY WARNED (excel-export-data-types: "If you try to export a value that is not compatible with the
-     * underlying data type Excel will display an error when opening the file"). It would still be preferable to fix
-     * it automatically (e.g. write a non-finite number as text), signal an error to the app, or put an error in the
-     * downloaded file - anything but appearing to save a file that is later found unopenable.
-     */
-    test('Infinity under a Number style: the cell is not written as a number', async () => {
-        const xml = await sheetXml(
+    test.each([
+        ['Number', Infinity],
+        ['Error', 'oops'],
+        ['Boolean', 'yes'],
+        ['DateTime', '2025-02-29'],
+        ['DateTime', new Date(NaN)],
+    ] as const)('invalid %s value %s is preserved as text', async (dataType, value) => {
+        enableDevValidations({ suppress: [364] });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const { data } = await exportParts(
             {
-                columnDefs: [{ field: 'a', cellClass: 'num' }],
-                excelStyles: [{ id: 'num', dataType: 'Number' }],
-                rowData: [{ a: Infinity }],
+                columnDefs: [{ field: 'a', cellClass: 'typed' }],
+                excelStyles: [{ id: 'typed', dataType }],
+                rowData: [{ a: value }],
             },
             {}
         );
-        expect(xml).not.toMatch(/<v>-?Infinity<\/v>/);
+        const sheet = XLSX.read(data, { type: 'array' }).Sheets['ag-grid'];
+        expect(sheet.A2).toMatchObject({ t: 's', v: String(value) });
+        expect(warn.mock.calls[0]?.[0]).toBe('AG Grid: warning #364');
     });
 
-    /**
-     * DOCUMENTED LIMITATION (excel-export-data-types: "The DateTime format only accepts dates in ISO Format").
-     * It would still be preferable to fix it automatically (e.g. serialise a Date object to ISO 8601), signal an
-     * error to the app, or put an error in the downloaded file - anything but appearing to save a file that is
-     * later found unopenable.
-     */
-    test('Date object under a DateTime style: the value is written in ISO 8601', async () => {
+    test('Date objects under a DateTime style are written as ISO instants', async () => {
+        const date = new Date(2020, 0, 1);
         const xml = await sheetXml(
             {
                 columnDefs: [{ field: 'a', cellClass: 'date' }],
                 excelStyles: [{ id: 'date', dataType: 'DateTime' }],
-                rowData: [{ a: new Date(2020, 0, 1) }],
+                rowData: [{ a: date }],
             },
             {}
         );
-        const value = /<c r="A2"[^>]*t="d"[^>]*>\s*<v>([^<]*)<\/v>/.exec(xml)?.[1];
-        expect(value).toMatch(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2})?/);
-    });
-
-    /**
-     * GENERALLY WARNED (excel-export-data-types: "If you try to export a value that is not compatible with the
-     * underlying data type Excel will display an error when opening the file"). It would still be preferable to fix
-     * it automatically (e.g. write text that is not an Excel error literal as a string), signal an error to the
-     * app, or put an error in the downloaded file - anything but appearing to save a file that is later found
-     * unopenable.
-     */
-    test('arbitrary text under an Error style: the cell is not written as an invalid error literal', async () => {
-        const xml = await sheetXml(
-            {
-                columnDefs: [{ field: 'a', cellClass: 'err' }],
-                excelStyles: [{ id: 'err', dataType: 'Error' }],
-                rowData: [{ a: 'oops' }],
-            },
-            {}
-        );
-        const errorCell = /<c r="A2"[^>]*t="e"[^>]*>\s*<v>([^<]*)<\/v>/.exec(xml);
-        if (errorCell) {
-            expect(EXCEL_ERROR_LITERALS).toContain(errorCell[1]);
-        }
+        expect(xml.querySelector('c[r="A2"][t="d"] v')?.textContent).toBe(date.toISOString());
     });
 });

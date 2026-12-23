@@ -120,16 +120,6 @@ export class ChartService extends BeanStub implements NamedBean, IChartService {
         return chartRef;
     }
 
-    public getChartComp(chartId: string): GridChartComp | undefined {
-        let chartComp;
-        for (const comp of this.activeChartComps) {
-            if (comp.getChartId() === chartId) {
-                chartComp = comp;
-            }
-        }
-        return chartComp;
-    }
-
     public getChartImageDataURL(params: GetChartImageDataUrlParams): string | undefined {
         let url: any;
         for (const c of this.activeChartComps) {
