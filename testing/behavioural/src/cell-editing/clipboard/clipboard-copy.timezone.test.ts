@@ -75,7 +75,12 @@ describeInTimezones('date lock-in: clipboard copy', (timezone) => {
         if (dst) {
             // The second occurrence of the repeated hour: one hour after the first.
             const second = new Date(new Date(dst.overlap).getTime() + 3_600_000);
-            rows.push({ date: second, dateString: dst.gap, dateTime: second, dateTimeString: dst.overlap });
+            rows.push({
+                date: second,
+                dateString: dst.gap.slice(0, 10),
+                dateTime: second,
+                dateTimeString: dst.overlap,
+            });
         }
         const api = await gridsManager.createGridAndWait('copy', {
             cellSelection: true,

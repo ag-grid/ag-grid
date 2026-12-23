@@ -103,6 +103,8 @@ export const DATA_TYPE_DERIVED_COL_DEF_PROPERTIES = [
     'valueParser',
 ] as const satisfies readonly (keyof ColDef)[];
 
+const isDateString = (value: any): boolean => typeof value === 'string' && _isValidDate(value);
+
 /** The options {@link DataTypeService.applyOptions} follows, applied by the column model's options pass. */
 const DATA_TYPE_OPTION_REACTIONS = { definitions: ['dataTypeDefinitions'] } satisfies GridOptionReactions;
 
@@ -304,12 +306,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
         userColDef: ColDef,
         colId: string
     ): string | string[] | undefined {
-        let { cellDataType } = userColDef;
-
-        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an explicit null from the user means infer, not inherit
-        if (cellDataType === undefined) {
-            cellDataType = colDef.cellDataType;
-        }
+        let cellDataType = getRequestedCellDataType(userColDef, colDef);
 
         const { field } = userColDef;
 
@@ -610,7 +607,16 @@ export class DataTypeService extends BeanStub implements NamedBean {
         if (column.allowFormula && this.beans.formula?.isFormula(value)) {
             return true;
         }
-        return dataTypeMatcher(value);
+        if (!dataTypeMatcher(value)) {
+            return false;
+        }
+        // inference matches a date-time to `dateString`, so only a column typed `dateString` by the app rejects one
+        return dataTypeMatcher !== isDateString || value.length === 10 || !this.isCellDataTypeExplicit(column);
+    }
+
+    private isCellDataTypeExplicit(column: AgColumn): boolean {
+        const requested = getRequestedCellDataType(column.getUserProvidedColDef(), this.gos.get('defaultColDef'));
+        return typeof requested === 'string';
     }
 
     public validateColDef(colDef: ColDef, userColDef?: ColDef, defaultColDef?: ColDef, colId?: string): void {
@@ -835,7 +841,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
                 _isValidDate(String(params.newValue)) ? params.newValue : null,
             valueFormatter: (params: ValueFormatterLiteParams<any, string>) =>
                 _isValidDate(String(params.value)) ? String(params.value) : '',
-            dataTypeMatcher: (value: any) => typeof value === 'string' && _isValidDate(value),
+            dataTypeMatcher: isDateString,
         };
     }
 
@@ -923,6 +929,16 @@ export class DataTypeService extends BeanStub implements NamedBean {
         this.colIdsPendingInference.clear();
         super.destroy();
     }
+}
+
+/** The `cellDataType` a column asks for: its own, else the default's. `null` or `true` asks for inference. */
+function getRequestedCellDataType(
+    userColDef: ColDef | null | undefined,
+    defaultColDef: ColDef | undefined
+): ColDef['cellDataType'] {
+    const cellDataType = userColDef?.cellDataType;
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an explicit null from the user means infer, not inherit
+    return cellDataType === undefined ? defaultColDef?.cellDataType : cellDataType;
 }
 
 function mergeDataTypeDefinitions(

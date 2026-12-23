@@ -158,6 +158,8 @@ The `'dateString'` cell data type is used for date values that are represented a
 
 This data type uses the ISO string format `'YYYY-MM-DD'`. If you wish to use a different date format, then you can [Override the Pre-Defined Cell Data Type Definition](#overriding-the-pre-defined-cell-data-type-definitions).
 
+When `cellDataType: 'dateString'` is set rather than inferred, a value with a time portion is rejected. For date and time values, use [DateTime as String](#datetime-as-string).
+
 The following properties are set:
 
 - The [Date as String Cell Editor](./provided-cell-editors-date/#enabling-date-as-string-cell-editor) is used for editing.
