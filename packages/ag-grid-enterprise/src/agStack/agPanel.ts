@@ -24,12 +24,14 @@ import {
 
 import agPanelCSS from './agPanel.css';
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgPanelPostProcessPopupParams {
     type: string;
     eventSource?: HTMLElement | null;
     mouseEvent?: MouseEvent | Touch | null;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgPanelOptions<
     TBeanCollection,
     TProperties extends BaseProperties,
@@ -79,6 +81,7 @@ function getTemplate<TComponentSelectorType extends string>(
     };
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgPanel<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,
