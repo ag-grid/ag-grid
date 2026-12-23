@@ -554,6 +554,7 @@ export type {
     HeaderRowAccumulator,
     RowAccumulator,
 } from './export/iGridSerializer';
+export type { InternalCsvExportParams } from './interfaces/iCsvCreator';
 
 // These should have been exported with _ as only used in SSRM and end users should be using them via the gridApi
 export { onRowHeightChanged, resetRowHeights } from './api/rowModelSharedApi';

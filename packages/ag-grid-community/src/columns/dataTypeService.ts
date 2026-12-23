@@ -122,6 +122,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
         this.colModel = beans.colModel;
     }
 
+    private defaultDataTypes: CoreDataTypeDefMap;
     private dataTypeDefinitions: DataTypeDefinitionMap = {};
     /** The data types inference tries, in order. */
     private dataTypeMatchers: DataTypeMatcher[];
@@ -246,6 +247,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
         this.hasObjectValueParser = userValueParser !== defaultValueParser;
         this.hasObjectValueFormatter = userValueFormatter !== defaultValueFormatter;
         this.formatValueFuncs = newFormatValueFuncs;
+        this.defaultDataTypes = defaultDataTypes;
         this.keyCreators = newKeyCreators;
         this.dataTypeDefinitions = newDataTypeDefinitions;
         this.dataTypeMatchers = orderDataTypeMatchers(newDataTypeMatchers, defaultDataTypes);
@@ -607,6 +609,28 @@ export class DataTypeService extends BeanStub implements NamedBean {
             typeof cellDataType === 'string' &&
             !this.gos.get('dataTypeDefinitions')?.[cellDataType] &&
             valueFormatter === this.dataTypeDefinitions[cellDataType]?.groupSafeValueFormatter
+        );
+    }
+
+    /** Whether the column holds `Date` objects, i.e. its base data type is `date` or `dateTime`. */
+    public isDateObjectColumn(column: AgColumn): boolean {
+        const baseDataType = this.getBaseDataType(column);
+        return baseDataType === 'date' || baseDataType === 'dateTime';
+    }
+
+    /** Whether the column parses with its base data type's own parser, including through a custom data type that inherits it. */
+    public usesBaseValueParser(column: AgColumn): boolean {
+        const baseDataType = this.getBaseDataType(column);
+        return !!baseDataType && column.colDef.valueParser === this.defaultDataTypes[baseDataType].valueParser;
+    }
+
+    /** As `usesBaseValueParser`, for the formatter. */
+    public usesBaseValueFormatter(column: AgColumn): boolean {
+        const definition = this.dataTypeDefinitions[column.colDef.cellDataType as string];
+        return (
+            !!definition &&
+            column.colDef.valueFormatter === definition.groupSafeValueFormatter &&
+            definition.valueFormatter === this.defaultDataTypes[definition.baseDataType].valueFormatter
         );
     }
 

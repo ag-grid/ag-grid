@@ -60,6 +60,8 @@ Using the value formatter for export applies to the following features:
 - [Excel Export](./excel-export-customising-content/)
 - [PDF Export](./pdf-export-customising-content/)
 
+Copy/Cut writes a `Date` in a `date` or `dateTime` [Cell Data Type](./cell-data-types/) column with its full local time, milliseconds and UTC offset, e.g. `2020-10-10T23:30:15.500+01:00`, when the text from the built-in value formatter would paste back as a different value. Copy Range Down copies the `Date` itself, without using the value formatter, unless the column has a custom [Value Parser](./value-parsers/) that is used for import.
+
 Using a value formatter for export is normally used in conjunction with [Using a Value Parser for Import](./value-parsers/#use-value-parser-for-import), where a [Value Parser](./value-parsers/) is defined that does the reverse of the value formatter.
 
 The following example demonstrates the default behaviour using the value formatter for export with each of the supported features mentioned above.
