@@ -177,32 +177,10 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
                 this.bindBigIntParser(column, params)
             );
         },
-        date: (model) => {
-            const column = this.colModel.getNonPivotCol(model.colId);
-            if (!column) {
-                return null;
-            }
-            return this.valueSvc.formatValue(
-                column,
-                null,
-                _parseDateTimeFromString(_toStringOrNull(model.filter) ?? ''),
-                undefined,
-                true
-            );
-        },
-        dateTime: (model) => this.filterOperandGetters.date(model),
-        dateString: (model) => {
-            const column = this.colModel.getNonPivotCol(model.colId);
-            if (!column) {
-                return null;
-            }
-            const { filter } = model;
-            const dateFormatFn = this.dataTypeSvc?.getDateFormatterFunction(column);
-            const dateStringStringValue =
-                dateFormatFn?.(_parseDateTimeFromString(_toStringOrNull(model.filter) ?? '') ?? undefined) ?? filter;
-            return this.valueSvc.formatValue(column, null, dateStringStringValue);
-        },
-        dateTimeString: (model) => this.filterOperandGetters.dateString(model),
+        date: (model) => this.formatDateOperand(model, false, true),
+        dateTime: (model) => this.formatDateOperand(model, false, false),
+        dateString: (model) => this.formatDateOperand(model, true, true),
+        dateTimeString: (model) => this.formatDateOperand(model, true, false),
         boolean: () => null,
         object: () => null,
         text: () => null,
@@ -217,21 +195,23 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
             const parsed = this.getBigIntParser(column)(operand);
             return parsed == null ? null : String(parsed);
         },
-        date: (operand, column, baseCellDataType) =>
-            _serialiseDate(
-                this.valueSvc.parseValue(column, null, operand, undefined) as Date,
-                !!this.dataTypeSvc?.getDateIncludesTimeFlag(baseCellDataType)
-            ),
+        date: (operand, column, baseCellDataType) => {
+            const date = this.valueSvc.parseValue(column, null, operand, undefined) as Date;
+            return this.dataTypeSvc?.getDateIncludesTimeFlag(baseCellDataType)
+                ? _serialiseDate(date, true)
+                : this.serialiseDateOperand(column, date, false);
+        },
         dateTime: (...args) => this.operandModelValueGetters.date(...args),
         dateString: (operand, column, baseCellDataType) => {
             const parsedDateString = this.valueSvc.parseValue(column, null, operand, undefined);
-            if (this.dataTypeSvc) {
-                return _serialiseDate(
-                    this.dataTypeSvc.getDateParserFunction(column)(parsedDateString) ?? null,
-                    this.dataTypeSvc.getDateIncludesTimeFlag(baseCellDataType)
-                );
+            const dataTypeSvc = this.dataTypeSvc;
+            if (!dataTypeSvc) {
+                return parsedDateString;
             }
-            return parsedDateString;
+            const date = dataTypeSvc.getDateParserFunction(column)(parsedDateString) ?? null;
+            return dataTypeSvc.getDateIncludesTimeFlag(baseCellDataType)
+                ? _serialiseDate(date, true)
+                : this.serialiseDateOperand(column, date, true);
         },
         dateTimeString: (...args) => this.operandModelValueGetters.dateString(...args),
         boolean: (operand) => operand,
@@ -318,6 +298,67 @@ export class AdvancedFilterExpressionService extends BeanStub implements NamedBe
         }
         const reread = readBack(formatted);
         return reread != null && String(reread) === String(parsed) ? formatted : rawValue;
+    }
+
+    /**
+     * A date operand as the column formats it, which drops the time for `date` and `dateString`. With `keepTime`,
+     * a time the model holds is written instead wherever the expression reads it back.
+     */
+    private formatDateOperand(
+        model: { filter?: string | number; colId: string },
+        isString: boolean,
+        keepTime: boolean
+    ): string | null {
+        const column = this.colModel.getNonPivotCol(model.colId);
+        if (!column) {
+            return null;
+        }
+        const filter = model.filter;
+        const date = _parseDateTimeFromString(_toStringOrNull(filter) ?? '');
+        const valueSvc = this.valueSvc;
+        const text = isString
+            ? valueSvc.formatValue(
+                  column,
+                  null,
+                  this.dataTypeSvc?.getDateFormatterFunction(column)?.(date ?? undefined) ?? filter
+              )
+            : valueSvc.formatValue(column, null, date, undefined, true);
+        if (
+            !keepTime ||
+            !date ||
+            _parseDateTimeFromString(_serialiseDate(date, false))?.getTime() === date.getTime() ||
+            (text != null && this.readsBackAs(column, isString, text, date))
+        ) {
+            return text;
+        }
+        const withTime = _serialiseDate(date, true)!;
+        return this.readsBackAs(column, isString, withTime, date) ? withTime : text;
+    }
+
+    /** `YYYY-MM-DD` where the expression written from it reads back to `date`, else `YYYY-MM-DDTHH:mm:ss`. */
+    private serialiseDateOperand(column: AgColumn, date: Date | null, isString: boolean): string | null {
+        const dateOnly = _serialiseDate(date, false);
+        if (!date || Number.isNaN(date.getTime())) {
+            return dateOnly;
+        }
+        const text = this.formatDateOperand({ filter: dateOnly!, colId: column.getColId() }, isString, false);
+        const readsBack =
+            (text != null && this.readsBackAs(column, isString, text, date)) ||
+            this.readsBackAs(column, isString, dateOnly!, date);
+        return readsBack ? dateOnly : _serialiseDate(date, true);
+    }
+
+    /** Whether operand `text` evaluates to `date`, read as `colFilterExpressionParser` reads an operand. */
+    private readsBackAs(column: AgColumn, isString: boolean, text: string, date: Date): boolean {
+        let reread: unknown;
+        try {
+            const parsed = this.valueSvc.parseValue(column, null, text, undefined);
+            reread = isString ? this.dataTypeSvc?.getDateParserFunction(column)(parsed) : parsed;
+        } catch {
+            // The column's own parser is probed with text it may never have been written to read.
+            return false;
+        }
+        return reread instanceof Date && reread.getTime() === date.getTime();
     }
 
     public getOperatorDisplayValue(model: ColumnAdvancedFilterModel): string | undefined {

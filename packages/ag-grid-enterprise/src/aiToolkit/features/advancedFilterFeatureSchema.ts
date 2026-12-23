@@ -127,7 +127,10 @@ interface DataTypeSchema {
 }
 
 const dateValue = () =>
-    s.string({ pattern: String.raw`^\d{4}-\d{2}-\d{2}$`, description: 'Date value in YYYY-MM-DD format' });
+    s.string({
+        pattern: String.raw`^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2})?$`,
+        description: 'Date value in YYYY-MM-DD format, or YYYY-MM-DDTHH:mm:ss when it has a time',
+    });
 
 const DataTypeSchemas: Record<BaseCellDataType, DataTypeSchema> = {
     boolean: {
