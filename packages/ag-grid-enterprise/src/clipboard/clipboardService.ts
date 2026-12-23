@@ -1495,7 +1495,7 @@ export class ClipboardService extends BeanStub implements NamedBean, IClipboardS
         canParse?: boolean,
         canFormat?: boolean
     ): T {
-        const { valueSvc, formula } = this.beans;
+        const { valueSvc, formula, dataTypeSvc, gos } = this.beans;
         if (func) {
             const params: WithoutGridCommon<ProcessCellForExportParams> = {
                 column,
@@ -1516,8 +1516,15 @@ export class ClipboardService extends BeanStub implements NamedBean, IClipboardS
             return func(params);
         }
 
+        // Copy range down never leaves the grid, so a Date is copied as it is, unless the app reads the copied text
+        if (value instanceof Date && !Number.isNaN(value.getTime()) && dataTypeSvc?.isDateObjectColumn(column)) {
+            if (canParse || (canFormat && !gos.exists('processCellFromClipboard'))) {
+                return new Date(value) as T;
+            }
+        }
+
         if (canParse && column.colDef.useValueParserForImport !== false) {
-            const date = this.isDefaultDateParser(column) ? parseLosslessDateText(value) : null;
+            const date = this.usesBaseDateParser(column) ? parseLosslessDateText(value) : null;
             if (date) {
                 return date as T;
             }
@@ -1528,8 +1535,7 @@ export class ClipboardService extends BeanStub implements NamedBean, IClipboardS
             if (formula?.isFormula(value)) {
                 return value;
             }
-            const text = valueSvc.formatValue(column, rowNode ?? null, value);
-            return (this.getCopyText(column, value, text) ?? value) as T;
+            return valueSvc.formatValue(column, rowNode ?? null, value) ?? (value as any);
         }
 
         return value;
@@ -1537,7 +1543,7 @@ export class ClipboardService extends BeanStub implements NamedBean, IClipboardS
 
     /** The text to copy for a cell. A Date whose `text` would not paste back to the same value gets its full date and time. */
     private getCopyText(column: AgColumn, value: unknown, text: string | null): string | null {
-        if (!(value instanceof Date) || text == null || !this.isDefaultDateParser(column)) {
+        if (!(value instanceof Date) || text == null || !this.usesBaseDateParser(column)) {
             return text;
         }
         const { gos, dataTypeSvc } = this.beans;
@@ -1545,18 +1551,17 @@ export class ClipboardService extends BeanStub implements NamedBean, IClipboardS
         if (
             useValueFormatterForExport === false ||
             useValueParserForImport === false ||
-            !dataTypeSvc!.isDefaultValueFormatter(column) ||
-            gos.getCallback('processCellFromClipboard')
+            !dataTypeSvc!.usesBaseValueFormatter(column) ||
+            gos.exists('processCellFromClipboard')
         ) {
             return text;
         }
         return getDateCopyText(value, text, dataTypeSvc!.getBaseDataType(column) === 'dateTime');
     }
 
-    private isDefaultDateParser(column: AgColumn): boolean {
+    private usesBaseDateParser(column: AgColumn): boolean {
         const dataTypeSvc = this.beans.dataTypeSvc;
-        const baseDataType = dataTypeSvc?.getBaseDataType(column);
-        return (baseDataType === 'date' || baseDataType === 'dateTime') && dataTypeSvc!.isDefaultValueParser(column);
+        return !!dataTypeSvc?.isDateObjectColumn(column) && dataTypeSvc.usesBaseValueParser(column);
     }
 
     private copyDataToClipboard(data: string): void {

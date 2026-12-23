@@ -208,19 +208,63 @@ describeInTimezones('date lock-in: clipboard copy', (timezone) => {
         expect(api.getDisplayedRowAtIndex(1)!.data.dateString).toBe('2020-10-10');
     });
 
-    test('copy range down keeps the time, milliseconds and repeated hour of Dates', async () => {
+    test('a custom data type that inherits the date formatter and parser keeps the value', async () => {
+        const api = await gridsManager.createGridAndWait('copy', {
+            cellSelection: true,
+            dataTypeDefinitions: {
+                deadline: { baseDataType: 'dateTime', extendsDataType: 'dateTime', columnTypes: 'rightAligned' },
+            },
+            columnDefs: ['source', 'target'].map((field) => ({ field, cellDataType: 'deadline', editable: true })),
+            rowData: [{ source: withMilliseconds(), target: null }],
+        });
+
+        await copyRow(api, 0, ['source']);
+        await pasteAt(api, 0, 'target');
+
+        expect(api.getDisplayedRowAtIndex(0)!.data.target).toEqual(withMilliseconds());
+    });
+
+    test.each<[string, ColDef, GridOptions]>([
+        ['built-in formatter and parser', {}, {}],
+        ['a custom valueFormatter', { valueFormatter: ({ value }) => value?.toLocaleDateString('en-GB') ?? '' }, {}],
+        ['useValueFormatterForExport false', { useValueFormatterForExport: false }, {}],
+        ['processCellForClipboard returning the Date', {}, { processCellForClipboard: ({ value }) => value }],
+    ])('copy range down keeps the time, milliseconds and repeated hour with %s', async (_, colDef, gridOptions) => {
         const dst = DST_TIMES[timezone];
         const dateTime = dst ? new Date(new Date(dst.overlap).getTime() + 3_600_000) : withMilliseconds();
         const source = { date: withMilliseconds(), dateTime };
         const api = await gridsManager.createGridAndWait('copy', {
             cellSelection: true,
-            columnDefs: ['date', 'dateTime'].map((type) => ({ field: type, cellDataType: type, editable: true })),
+            columnDefs: ['date', 'dateTime'].map((type) => ({
+                field: type,
+                cellDataType: type,
+                editable: true,
+                ...colDef,
+            })),
             rowData: [{ ...source }, { date: null, dateTime: null }],
+            ...gridOptions,
         });
 
         api.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns: ['date', 'dateTime'] });
         api.copySelectedRangeDown();
 
-        expect(api.getDisplayedRowAtIndex(1)!.data).toEqual(source);
+        const copied = api.getDisplayedRowAtIndex(1)!.data;
+        expect(copied).toEqual(source);
+        expect(copied.date).not.toBe(source.date);
+    });
+
+    test('copy range down passes the displayed text to processCellFromClipboard', async () => {
+        const processCellFromClipboard = vi.fn(() => null);
+        const api = await gridsManager.createGridAndWait('copy', {
+            cellSelection: true,
+            columnDefs: [{ field: 'date', cellDataType: 'date', editable: true }],
+            rowData: [{ date: withMilliseconds() }, { date: null }],
+            processCellFromClipboard,
+        });
+
+        api.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns: ['date'] });
+        api.copySelectedRangeDown();
+
+        expect(processCellFromClipboard).toHaveBeenCalledWith(expect.objectContaining({ value: '2020-10-10' }));
     });
 });
