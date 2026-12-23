@@ -12,12 +12,23 @@ import { describeInTimezones } from '../timezone-test-utils';
 
 type Rows = Record<string, string[]>;
 
-const QUICK_FILTER_TEXTS = ['2020-10-10', 'Oct 10 2020', 'Oct 11 2020', '23:30', 'T23:30', 'GMT', 'GMT+1300', 'Z'];
+const QUICK_FILTER_TEXTS = [
+    '2020-10-10',
+    '2020-10-10T23:30',
+    'Oct 10 2020',
+    'Oct 11 2020',
+    '23:30',
+    'T23:30',
+    'GMT',
+    'GMT+1300',
+    'Z',
+];
 
 /** String columns: `local` holds '2020-10-10' or '2020-10-10T23:30:00', `utc` '2020-10-11' or '2020-10-10T23:30:00Z'. */
 const QUICK_FILTER_STRING: Record<'dateString' | 'dateTimeString', Rows> = {
     dateString: {
         '2020-10-10': ['local'],
+        '2020-10-10T23:30': [],
         'Oct 10 2020': [],
         'Oct 11 2020': [],
         '23:30': [],
@@ -28,6 +39,7 @@ const QUICK_FILTER_STRING: Record<'dateString' | 'dateTimeString', Rows> = {
     },
     dateTimeString: {
         '2020-10-10': ['local', 'utc'],
+        '2020-10-10T23:30': ['local', 'utc'],
         'Oct 10 2020': [],
         'Oct 11 2020': [],
         '23:30': ['local', 'utc'],
@@ -108,31 +120,25 @@ describeInTimezones('date lock-in: quick filter, sort and find on dates', (timez
         return results;
     }
 
-    // AG-19883
-    it.fails.each(['date', 'dateTime'] as const)(
-        'quick filter on a %s column searches the displayed value',
-        async (type) => {
-            const results = await quickFilterResults(type, [
-                local(2020, 10, 10, 23, 30),
-                new Date('2020-10-10T23:30:00Z'),
-            ]);
+    it.each(['date', 'dateTime'] as const)('quick filter on a %s column searches the displayed value', async (type) => {
+        const results = await quickFilterResults(type, [local(2020, 10, 10, 23, 30), new Date('2020-10-10T23:30:00Z')]);
 
-            const day = ['Asia/Kolkata', 'Pacific/Auckland', 'Europe/London'].includes(timezone)
-                ? ['local']
-                : ['local', 'utc'];
-            const time = type === 'date' ? [] : timezone === 'UTC' ? ['local', 'utc'] : ['local'];
-            expect(results).toEqual({
-                '2020-10-10': day,
-                'Oct 10 2020': [],
-                'Oct 11 2020': [],
-                '23:30': time,
-                'T23:30': time,
-                GMT: [],
-                'GMT+1300': [],
-                Z: [],
-            });
-        }
-    );
+        const day = ['Asia/Kolkata', 'Pacific/Auckland', 'Europe/London'].includes(timezone)
+            ? ['local']
+            : ['local', 'utc'];
+        const time = type === 'date' ? [] : timezone === 'UTC' ? ['local', 'utc'] : ['local'];
+        expect(results).toEqual({
+            '2020-10-10': day,
+            '2020-10-10T23:30': time,
+            'Oct 10 2020': [],
+            'Oct 11 2020': [],
+            '23:30': time,
+            'T23:30': time,
+            GMT: [],
+            'GMT+1300': [],
+            Z: [],
+        });
+    });
 
     test.each([
         ['dateString', ['2020-10-10', '2020-10-11']],
