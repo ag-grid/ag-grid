@@ -39,6 +39,7 @@ const ACTIVATION_DELAY = FAST_TEST_TIMINGS ? 0 : 80;
 /** A further pause before an active item opens its submenu, for the same reason. */
 const SUB_MENU_OPEN_DELAY = FAST_TEST_TIMINGS ? 0 : 300;
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgMenuItemLeafDef<TMenuActionParams extends TCommon, TCommon> {
     /** Name of the menu item. */
     name: string;
@@ -76,6 +77,7 @@ export interface AgMenuItemLeafDef<TMenuActionParams extends TCommon, TCommon> {
     suppressCloseOnSelect?: boolean;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgMenuItemDef<TMenuActionParams extends TCommon, TCommon> extends AgMenuItemLeafDef<
     TMenuActionParams,
     TCommon
@@ -99,11 +101,13 @@ export interface AgMenuItemDef<TMenuActionParams extends TCommon, TCommon> exten
     menuItemParams?: any;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgCloseMenuEvent extends AgEvent<'closeMenu'> {
     mouseEvent?: MouseEvent;
     keyboardEvent?: KeyboardEvent;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgMenuItemActivatedEvent<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,
@@ -165,6 +169,7 @@ export interface AgMenuItemParams<TMenuActionParams extends TCommon, TCommon> ex
     onItemActivated: () => void;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgMenuItemCallbacks<TBeanCollection, TMenuActionParams extends TCommon, TCommon> {
     getMenuItemComp: (
         beans: TBeanCollection,
@@ -177,6 +182,7 @@ export interface AgMenuItemCallbacks<TBeanCollection, TMenuActionParams extends 
     warnNoItem?: (beans: TBeanCollection, menuItem: string) => void;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgMenuItemComponent<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,

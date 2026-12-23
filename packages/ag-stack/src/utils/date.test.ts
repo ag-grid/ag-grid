@@ -1,5 +1,6 @@
 import {
     _compareDateTimeInstants,
+    _getDateParts,
     _isValidDate,
     _isValidDateTime,
     _parseDateTimeFromString,
@@ -54,6 +55,15 @@ describe('_serialiseDate', () => {
         const result = _serialiseDate(date, false);
 
         expect(result).toBe('0987-01-01');
+    });
+});
+
+describe('_getDateParts', () => {
+    it('returns two-digit month, day and time parts', () => {
+        const date = new Date(2020, 2, 8, 3, 5, 9);
+
+        expect(_getDateParts(date)).toEqual(['2020', '03', '08', '03', ':05', ':09']);
+        expect(_getDateParts(date, false)).toEqual(['2020', '03', '08']);
     });
 });
 

@@ -1,9 +1,8 @@
-import { KeyCode, _addOrRemoveAttribute, _getActiveDomElement, _last } from 'ag-stack';
+import { ComponentInstanceGuard, KeyCode, _addOrRemoveAttribute, _getActiveDomElement, _last } from 'ag-stack';
 
 import type { GroupResizeFeature } from '../../../columnResize/groupResizeFeature';
 import { _setColGroupOpen } from '../../../columns/columnGroups/columnGroupState';
 import { EmptyBean, setupCompBean } from '../../../components/emptyBean';
-import { ComponentInstanceGuard } from '../../../components/framework/componentInstanceGuard';
 import { _getHeaderGroupCompDetails } from '../../../components/framework/userCompUtils';
 import type { BeanStub } from '../../../context/beanStub';
 import type { AgColumn } from '../../../entities/agColumn';

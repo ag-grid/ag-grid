@@ -2,13 +2,13 @@ import { _SpaceKeyAction } from 'ag-stack';
 
 import type { RichSelectParams } from 'ag-grid-community';
 
-import { AgPillContainer } from './AgPillContainer';
-import { AgRichSelect } from './agRichSelect';
+import { AgPillContainer } from '../agStack/agPillContainer';
+import { RichSelect } from './richSelect';
 
 type ComplexValue = { id: number; label: string };
 
 function createRichSelect<TValue>(config?: Partial<RichSelectParams<TValue>>): any {
-    return new AgRichSelect<TValue>(config as RichSelectParams<TValue>);
+    return new RichSelect<TValue>(config as RichSelectParams<TValue>);
 }
 
 const flushMicrotasks = async (): Promise<void> => {
@@ -16,7 +16,7 @@ const flushMicrotasks = async (): Promise<void> => {
     await Promise.resolve();
 };
 
-describe('AgRichSelect', () => {
+describe('RichSelect', () => {
     afterEach(() => {
         document.body.innerHTML = '';
     });
@@ -44,7 +44,7 @@ describe('AgRichSelect', () => {
             getAriaElement: vi.fn(() => document.createElement('div')),
         };
 
-        richSelect.ariaAnnounce = { announceValue };
+        richSelect.beans = { ariaAnnounce: { announceValue } };
         richSelect.createBean = vi.fn(() => listComponent);
         richSelect.addManagedListeners = vi.fn();
         richSelect.getFocusableElement = vi.fn(() => document.createElement('div'));

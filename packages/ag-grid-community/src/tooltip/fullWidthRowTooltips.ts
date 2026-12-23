@@ -1,5 +1,6 @@
-import type { ComponentInstanceClaim } from '../components/framework/componentInstanceGuard';
-import { ComponentInstanceGuard } from '../components/framework/componentInstanceGuard';
+import type { ComponentInstanceClaim } from 'ag-stack';
+import { ComponentInstanceGuard } from 'ag-stack';
+
 import { BeanStub } from '../context/beanStub';
 import type { RowNode } from '../entities/rowNode';
 import type { RowCtrl } from '../rendering/row/rowCtrl';

@@ -17,6 +17,7 @@ import type { BeanCollection } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
 import type {
     ColDef,
+    GetQuickFilterText,
     SortComparatorFn,
     SuppressKeyboardEventParams,
     ValueFormatterFunc,
@@ -95,6 +96,7 @@ export const DATA_TYPE_DERIVED_COL_DEF_PROPERTIES = [
     'cellEditorParams',
     'comparator',
     'getFindText',
+    'getQuickFilterText',
     'keyCreator',
     'suppressKeyboardEvent',
     'valueFormatter',
@@ -136,6 +138,21 @@ export class DataTypeService extends BeanStub implements NamedBean {
         }
         const formatValue = formatValueFuncs[col.colDef.cellDataType as string] ?? formatValueFuncs.object;
         return formatValue({ column, node, value });
+    };
+    /** Makes the Quick Filter match a date column's displayed text rather than `Date.toString()`. */
+    private readonly dateQuickFilterText: GetQuickFilterText = ({ column, node, value }) => {
+        const col = column as AgColumn;
+        // a definition from `getColumnDefs()` set again with another data type still carries this callback
+        const baseDataType = this.getBaseDataType(col);
+        // a missing date is formatted too, as the cell shows whatever the formatter gives it (e.g. a placeholder)
+        if (!baseDataType || (value != null && !isDateValueOfBaseDataType(baseDataType, value))) {
+            return value;
+        }
+        // a string or missing value from a `filterValueGetter` cannot be told apart from what the cell displays
+        if ((value == null || typeof value === 'string') && this.beans.filterValueSvc?.getFilterValueGetter(col)) {
+            return value;
+        }
+        return this.beans.valueSvc.formatValue(col, node, value) ?? value;
     };
     public isPendingInference: boolean = false;
     /** Whether a client-side grid has no rows yet: state the app sets now is kept by the inference its rows start. */
@@ -665,6 +682,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             colId: string;
             formatValue: DataTypeFormatValueFunc;
             filterModuleBean: BeanCollection['filterManager'];
+            dateQuickFilterProps: Pick<ColDef, 'getQuickFilterText'> | undefined;
         }) => Partial<ColDef>
     > = {
         number() {
@@ -690,10 +708,10 @@ export class DataTypeService extends BeanStub implements NamedBean {
                 suppressKeyboardEvent: suppressSpaceOnEditableCheckbox,
             };
         },
-        date({ formatValue }) {
-            return { cellEditor: 'agDateCellEditor', keyCreator: formatValue };
+        date({ formatValue, dateQuickFilterProps }) {
+            return { cellEditor: 'agDateCellEditor', keyCreator: formatValue, ...dateQuickFilterProps };
         },
-        dateString({ colDef, dataTypeDefinition, formatValue }) {
+        dateString({ colDef, dataTypeDefinition, formatValue, dateQuickFilterProps }) {
             return {
                 cellEditor: 'agDateStringCellEditor',
                 keyCreator: formatValue,
@@ -701,6 +719,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
                 comparator:
                     colDef.comparator ??
                     getDateStringComparator((dataTypeDefinition as DateStringDataTypeDefinition).dateParser),
+                ...dateQuickFilterProps,
             };
         },
         dateTime(args) {
@@ -762,6 +781,11 @@ export class DataTypeService extends BeanStub implements NamedBean {
         colId: string
     ): void {
         const formatValue = this.formatValueFuncs[cellDataType];
+        // without the Quick Filter module the property fails validation; one from `defaultColDef` is kept
+        const dateQuickFilterProps =
+            this.beans.quickFilter && !colDef.getQuickFilterText
+                ? { getQuickFilterText: this.dateQuickFilterText }
+                : undefined;
         const partialColDef = this.columnDefinitionPropsPerDataType[dataTypeDefinition.baseDataType]({
             colDef,
             cellDataType,
@@ -769,6 +793,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             colId,
             formatValue,
             filterModuleBean: this.beans.filterManager,
+            dateQuickFilterProps,
         });
 
         // if the user enabled formula and did not manually provide an editor

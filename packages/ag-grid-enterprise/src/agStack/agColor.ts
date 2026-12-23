@@ -275,6 +275,7 @@ const padHex = (value: number): string => {
     return str.length === 1 ? '0' + str : str;
 };
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgColor {
     public readonly r: number;
     public readonly g: number;

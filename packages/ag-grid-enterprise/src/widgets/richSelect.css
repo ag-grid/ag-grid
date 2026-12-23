@@ -1,0 +1,5 @@
+/* Same specificity as `.ag-rich-select-value` in agRichSelect.css: wins only because RichSelect registers it later. */
+:where(.ag-popup-editor) .ag-rich-select-value {
+    height: var(--ag-row-height);
+    min-width: 200px;
+}

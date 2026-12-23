@@ -26,6 +26,7 @@ import { AgMenuList } from './agMenuList';
 const CSS_MENU = 'ag-menu';
 const CSS_CONTEXT_MENU_LOADING_ICON = 'ag-context-menu-loading-icon';
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgContextMenuServiceParams<
     TBeanCollection,
     TCommon,
@@ -53,6 +54,7 @@ export interface AgContextMenuServiceParams<
     onVisibleChanged?(visible: boolean, source: 'api' | 'ui'): void;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgContextMenuService<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,
