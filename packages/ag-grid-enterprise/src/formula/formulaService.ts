@@ -24,7 +24,8 @@ import { CellFormula } from './cellFormula';
 import type { Addr, FormulaResolver, FormulaVisitorContext } from './functions/resolver';
 import { evalAst, formulaVisitorSetVisited, formulaVisitorSetVisiting, unresolvedDeps } from './functions/resolver';
 import SUPPORTED_FUNCTIONS from './functions/supportedFuncs';
-import { shiftNode } from './functions/utils';
+import type { StringDateMode } from './functions/utils';
+import { StringDate, shiftNode } from './functions/utils';
 import type { FormulaErrorId, FormulaErrorType } from './i18n';
 import { isFormulaErrorType } from './i18n';
 import { isValidFunctionName } from './refUtils';
@@ -813,7 +814,7 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
      * `CellFormula` itself if it holds an error — the outer catch decomposes it, avoiding a
      * FormulaError allocation on the eval hot path.
      */
-    public resolveAddrRef(addr: Addr, datesAsValues?: boolean): unknown {
+    public resolveAddrRef(addr: Addr, stringDateMode: StringDateMode): unknown {
         const { row, column } = addr;
         const cachedRefFormula = this.ensureCellFormula(row, column);
         let value: unknown;
@@ -828,19 +829,23 @@ export class FormulaService extends BeanStub implements IFormulaService, NamedBe
         } else {
             value = this.fetchRawValue(column, row);
         }
-        if (datesAsValues && typeof value === 'string') {
-            return this.parseStringDate(column, value);
+        if (stringDateMode !== 'text' && typeof value === 'string') {
+            return this.parseStringDate(column, value, stringDateMode);
         }
         return value;
     }
 
-    private parseStringDate(column: AgColumn, value: string): unknown {
+    private parseStringDate(column: AgColumn, value: string, stringDateMode: StringDateMode): unknown {
         const dataTypeSvc = this.beans.dataTypeSvc;
         const baseDataType = dataTypeSvc?.getBaseDataType(column);
         if (baseDataType !== 'dateString' && baseDataType !== 'dateTimeString') {
             return value;
         }
-        return dataTypeSvc!.getDateParserFunction(column)(value) ?? value;
+        const date = dataTypeSvc!.getDateParserFunction(column)(value);
+        if (!date) {
+            return value;
+        }
+        return stringDateMode === 'both' ? new StringDate(value, date) : date;
     }
 
     private makeFormulaFrame(address: Addr): FormulaFrame {

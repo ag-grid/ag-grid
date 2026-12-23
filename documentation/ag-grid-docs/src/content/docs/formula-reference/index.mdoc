@@ -23,7 +23,7 @@ This page lists all supported operators and built-in functions for quick referen
 | `<=`   | Less than or equal to, can be used to compare two values                            |
 | `%`    | Percentage postfix operator, divides a value by 100 (e.g. `50%` evaluates to `0.5`) |
 
-References to `dateString` and `dateTimeString` cells are read as dates, using the column's `dateParser`, by the arithmetic operators and by `SUM`, `PRODUCT`, `POWER`, `ROUND`, `AVERAGE`, `MEDIAN`, `MIN`, `MAX` and `COUNT`. Other functions, including `&` and `CONCAT`, receive the cell's text. The comparison operators compare dates by date and time. A `dateString` or `dateTimeString` cell is compared as a date when the other side is also a date, and as text otherwise. Text in `yyyy-MM-dd` or `yyyy-MM-ddTHH:mm:ss` form is read as a date when the other side is a date. A date result in a `dateString` or `dateTimeString` column is written with the column's `dateFormatter`.
+References to `dateString` and `dateTimeString` cells are read as dates, using the column's `dateParser`, by the arithmetic operators and by `SUM`, `PRODUCT`, `POWER`, `ROUND`, `AVERAGE`, `MEDIAN`, `MIN`, `MAX` and `COUNT`. Other functions, including `&` and `CONCAT`, receive the cell's text. The comparison operators compare dates by date and time. A `dateString` or `dateTimeString` cell is compared as a date when the other side is a date, or is text in `yyyy-MM-dd` or `yyyy-MM-ddTHH:mm:ss` form. Otherwise, its text is compared. A date result in a `dateString` or `dateTimeString` column is written with the column's `dateFormatter`.
 
 ## Provided Functions
 

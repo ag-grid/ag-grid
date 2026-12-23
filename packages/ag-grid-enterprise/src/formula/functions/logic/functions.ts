@@ -3,25 +3,31 @@ import { _parseDateTimeFromString } from 'ag-stack';
 import type { FormulaFunctionParams } from 'ag-grid-community';
 
 import { FormulaError } from '../../ast/utils';
-import { take } from '../utils';
+import { StringDate, take } from '../utils';
 
-function dateTime(value: unknown): number | undefined {
-    if (value instanceof Date) {
-        return value.getTime();
+function toDate(value: unknown): Date | undefined {
+    if (value instanceof StringDate) {
+        return value.date;
     }
-    return typeof value === 'string' ? _parseDateTimeFromString(value)?.getTime() : undefined;
+    return value instanceof Date ? value : undefined;
 }
 
-/** A Date compares by time against another Date or a date-like string; other pairs compare as they are. */
+/**
+ * A pair compares by time when both sides hold a date, or when one does and the other is ISO date text.
+ * Any other pair compares as it is, a string-date cell by its text.
+ */
 function takeComparable(values: Iterable<unknown>, name: string): [any, any] {
-    const pair = take(values, name, 2);
-    const [a, b] = pair;
-    if (!(a instanceof Date) && !(b instanceof Date)) {
-        return pair;
+    const [a, b] = take(values, name, 2);
+    const rawA = a instanceof StringDate ? a.text : a;
+    const rawB = b instanceof StringDate ? b.text : b;
+    let dateA = toDate(a);
+    let dateB = toDate(b);
+    if (dateA && typeof rawB === 'string') {
+        dateB ??= _parseDateTimeFromString(rawB) ?? undefined;
+    } else if (dateB && typeof rawA === 'string') {
+        dateA ??= _parseDateTimeFromString(rawA) ?? undefined;
     }
-    const aTime = dateTime(a);
-    const bTime = dateTime(b);
-    return aTime === undefined || bTime === undefined ? pair : [aTime, bTime];
+    return dateA && dateB ? [dateA.getTime(), dateB.getTime()] : [rawA, rawB];
 }
 
 export const EQUALS = ({ values }: FormulaFunctionParams): boolean => {

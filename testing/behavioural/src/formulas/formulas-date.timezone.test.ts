@@ -1,7 +1,7 @@
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import { it, vi } from 'vitest';
 
-import type { DataTypeDefinition, GridApi } from 'ag-grid-community';
+import type { DataTypeDefinition, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
 import { FormulaModule } from 'ag-grid-enterprise';
 
@@ -27,10 +27,10 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
 
     async function createFormulaGrid(
         columns: Record<string, { value: unknown; cellDataType?: string }>,
-        dataTypeDefinitions?: Record<string, DataTypeDefinition>
+        gridOptions?: Pick<GridOptions, 'dataTypeDefinitions' | 'formulaFuncs'>
     ) {
         const api: GridApi = await gridsManager.createGridAndWait('formulas', {
-            dataTypeDefinitions,
+            ...gridOptions,
             defaultColDef: { allowFormula: true },
             getRowId: (params) => params.data.id,
             columnDefs: Object.entries(columns).map(([field, { cellDataType }]) => ({ field, cellDataType })),
@@ -171,6 +171,9 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
                 customPlusOne: { value: '=REF(COLUMN("custom"),ROW("r"))+1', cellDataType: 'dmy' },
                 chained: { value: '=REF(COLUMN("customPlusOne"),ROW("r"))+1' },
                 customEqualsText: { value: '=REF(COLUMN("custom"),ROW("r"))="11/10/2020"' },
+                customEqualsIsoText: { value: '=REF(COLUMN("custom"),ROW("r"))="2020-10-11"' },
+                ifCustomEqualsText: { value: '=IF(TRUE,REF(COLUMN("custom"),ROW("r")),"")="11/10/2020"' },
+                ifCustomBeforeToday: { value: '=IF(TRUE,REF(COLUMN("custom"),ROW("r")),"")<TODAY()' },
                 customBeforeCustom2: { value: '=REF(COLUMN("custom"),ROW("r"))<REF(COLUMN("custom2"),ROW("r"))' },
                 minEqualsCustom2: {
                     value: '=MIN(REF(COLUMN("custom"),ROW("r")),REF(COLUMN("custom2"),ROW("r")))=REF(COLUMN("custom2"),ROW("r"))',
@@ -178,7 +181,7 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
                 customPlusOneAfter: { value: '=REF(COLUMN("custom"),ROW("r"))+1>REF(COLUMN("custom"),ROW("r"))' },
                 customBeforeToday: { value: '=REF(COLUMN("custom"),ROW("r"))<TODAY()' },
             },
-            { dmy }
+            { dataTypeDefinitions: { dmy } }
         );
 
         expect(raw('dsPlusOne')).toBe('2020-10-11');
@@ -188,12 +191,18 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
         expect(raw('chained')).toEqual(local(2020, 10, 13));
         expect({
             customEqualsText: raw('customEqualsText'),
+            customEqualsIsoText: raw('customEqualsIsoText'),
+            ifCustomEqualsText: raw('ifCustomEqualsText'),
+            ifCustomBeforeToday: raw('ifCustomBeforeToday'),
             customBeforeCustom2: raw('customBeforeCustom2'),
             minEqualsCustom2: raw('minEqualsCustom2'),
             customPlusOneAfter: raw('customPlusOneAfter'),
             customBeforeToday: raw('customBeforeToday'),
         }).toEqual({
             customEqualsText: true,
+            customEqualsIsoText: true,
+            ifCustomEqualsText: true,
+            ifCustomBeforeToday: true,
             customBeforeCustom2: false,
             minEqualsCustom2: true,
             customPlusOneAfter: true,
@@ -212,6 +221,12 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
             notEqual: { value: `=${DS}<>${DS2}` },
             equalLiteral: { value: `=${DS}="2020-10-10"` },
             afterLiteral: { value: `=${DS}>"2020-01-01"` },
+            equalMidnight: { value: `=${DS}="2020-10-10T00:00:00"` },
+            midnightEqual: { value: `="2020-10-10T00:00:00"=${DS}` },
+            notEqualMidnight: { value: `=${DS}<>"2020-10-10T00:00:00"` },
+            beforeMidnight: { value: `=${DS}<"2020-10-10T00:00:00"` },
+            fromMidnight: { value: `=${DS}>="2020-10-10T00:00:00"` },
+            untilMidnight: { value: `=${DS}<="2020-10-10T00:00:00"` },
             equalText: { value: `=${DS}="nope"` },
             beforeToday: { value: `=${DS}<TODAY()` },
             equalDate: { value: `=${DS}=${DC}` },
@@ -231,6 +246,12 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
             notEqual: raw('notEqual'),
             equalLiteral: raw('equalLiteral'),
             afterLiteral: raw('afterLiteral'),
+            equalMidnight: raw('equalMidnight'),
+            midnightEqual: raw('midnightEqual'),
+            notEqualMidnight: raw('notEqualMidnight'),
+            beforeMidnight: raw('beforeMidnight'),
+            fromMidnight: raw('fromMidnight'),
+            untilMidnight: raw('untilMidnight'),
             equalText: raw('equalText'),
             beforeToday: raw('beforeToday'),
             equalDate: raw('equalDate'),
@@ -249,6 +270,12 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
             notEqual: true,
             equalLiteral: true,
             afterLiteral: true,
+            equalMidnight: true,
+            midnightEqual: true,
+            notEqualMidnight: false,
+            beforeMidnight: false,
+            fromMidnight: true,
+            untilMidnight: true,
             equalText: false,
             beforeToday: true,
             equalDate: true,
@@ -262,5 +289,19 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
             bareDts: DATE_STRINGS.utc,
             plainCell: '2020-10-10',
         });
+    });
+
+    it('a comparison evaluates each operand once', async () => {
+        const func = vi.fn(() => 'nope');
+        const { raw } = await createFormulaGrid(
+            {
+                ...stringDateColumns(),
+                nested: { value: `=(${DS}=NOPE())=(${DS}=TODAY())` },
+            },
+            { formulaFuncs: { NOPE: { func } } }
+        );
+
+        expect(raw('nested')).toBe(true);
+        expect(func).toHaveBeenCalledTimes(1);
     });
 });

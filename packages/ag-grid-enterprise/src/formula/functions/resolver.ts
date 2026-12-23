@@ -1,4 +1,11 @@
-import type { AgColumn, BeanCollection, FormulaParam, RangeParam, RowNode } from 'ag-grid-community';
+import type {
+    AgColumn,
+    BeanCollection,
+    FormulaFunctionParams,
+    FormulaParam,
+    RangeParam,
+    RowNode,
+} from 'ag-grid-community';
 
 import type { Cell, CellRef, FormulaNode } from '../ast/utils';
 import { FormulaError } from '../ast/utils';
@@ -6,6 +13,7 @@ import type { CellFormula } from '../cellFormula';
 import { getFormulaRowByIndex, getFormulaRowIndex, isFormulaRowAvailable } from '../rowAccess';
 import { IF } from './logic/functions';
 import { COMPARISON_FUNCTIONS, DATE_VALUE_FUNCTIONS } from './supportedFuncs';
+import type { StringDateMode } from './utils';
 
 /**
  * This file contains utils for resolving formula AST to values
@@ -25,7 +33,7 @@ export type FormulaVisitorContext = Map<RowNode, Set<AgColumn>>;
  */
 export interface FormulaResolver {
     ensureCellFormula(row: RowNode, col: AgColumn): CellFormula | null;
-    resolveAddrRef(addr: Addr, datesAsValues?: boolean): unknown;
+    resolveAddrRef(addr: Addr, stringDateMode: StringDateMode): unknown;
 }
 
 /** Mark `(r, c)` as visiting. Throws FormulaError(51) if already visiting (cycle). */
@@ -92,7 +100,7 @@ export function evalAst(
     node: FormulaNode,
     resolver: FormulaResolver,
     caller: { row: RowNode; column: AgColumn },
-    inheritedDatesAsValues = false
+    inheritedMode: StringDateMode = 'text'
 ): unknown {
     if (node.type === 'operand') {
         const v = node.value;
@@ -109,7 +117,7 @@ export function evalAst(
         if (!addr) {
             throw new FormulaError(26);
         }
-        return resolver.resolveAddrRef(addr);
+        return resolver.resolveAddrRef(addr, 'text');
     }
 
     const fn = beans.formula?.getFunction(node.operation);
@@ -117,29 +125,28 @@ export function evalAst(
         throw new FormulaError(27, [node.operation]);
     }
 
-    const datesAsValues = fn === IF ? inheritedDatesAsValues : DATE_VALUE_FUNCTIONS.has(fn);
-    const { args, values } = makeArgIterables(beans, node.operands, resolver, caller, datesAsValues);
+    const stringDateMode = getStringDateMode(fn, inheritedMode);
+    const { args, values } = makeArgIterables(beans, node.operands, resolver, caller, stringDateMode);
     return fn({
         row: caller.row,
         column: caller.column,
         args,
-        values: COMPARISON_FUNCTIONS.has(fn) ? comparisonValues(beans, node.operands, resolver, caller) : values,
+        values,
     });
 }
 
-/** String-date cells compare as dates only when the other side is a date too, so text still compares with text. */
-function comparisonValues(
-    beans: BeanCollection,
-    operandNodes: FormulaNode[],
-    resolver: FormulaResolver,
-    caller: { row: RowNode; column: AgColumn }
-): Iterable<unknown> {
-    const asDates = Array.from(new ValuesIterator(beans, operandNodes, resolver, caller, true));
-    const [a, b] = asDates;
-    if (asDates.length === 2 && a instanceof Date !== b instanceof Date) {
-        return new ValuesIterator(beans, operandNodes, resolver, caller, false);
+/** Comparisons need both forms, and IF passes a value through, so it reads cells as its parent does. */
+function getStringDateMode(
+    fn: (params: FormulaFunctionParams) => unknown,
+    inheritedMode: StringDateMode
+): StringDateMode {
+    if (fn === IF) {
+        return inheritedMode;
     }
-    return asDates;
+    if (COMPARISON_FUNCTIONS.has(fn)) {
+        return 'both';
+    }
+    return DATE_VALUE_FUNCTIONS.has(fn) ? 'date' : 'text';
 }
 
 function operandToArg(
@@ -147,7 +154,7 @@ function operandToArg(
     node: FormulaNode,
     resolver: FormulaResolver,
     caller: { row: RowNode; column: AgColumn },
-    datesAsValues: boolean
+    stringDateMode: StringDateMode
 ): FormulaParam {
     if (node.type === 'operand') {
         const v = node.value;
@@ -157,18 +164,18 @@ function operandToArg(
 
         if (isRangeCell(v)) {
             // return a range iterable with range context
-            return buildRangeArgLazy(beans, v, resolver, caller, datesAsValues);
+            return buildRangeArgLazy(beans, v, resolver, caller, stringDateMode);
         }
 
         const addr = resolveRefToAddress(beans, v, caller);
         if (!addr) {
             throw new FormulaError(26);
         }
-        return { kind: 'value', value: resolver.resolveAddrRef(addr, datesAsValues) };
+        return { kind: 'value', value: resolver.resolveAddrRef(addr, stringDateMode) };
     }
 
     // nested op -> scalar
-    const val = evalAst(beans, node, resolver, caller, datesAsValues);
+    const val = evalAst(beans, node, resolver, caller, stringDateMode);
     return { kind: 'value', value: val };
 }
 
@@ -184,7 +191,7 @@ class ParamsIterator implements Iterator<FormulaParam> {
         private readonly operandNodes: FormulaNode[],
         private readonly resolver: FormulaResolver,
         private readonly caller: { row: RowNode; column: AgColumn },
-        private readonly datesAsValues: boolean
+        private readonly stringDateMode: StringDateMode
     ) {}
 
     next(): IteratorResult<FormulaParam> {
@@ -199,7 +206,7 @@ class ParamsIterator implements Iterator<FormulaParam> {
             this.operandNodes[this.i++],
             this.resolver,
             this.caller,
-            this.datesAsValues
+            this.stringDateMode
         );
         return this.res;
     }
@@ -220,7 +227,7 @@ class ValuesIterator implements Iterator<unknown> {
         private readonly operandNodes: FormulaNode[],
         private readonly resolver: FormulaResolver,
         private readonly caller: { row: RowNode; column: AgColumn },
-        private readonly datesAsValues: boolean
+        private readonly stringDateMode: StringDateMode
     ) {}
 
     next(): IteratorResult<unknown> {
@@ -247,7 +254,7 @@ class ValuesIterator implements Iterator<unknown> {
                 this.operandNodes[this.i++],
                 this.resolver,
                 this.caller,
-                this.datesAsValues
+                this.stringDateMode
             );
 
             if (arg.kind === 'value') {
@@ -275,16 +282,16 @@ function makeArgIterables(
     operandNodes: FormulaNode[],
     resolver: FormulaResolver,
     caller: { row: RowNode; column: AgColumn },
-    datesAsValues: boolean
+    stringDateMode: StringDateMode
 ): { args: Iterable<FormulaParam>; values: Iterable<unknown> } {
     const args: Iterable<FormulaParam> = {
         [Symbol.iterator](): Iterator<FormulaParam> {
-            return new ParamsIterator(beans, operandNodes, resolver, caller, datesAsValues);
+            return new ParamsIterator(beans, operandNodes, resolver, caller, stringDateMode);
         },
     };
     const values: Iterable<unknown> = {
         [Symbol.iterator](): Iterator<unknown> {
-            return new ValuesIterator(beans, operandNodes, resolver, caller, datesAsValues);
+            return new ValuesIterator(beans, operandNodes, resolver, caller, stringDateMode);
         },
     };
     return { args, values };
@@ -346,7 +353,7 @@ class RangeValuesIterator implements Iterator<unknown> {
         private readonly colStart: AgColumn,
         private readonly colEnd: AgColumn,
         private readonly resolver: FormulaResolver,
-        private readonly datesAsValues: boolean
+        private readonly stringDateMode: StringDateMode
     ) {}
 
     private initColsOnce() {
@@ -392,7 +399,7 @@ class RangeValuesIterator implements Iterator<unknown> {
                 this.currentRowIndex++;
             }
 
-            this.res.value = this.resolver.resolveAddrRef({ row, column: col }, this.datesAsValues);
+            this.res.value = this.resolver.resolveAddrRef({ row, column: col }, this.stringDateMode);
             return this.res;
         }
 
@@ -407,7 +414,7 @@ function buildRangeArgLazy(
     cell: Cell,
     resolver: FormulaResolver,
     caller: { row: RowNode; column: AgColumn },
-    datesAsValues: boolean
+    stringDateMode: StringDateMode
 ): RangeParam {
     const r1 = resolveRowIndex(beans, cell.row, caller);
     const r2 = cell.endRow ? resolveRowIndex(beans, cell.endRow, caller) : r1;
@@ -424,7 +431,7 @@ function buildRangeArgLazy(
         colStart: c1,
         colEnd: c2,
         [Symbol.iterator](): Iterator<unknown> {
-            return new RangeValuesIterator(beans, rowStart, rowEnd, c1, c2, resolver, datesAsValues);
+            return new RangeValuesIterator(beans, rowStart, rowEnd, c1, c2, resolver, stringDateMode);
         },
     };
 }
