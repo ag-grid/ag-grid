@@ -140,6 +140,7 @@ describeInTimezones('date lock-in: clipboard copy', (timezone) => {
     test.each<[string, ColDef, GridOptions]>([
         ['a custom valueFormatter', { valueFormatter: () => '2020-10-10' }, {}],
         ['a custom valueParser', { valueParser: ({ newValue }) => newValue }, {}],
+        ['useValueFormatterForExport false', { useValueFormatterForExport: false }, {}],
         ['useValueParserForImport false', { useValueParserForImport: false }, {}],
         ['processCellFromClipboard', {}, { processCellFromClipboard: ({ value }) => value }],
     ])('copies the displayed text with %s', async (_, colDef, gridOptions) => {
