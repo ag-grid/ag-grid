@@ -153,6 +153,39 @@ test.describe('community grid in a real browser', () => {
         expect(await withApi((api) => api.getDisplayedRowAtIndex(0)!.data.make)).toBe('Toyota');
     });
 
+    test('redrawing rows preserves external focus with an iframe named host on the page', async ({ page }) => {
+        const { cell, withApi } = await mountGrid(page, {
+            options: () => ({
+                columnDefs: [{ field: 'name' }],
+                rowData: [{ name: 'Alpha' }, { name: 'Bravo' }],
+            }),
+        });
+        const bravo = cell(1, 'name');
+        await bravo.click();
+        await expect(bravo).toBeFocused();
+
+        await withApi((api) => {
+            const iframe = document.createElement('iframe');
+            iframe.name = 'host';
+            iframe.hidden = true;
+
+            const button = document.createElement('button');
+            button.textContent = 'Redraw rows';
+            button.onclick = () => {
+                api.getDisplayedRowAtIndex(1)!.data.name = 'Bravo updated';
+                api.redrawRows();
+            };
+            document.body.append(iframe, button);
+        });
+
+        const redraw = page.getByRole('button', { name: 'Redraw rows' });
+        await redraw.press('Enter');
+
+        expect(await page.pageErrors()).toEqual([]);
+        await expect(bravo).toHaveText('Bravo updated');
+        await expect(redraw).toBeFocused();
+    });
+
     test('columns outside the laid-out viewport render only after a real wheel scroll', async ({ page }) => {
         const { grid, headerCell } = await mountGrid(page, {
             width: 500,
