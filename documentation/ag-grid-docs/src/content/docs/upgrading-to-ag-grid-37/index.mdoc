@@ -110,7 +110,6 @@ These types now match the values the grid already returns. Runtime behaviour is 
 #### Cell Editing
 
 - When `allowTyping` is not enabled and no `searchType` is set, typing in the [Rich Select Cell Editor](./provided-cell-editors-rich-select-customisation/#search-values) now moves to the first value that starts with the typed text, instead of the closest fuzzy match. To keep the previous behaviour, set `searchType: 'fuzzy'` in `cellEditorParams`.
-- On a column with `cellDataType: 'dateString'` set rather than inferred, `rowNode.setDataValue`, pasting, editing, the fill handle and undo now reject a value with a time portion, for example `'2022-05-06T07:08:09+05:00'`, including one that came from the row data. Warning #135 is logged and the cell keeps its value. Previously the value was stored as it was. Use `cellDataType: 'dateTimeString'` for date and time values. See [Date as String](./cell-data-types/#date-as-string).
 
 #### Keyboard Interaction
 
