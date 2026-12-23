@@ -4,13 +4,13 @@ import * as XLSX from 'xlsx';
 
 import type { GridOptions, Module } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
-import { ExcelExportModule, FormulaModule } from 'ag-grid-enterprise';
+import { CalculatedColumnsModule, ExcelExportModule, FormulaModule } from 'ag-grid-enterprise';
 
 const rowNumberRefreshBufferMs = 25;
 
 describe('ag-grid formulas excel export', () => {
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, FormulaModule, ExcelExportModule] as Module[],
+        modules: [ClientSideRowModelModule, FormulaModule, ExcelExportModule, CalculatedColumnsModule] as Module[],
     });
 
     beforeEach(() => {
@@ -517,6 +517,21 @@ describe('ag-grid formulas excel export', () => {
             ├── LEAF id:row-4 row-number:"4" price:"£300.00"
             └── LEAF id:row-5 row-number:"5" price:"£300.00"
         `);
+    });
+
+    test('excel export writes a calculated column Date result as a formatted date', async () => {
+        const api = gridsManager.createGrid('excel-calculated-date', {
+            calculatedColumns: true,
+            rowData: [{ id: 'row-1', a: new Date(2020, 8, 1) }],
+            getRowId: (params) => params.data?.id,
+            columnDefs: [{ field: 'a' }, { colId: 'nextDay', calculatedExpression: '[a] + 1' }],
+        });
+        await asyncSetTimeout(0);
+
+        void api.exportDataAsExcel({ fileName: 'test.xlsx', columnKeys: ['nextDay'] });
+        const sheet = await getExcelSheet(await objectUrls.pullBlob());
+
+        expect(sheet['A2']).toMatchObject({ t: 's', v: '2020-09-02' });
     });
 });
 
