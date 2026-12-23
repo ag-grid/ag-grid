@@ -166,6 +166,11 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
                     tooltips!.setRendererTooltip(eRow, rowNode, value, shouldDisplayTooltip, rendererClaim);
                 }
             },
+            setTooltipTruncationCheck: (isTruncated) => {
+                if (rendererClaim) {
+                    tooltips!.setTruncationCheck(eRow, isTruncated, rendererClaim);
+                }
+            },
         } as WithoutGridCommon<ICellRendererParams>);
 
         const compFactory = this.beans.userCompFactory;

@@ -740,11 +740,12 @@ export class SetFilterHandler<TValue = string>
         callback: (
             createKey: (value: TValue | null | undefined) => string | null,
             availableKeys: Set<string | null>,
-            existingValues: SetFilterModelValue | undefined
+            existingValues: SetFilterModelValue | undefined,
+            allValues: Map<string | null, TValue | null>
         ) => SetFilterModel
     ): SetFilterModel {
         const { createKey, valueModel, params } = this;
-        return callback(createKey, valueModel.displayableKeys, params.model?.values);
+        return callback(createKey, valueModel.displayableKeys, params.model?.values, valueModel.allValues);
     }
 
     public override destroy(): void {

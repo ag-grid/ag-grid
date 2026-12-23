@@ -1,4 +1,4 @@
-import type { AgPickerFieldParams } from '../agWidgets/agPickerFieldParams';
+import type { AgRichSelectBaseParams } from '../agWidgets/agRichSelectParams';
 import type { AgComponentSelectorType } from '../widgets/component';
 import type { ICellEditorParamsShared, IErrorValidationParams } from './iCellEditor';
 import type { ICellEditorRendererParams } from './iCellEditorRenderer';
@@ -7,35 +7,9 @@ export interface IRichCellEditorRendererParams<TValue> extends ICellEditorRender
     cellRendererParams: any;
 }
 
-export interface RichSelectParams<TValue = any> extends AgPickerFieldParams<AgComponentSelectorType> {
-    /** The current value(s) of the picker. May be `null` or `undefined` — for example when no value has been
-     *  selected; consumers must handle this. */
-    value?: TValue[] | TValue | null;
-    valueList?: TValue[];
-    onSearch?: (search?: string) => void;
+export interface RichSelectParams<TValue = any> extends AgRichSelectBaseParams<AgComponentSelectorType, TValue> {
     cellRenderer?: any;
     cellRendererParams?: any;
-
-    cellRowHeight?: number;
-    searchDebounceDelay?: number;
-
-    allowTyping?: boolean;
-    filterList?: boolean;
-    searchType?: 'match' | 'matchAny' | 'fuzzy';
-    highlightMatch?: boolean;
-    multiSelect?: boolean;
-    suppressDeselectAll?: boolean;
-    suppressMultiSelectPillRenderer?: boolean;
-    /** Show a tick on the selected list item, reserving space for it on every item. For pickers that hold a value. */
-    selectedTick: boolean;
-
-    placeholder?: string;
-    initialInputValue?: string;
-    searchIcon?: boolean;
-
-    valueFormatter?: (value: TValue[] | TValue | null | undefined) => string;
-    searchStringCreator?: (values: TValue[]) => string[];
-    allowNoResultsCopy?: boolean;
 }
 
 export interface RichCellEditorValuesCallbackParams<TData = any, TValue = any> extends RichCellEditorParams<

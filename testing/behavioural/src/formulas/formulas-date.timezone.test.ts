@@ -1,7 +1,7 @@
 import { TestGridsManager, asyncSetTimeout } from 'ag-test-utils';
 import { it, vi } from 'vitest';
 
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, DataTypeDefinition, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, CsvExportModule } from 'ag-grid-community';
 import { CalculatedColumnsModule, FormulaModule } from 'ag-grid-enterprise';
 
@@ -12,6 +12,10 @@ const NOW = '2020-10-10T23:30:00Z';
 
 const A = 'REF(COLUMN("a"),ROW("r"))';
 const B = 'REF(COLUMN("b"),ROW("r"))';
+const DS = 'REF(COLUMN("ds"),ROW("r"))';
+const DS2 = 'REF(COLUMN("ds2"),ROW("r"))';
+const DTS = 'REF(COLUMN("dts"),ROW("r"))';
+const DC = 'REF(COLUMN("dc"),ROW("r"))';
 
 describeInTimezones('date lock-in: formulas', (timezone) => {
     const gridsManager = new TestGridsManager({
@@ -160,18 +164,210 @@ describeInTimezones('date lock-in: formulas', (timezone) => {
         expect(formatted('nextDay')).toBe('2020-09-02');
     });
 
+    const stringDateColumns = () => ({
+        ds: { value: '2020-10-10', cellDataType: 'dateString' },
+        ds2: { value: '2020-10-12', cellDataType: 'dateString' },
+        dts: { value: DATE_STRINGS.utc, cellDataType: 'dateTimeString' },
+    });
+
     // AG-19889
-    it.fails('formulas treat string date types as dates', async () => {
+    it('formulas treat string date types as dates', async () => {
         const { raw } = await createFormulaGrid({
-            dateString: { value: '2020-10-10', cellDataType: 'dateString' },
-            dateTimeString: { value: DATE_STRINGS.utc, cellDataType: 'dateTimeString' },
-            dateStringPlusOne: { value: '=REF(COLUMN("dateString"),ROW("r"))+1' },
-            dateTimeStringPlusOne: { value: '=REF(COLUMN("dateTimeString"),ROW("r"))+1' },
-            min: { value: '=MIN(REF(COLUMN("dateString"),ROW("r")),REF(COLUMN("dateTimeString"),ROW("r")))' },
+            ...stringDateColumns(),
+            dateStringPlusOne: { value: `=${DS}+1` },
+            dateStringMinusOne: { value: `=${DS}-1` },
+            dateTimeStringPlusOne: { value: `=${DTS}+1` },
+            min: { value: `=MIN(${DS},${DTS})` },
+            max: { value: `=MAX(${DS},${DTS})` },
+            ifPlusOne: { value: `=IF(TRUE,${DS},${DS2})+1` },
         });
 
         expect(raw('dateStringPlusOne')).toEqual(local(2020, 10, 11));
-        expect(raw('dateTimeStringPlusOne')).toEqual(new Date('2020-10-11T23:30:00Z'));
+        expect(raw('dateStringMinusOne')).toEqual(local(2020, 10, 9));
+        // the column's dateParser drops the Z, so the value is local wall time
+        expect(raw('dateTimeStringPlusOne')).toEqual(local(2020, 10, 11, 23, 30));
         expect(raw('min')).toEqual(local(2020, 10, 10));
+        expect(raw('max')).toEqual(local(2020, 10, 10, 23, 30));
+        expect(raw('ifPlusOne')).toEqual(local(2020, 10, 11));
+    });
+
+    it('aggregates read string dates as dates, and MIN/MAX of a range prefer dates over text', async () => {
+        const range = 'REF(COLUMN("bad"),ROW("r"),COLUMN("numeric"),ROW("r"))';
+        const { raw } = await createFormulaGrid({
+            bad: { value: 'nope', cellDataType: 'dateString' },
+            blank: { value: '', cellDataType: 'dateString' },
+            ...stringDateColumns(),
+            numeric: { value: '5', cellDataType: 'text' },
+            sum: { value: `=SUM(${DS},1)` },
+            lowerCaseSum: { value: `=sum(${DS},1)` },
+            average: { value: `=AVERAGE(${DS},${DS2})` },
+            count: { value: `=COUNT(${DS},${DTS})` },
+            minRange: { value: `=MIN(${range})` },
+            maxRange: { value: `=MAX(${range})` },
+        });
+
+        expect(raw('sum')).toEqual(local(2020, 10, 11));
+        expect(raw('lowerCaseSum')).toEqual(local(2020, 10, 11));
+        expect(raw('average')).toBeInstanceOf(Date);
+        expect(raw('count')).toBe(2);
+        expect(raw('minRange')).toEqual(local(2020, 10, 10));
+        expect(raw('maxRange')).toEqual(local(2020, 10, 12));
+    });
+
+    it('a date result in a string date column is written in the column format', async () => {
+        const dmy: DataTypeDefinition = {
+            baseDataType: 'dateString',
+            extendsDataType: 'dateString',
+            dateParser: (value) => {
+                const [day, month, year] = (value ?? '').split('/').map(Number);
+                return year ? local(year, month, day) : undefined;
+            },
+            dateFormatter: (value) => value && `${value.getDate()}/${value.getMonth() + 1}/${value.getFullYear()}`,
+        };
+        const { raw, formatted } = await createFormulaGrid(
+            {
+                ...stringDateColumns(),
+                dsPlusOne: { value: `=${DS}+1`, cellDataType: 'dateString' },
+                dtsPlusOne: { value: `=${DTS}+1`, cellDataType: 'dateTimeString' },
+                custom: { value: '11/10/2020', cellDataType: 'dmy' },
+                custom2: { value: '2/10/2020', cellDataType: 'dmy' },
+                customPlusOne: { value: '=REF(COLUMN("custom"),ROW("r"))+1', cellDataType: 'dmy' },
+                chained: { value: '=REF(COLUMN("customPlusOne"),ROW("r"))+1' },
+                customEqualsText: { value: '=REF(COLUMN("custom"),ROW("r"))="11/10/2020"' },
+                customEqualsIsoText: { value: '=REF(COLUMN("custom"),ROW("r"))="2020-10-11"' },
+                ifCustomEqualsText: { value: '=IF(TRUE,REF(COLUMN("custom"),ROW("r")),"")="11/10/2020"' },
+                ifCustomBeforeToday: { value: '=IF(TRUE,REF(COLUMN("custom"),ROW("r")),"")<TODAY()' },
+                customBeforeCustom2: { value: '=REF(COLUMN("custom"),ROW("r"))<REF(COLUMN("custom2"),ROW("r"))' },
+                minEqualsCustom2: {
+                    value: '=MIN(REF(COLUMN("custom"),ROW("r")),REF(COLUMN("custom2"),ROW("r")))=REF(COLUMN("custom2"),ROW("r"))',
+                },
+                customPlusOneAfter: { value: '=REF(COLUMN("custom"),ROW("r"))+1>REF(COLUMN("custom"),ROW("r"))' },
+                customBeforeToday: { value: '=REF(COLUMN("custom"),ROW("r"))<TODAY()' },
+            },
+            { dataTypeDefinitions: { dmy } }
+        );
+
+        expect(raw('dsPlusOne')).toBe('2020-10-11');
+        expect(formatted('dsPlusOne')).toBe('2020-10-11');
+        expect(raw('dtsPlusOne')).toBe('2020-10-11T23:30:00');
+        expect(formatted('dtsPlusOne')).toBe('2020-10-11T23:30:00');
+        expect(raw('customPlusOne')).toBe('12/10/2020');
+        expect(formatted('customPlusOne')).toBe('12/10/2020');
+        expect(raw('chained')).toEqual(local(2020, 10, 13));
+        expect(formatted('chained')).toBe('2020-10-13');
+        expect({
+            customEqualsText: raw('customEqualsText'),
+            customEqualsIsoText: raw('customEqualsIsoText'),
+            ifCustomEqualsText: raw('ifCustomEqualsText'),
+            ifCustomBeforeToday: raw('ifCustomBeforeToday'),
+            customBeforeCustom2: raw('customBeforeCustom2'),
+            minEqualsCustom2: raw('minEqualsCustom2'),
+            customPlusOneAfter: raw('customPlusOneAfter'),
+            customBeforeToday: raw('customBeforeToday'),
+        }).toEqual({
+            customEqualsText: true,
+            customEqualsIsoText: true,
+            ifCustomEqualsText: true,
+            ifCustomBeforeToday: true,
+            customBeforeCustom2: false,
+            minEqualsCustom2: true,
+            customPlusOneAfter: true,
+            customBeforeToday: true,
+        });
+    });
+
+    it('comparisons treat string dates as dates and text uses still see the string', async () => {
+        const { api, rowNode, raw } = await createFormulaGrid({
+            ...stringDateColumns(),
+            dsSame: { value: '2020-10-10', cellDataType: 'dateString' },
+            dc: { value: local(2020, 10, 10), cellDataType: 'date' },
+            dc2: { value: local(2020, 10, 10), cellDataType: 'date' },
+            equalSameDay: { value: `=${DS}=REF(COLUMN("dsSame"),ROW("r"))` },
+            equalOtherDay: { value: `=${DS}=${DS2}` },
+            notEqual: { value: `=${DS}<>${DS2}` },
+            equalLiteral: { value: `=${DS}="2020-10-10"` },
+            afterLiteral: { value: `=${DS}>"2020-01-01"` },
+            equalMidnight: { value: `=${DS}="2020-10-10T00:00:00"` },
+            midnightEqual: { value: `="2020-10-10T00:00:00"=${DS}` },
+            notEqualMidnight: { value: `=${DS}<>"2020-10-10T00:00:00"` },
+            beforeMidnight: { value: `=${DS}<"2020-10-10T00:00:00"` },
+            fromMidnight: { value: `=${DS}>="2020-10-10T00:00:00"` },
+            untilMidnight: { value: `=${DS}<="2020-10-10T00:00:00"` },
+            equalText: { value: `=${DS}="nope"` },
+            beforeToday: { value: `=${DS}<TODAY()` },
+            equalDate: { value: `=${DS}=${DC}` },
+            afterDate: { value: `=${DS}>${DC}` },
+            plusOneAfter: { value: `=${DS}+1>${DS}` },
+            minEqual: { value: `=MIN(${DS},${DS2})=${DS}` },
+            dateCellsEqual: { value: `=${DC}=REF(COLUMN("dc2"),ROW("r"))` },
+            concat: { value: `=${DS}&"x"` },
+            bare: { value: `=${DS}` },
+            ifBare: { value: `=IF(TRUE,${DS},"")` },
+            bareDts: { value: `=${DTS}`, cellDataType: 'dateTimeString' },
+        });
+
+        expect({
+            equalSameDay: raw('equalSameDay'),
+            equalOtherDay: raw('equalOtherDay'),
+            notEqual: raw('notEqual'),
+            equalLiteral: raw('equalLiteral'),
+            afterLiteral: raw('afterLiteral'),
+            equalMidnight: raw('equalMidnight'),
+            midnightEqual: raw('midnightEqual'),
+            notEqualMidnight: raw('notEqualMidnight'),
+            beforeMidnight: raw('beforeMidnight'),
+            fromMidnight: raw('fromMidnight'),
+            untilMidnight: raw('untilMidnight'),
+            equalText: raw('equalText'),
+            beforeToday: raw('beforeToday'),
+            equalDate: raw('equalDate'),
+            afterDate: raw('afterDate'),
+            plusOneAfter: raw('plusOneAfter'),
+            minEqual: raw('minEqual'),
+            dateCellsEqual: raw('dateCellsEqual'),
+            concat: raw('concat'),
+            bare: raw('bare'),
+            ifBare: raw('ifBare'),
+            bareDts: raw('bareDts'),
+            plainCell: api.getCellValue({ rowNode, colKey: 'ds' }),
+        }).toEqual({
+            equalSameDay: true,
+            equalOtherDay: false,
+            notEqual: true,
+            equalLiteral: true,
+            afterLiteral: true,
+            equalMidnight: true,
+            midnightEqual: true,
+            notEqualMidnight: false,
+            beforeMidnight: false,
+            fromMidnight: true,
+            untilMidnight: true,
+            equalText: false,
+            beforeToday: true,
+            equalDate: true,
+            afterDate: false,
+            plusOneAfter: true,
+            minEqual: true,
+            dateCellsEqual: true,
+            concat: '2020-10-10x',
+            bare: '2020-10-10',
+            ifBare: '2020-10-10',
+            bareDts: DATE_STRINGS.utc,
+            plainCell: '2020-10-10',
+        });
+    });
+
+    it('a comparison evaluates each operand once', async () => {
+        const func = vi.fn(() => 'nope');
+        const { raw } = await createFormulaGrid(
+            {
+                ...stringDateColumns(),
+                nested: { value: `=(${DS}=NOPE())=(${DS}=TODAY())` },
+            },
+            { formulaFuncs: { NOPE: { func } } }
+        );
+
+        expect(raw('nested')).toBe(true);
+        expect(func).toHaveBeenCalledTimes(1);
     });
 });

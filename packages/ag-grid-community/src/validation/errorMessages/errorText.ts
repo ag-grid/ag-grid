@@ -1050,7 +1050,7 @@ export const AG_GRID_ERRORS = {
     363: () =>
         'Invalid Excel worksheet data. No file was produced. Generate each sheet separately with getSheetDataForExcel() in the current export process; do not repeat a sheet or reuse data from a completed or discarded process.' as const,
     364: ({ dataType }: { dataType: string }) =>
-        `An Excel custom cell value is incompatible with its declared type '${dataType}'. The value was exported as text. Check the cell's data.type and data.value.` as const,
+        `An Excel cell value is incompatible with its declared type '${dataType}'. The value was exported as text. Check the cell's data.type or the Excel style's dataType.` as const,
     365: () =>
         "Invalid Excel tabColor. Use a six-digit RGB hex colour such as '#127ABC'. The worksheet will use Excel's default tab colour." as const,
     366: ({ key }: { key: string }) =>

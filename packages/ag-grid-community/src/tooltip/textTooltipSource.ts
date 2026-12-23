@@ -6,7 +6,7 @@ import type { ResolvedTooltip, TooltipSource } from './tooltipFeature';
 const TOOLTIP_DISPLAY_ALWAYS = 0;
 const TOOLTIP_DISPLAY_NEVER = 1;
 const TOOLTIP_DISPLAY_IF_TRUNCATED = 2;
-/** As `whenTruncated` shows what a custom renderer renders, whose text the grid cannot measure. */
+/** Preserve configured tooltips in `whenTruncated` mode when a custom component cannot measure its text. */
 const TOOLTIP_DISPLAY_IF_TRUNCATED_OR_UNMEASURED = 3;
 type TooltipDisplay =
     | typeof TOOLTIP_DISPLAY_ALWAYS
@@ -29,8 +29,10 @@ export abstract class TextTooltipSource implements TooltipSource, ResolvedToolti
 
     public abstract getTooltip(): ResolvedTooltip;
 
-    /** The element whose truncation decides; undefined when its text cannot be measured. */
-    public abstract getTextElement(): HTMLElement | undefined;
+    /** A single text label, when available. Native titles use this method's presence to defer measurement. */
+    public getTextElement(): HTMLElement | undefined {
+        return undefined;
+    }
 
     /** What an `auto` or `whenDifferent` tooltip previews or compares its value with. */
     public getTooltipSourceValue?(): any;
@@ -81,10 +83,16 @@ export abstract class TextTooltipSource implements TooltipSource, ResolvedToolti
         if (display < TOOLTIP_DISPLAY_IF_TRUNCATED) {
             return display === TOOLTIP_DISPLAY_ALWAYS;
         }
-        const element = this.getTextElement();
-        if (!element) {
-            return display === TOOLTIP_DISPLAY_IF_TRUNCATED_OR_UNMEASURED;
+        // native titles can reach this check even when there is no tooltip to show
+        if (this.value == null || this.value === '') {
+            return false;
         }
-        return _isHorizontalScrollShowing(element) || _isVerticalScrollShowing(element);
+        return this.isTextTruncated() ?? display === TOOLTIP_DISPLAY_IF_TRUNCATED_OR_UNMEASURED;
+    }
+
+    /** Composite sources measure their own content. Undefined means the grid cannot measure it. */
+    protected isTextTruncated(): boolean | undefined {
+        const element = this.getTextElement();
+        return element && (_isHorizontalScrollShowing(element) || _isVerticalScrollShowing(element));
     }
 }

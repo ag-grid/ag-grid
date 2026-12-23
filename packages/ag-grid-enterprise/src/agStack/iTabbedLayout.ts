@@ -1,5 +1,6 @@
 import type { AfterGuiAttachedParams, AgPromise } from 'ag-stack';
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgTabbedLayoutParams<TContainerType extends string> {
     items: AgTabbedItem<TContainerType>[];
     cssClass?: string;
@@ -13,6 +14,7 @@ export interface AgTabbedLayoutParams<TContainerType extends string> {
     onCloseClicked?: () => void;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgTabbedItem<TContainerType extends string> {
     title: Element;
     titleLabel: string;

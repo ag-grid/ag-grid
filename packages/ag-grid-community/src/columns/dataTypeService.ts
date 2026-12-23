@@ -1,6 +1,7 @@
 import {
     KeyCode,
     _areEqual,
+    _compareDateTimeInstants,
     _defaultComparator,
     _isValidDate,
     _isValidDateTime,
@@ -16,6 +17,7 @@ import type { BeanCollection } from '../context/context';
 import type { AgColumn } from '../entities/agColumn';
 import type {
     ColDef,
+    GetQuickFilterText,
     SortComparatorFn,
     SuppressKeyboardEventParams,
     ValueFormatterFunc,
@@ -94,6 +96,7 @@ export const DATA_TYPE_DERIVED_COL_DEF_PROPERTIES = [
     'cellEditorParams',
     'comparator',
     'getFindText',
+    'getQuickFilterText',
     'keyCreator',
     'suppressKeyboardEvent',
     'valueFormatter',
@@ -135,6 +138,21 @@ export class DataTypeService extends BeanStub implements NamedBean {
         }
         const formatValue = formatValueFuncs[col.colDef.cellDataType as string] ?? formatValueFuncs.object;
         return formatValue({ column, node, value });
+    };
+    /** Makes the Quick Filter match a date column's displayed text rather than `Date.toString()`. */
+    private readonly dateQuickFilterText: GetQuickFilterText = ({ column, node, value }) => {
+        const col = column as AgColumn;
+        // a definition from `getColumnDefs()` set again with another data type still carries this callback
+        const baseDataType = this.getBaseDataType(col);
+        // a missing date is formatted too, as the cell shows whatever the formatter gives it (e.g. a placeholder)
+        if (!baseDataType || (value != null && !isDateValueOfBaseDataType(baseDataType, value))) {
+            return value;
+        }
+        // a string or missing value from a `filterValueGetter` cannot be told apart from what the cell displays
+        if ((value == null || typeof value === 'string') && this.beans.filterValueSvc?.getFilterValueGetter(col)) {
+            return value;
+        }
+        return this.beans.valueSvc.formatValue(col, node, value) ?? value;
     };
     public isPendingInference: boolean = false;
     /** Whether a client-side grid has no rows yet: state the app sets now is kept by the inference its rows start. */
@@ -674,6 +692,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             colId: string;
             formatValue: DataTypeFormatValueFunc;
             filterModuleBean: BeanCollection['filterManager'];
+            dateQuickFilterProps: Pick<ColDef, 'getQuickFilterText'> | undefined;
         }) => Partial<ColDef>
     > = {
         number() {
@@ -699,11 +718,19 @@ export class DataTypeService extends BeanStub implements NamedBean {
                 suppressKeyboardEvent: suppressSpaceOnEditableCheckbox,
             };
         },
-        date({ formatValue }) {
-            return { cellEditor: 'agDateCellEditor', keyCreator: formatValue };
+        date({ formatValue, dateQuickFilterProps }) {
+            return { cellEditor: 'agDateCellEditor', keyCreator: formatValue, ...dateQuickFilterProps };
         },
-        dateString({ formatValue }) {
-            return { cellEditor: 'agDateStringCellEditor', keyCreator: formatValue };
+        dateString({ colDef, dataTypeDefinition, formatValue, dateQuickFilterProps }) {
+            return {
+                cellEditor: 'agDateStringCellEditor',
+                keyCreator: formatValue,
+                // a `defaultColDef.comparator` is merged in before this; a column's own is merged over it
+                comparator:
+                    colDef.comparator ??
+                    getDateStringComparator((dataTypeDefinition as DateStringDataTypeDefinition).dateParser),
+                ...dateQuickFilterProps,
+            };
         },
         dateTime(args) {
             return this.date(args);
@@ -764,6 +791,11 @@ export class DataTypeService extends BeanStub implements NamedBean {
         colId: string
     ): void {
         const formatValue = this.formatValueFuncs[cellDataType];
+        // without the Quick Filter module the property fails validation; one from `defaultColDef` is kept
+        const dateQuickFilterProps =
+            this.beans.quickFilter && !colDef.getQuickFilterText
+                ? { getQuickFilterText: this.dateQuickFilterText }
+                : undefined;
         const partialColDef = this.columnDefinitionPropsPerDataType[dataTypeDefinition.baseDataType]({
             colDef,
             cellDataType,
@@ -771,6 +803,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
             colId,
             formatValue,
             filterModuleBean: this.beans.filterManager,
+            dateQuickFilterProps,
         });
 
         // if the user enabled formula and did not manually provide an editor
@@ -806,7 +839,7 @@ export class DataTypeService extends BeanStub implements NamedBean {
         const includeTime = this.getDateIncludesTimeFlag(baseDataType);
         return {
             baseDataType,
-            dateParser: (value: string | undefined) => _parseDateTimeFromString(value) ?? undefined,
+            dateParser: parseDateString,
             dateFormatter: (value: Date | undefined) => _serialiseDate(value ?? null, includeTime) ?? undefined,
             valueParser: (params: ValueParserLiteParams<any, string>) =>
                 _isValidDate(String(params.newValue)) ? params.newValue : null,
@@ -1022,6 +1055,51 @@ function getNoFindText(): null {
 
 function suppressSpaceOnEditableCheckbox({ node, event, column }: SuppressKeyboardEventParams<any, boolean>): boolean {
     return event.key === KeyCode.SPACE && column.isCellEditable(node);
+}
+
+function parseDateString(value: string | undefined): Date | undefined {
+    return _parseDateTimeFromString(value) ?? undefined;
+}
+
+/** The comparators date string data types set, which the Set Filter does not order its values by. */
+const dateStringComparators = new WeakSet<SortComparatorFn>();
+const dateParserComparators = new WeakMap<(value: string | undefined) => Date | undefined, SortComparatorFn>();
+
+/**
+ * Whether the comparator is the one a date string cell data type sets.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export const _isDateStringComparator = (comparator: unknown): boolean =>
+    dateStringComparators.has(comparator as SortComparatorFn);
+
+const markDateStringComparator = (comparator: SortComparatorFn): SortComparatorFn => {
+    dateStringComparators.add(comparator);
+    return _markBuiltInSortComparator(comparator);
+};
+
+/** Strings compare by instant; other values (such as aggregation results) as the default comparator compares them. */
+const dateStringInstantComparator = markDateStringComparator((valueA: any, valueB: any) =>
+    typeof valueA === 'string' && typeof valueB === 'string'
+        ? _compareDateTimeInstants(valueA, valueB)
+        : _defaultComparator(valueA, valueB)
+);
+
+/** Kept per parser, so a column defined again keeps an equal comparator. */
+function getDateStringComparator(dateParser: ((value: string | undefined) => Date | undefined) | undefined) {
+    if (!dateParser || dateParser === parseDateString) {
+        return dateStringInstantComparator;
+    }
+    let comparator = dateParserComparators.get(dateParser);
+    if (!comparator) {
+        const toTime = (value: string) => dateParser(value)?.getTime() ?? Number.NaN;
+        comparator = markDateStringComparator((valueA: any, valueB: any) =>
+            typeof valueA === 'string' && typeof valueB === 'string'
+                ? _defaultComparator(toTime(valueA), toTime(valueB))
+                : _defaultComparator(valueA, valueB)
+        );
+        dateParserComparators.set(dateParser, comparator);
+    }
+    return comparator;
 }
 
 const BIGINT_COMPARATORS = {

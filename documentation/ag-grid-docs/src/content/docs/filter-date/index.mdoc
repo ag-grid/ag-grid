@@ -174,6 +174,14 @@ const dateEquals04OrEquals08 = {
 };
 ```
 
+### Daylight Saving Time
+
+When the column includes a time (for example `cellDataType: 'dateTime'`), model values are in the format `'YYYY-MM-DD hh:mm:ss'` with no UTC offset, and are read as the browser's local time.
+
+When the clocks go back, a local time happens twice. The Date Filter reads the model time as its first occurrence, and compares `Date` cell values as instants, so the second occurrence is an hour later. For example, in London an `equals` filter of `'2020-10-25 01:30:00'` passes a cell at 01:30 BST but not one at 01:30 GMT. A `dateTimeString` value has no offset either, so it is always read as the first occurrence.
+
+To match both occurrences, provide a [comparator](#filter-comparator) that compares the local date and time parts of the values.
+
 ## Filter Options
 
 The Date Filter presents a list of [Filter Options](./filter-conditions/#filter-options) to the user.

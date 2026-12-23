@@ -27,7 +27,7 @@
     width: 100%;
     height: auto;
     background-color: var(--ag-picker-list-background-color);
-    border-radius: var(--ag-input-border-radius);
+    border-radius: var(--ag-input-border-radius, 0);
     border: var(--ag-picker-list-border);
     box-shadow: var(--ag-dropdown-shadow);
 
@@ -175,11 +175,6 @@
     :where(.ag-rich-select-deselect-button.ag-hidden + .ag-picker-field-icon) {
         margin-left: auto;
     }
-}
-
-:where(.ag-popup-editor) .ag-rich-select-value {
-    height: var(--ag-row-height);
-    min-width: 200px;
 }
 
 .ag-rich-select-virtual-list-item {

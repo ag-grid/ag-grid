@@ -1003,7 +1003,12 @@ export class ValueService extends BeanStub implements NamedBean {
         // Use 'data' - grouping keys should be based on committed data, not pending edits.
         // Row structure should remain stable during editing; rows only move groups when edits are committed.
         // col is always a pivot-BY or row-group column (never a pivot result column), so no pivot redirect.
-        let result = this.getValueFromData(col, rowNode);
+        return this.getKeyForValue(col, rowNode, this.getValueFromData(col, rowNode));
+    }
+
+    /** The group key `col` gives `value`, as if it were the value of `rowNode`. */
+    public getKeyForValue(col: AgColumn, rowNode: IRowNode, value: any): any {
+        let result = value;
         const colDef = col.colDef;
         const keyCreator = colDef.keyCreator;
         if (keyCreator) {
