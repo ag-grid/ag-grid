@@ -12,6 +12,7 @@ import { RowGroupingModule, ServerSideRowModelModule, SetFilterModule } from 'ag
 
 import {
     DATE_STRINGS,
+    DST_INSTANTS,
     DST_TIMES,
     LOCAL_TIME_INSTANTS,
     SAME_INSTANT_STRINGS,
@@ -28,25 +29,25 @@ import { describeInTimezones } from '../timezone-test-utils';
 
 const STRINGS = Object.values(DATE_STRINGS);
 
-/** Each zone's DST strings, gap then overlap: the instant `dateTimeString` keys it by, and its tree list leaf. */
-const DST_KEYS: Record<TestTimezone, { instant: string; day: string; time: string }[]> = {
+/** Each zone's DST strings, gap then overlap, in the tree list: its day, and below that its time. */
+const DST_LEAVES: Record<TestTimezone, { day: string; time: string }[]> = {
     UTC: [],
     'Asia/Kolkata': [],
     'America/New_York': [
-        { instant: '2020-03-08T07:30:00.000Z', day: '2020/March/08', time: '03/:30/:00' },
-        { instant: '2020-11-01T05:30:00.000Z', day: '2020/November/01', time: '01/:30/:00' },
+        { day: '2020/March/08', time: '03/:30/:00' },
+        { day: '2020/November/01', time: '01/:30/:00' },
     ],
     'Europe/London': [
-        { instant: '2020-03-29T01:30:00.000Z', day: '2020/March/29', time: '02/:30/:00' },
-        { instant: '2020-10-25T00:30:00.000Z', day: '2020/October/25', time: '01/:30/:00' },
+        { day: '2020/March/29', time: '02/:30/:00' },
+        { day: '2020/October/25', time: '01/:30/:00' },
     ],
     'Pacific/Auckland': [
-        { instant: '2020-09-26T14:30:00.000Z', day: '2020/September/27', time: '03/:30/:00' },
-        { instant: '2020-04-04T13:30:00.000Z', day: '2020/April/05', time: '02/:30/:00' },
+        { day: '2020/September/27', time: '03/:30/:00' },
+        { day: '2020/April/05', time: '02/:30/:00' },
     ],
     'America/Santiago': [
-        { instant: '2020-09-06T04:30:00.000Z', day: '2020/September/06', time: '01/:30/:00' },
-        { instant: '2020-04-05T02:30:00.000Z', day: '2020/April/04', time: '23/:30/:00' },
+        { day: '2020/September/06', time: '01/:30/:00' },
+        { day: '2020/April/04', time: '23/:30/:00' },
     ],
 };
 
@@ -91,6 +92,7 @@ describeInTimezones('Set Filter dateString and dateTimeString keys', (timezone) 
         });
     }
 
+    const dstInstants = Object.values(DST_INSTANTS[timezone] ?? {});
     const localInstants = LOCAL_TIME_INSTANTS[timezone];
     const dateKeys = ['2020-10-10', ...dstStrings.map((value) => value.slice(0, 10))];
     /** The keys of the strings with a time of day; only in UTC is the string without an offset the same instant as the `Z` one. */
@@ -113,18 +115,14 @@ describeInTimezones('Set Filter dateString and dateTimeString keys', (timezone) 
     test('dateTimeString keys are the instants, in data order', async () => {
         const api = await createGrid();
         const handler = api.getColumnFilterHandler('dateTimeString') as SetFilterHandler;
-        expect(handler.getFilterKeys()).toEqual([
-            localInstants['2020-10-10T00:00:00'],
-            ...timeKeys,
-            ...DST_KEYS[timezone].map(({ instant }) => instant),
-        ]);
+        expect(handler.getFilterKeys()).toEqual([localInstants['2020-10-10T00:00:00'], ...timeKeys, ...dstInstants]);
     });
 
     test('dateString buckets by the local date, dropping the time, Z and offset', async () => {
         const api = await createGrid();
         expect(await setFilterTreeLeaves(api, 'dateString')).toEqual({
             '2020/October/10': ['2020-10-10'],
-            ...Object.fromEntries(DST_KEYS[timezone].map(({ day }, index) => [day, [dateKeys[index + 1]]])),
+            ...Object.fromEntries(DST_LEAVES[timezone].map(({ day }, index) => [day, [dateKeys[index + 1]]])),
         });
     });
 
@@ -134,7 +132,9 @@ describeInTimezones('Set Filter dateString and dateTimeString keys', (timezone) 
             '2020/October/10/00/:00/:00': [localInstants['2020-10-10T00:00:00']],
             '2020/October/10/23/:30/:00': [...timeKeys].sort(),
             // current behaviour: the gap time is bucketed an hour later than written, as parsing moves it past the gap
-            ...Object.fromEntries(DST_KEYS[timezone].map(({ instant, day, time }) => [`${day}/${time}`, [instant]])),
+            ...Object.fromEntries(
+                DST_LEAVES[timezone].map(({ day, time }, index) => [`${day}/${time}`, [dstInstants[index]]])
+            ),
         });
     });
 
@@ -199,7 +199,7 @@ describe('Set Filter dateTimeString keys', () => {
 
     test('the server-side row model keeps the strings provided as keys', async () => {
         const values = [DATE_STRINGS.utc, DATE_STRINGS.positiveOffset];
-        const api = await gridsManager.createGridAndWait('serverSide', {
+        const api = gridsManager.createGrid('serverSide', {
             columnDefs: [
                 {
                     field: 'when',
@@ -211,6 +211,7 @@ describe('Set Filter dateTimeString keys', () => {
             rowModelType: 'serverSide',
             serverSideDatasource: { getRows: (params) => params.success({ rowData: [], rowCount: 0 }) },
         });
+        await asyncSetTimeout(0);
 
         expect((api.getColumnFilterHandler('when') as SetFilterHandler).getFilterKeys()).toEqual(values);
     });

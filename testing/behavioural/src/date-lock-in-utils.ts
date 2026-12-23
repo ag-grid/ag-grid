@@ -99,6 +99,19 @@ export const DST_TIMES: Record<TestTimezone, { gap: string; overlap: string } | 
     'America/Santiago': { gap: '2020-09-06T00:30:00', overlap: '2020-04-04T23:30:00' },
 };
 
+/**
+ * The UTC instants of `DST_TIMES`, read as local time. A time in the gap moves forward by the hour skipped; a
+ * time in the overlap resolves to its first occurrence, still on the offset before the change.
+ */
+export const DST_INSTANTS: Record<TestTimezone, { gap: string; overlap: string } | null> = {
+    UTC: null,
+    'Asia/Kolkata': null,
+    'America/New_York': { gap: '2020-03-08T07:30:00.000Z', overlap: '2020-11-01T05:30:00.000Z' },
+    'Europe/London': { gap: '2020-03-29T01:30:00.000Z', overlap: '2020-10-25T00:30:00.000Z' },
+    'Pacific/Auckland': { gap: '2020-09-26T14:30:00.000Z', overlap: '2020-04-04T13:30:00.000Z' },
+    'America/Santiago': { gap: '2020-09-06T04:30:00.000Z', overlap: '2020-04-05T02:30:00.000Z' },
+};
+
 /** What `Date.prototype.toString` appends to a local time in October 2020 in each zone. */
 export const TO_STRING_ZONE: Record<TestTimezone, string> = {
     UTC: 'GMT+0000 (Coordinated Universal Time)',

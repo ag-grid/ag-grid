@@ -302,9 +302,10 @@ describeInTimezones('date lock-in: row grouping', (timezone) => {
         expect(groupNodes(api).map((group) => group.key)).toEqual(keys);
     });
 
-    test.each(['dateString', 'dateTimeString'])('%s missing and invalid values are not grouped', async (type) => {
+    test.each(['dateString', 'dateTimeString'])('%s missing and invalid values share the blank group', async (type) => {
         const api = await createGroupedGrid(type, ['2020-10-10', null, '', 'abc', '2020-13-40']);
 
-        expect(groupNodes(api).map((group) => group.allLeafChildren!.map((leaf) => leaf.id))).toEqual([['0']]);
+        expect(groupSummaries(api).map(({ leaves }) => leaves)).toEqual([['0'], ['1', '2', '3', '4']]);
+        expect(groupNodes(api)[1].key).toBe('');
     });
 });
