@@ -1,5 +1,6 @@
 import type { ColumnModel } from '../columns/columnModel';
 import type { ColumnNameService } from '../columns/columnNameService';
+import type { DataTypeService } from '../columns/dataTypeService';
 import type { AgColumn } from '../entities/agColumn';
 import type { AgColumnGroup } from '../entities/agColumnGroup';
 import type { RowNode } from '../entities/rowNode';
@@ -56,12 +57,15 @@ export interface GridSerializingParams {
     rowGroupColsSvc?: IRowGroupColsService;
     colNames: ColumnNameService;
     valueSvc: ValueService;
+    dataTypeSvc?: DataTypeService;
     gos: GridOptionsService;
     /** Grid-scoped log service, so serializing diagnostics are attributed to the emitting grid. */
     log: LogService;
     valueFrom?: CellValueResolveFrom;
     /** Apply the Show Values As transform on top of the `valueFrom` base. */
     transformValues?: boolean;
+    /** Replaces the text of ordinary cells, i.e. not group cells or those handled by `processCellCallback`. */
+    formatCellText?: (column: AgColumn, value: unknown, text: string | null) => string | null;
     processCellCallback?: (params: ProcessCellForExportParams) => string;
     processHeaderCallback?: (params: ProcessHeaderForExportParams) => string;
     processGroupHeaderCallback?: (params: ProcessGroupHeaderForExportParams) => string;

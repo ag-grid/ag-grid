@@ -1,12 +1,11 @@
 import { TestGridsManager } from 'ag-test-utils';
-import { it } from 'vitest';
 
 import type { GridApi, IRowNode } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
 import { RowGroupingModule } from 'ag-grid-enterprise';
 
 import type { DateType } from '../date-lock-in-utils';
-import { DATE_STRINGS, DST_TIMES, local } from '../date-lock-in-utils';
+import { DATE_STRINGS, DST_INSTANTS, DST_TIMES, LOCAL_TIME_INSTANTS, local } from '../date-lock-in-utils';
 import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
 
@@ -48,26 +47,26 @@ const UTC_INSTANT_PATH: Record<TestTimezone, { date: GroupPath; dateTime: GroupP
 
 /**
  * Where each zone's DST strings land in a `dateTimeString` hierarchy: the gap time's hour moves forward past the gap,
- * the overlap time keeps its wall-clock hour.
+ * the overlap time keeps its wall-clock hour. The innermost key, the instant, is left out.
  */
 const DST_PATHS: Record<TestTimezone, { gap: GroupPath; overlap: GroupPath } | null> = {
     UTC: null,
     'Asia/Kolkata': null,
     'America/New_York': {
-        gap: '2020 / 03 / 08 / 03 / :30 / 2020-03-08T02:30:00',
-        overlap: '2020 / 11 / 01 / 01 / :30 / 2020-11-01T01:30:00',
+        gap: '2020 / 03 / 08 / 03 / :30',
+        overlap: '2020 / 11 / 01 / 01 / :30',
     },
     'Europe/London': {
-        gap: '2020 / 03 / 29 / 02 / :30 / 2020-03-29T01:30:00',
-        overlap: '2020 / 10 / 25 / 01 / :30 / 2020-10-25T01:30:00',
+        gap: '2020 / 03 / 29 / 02 / :30',
+        overlap: '2020 / 10 / 25 / 01 / :30',
     },
     'Pacific/Auckland': {
-        gap: '2020 / 09 / 27 / 03 / :30 / 2020-09-27T02:30:00',
-        overlap: '2020 / 04 / 05 / 02 / :30 / 2020-04-05T02:30:00',
+        gap: '2020 / 09 / 27 / 03 / :30',
+        overlap: '2020 / 04 / 05 / 02 / :30',
     },
     'America/Santiago': {
-        gap: '2020 / 09 / 06 / 01 / :30 / 2020-09-06T00:30:00',
-        overlap: '2020 / 04 / 04 / 23 / :30 / 2020-04-04T23:30:00',
+        gap: '2020 / 09 / 06 / 01 / :30',
+        overlap: '2020 / 04 / 04 / 23 / :30',
     },
 };
 
@@ -129,17 +128,17 @@ describeInTimezones('date lock-in: group hierarchy', (timezone) => {
         });
     });
 
-    test('dateString parses each string and drops its Z', async () => {
+    test('dateString parses each string, drops its Z and keys it by day', async () => {
         const api = await createHierarchyGrid('dateString', ['2020-10-10', '2020-10-11', DATE_STRINGS.utc]);
 
         expect(leafPaths(api)).toEqual({
             0: '2020 / 10 / 10 / 00 / :00 / 2020-10-10',
             1: '2020 / 10 / 11 / 00 / :00 / 2020-10-11',
-            2: `2020 / 10 / 10 / 23 / :30 / ${DATE_STRINGS.utc}`,
+            2: '2020 / 10 / 10 / 23 / :30 / 2020-10-10',
         });
     });
 
-    test('dateTimeString reads every offset as local wall-clock time', async () => {
+    test('dateTimeString reads every offset as local wall-clock time, above a group of the instant', async () => {
         const strings = [
             DATE_STRINGS.noOffset,
             DATE_STRINGS.spaceSeparator,
@@ -150,25 +149,45 @@ describeInTimezones('date lock-in: group hierarchy', (timezone) => {
             '2020-10-11T00:00:00',
         ];
         const api = await createHierarchyGrid('dateTimeString', strings);
+        const localInstants = LOCAL_TIME_INSTANTS[timezone];
 
         expect(leafPaths(api)).toEqual({
-            0: `2020 / 10 / 10 / 23 / :30 / ${DATE_STRINGS.noOffset}`,
-            1: `2020 / 10 / 10 / 23 / :30 / ${DATE_STRINGS.spaceSeparator}`,
-            2: `2020 / 10 / 10 / 23 / :30 / ${DATE_STRINGS.utc}`,
-            3: `2020 / 10 / 10 / 23 / :30 / ${DATE_STRINGS.milliseconds}`,
-            4: `2020 / 10 / 10 / 23 / :30 / ${DATE_STRINGS.positiveOffset}`,
-            5: `2020 / 10 / 10 / 23 / :30 / ${DATE_STRINGS.negativeOffset}`,
-            6: '2020 / 10 / 11 / 00 / :00 / 2020-10-11T00:00:00',
+            0: `2020 / 10 / 10 / 23 / :30 / ${localInstants[DATE_STRINGS.noOffset]}`,
+            1: `2020 / 10 / 10 / 23 / :30 / ${localInstants[DATE_STRINGS.noOffset]}`,
+            // current behaviour: the hierarchy ignores the Z and offsets that the innermost key honours
+            2: '2020 / 10 / 10 / 23 / :30 / 2020-10-10T23:30:00.000Z',
+            3: '2020 / 10 / 10 / 23 / :30 / 2020-10-10T23:30:00.123Z',
+            4: '2020 / 10 / 10 / 23 / :30 / 2020-10-10T18:30:00.000Z',
+            5: '2020 / 10 / 10 / 23 / :30 / 2020-10-11T06:30:00.000Z',
+            6: `2020 / 10 / 11 / 00 / :00 / ${localInstants['2020-10-11T00:00:00']}`,
         });
     });
 
-    // AG-19888
+    test.each([
+        { type: 'date', value: () => local(2020, 3, 8, 3, 5), path: '2020 / 03 / 08 / 03 / :05 / 2020-03-08' },
+        {
+            type: 'dateTime',
+            value: () => local(2020, 3, 8, 3, 5),
+            path: '2020 / 03 / 08 / 03 / :05 / 2020-03-08T03:05:00',
+        },
+        { type: 'dateString', value: () => '2020-03-08', path: '2020 / 03 / 08 / 00 / :00 / 2020-03-08' },
+    ] as const)('$type pads a single-digit month', async ({ type, value, path }) => {
+        const api = await createHierarchyGrid(type, [value()]);
+
+        expect(leafPaths(api)).toEqual({ 0: path });
+    });
+
     const dstTimes = DST_TIMES[timezone];
     if (dstTimes) {
-        it.fails('dateTimeString pads the month, moves a DST gap time forward and keeps an overlap time', async () => {
+        test('dateTimeString pads the month, moves a DST gap time forward and keeps an overlap time', async () => {
             const api = await createHierarchyGrid('dateTimeString', [dstTimes.gap, dstTimes.overlap]);
 
-            expect(leafPaths(api)).toEqual({ 0: DST_PATHS[timezone]!.gap, 1: DST_PATHS[timezone]!.overlap });
+            const paths = DST_PATHS[timezone]!;
+            const instants = DST_INSTANTS[timezone]!;
+            expect(leafPaths(api)).toEqual({
+                0: `${paths.gap} / ${instants.gap}`,
+                1: `${paths.overlap} / ${instants.overlap}`,
+            });
         });
     }
 });

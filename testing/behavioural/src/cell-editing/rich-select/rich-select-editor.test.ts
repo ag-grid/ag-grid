@@ -227,6 +227,39 @@ describe('Rich Select cell editor', () => {
         }
     });
 
+    test('a renderer gets the grid common params and cellRendererParams', async () => {
+        const rendererParams: Record<string, unknown>[] = [];
+        class ParamsRenderer {
+            private readonly eGui = document.createElement('span');
+
+            public init(params: Record<string, unknown>): void {
+                rendererParams.push(params);
+                this.eGui.textContent = String(params.value);
+            }
+
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+
+            public refresh(): boolean {
+                return false;
+            }
+        }
+        const cellRendererParams = { colour: 'red' };
+        const context = { app: 'test' };
+        const api = await createGrid({
+            context,
+            columnDefs: [baseColDef({ cellRenderer: ParamsRenderer, cellRendererParams })],
+            rowData: [{ a: 'Beta' }],
+        });
+        const popup = await openEditor(api, getGridElement(api)! as HTMLElement, 0, 'a');
+
+        await waitFor(() => expect(getRowLabels(popup)).toEqual(['Alpha', 'Beta', 'Gamma']));
+        const alpha = rendererParams.find((params) => params.value === 'Alpha')!;
+        expect(alpha).toMatchObject({ valueFormatted: 'Alpha', cellRendererParams, context });
+        expect(alpha.api).toBe(api);
+    });
+
     // 1. Opening the editor renders the values list; clicking an item commits it and closes the popup.
     test('opening renders the values list, clicking an item commits and closes the popup', async () => {
         const api = await createGrid({

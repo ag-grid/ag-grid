@@ -4,6 +4,7 @@ import type { AgBeanCollection, AgComponentSelector, BaseEvents, BaseProperties,
 import type { AgInputFieldParams, _AgWidgetSelectorType } from 'ag-grid-community';
 import { AgAbstractInputField } from 'ag-grid-community';
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgInputRangeParams<
     TComponentSelectorType extends string,
 > extends AgInputFieldParams<TComponentSelectorType> {
@@ -12,6 +13,7 @@ export interface AgInputRangeParams<
     step?: number;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgInputRange<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,
@@ -102,6 +104,7 @@ export class AgInputRange<
     }
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const AgInputRangeSelector: AgComponentSelector<_AgWidgetSelectorType> = {
     selector: 'AG-INPUT-RANGE',
     component: AgInputRange,

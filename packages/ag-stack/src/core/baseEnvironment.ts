@@ -18,6 +18,7 @@ import type { _ThemeHooks, _ThemeType } from '../theming/themeHooks';
 import { ThemeImpl, uninstallLegacyCSS } from '../theming/themeImpl';
 import type { ParamType } from '../theming/themeTypeUtils';
 import { paramToVariableName } from '../theming/themeUtils';
+import { _getParentElementOrShadowHost } from '../utils/document';
 import { _createAgElement, _observeResize } from '../utils/dom';
 import { AgAbstractBean } from './agAbstractBean';
 
@@ -93,14 +94,7 @@ export abstract class BaseEnvironment<
             if (instanceId != null) {
                 return instanceId === this.instanceId;
             }
-            const parent: Element | null = pointer.parentElement;
-            if (parent) {
-                pointer = parent;
-            } else {
-                const root = pointer.getRootNode();
-                // detached elements can also have a `host` property, such as an anchor's URL host.
-                pointer = root.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? ((root as ShadowRoot).host ?? null) : null;
-            }
+            pointer = _getParentElementOrShadowHost(pointer);
         }
         return false;
     }

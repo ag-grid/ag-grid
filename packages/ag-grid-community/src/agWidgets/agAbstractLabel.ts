@@ -51,7 +51,7 @@ export abstract class AgAbstractLabel<
 
     constructor(
         config?: TConfig,
-        template?: string | AgElementParams<TComponentSelectorType>,
+        template?: AgElementParams<TComponentSelectorType>,
         components?: AgComponentSelector<TComponentSelectorType>[]
     ) {
         super(template, components);

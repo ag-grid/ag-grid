@@ -1,12 +1,11 @@
 import { TestGridsManager } from 'ag-test-utils';
-import { it } from 'vitest';
 
 import type { GridApi } from 'ag-grid-community';
 import { ClientSideRowModelModule, isColumnGroup } from 'ag-grid-community';
 import { PivotModule, RowGroupingModule } from 'ag-grid-enterprise';
 
 import type { DateType } from '../date-lock-in-utils';
-import { DATE_STRINGS, local } from '../date-lock-in-utils';
+import { DATE_STRINGS, SAME_INSTANT_STRINGS, local } from '../date-lock-in-utils';
 import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
 
@@ -74,6 +73,51 @@ const DATE_TIME_TOTALS: Record<TestTimezone, PivotTotal[]> = {
     ],
 };
 
+/** `dateTimeString` pivots on the instant: the two strings without an offset (n = 1 and 2) are local time. */
+const DATE_TIME_STRING_TOTALS: Record<TestTimezone, PivotTotal[]> = {
+    UTC: [
+        pivotTotal('2020-10-10T18:30:00.000Z', 5),
+        pivotTotal('2020-10-10T23:30:00.000Z', 6),
+        pivotTotal('2020-10-10T23:30:00.123Z', 4),
+        pivotTotal('2020-10-11T06:30:00.000Z', 6),
+    ],
+    'America/New_York': [
+        pivotTotal('2020-10-10T18:30:00.000Z', 5),
+        pivotTotal('2020-10-10T23:30:00.000Z', 3),
+        pivotTotal('2020-10-10T23:30:00.123Z', 4),
+        pivotTotal('2020-10-11T03:30:00.000Z', 3),
+        pivotTotal('2020-10-11T06:30:00.000Z', 6),
+    ],
+    'Europe/London': [
+        pivotTotal('2020-10-10T18:30:00.000Z', 5),
+        pivotTotal('2020-10-10T22:30:00.000Z', 3),
+        pivotTotal('2020-10-10T23:30:00.000Z', 3),
+        pivotTotal('2020-10-10T23:30:00.123Z', 4),
+        pivotTotal('2020-10-11T06:30:00.000Z', 6),
+    ],
+    'Asia/Kolkata': [
+        pivotTotal('2020-10-10T18:00:00.000Z', 3),
+        pivotTotal('2020-10-10T18:30:00.000Z', 5),
+        pivotTotal('2020-10-10T23:30:00.000Z', 3),
+        pivotTotal('2020-10-10T23:30:00.123Z', 4),
+        pivotTotal('2020-10-11T06:30:00.000Z', 6),
+    ],
+    'Pacific/Auckland': [
+        pivotTotal('2020-10-10T10:30:00.000Z', 3),
+        pivotTotal('2020-10-10T18:30:00.000Z', 5),
+        pivotTotal('2020-10-10T23:30:00.000Z', 3),
+        pivotTotal('2020-10-10T23:30:00.123Z', 4),
+        pivotTotal('2020-10-11T06:30:00.000Z', 6),
+    ],
+    'America/Santiago': [
+        pivotTotal('2020-10-10T18:30:00.000Z', 5),
+        pivotTotal('2020-10-10T23:30:00.000Z', 3),
+        pivotTotal('2020-10-10T23:30:00.123Z', 4),
+        pivotTotal('2020-10-11T02:30:00.000Z', 3),
+        pivotTotal('2020-10-11T06:30:00.000Z', 6),
+    ],
+};
+
 describeInTimezones('date lock-in: pivot keys', (timezone) => {
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, RowGroupingModule, PivotModule],
@@ -126,14 +170,13 @@ describeInTimezones('date lock-in: pivot keys', (timezone) => {
         expect(pivotTotals(api)).toEqual(DATE_TIME_TOTALS[timezone]);
     });
 
-    // AG-19892
-    it.fails('dateString pivots by day', async () => {
+    test('dateString pivots by the day as written', async () => {
         const api = await createPivotGrid('dateString', ['2020-10-10', '2020-10-11', '2020-10-10T00:00:00Z']);
 
         expect(pivotTotals(api)).toEqual([pivotTotal('2020-10-10', 4), pivotTotal('2020-10-11', 2)]);
     });
 
-    test('dateTimeString pivots on the raw string, one column per spelling', async () => {
+    test('dateTimeString pivots on the instant, in chronological order', async () => {
         const api = await createPivotGrid('dateTimeString', [
             DATE_STRINGS.noOffset,
             DATE_STRINGS.spaceSeparator,
@@ -141,30 +184,14 @@ describeInTimezones('date lock-in: pivot keys', (timezone) => {
             DATE_STRINGS.milliseconds,
             DATE_STRINGS.positiveOffset,
             DATE_STRINGS.negativeOffset,
-            '2020-10-11T00:00:00',
         ]);
 
-        expect(pivotTotals(api)).toEqual([
-            pivotTotal(DATE_STRINGS.spaceSeparator, 2),
-            pivotTotal(DATE_STRINGS.noOffset, 1),
-            pivotTotal(DATE_STRINGS.positiveOffset, 5),
-            pivotTotal(DATE_STRINGS.negativeOffset, 6),
-            pivotTotal(DATE_STRINGS.milliseconds, 4),
-            pivotTotal(DATE_STRINGS.utc, 3),
-            pivotTotal('2020-10-11T00:00:00', 7),
-        ]);
+        expect(pivotTotals(api)).toEqual(DATE_TIME_STRING_TOTALS[timezone]);
     });
-    // AG-19892
-    it.fails('dateTimeString combines equivalent instants', async () => {
-        const values = [
-            DATE_STRINGS.utc,
-            '2020-10-10T23:30:00.000Z',
-            '2020-10-11T04:30:00+05:00',
-            '2020-10-11T00:30:00+01:00',
-            '2020-10-10T16:30:00-07:00',
-            '2020-10-11T08:30:00+09:00',
-        ];
-        const api = await createPivotGrid('dateTimeString', values);
-        expect(pivotTotals(api).map(([, total]) => total)).toEqual([21]);
+
+    test('dateTimeString combines equivalent instants', async () => {
+        const api = await createPivotGrid('dateTimeString', SAME_INSTANT_STRINGS);
+
+        expect(pivotTotals(api)).toEqual([pivotTotal('2020-10-10T23:30:00.000Z', 21)]);
     });
 });

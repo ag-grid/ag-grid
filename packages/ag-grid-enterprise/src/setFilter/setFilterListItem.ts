@@ -1,5 +1,6 @@
-import type { ITooltipFeature } from 'ag-stack';
+import type { ComponentInstanceClaim, ITooltipFeature } from 'ag-stack';
 import {
+    ComponentInstanceGuard,
     RefPlaceholder,
     _addManagedElementListeners,
     _getAriaLabelWithState,
@@ -17,8 +18,6 @@ import {
 import type {
     AgColumn,
     AgEvent,
-    ColDef,
-    ComponentInstanceClaim,
     ElementParams,
     FilterDisplayParams,
     GridCheckbox,
@@ -32,7 +31,6 @@ import type {
 import {
     AgCheckboxSelector,
     Component,
-    ComponentInstanceGuard,
     _addGridCommonParams,
     _createElement,
     _createIcon,
@@ -661,9 +659,5 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
         this.pendingCellRendererClaim = undefined;
         this.beans.tooltipSourceSvc?.removeTooltip(this.focusWrapper);
         super.destroy();
-    }
-
-    public getComponentHolder(): ColDef {
-        return this.params.column.getColDef();
     }
 }

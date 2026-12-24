@@ -61,13 +61,15 @@ export {
     isRowNumberCol,
     isSpecialCol,
 } from './columns/columnUtils';
-export { DATA_TYPE_DERIVED_COL_DEF_PROPERTIES as _DATA_TYPE_DERIVED_COL_DEF_PROPERTIES } from './columns/dataTypeService';
+export {
+    DATA_TYPE_DERIVED_COL_DEF_PROPERTIES as _DATA_TYPE_DERIVED_COL_DEF_PROPERTIES,
+    _isDateStringComparator,
+} from './columns/dataTypeService';
 export type { DataTypeService } from './columns/dataTypeService';
 export type { VisibleColsService } from './columns/visibleColsService';
 export { EmptyBean as _EmptyBean } from './components/emptyBean';
 export { BaseComponentWrapper } from './components/framework/frameworkComponentWrapper';
 export type { FrameworkComponentWrapper, WrappableInterface } from './components/framework/frameworkComponentWrapper';
-export { ComponentInstanceGuard, type ComponentInstanceClaim } from './components/framework/componentInstanceGuard';
 export type { Registry } from './components/framework/registry';
 export { _unwrapUserComp } from './components/framework/unwrapUserComp';
 export type { UserComponentFactory } from './components/framework/userComponentFactory';
@@ -134,6 +136,7 @@ export type { Environment } from './environment';
 export { _GET_ALL_EVENTS, _PUBLIC_EVENTS, ALWAYS_SYNC_GLOBAL_EVENTS } from './eventTypes';
 export { BaseCreator } from './export/baseCreator';
 export { BaseGridSerializingSession } from './export/baseGridSerializingSession';
+export { _getExportDateText } from './export/exportDate';
 
 export {
     _getFilterModel,
@@ -538,6 +541,7 @@ export type { AgInputTextFieldParams } from './agWidgets/agInputTextField';
 export type { ListOption } from './agWidgets/agList';
 export { AgPickerField } from './agWidgets/agPickerField';
 export type { AgPickerFieldParams } from './agWidgets/agPickerFieldParams';
+export type { AgRichSelectBaseParams, AgRichSelectParams } from './agWidgets/agRichSelectParams';
 export { AgRadioButton, AgRadioButtonSelector } from './agWidgets/agRadioButton';
 export type { AgRadioButtonParams } from './agWidgets/agRadioButton';
 export { AgSelect, AgSelectSelector } from './agWidgets/agSelect';
@@ -550,6 +554,7 @@ export type {
     HeaderRowAccumulator,
     RowAccumulator,
 } from './export/iGridSerializer';
+export type { InternalCsvExportParams } from './interfaces/iCsvCreator';
 
 // These should have been exported with _ as only used in SSRM and end users should be using them via the gridApi
 export { onRowHeightChanged, resetRowHeights } from './api/rowModelSharedApi';

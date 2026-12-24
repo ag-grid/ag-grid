@@ -4,48 +4,15 @@ import type { ColDef, GridApi } from 'ag-grid-community';
 import { AllCommunityModule, ClientSideRowModelModule } from 'ag-grid-community';
 
 import type { DateType } from '../date-lock-in-utils';
-import { DATE_STRINGS, DATE_TYPES, DST_TIMES, local } from '../date-lock-in-utils';
+import { DATE_STRINGS, DATE_TYPES, DST_INSTANTS, DST_TIMES, LOCAL_TIME_INSTANTS, local } from '../date-lock-in-utils';
 import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
 
 /**
  * Locks in how the built-in date cell data types infer, parse, format and key date values today, in every test zone.
  * `date` and `dateTime` read every string as local wall-clock time: a `Z`, an offset and milliseconds are all dropped.
- * The string types hand the value back as it is.
+ * The string types hand the value back as it is, and key it by its day (`dateString`) or instant (`dateTimeString`).
  */
-
-/** The instant `2020-10-10T23:30:00` (local) is in each zone, as `date` and `dateTime` parse it. */
-const LOCAL_2330_AS_UTC: Record<TestTimezone, string> = {
-    UTC: '2020-10-10T23:30:00.000Z',
-    'America/New_York': '2020-10-11T03:30:00.000Z',
-    'Europe/London': '2020-10-10T22:30:00.000Z',
-    'Asia/Kolkata': '2020-10-10T18:00:00.000Z',
-    'Pacific/Auckland': '2020-10-10T10:30:00.000Z',
-    'America/Santiago': '2020-10-11T02:30:00.000Z',
-};
-
-/** The instant local midnight of `2020-10-10` is in each zone. */
-const LOCAL_MIDNIGHT_AS_UTC: Record<TestTimezone, string> = {
-    UTC: '2020-10-10T00:00:00.000Z',
-    'America/New_York': '2020-10-10T04:00:00.000Z',
-    'Europe/London': '2020-10-09T23:00:00.000Z',
-    'Asia/Kolkata': '2020-10-09T18:30:00.000Z',
-    'Pacific/Auckland': '2020-10-09T11:00:00.000Z',
-    'America/Santiago': '2020-10-10T03:00:00.000Z',
-};
-
-/**
- * What `date` and `dateTime` parse each zone's DST strings to. A time in the gap moves forward by the hour skipped; a
- * time in the overlap resolves to its first occurrence, still on the offset before the change.
- */
-const DST_PARSED: Record<TestTimezone, { gap: string; overlap: string } | null> = {
-    UTC: null,
-    'Asia/Kolkata': null,
-    'America/New_York': { gap: '2020-03-08T07:30:00.000Z', overlap: '2020-11-01T05:30:00.000Z' },
-    'Europe/London': { gap: '2020-03-29T01:30:00.000Z', overlap: '2020-10-25T00:30:00.000Z' },
-    'Pacific/Auckland': { gap: '2020-09-26T14:30:00.000Z', overlap: '2020-04-04T13:30:00.000Z' },
-    'America/Santiago': { gap: '2020-09-06T04:30:00.000Z', overlap: '2020-04-05T02:30:00.000Z' },
-};
 
 /** The local wall-clock time each zone's DST gap string lands on once parsed. */
 const DST_GAP_LOCAL_HOURS: Record<TestTimezone, number | null> = {
@@ -140,7 +107,7 @@ describeInTimezones('date lock-in: core data types', (timezone) => {
             const parsed = parse(api, type, DATE_STRINGS.dateOnly) as Date;
 
             expect(parsed).toBeInstanceOf(Date);
-            expect(parsed.toISOString()).toBe(LOCAL_MIDNIGHT_AS_UTC[timezone]);
+            expect(parsed.toISOString()).toBe(LOCAL_TIME_INSTANTS[timezone]['2020-10-10T00:00:00']);
             expect(parsed.getTime()).toBe(local(2020, 10, 10).getTime());
         }
     );
@@ -159,7 +126,12 @@ describeInTimezones('date lock-in: core data types', (timezone) => {
 
             // current behaviour: `Z`, `+05:00`, `-07:00` and `.123` make no difference.
             expect(parsed).toEqual(
-                Object.fromEntries(TIME_STRING_KEYS.map((stringKey) => [stringKey, LOCAL_2330_AS_UTC[timezone]]))
+                Object.fromEntries(
+                    TIME_STRING_KEYS.map((stringKey) => [
+                        stringKey,
+                        LOCAL_TIME_INSTANTS[timezone][DATE_STRINGS.noOffset],
+                    ])
+                )
             );
         }
     );
@@ -174,13 +146,13 @@ describeInTimezones('date lock-in: core data types', (timezone) => {
         const gap = parse(api, type, dstTimes.gap) as Date;
         const overlap = parse(api, type, dstTimes.overlap) as Date;
 
-        expect({ gap: gap.toISOString(), overlap: overlap.toISOString() }).toEqual(DST_PARSED[timezone]);
+        expect({ gap: gap.toISOString(), overlap: overlap.toISOString() }).toEqual(DST_INSTANTS[timezone]);
         expect(gap.getHours()).toBe(DST_GAP_LOCAL_HOURS[timezone]);
         expect(gap.getMinutes()).toBe(30);
     });
 
     test.each(['dateString', 'dateTimeString'] as const)(
-        '%s valueParser, valueFormatter and keyCreator return the string unchanged',
+        '%s valueParser and valueFormatter return the string unchanged',
         async (type) => {
             const api = await createTypedGrid();
             const strings: Record<string, string> = { ...DATE_STRINGS, ...DST_TIMES[timezone] };
@@ -188,10 +160,37 @@ describeInTimezones('date lock-in: core data types', (timezone) => {
             for (const value of Object.values(strings)) {
                 expect(parse(api, type, value)).toBe(value);
                 expect(format(api, type, value)).toBe(value);
-                expect(key(api, type, value)).toBe(value);
             }
         }
     );
+
+    test('dateString keyCreator writes the day as written', async () => {
+        const api = await createTypedGrid();
+
+        for (const value of Object.values<string>({ ...DATE_STRINGS, ...DST_TIMES[timezone] })) {
+            expect(key(api, 'dateString', value)).toBe(value.slice(0, 10));
+        }
+    });
+
+    test('dateTimeString keyCreator writes the UTC instant', async () => {
+        const api = await createTypedGrid();
+        const keysOf = (strings: Record<string, string>) =>
+            Object.fromEntries(
+                Object.entries(strings).map(([name, value]) => [name, key(api, 'dateTimeString', value)])
+            );
+
+        expect(keysOf(DATE_STRINGS)).toEqual({
+            dateOnly: LOCAL_TIME_INSTANTS[timezone]['2020-10-10T00:00:00'],
+            noOffset: LOCAL_TIME_INSTANTS[timezone][DATE_STRINGS.noOffset],
+            spaceSeparator: LOCAL_TIME_INSTANTS[timezone][DATE_STRINGS.noOffset],
+            utc: '2020-10-10T23:30:00.000Z',
+            milliseconds: '2020-10-10T23:30:00.123Z',
+            positiveOffset: '2020-10-10T18:30:00.000Z',
+            negativeOffset: '2020-10-11T06:30:00.000Z',
+            shortOffset: '2020-10-10T18:30:00.000Z',
+        });
+        expect(keysOf(DST_TIMES[timezone] ?? {})).toEqual(DST_INSTANTS[timezone] ?? {});
+    });
 
     test('date valueFormatter and keyCreator write the local date', async () => {
         const api = await createTypedGrid();

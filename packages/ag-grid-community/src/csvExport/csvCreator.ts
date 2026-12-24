@@ -2,7 +2,7 @@ import type { NamedBean } from '../context/bean';
 import type { ExportEventSource } from '../events';
 import { BaseCreator } from '../export/baseCreator';
 import type { CsvCustomContent, CsvExportParams } from '../interfaces/exportParams';
-import type { ICsvCreator } from '../interfaces/iCsvCreator';
+import type { ICsvCreator, InternalCsvExportParams } from '../interfaces/iCsvCreator';
 import { CsvSerializingSession } from './csvSerializingSession';
 
 export class CsvCreator
@@ -45,9 +45,10 @@ export class CsvCreator
         return 'csv';
     }
 
-    public createSerializingSession(params?: CsvExportParams): CsvSerializingSession {
-        const { colModel, colNames, rowGroupColsSvc, valueSvc, gos, log } = this.beans;
+    public createSerializingSession(params?: InternalCsvExportParams): CsvSerializingSession {
+        const { colModel, colNames, rowGroupColsSvc, valueSvc, dataTypeSvc, gos, log } = this.beans;
         const {
+            formatCellText,
             processCellCallback,
             processHeaderCallback,
             processGroupHeaderCallback,
@@ -63,8 +64,10 @@ export class CsvCreator
             colModel,
             colNames,
             valueSvc,
+            dataTypeSvc,
             gos,
             log,
+            formatCellText,
             processCellCallback: processCellCallback ?? undefined,
             processHeaderCallback: processHeaderCallback ?? undefined,
             processGroupHeaderCallback: processGroupHeaderCallback ?? undefined,

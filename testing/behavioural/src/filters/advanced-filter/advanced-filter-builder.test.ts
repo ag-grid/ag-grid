@@ -622,6 +622,32 @@ describe('Advanced Filter - Builder UI', () => {
                 └── LEAF id:3 athlete:"Anna Kowalski" age:19 hasGold:false
             `);
         });
+
+        test.each([
+            { type: 'date', value: new Date(2020, 9, 10, 23, 30) },
+            { type: 'dateString', value: '2020-10-10T23:30:00' },
+        ] as const)('a $type operand holding a time survives opening and leaving its pill', async ({ type, value }) => {
+            const api = await gridsManager.createGridAndWait('grid1', {
+                ...DEFAULT_OPTIONS,
+                columnDefs: [{ field: 'when', cellDataType: type, filter: true }],
+                rowData: [{ when: value }],
+            });
+            const model = { filterType: type, colId: 'when', type: 'equals', filter: '2020-10-10T23:30:00' } as const;
+            api.setAdvancedFilterModel(model);
+            api.onFilterChanged();
+            await asyncSetTimeout(0);
+
+            const builder = await AdvancedFilterBuilderHarness.open(api);
+            const [condition] = await builder.conditionItems();
+            const editor = await builder.openValueEditor(condition);
+            expect(editor.value).toBe('2020-10-10T23:30');
+            editor.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+            await asyncSetTimeout(0);
+            await builder.apply();
+
+            expect(api.getAdvancedFilterModel()).toEqual(model);
+            expect(api.getDisplayedRowCount()).toBe(1);
+        });
     });
 
     describe('Changing a condition column', () => {

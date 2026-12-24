@@ -1,5 +1,6 @@
 import type { ColumnModel } from '../columns/columnModel';
 import type { ColumnNameService } from '../columns/columnNameService';
+import type { DataTypeService } from '../columns/dataTypeService';
 import type { AgColumn } from '../entities/agColumn';
 import type { AgColumnGroup } from '../entities/agColumnGroup';
 import type { RowNode } from '../entities/rowNode';
@@ -15,6 +16,7 @@ import type { IRowGroupColsService } from '../interfaces/iColsService';
 import type { CellValueResolveFrom } from '../interfaces/iEditService';
 import type { LogService } from '../validation/logService';
 import type { ValueService } from '../valueService/valueService';
+import { _getExportDateText } from './exportDate';
 import type {
     GridSerializingParams,
     GridSerializingSession,
@@ -29,8 +31,10 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
     private readonly colNames: ColumnNameService;
     public rowGroupColsSvc?: IRowGroupColsService;
     public valueSvc: ValueService;
+    private readonly dataTypeSvc?: DataTypeService;
     public gos: GridOptionsService;
     public readonly log: LogService;
+    private readonly formatCellText?: GridSerializingParams['formatCellText'];
     public processCellCallback?: (params: ProcessCellForExportParams) => string;
     public processHeaderCallback?: (params: ProcessHeaderForExportParams) => string;
     public processGroupHeaderCallback?: (params: ProcessGroupHeaderForExportParams) => string;
@@ -45,8 +49,10 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
             rowGroupColsSvc,
             colNames,
             valueSvc,
+            dataTypeSvc,
             gos,
             log,
+            formatCellText,
             processCellCallback,
             processHeaderCallback,
             processGroupHeaderCallback,
@@ -59,8 +65,10 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         this.rowGroupColsSvc = rowGroupColsSvc;
         this.colNames = colNames;
         this.valueSvc = valueSvc;
+        this.dataTypeSvc = dataTypeSvc;
         this.gos = gos;
         this.log = log;
+        this.formatCellText = formatCellText;
         this.processCellCallback = processCellCallback;
         this.processHeaderCallback = processHeaderCallback;
         this.processGroupHeaderCallback = processGroupHeaderCallback;
@@ -103,43 +111,45 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         useRawFormula: boolean;
     }): { value: any; valueFormatted?: string | null } {
         const { column, node, currentColumnIndex, accumulatedRowIndex, type, useRawFormula } = params;
-        const isFullWidthGroup =
-            currentColumnIndex === 0 && _isFullWidthGroupRow(this.gos, node, this.colModel.pivotMode);
+        const isFullWidthGroup = this.isFullWidthGroupCell(node, currentColumnIndex);
+        const groupColumn = isFullWidthGroup ? undefined : column; // full width group doesn't have a column
         if (
             this.processRowGroupCallback &&
             (this.gos.get('treeData') || node.group) &&
             (column.isRowGroupDisplayed(node.rowGroupColumn?.colId ?? '') || isFullWidthGroup)
         ) {
-            return { value: this.processRowGroupCallback(_addGridCommonParams(this.gos, { column, node })) ?? '' };
+            const groupValue: unknown =
+                this.processRowGroupCallback(_addGridCommonParams(this.gos, { column, node })) ?? '';
+            return {
+                value: groupValue,
+                valueFormatted: this.formatUnformattedDate(groupValue, null, groupColumn, node),
+            };
         }
 
         const valueSvc = this.valueSvc;
         if (this.processCellCallback) {
             const valueFrom = this.valueFrom;
+            const result: unknown =
+                this.processCellCallback(
+                    _addGridCommonParams(this.gos, {
+                        accumulatedRowIndex,
+                        column,
+                        node,
+                        value: valueSvc.getDisplayValue(column, node, valueFrom, this.transformValues),
+                        type,
+                        parseValue: (valueToParse: string) =>
+                            valueSvc.parseValue(column, node, valueToParse, valueSvc.getValue(column, node, valueFrom)),
+                        formatValue: (valueToFormat: any) =>
+                            (this.transformValues
+                                ? valueSvc.formatTransformedValue(column, node, valueToFormat)
+                                : undefined) ??
+                            valueSvc.formatValue(column, node, valueToFormat) ??
+                            valueToFormat,
+                    })
+                ) ?? '';
             return {
-                value:
-                    this.processCellCallback(
-                        _addGridCommonParams(this.gos, {
-                            accumulatedRowIndex,
-                            column,
-                            node,
-                            value: valueSvc.getDisplayValue(column, node, valueFrom, this.transformValues),
-                            type,
-                            parseValue: (valueToParse: string) =>
-                                valueSvc.parseValue(
-                                    column,
-                                    node,
-                                    valueToParse,
-                                    valueSvc.getValue(column, node, valueFrom)
-                                ),
-                            formatValue: (valueToFormat: any) =>
-                                (this.transformValues
-                                    ? valueSvc.formatTransformedValue(column, node, valueToFormat)
-                                    : undefined) ??
-                                valueSvc.formatValue(column, node, valueToFormat) ??
-                                valueToFormat,
-                        })
-                    ) ?? '',
+                value: result,
+                valueFormatted: this.formatUnformattedDate(result, null, column, node),
             };
         }
 
@@ -152,15 +162,9 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
             let concatenatedGroupValue: string = '';
             let pointer: RowNode | null = node;
             while (pointer && pointer.level !== -1) {
-                const { value, valueFormatted } = valueSvc.getValueForDisplay({
-                    column: isFullWidthGroup ? undefined : column, // full width group doesn't have a column
-                    node: pointer,
-                    includeValueFormatted: true,
-                    exporting: true,
-                    from: this.valueFrom,
-                    transformValues: this.transformValues,
-                });
-                concatenatedGroupValue = ` -> ${valueFormatted ?? value ?? ''}${concatenatedGroupValue}`;
+                const { value, valueFormatted } = this.getExportValue(groupColumn, pointer);
+                const text = valueFormatted ?? value;
+                concatenatedGroupValue = ` -> ${text ?? ''}${concatenatedGroupValue}`;
                 pointer = pointer.parent;
             }
 
@@ -170,7 +174,24 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
             };
         }
 
-        const { value, valueFormatted } = valueSvc.getValueForDisplay({
+        const { value, valueFormatted } = this.getExportValue(column, node, useRawFormula);
+        return {
+            value: value ?? '',
+            valueFormatted: this.formatCellText ? this.formatCellText(column, value, valueFormatted) : valueFormatted,
+        };
+    }
+
+    protected isFullWidthGroupCell(node: RowNode, currentColumnIndex: number): boolean {
+        return currentColumnIndex === 0 && _isFullWidthGroupRow(this.gos, node, this.colModel.pivotMode);
+    }
+
+    /** The display value for export, with an unformatted Date given its export text. */
+    protected getExportValue(
+        column: AgColumn | undefined,
+        node: RowNode,
+        useRawFormula?: boolean
+    ): { value: any; valueFormatted: string | null } {
+        const { value, valueFormatted } = this.valueSvc.getValueForDisplay({
             column,
             node,
             includeValueFormatted: true,
@@ -179,10 +200,34 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
             from: this.valueFrom,
             transformValues: this.transformValues,
         });
-        return {
-            value: value ?? '',
-            valueFormatted,
-        };
+        return { value, valueFormatted: this.formatUnformattedDate(value, valueFormatted, column, node) };
+    }
+
+    private formatUnformattedDate(
+        value: unknown,
+        valueFormatted: string | null,
+        column: AgColumn | undefined,
+        node: RowNode
+    ): string | null {
+        return valueFormatted == null && value instanceof Date
+            ? this.serialiseDate(value, column, node)
+            : valueFormatted;
+    }
+
+    /** Local `yyyy-mm-ddThh:mm:ss` text for a Date, date-only for `date` columns; `null` for an Invalid Date. */
+    protected serialiseDate(value: Date, column: AgColumn | undefined, node: RowNode): string | null {
+        return _getExportDateText(this.dataTypeSvc, value, this.getDateTypeColumn(column, node));
+    }
+
+    /** The column whose value the cell shows: the grouped column for a group value, otherwise the column itself. */
+    private getDateTypeColumn(column: AgColumn | undefined, node: RowNode): AgColumn | undefined {
+        if (column && !column.showRowGroup) {
+            return column;
+        }
+        const { displayedNode } = this.valueSvc.getValueForDisplay({ column, node, from: this.valueFrom });
+        const groupedColumn = displayedNode?.rowGroupColumn as AgColumn | null | undefined;
+        const showsGroupValue = groupedColumn && (!column || column.isRowGroupDisplayed(groupedColumn.colId));
+        return showsGroupValue ? groupedColumn : column;
     }
 
     private getHeaderName(

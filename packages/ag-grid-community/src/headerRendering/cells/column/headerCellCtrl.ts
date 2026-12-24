@@ -1,5 +1,6 @@
-import type { AriaSortState, _SpaceKeyAction } from 'ag-stack';
+import type { AriaSortState, ComponentInstanceClaim, _SpaceKeyAction } from 'ag-stack';
 import {
+    ComponentInstanceGuard,
     KeyCode,
     _addSpaceKeyAction,
     _getActiveDomElement,
@@ -11,8 +12,6 @@ import {
 import type { ResizeFeature } from '../../../columnResize/resizeFeature';
 import { isRowNumberCol } from '../../../columns/columnUtils';
 import { setupCompBean } from '../../../components/emptyBean';
-import type { ComponentInstanceClaim } from '../../../components/framework/componentInstanceGuard';
-import { ComponentInstanceGuard } from '../../../components/framework/componentInstanceGuard';
 import { _getHeaderCompDetails } from '../../../components/framework/userCompUtils';
 import type { BeanStub } from '../../../context/beanStub';
 import type { AgColumn } from '../../../entities/agColumn';

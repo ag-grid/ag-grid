@@ -568,7 +568,7 @@ describe('Clipboard Paste Behaviour: fill handle', () => {
         }
     });
 
-    test('readOnlyEdit fill handle cycles multi-row selection pattern for all column types', async () => {
+    test('readOnlyEdit fill handle cycles a multi-row selection, and continues a date series', async () => {
         const editRequests: string[] = [];
 
         const api = await gridMgr.createGridAndWait('clipboardGridReadOnlyFillCyclic', {
@@ -611,15 +611,12 @@ describe('Clipboard Paste Behaviour: fill handle', () => {
             await userEvent.dblClick(fillHandle);
             await fillEnd;
 
-            const expectedRow0: Record<string, string> = { text: 'A', bool: 'true', date: '2024-01-15' };
-            const expectedRow1: Record<string, string> = { text: 'B', bool: 'false', date: '2024-06-20' };
-            const val0 = expectedRow0[field];
-            const val1 = expectedRow1[field];
-            expect(editRequests).toEqual([
-                `ROW_2:${field}:${val0}`,
-                `ROW_3:${field}:${val1}`,
-                `ROW_4:${field}:${val0}`,
-            ]);
+            const expected: Record<string, string[]> = {
+                text: ['A', 'B', 'A'],
+                bool: ['true', 'false', 'true'],
+                date: ['2024-11-24', '2025-04-30', '2025-10-04'],
+            };
+            expect(editRequests).toEqual(expected[field].map((value, i) => `ROW_${i + 2}:${field}:${value}`));
         }
     });
 

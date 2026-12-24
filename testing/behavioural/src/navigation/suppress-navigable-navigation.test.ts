@@ -31,7 +31,7 @@ describe('suppressNavigable Navigation', () => {
         gridsManager.reset();
     });
 
-    describe('Tab into the grid body', () => {
+    describe('Tab across grid body boundaries', () => {
         const options: GridOptions<RowData> = {
             columnDefs: [{ field: 'a' }, { field: 'b' }, { field: 'c' }],
             defaultColDef: { suppressNavigable: ({ node }) => node.rowIndex !== 2 },
@@ -47,6 +47,41 @@ describe('suppressNavigable Navigation', () => {
 
             expect(getActiveCellColId()).toBe('a');
             expect(getFocusedRowIndex(api)).toBe(2);
+        });
+
+        test('Shift+Tab from the first navigable cell skips leading rows and returns to the last header', () => {
+            const api = gridsManager.createGrid('myGrid', options);
+            api.setFocusedCell(2, 'a');
+            const event = dispatchKeyDown(KeyCode.TAB, { shiftKey: true });
+
+            expect(document.activeElement?.closest('.ag-header-cell')?.getAttribute('col-id')).toBe('c');
+            expect(event.defaultPrevented).toBe(true);
+        });
+
+        test('Shift+Tab skips the suppressed first row of a later page without returning to the previous page', () => {
+            const api = gridsManager.createGrid<RowData>('myGrid', {
+                ...options,
+                paginationPageSize: 2,
+                defaultColDef: { suppressNavigable: ({ node }) => node.rowIndex === 2 },
+            });
+            api.paginationGoToPage(1);
+            api.setFocusedCell(3, 'a');
+            dispatchKeyDown(KeyCode.TAB, { shiftKey: true });
+
+            expect(document.activeElement?.closest('.ag-header-cell')?.getAttribute('col-id')).toBe('c');
+            expect(api.paginationGetCurrentPage()).toBe(1);
+        });
+
+        test('Shift+Tab skips leading rows and honours the container override when headers are suppressed', () => {
+            const api = gridsManager.createGrid('myGrid', {
+                ...options,
+                suppressHeaderFocus: true,
+                tabToNextGridContainer: ({ backwards }) => (backwards ? 'pagination' : undefined),
+            });
+            api.setFocusedCell(2, 'a');
+            dispatchKeyDown(KeyCode.TAB, { shiftKey: true });
+
+            expect(document.activeElement?.classList.contains('ag-paging-button')).toBe(true);
         });
 
         test('Shift+Tab from pagination skips trailing rows and reports the same default target', () => {

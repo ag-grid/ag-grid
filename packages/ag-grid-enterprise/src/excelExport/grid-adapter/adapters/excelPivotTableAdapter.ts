@@ -19,6 +19,7 @@ import { preparePivotReport } from '../../core/pivotTable';
 import { WorkbookError } from '../../core/workbookError';
 import type { ExcelAdapter } from '../gridAdapterTypes';
 import { excelColumnAdapter, getExcelSheetOptions, getTableName } from './excelWorksheetAdapter';
+import { toExcelDate } from './utils/excelDate';
 import { applyPivotCells } from './utils/excelPivotCells';
 
 type SourceReader = (node: RowNode) => PivotScalar;
@@ -316,21 +317,16 @@ function createSourceReader(
             if (!parsed) {
                 throw new UnsupportedPivot(`${colId}: date`, true);
             }
-            return excelDate(parsed);
+            return toExcelDate(parsed);
         }
         if (value instanceof Date) {
-            return excelDate(value);
+            return toExcelDate(value);
         }
         if (typeof value === 'bigint' && column.aggFunc !== 'avg' && Number.isSafeInteger(Number(value))) {
             return Number(value);
         }
         return value;
     };
-}
-
-// the grid displays local date components, while the workbook encodes timezone-free dates using UTC.
-function excelDate(value: Date): Date {
-    return new Date(value.getTime() - value.getTimezoneOffset() * 60000);
 }
 
 function getMeasures(

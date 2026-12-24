@@ -110,7 +110,7 @@ export class ExcelCreator
         params: ExcelExportParams,
         workbook: Workbook = new Workbook()
     ): ExcelSerializingSession {
-        const { colModel, colNames, rowGroupColsSvc, valueSvc, formula, gos, notesSvc, log } = this.beans;
+        const { colModel, colNames, rowGroupColsSvc, valueSvc, dataTypeSvc, formula, gos, notesSvc, log } = this.beans;
         const baseExcelStyles = gos.get('excelStyles') ?? [];
 
         const config: ExcelGridSessionConfig = {
@@ -119,6 +119,7 @@ export class ExcelCreator
             colNames,
             rowGroupColsSvc,
             valueSvc,
+            dataTypeSvc,
             formulaSvc: formula,
             gos,
             log,

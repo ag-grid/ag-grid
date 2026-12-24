@@ -25,6 +25,53 @@ export const DATE_STRINGS = {
     shortOffset: '2020-10-10T23:30:00+05',
 } as const;
 
+/** The instant `2020-10-10T23:30:00Z` written six ways. */
+export const SAME_INSTANT_STRINGS = [
+    DATE_STRINGS.utc,
+    '2020-10-10T23:30:00.000Z',
+    '2020-10-11T04:30:00+05:00',
+    '2020-10-11T00:30:00+01:00',
+    '2020-10-10T16:30:00-07:00',
+    '2020-10-11T08:30:00+09:00',
+];
+
+/** Local times in October 2020, written without an offset, as the UTC instant each is in the zone. */
+export const LOCAL_TIME_INSTANTS: Record<
+    TestTimezone,
+    Record<'2020-10-10T00:00:00' | '2020-10-10T23:30:00' | '2020-10-11T00:00:00', string>
+> = {
+    UTC: {
+        '2020-10-10T00:00:00': '2020-10-10T00:00:00.000Z',
+        '2020-10-10T23:30:00': '2020-10-10T23:30:00.000Z',
+        '2020-10-11T00:00:00': '2020-10-11T00:00:00.000Z',
+    },
+    'America/New_York': {
+        '2020-10-10T00:00:00': '2020-10-10T04:00:00.000Z',
+        '2020-10-10T23:30:00': '2020-10-11T03:30:00.000Z',
+        '2020-10-11T00:00:00': '2020-10-11T04:00:00.000Z',
+    },
+    'Europe/London': {
+        '2020-10-10T00:00:00': '2020-10-09T23:00:00.000Z',
+        '2020-10-10T23:30:00': '2020-10-10T22:30:00.000Z',
+        '2020-10-11T00:00:00': '2020-10-10T23:00:00.000Z',
+    },
+    'Asia/Kolkata': {
+        '2020-10-10T00:00:00': '2020-10-09T18:30:00.000Z',
+        '2020-10-10T23:30:00': '2020-10-10T18:00:00.000Z',
+        '2020-10-11T00:00:00': '2020-10-10T18:30:00.000Z',
+    },
+    'Pacific/Auckland': {
+        '2020-10-10T00:00:00': '2020-10-09T11:00:00.000Z',
+        '2020-10-10T23:30:00': '2020-10-10T10:30:00.000Z',
+        '2020-10-11T00:00:00': '2020-10-10T11:00:00.000Z',
+    },
+    'America/Santiago': {
+        '2020-10-10T00:00:00': '2020-10-10T03:00:00.000Z',
+        '2020-10-10T23:30:00': '2020-10-11T02:30:00.000Z',
+        '2020-10-11T00:00:00': '2020-10-11T03:00:00.000Z',
+    },
+};
+
 /** A local `Date`, months counted from 1. */
 export function local(year: number, month: number, day: number, hours = 0, minutes = 0, seconds = 0): Date {
     return new Date(year, month - 1, day, hours, minutes, seconds);
@@ -50,6 +97,19 @@ export const DST_TIMES: Record<TestTimezone, { gap: string; overlap: string } | 
     'Pacific/Auckland': { gap: '2020-09-27T02:30:00', overlap: '2020-04-05T02:30:00' },
     // Clocks go forward at midnight: 2020-09-06T00:00 is skipped.
     'America/Santiago': { gap: '2020-09-06T00:30:00', overlap: '2020-04-04T23:30:00' },
+};
+
+/**
+ * The UTC instants of `DST_TIMES`, read as local time. A time in the gap moves forward by the hour skipped; a
+ * time in the overlap resolves to its first occurrence, still on the offset before the change.
+ */
+export const DST_INSTANTS: Record<TestTimezone, { gap: string; overlap: string } | null> = {
+    UTC: null,
+    'Asia/Kolkata': null,
+    'America/New_York': { gap: '2020-03-08T07:30:00.000Z', overlap: '2020-11-01T05:30:00.000Z' },
+    'Europe/London': { gap: '2020-03-29T01:30:00.000Z', overlap: '2020-10-25T00:30:00.000Z' },
+    'Pacific/Auckland': { gap: '2020-09-26T14:30:00.000Z', overlap: '2020-04-04T13:30:00.000Z' },
+    'America/Santiago': { gap: '2020-09-06T04:30:00.000Z', overlap: '2020-04-05T02:30:00.000Z' },
 };
 
 /** What `Date.prototype.toString` appends to a local time in October 2020 in each zone. */

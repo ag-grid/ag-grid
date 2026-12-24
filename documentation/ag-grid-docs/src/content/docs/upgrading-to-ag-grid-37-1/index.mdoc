@@ -4,6 +4,12 @@ description: "Migrate your $framework Data Grid to AG Grid 37.1."
 migrationVersion: "37.1.0"
 ---
 
+## Behaviour Changes
+
+### Cell Renderer Tooltips
+
+- With `tooltipShowMode: 'whenTruncated'`, the grid now hides configured tooltips when plain text returned by a JavaScript cell renderer function fits in the cell.
+
 ## Deprecations
 
 ### Excel Export APIs

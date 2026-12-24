@@ -59,6 +59,13 @@ export interface ICellRendererParams<TData = any, TValue = any, TContext = any> 
      * @param shouldDisplayTooltip A function returning a boolean that allows the tooltip to be displayed conditionally.
      */
     setTooltip: (value: string, shouldDisplayTooltip?: () => boolean) => void;
+    /**
+     * Registers a check the grid calls when a tooltip in `'auto'` or `'whenTruncated'` mode depends on truncation.
+     * The check returns `true` if the rendered text is truncated, `false` if it fits, or `undefined` if it cannot be measured.
+     * A display callback supplied to `setTooltip` takes precedence.
+     * @param isTruncated Replaces any check registered earlier by this renderer.
+     */
+    setTooltipTruncationCheck: (isTruncated: () => boolean | undefined) => void;
 }
 
 export interface ISetFilterCellRendererParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext> {

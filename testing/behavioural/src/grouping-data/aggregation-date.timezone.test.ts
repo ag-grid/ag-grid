@@ -5,7 +5,6 @@ import type { GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, DateFilterModule } from 'ag-grid-community';
 import { CellSelectionModule, RowGroupingModule, StatusBarModule } from 'ag-grid-enterprise';
 
-import type { DateType } from '../date-lock-in-utils';
 import { DATE_STRINGS, DATE_TYPES, local, localIso } from '../date-lock-in-utils';
 import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
@@ -58,13 +57,18 @@ describeInTimezones('date lock-in: aggregation', (timezone) => {
     afterEach(() => gridsManager.reset());
 
     /** Groups every row under one group and aggregates `v` with each aggregation function, one column per function. */
-    async function aggregate(type: DateType, values: unknown[]) {
+    async function aggregate(
+        type: string,
+        values: unknown[],
+        dataTypeDefinitions?: GridOptions['dataTypeDefinitions']
+    ) {
         const api = await gridsManager.createGridAndWait('aggregation', {
             columnDefs: [
                 { field: 'g', rowGroup: true },
                 ...AGG_FUNCS.map((aggFunc) => ({ colId: aggFunc, field: 'v', cellDataType: type, aggFunc })),
             ],
             rowData: values.map((v) => ({ g: 'x', v })),
+            dataTypeDefinitions,
         });
         const rowNode = api.getRowNode('row-group-g-x')!;
         const raw: Record<string, unknown> = {};
@@ -126,8 +130,7 @@ describeInTimezones('date lock-in: aggregation', (timezone) => {
         });
     });
 
-    // AG-19888
-    it.fails('dateTimeString compares offset strings by instant', async () => {
+    test('dateTimeString compares offset strings by instant', async () => {
         const { raw } = await aggregate('dateTimeString', [
             DATE_STRINGS.utc,
             DATE_STRINGS.positiveOffset,
@@ -141,6 +144,70 @@ describeInTimezones('date lock-in: aggregation', (timezone) => {
             last: DATE_STRINGS.negativeOffset,
             count: { value: 3 },
         });
+    });
+
+    test.each<{ name: string; type: string; values: string[]; min: string; max: string }>([
+        {
+            name: 'dateString compares offset strings by instant',
+            type: 'dateString',
+            values: [DATE_STRINGS.utc, DATE_STRINGS.positiveOffset, DATE_STRINGS.negativeOffset],
+            min: DATE_STRINGS.positiveOffset,
+            max: DATE_STRINGS.negativeOffset,
+        },
+        {
+            name: 'a type extending dateTimeString compares by instant',
+            type: 'extended',
+            values: [DATE_STRINGS.utc, DATE_STRINGS.positiveOffset, DATE_STRINGS.negativeOffset],
+            min: DATE_STRINGS.positiveOffset,
+            max: DATE_STRINGS.negativeOffset,
+        },
+        {
+            name: 'a type with its dateParser unset compares by instant',
+            type: 'unsetParser',
+            values: [DATE_STRINGS.utc, DATE_STRINGS.positiveOffset, DATE_STRINGS.negativeOffset],
+            min: DATE_STRINGS.positiveOffset,
+            max: DATE_STRINGS.negativeOffset,
+        },
+        {
+            name: 'milliseconds break a tie',
+            type: 'dateTimeString',
+            values: ['2020-10-10T23:30:00.500Z', DATE_STRINGS.utc, '2020-10-10T23:30:00.900Z'],
+            min: DATE_STRINGS.utc,
+            max: '2020-10-10T23:30:00.900Z',
+        },
+        {
+            name: 'a custom dateParser decides the order',
+            type: 'customParser',
+            values: ['24/08/2008', '29/08/2004', '12/08/2012'],
+            min: '29/08/2004',
+            max: '12/08/2012',
+        },
+    ])('$name', async ({ type, values, min, max }) => {
+        const { raw } = await aggregate(type, values, {
+            extended: { baseDataType: 'dateTimeString', extendsDataType: 'dateTimeString' },
+            unsetParser: {
+                baseDataType: 'dateTimeString',
+                extendsDataType: 'dateTimeString',
+                dateParser: undefined,
+            },
+            customParser: {
+                baseDataType: 'dateString',
+                extendsDataType: 'dateString',
+                dateParser: (value) => {
+                    const [day, month, year] = (value ?? '').split('/').map(Number);
+                    return year ? new Date(year, month - 1, day) : undefined;
+                },
+            },
+        });
+        expect(raw).toMatchObject({ min, max });
+    });
+
+    test('a value without an offset is local time beside an offset value', async () => {
+        const { raw } = await aggregate('dateTimeString', [DATE_STRINGS.noOffset, DATE_STRINGS.utc]);
+        const localIsLater = local(2020, 10, 10, 23, 30) >= new Date(DATE_STRINGS.utc);
+
+        // in UTC both are the same instant, and the first wins
+        expect(raw.max).toBe(localIsLater ? DATE_STRINGS.noOffset : DATE_STRINGS.utc);
     });
 
     test('shows the average date', async () => {

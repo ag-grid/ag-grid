@@ -26,6 +26,7 @@ import type { ChartDatasourceParams } from '../datasource/chartDatasource';
 import { ChartDatasource } from '../datasource/chartDatasource';
 import { ChartColumnService } from '../services/chartColumnService';
 import type { ChartTranslationService } from '../services/chartTranslationService';
+import { getColumnDateParser } from '../utils/dateParser';
 import { getMaxNumSeries, getSeriesType, isComboChart, isHierarchical, isStatistical } from '../utils/seriesTypeMapper';
 import { ComboChartModel } from './comboChartModel';
 
@@ -321,11 +322,7 @@ export class ChartDataModel extends BeanStub {
     }
 
     public getConvertTime(colId: string): ((date: string | undefined) => Date | undefined) | undefined {
-        const column = this.chartColSvc.getColumn(colId);
-        if (column?.colDef.cellDataType === 'dateString') {
-            return this.beans.dataTypeSvc?.getDateParserFunction(column);
-        }
-        return undefined;
+        return getColumnDateParser(this.beans, this.chartColSvc.getColumn(colId));
     }
 
     private isPivotActive(): boolean {
