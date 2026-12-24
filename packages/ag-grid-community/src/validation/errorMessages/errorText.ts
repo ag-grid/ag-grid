@@ -1059,6 +1059,10 @@ export const AG_GRID_ERRORS = {
         `Cannot create an Excel PivotTable (${reason}). ${snapshot ? 'Exporting a static snapshot.' : 'No file produced. Check the source and options or set exportAsExcelPivotTable to false.'}` as const,
     368: ({ option }: { option: string }) =>
         `Excel PivotTable cannot match ${option} exactly. Using the closest native layout.` as const,
+    369: ({ key, plugin }: { key: string; plugin: string }) =>
+        `Grid option \`${key}\` is also set by the ${plugin} module, which overrides it.` as const,
+    370: ({ plugin }: { plugin: string }) =>
+        `${plugin} is a per-grid module. Pass it in the \`modules\` of \`createGrid\` rather than registering it globally.` as const,
     // When adding a code above this line, raise `MAX_ERROR_ID` below to match.
 };
 
@@ -1074,7 +1078,7 @@ export type ErrorId = keyof ErrorMap;
  *
  * @knipIgnore Read by the docs site's error-page route
  */
-export const MAX_ERROR_ID = 368;
+export const MAX_ERROR_ID = 370;
 
 type ErrorValue<TId extends ErrorId | null> = TId extends ErrorId ? ErrorMap[TId] : never;
 export type GetErrorParams<TId extends ErrorId> =
