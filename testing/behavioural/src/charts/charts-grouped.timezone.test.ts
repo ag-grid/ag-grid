@@ -187,23 +187,26 @@ describeInTimezones('date lock-in: range chart of date row groups', () => {
         expect(data[0].children[0].other.value).toEqual(['2020-10-10', '2021-01-01']);
     });
 
-    it.each(['first', 'avg'])('treemap of collapsed groups with a date column aggregated by %s: its labels are formatted', async (aggFunc) => {
-        const { data } = await chartOptions(
-            {
-                columnDefs: [
-                    { field: 'when', cellDataType: 'date', rowGroup: true, hide: true },
-                    { field: 'other', cellDataType: 'date', aggFunc },
-                    { field: 'gold', aggFunc: 'sum' },
-                ],
-                ...COLLAPSED,
-                rowData: [{ when: local(2020, 10, 10), other: local(2021, 1, 1), gold: 1 }],
-            },
-            [GROUP_COL_ID, 'other', 'gold'],
-            'treemap'
-        );
+    it.each(['first', 'avg'])(
+        'treemap of collapsed groups with a date column aggregated by %s: its labels are formatted',
+        async (aggFunc) => {
+            const { data } = await chartOptions(
+                {
+                    columnDefs: [
+                        { field: 'when', cellDataType: 'date', rowGroup: true, hide: true },
+                        { field: 'other', cellDataType: 'date', aggFunc },
+                        { field: 'gold', aggFunc: 'sum' },
+                    ],
+                    ...COLLAPSED,
+                    rowData: [{ when: local(2020, 10, 10), other: local(2021, 1, 1), gold: 1 }],
+                },
+                [GROUP_COL_ID, 'other', 'gold'],
+                'treemap'
+            );
 
-        expect(data[0].other.value).toEqual(['2021-01-01']);
-    });
+            expect(data[0].other.value).toEqual(['2021-01-01']);
+        }
+    );
 
     test('custom valueFormatter on the date row group column: labels use it, as the group cell does', async () => {
         const { labels } = await groupedChart(
