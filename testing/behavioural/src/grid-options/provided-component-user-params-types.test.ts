@@ -251,7 +251,7 @@ describe('provided cell editor user params types', () => {
         type Row = { id: string };
         type Ctx = { locale: string };
         interface SelectParams extends ICellEditorParams<Row, string, Ctx>, ISelectCellEditorParams {}
-        interface ReactSelectParams extends CustomCellEditorProps<Row, string>, ISelectCellEditorParams<string> {}
+        interface ReactSelectParams extends CustomCellEditorProps<Row, string>, ISelectCellEditorParams {}
         interface RichSelectParams
             extends Omit<ICellEditorParams<Row, string, Ctx>, 'parseValue' | 'formatValue'>, IRichCellEditorParams {}
 
