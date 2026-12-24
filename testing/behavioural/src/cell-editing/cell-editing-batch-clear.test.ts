@@ -89,7 +89,7 @@ describe('Cell Editing: batch clear bugs', () => {
         await asyncSetTimeout(0);
 
         const cellA0Cleared = getByTestId(gridDiv, agTestIdFor.cell('ROW_0', 'a'));
-        expect(cellA0Cleared).toBeEmptyDOMElement();
+        expect(cellA0Cleared.textContent).toBe('');
         expect(cellA0Cleared).toHaveClass(/ag-cell-batch-edit/);
 
         const afterFirstDelete = new GridRows(api, 'after first Delete');
@@ -104,7 +104,7 @@ describe('Cell Editing: batch clear bugs', () => {
         await asyncSetTimeout(0);
 
         const cellA0AfterSecondDelete = getByTestId(gridDiv, agTestIdFor.cell('ROW_0', 'a'));
-        expect(cellA0AfterSecondDelete).toBeEmptyDOMElement();
+        expect(cellA0AfterSecondDelete.textContent).toBe('');
         expect(cellA0AfterSecondDelete).toHaveClass(/ag-cell-batch-edit/);
 
         const afterSecondDelete = new GridRows(api, 'after second Delete — should stay cleared');

@@ -1,6 +1,5 @@
 /* sized and shaped like the note indicator so the two corner markers match */
-.formula-error::after {
-    content: '';
+.formula-error-marker {
     position: absolute;
     top: 0;
     right: 0;

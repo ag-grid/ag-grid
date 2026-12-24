@@ -469,7 +469,7 @@ export { _forEachChangedGroupDepthFirst } from './utils/changedPath';
 export { updateRowNodeAfterSort as _updateRowNodeAfterSort } from './clientSideRowModel/sortStage';
 export { doDeltaSort as _doDeltaSort } from './clientSideRowModel/deltaSort';
 
-export { _createElement } from './utils/element';
+export { _createElement, _toggleMarker } from './utils/element';
 export type { ElementParams } from './utils/element';
 export { _isStopPropagationForAgGrid, _stopPropagationForAgGrid } from './utils/gridEvent';
 export {

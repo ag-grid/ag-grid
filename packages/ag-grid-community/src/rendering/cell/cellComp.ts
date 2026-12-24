@@ -2,7 +2,6 @@ import type { AgComponentPopupPositionParams } from 'ag-stack';
 import {
     CssClassManager,
     _addStylesToElement,
-    _clearElement,
     _getActiveDomElement,
     _missing,
     _removeFromParent,
@@ -48,7 +47,6 @@ export class CellComp extends Component {
     private checkboxSelectionComp: CheckboxSelectionComponent | undefined;
     private dndSourceComp: DndSourceComp | undefined;
     private rowDraggingComp: RowDragComp | undefined;
-    private rowResizerElement: HTMLElement | null = null;
 
     private hideEditorPopup: ((...args: any[]) => any) | null | undefined;
     private cellEditorPopupWrapper: PopupEditorWrapper | undefined;
@@ -126,7 +124,6 @@ export class CellComp extends Component {
             setIncludeSelection: (include) => (this.includeSelection = include),
             setIncludeRowDrag: (include) => (this.includeRowDrag = include),
             setIncludeDndSource: (include) => (this.includeDndSource = include),
-            setRowResizerElement: (element) => this.setRowResizerElement(element),
 
             setRenderDetails: (compDetails, valueToDisplay, force) =>
                 this.setRenderDetails(compDetails, valueToDisplay, force),
@@ -148,13 +145,15 @@ export class CellComp extends Component {
         return this.eCellValue ?? this.eCellWrapper ?? this.eCell;
     }
 
-    private setRowResizerElement(element: HTMLElement | null): void {
-        if (this.rowResizerElement) {
-            _removeFromParent(this.rowResizerElement);
+    private setValueContent(content?: HTMLElement | string | null): void {
+        const eParent = this.getParentOfValue();
+        for (const child of [...eParent.childNodes]) {
+            if (child !== this.cellCtrl.eDecorations) {
+                child.remove();
+            }
         }
-        this.rowResizerElement = element;
-        if (element) {
-            this.eCell.appendChild(element);
+        if (content != null) {
+            eParent.prepend(content);
         }
     }
 
@@ -190,7 +189,7 @@ export class CellComp extends Component {
             if (!this.firstRender) {
                 this.destroyRenderer();
             }
-            this.insertValueWithoutCellRenderer(valueToDisplay);
+            this.setValueContent(_toString(valueToDisplay));
         }
 
         this.rowDraggingComp?.refreshVisibility();
@@ -297,26 +296,6 @@ export class CellComp extends Component {
         const cellEditorAsync = _missing(this.cellEditor);
         if (cellEditorAsync && params.cellStartedEdit) {
             this.cellCtrl.focusCell({ forceBrowserFocus: true });
-        }
-    }
-
-    private insertValueWithoutCellRenderer(valueToDisplay: any): void {
-        const eParent = this.getParentOfValue();
-        _clearElement(eParent);
-
-        const escapedValue = _toString(valueToDisplay);
-        if (escapedValue != null) {
-            eParent.textContent = escapedValue;
-        }
-        this.reattachDecorations(eParent);
-    }
-
-    /** Showing the value clears its parent, which holds the range handle, and without a wrapper the row resizer. */
-    private reattachDecorations(eParent: HTMLElement): void {
-        this.cellCtrl.rangeFeature?.reattachHandle(eParent);
-        const rowResizer = this.rowResizerElement;
-        if (rowResizer && !rowResizer.parentElement) {
-            this.eCell.appendChild(rowResizer);
         }
     }
 
@@ -455,12 +434,7 @@ export class CellComp extends Component {
         const cellGui = cellRenderer.getGui();
         this.cellRendererGui = cellGui;
 
-        if (cellGui != null) {
-            const eParent = this.getParentOfValue();
-            _clearElement(eParent);
-            eParent.appendChild(cellGui);
-            this.reattachDecorations(eParent);
-        }
+        this.setValueContent(cellGui);
     }
 
     private afterCellEditorCreated(
@@ -529,12 +503,7 @@ export class CellComp extends Component {
 
         this.destroyRenderer();
         this.refreshWrapper(true);
-        // clear the parent of value element
-        _clearElement(this.getParentOfValue());
-        if (this.cellEditorGui) {
-            const eParent = this.getParentOfValue();
-            eParent.appendChild(this.cellEditorGui);
-        }
+        this.setValueContent(this.cellEditorGui);
     }
 
     private addPopupCellEditor(params: ICellEditorParams, position?: 'over' | 'under'): void {

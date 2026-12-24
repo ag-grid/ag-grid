@@ -59,21 +59,20 @@ export class RowNumbersRowResizeFeature implements IRowNumbersRowResizeFeature {
             this.rowResizer = beans.context.createBean(rowResizer);
         }
 
-        cellCtrl.comp.setRowResizerElement(rowResizer.getGui());
+        cellCtrl.addDecoration(rowResizer.getGui());
     }
 
     private removeRowResizerFromCellComp(): void {
         const {
             rowResizer,
             beans: { context },
-            cellCtrl,
         } = this;
 
         if (!rowResizer) {
             return;
         }
 
-        cellCtrl.comp?.setRowResizerElement(null);
+        rowResizer.getGui().remove();
         this.rowResizer = context.destroyBean(rowResizer);
     }
 
