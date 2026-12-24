@@ -5,5 +5,5 @@
         "entryFile": "src/public-api.ts"
     },
     "assets": ["./LICENSE.txt"],
-    "allowedNonPeerDependencies": ["ag-grid-community"]
+    "allowedNonPeerDependencies": ["ag-charts-types", "ag-grid-community", "ag-stack"]
 }

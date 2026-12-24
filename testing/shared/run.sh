@@ -166,6 +166,12 @@ else
 
     echo ">>> npm i ../ag-grid*.tgz ../ag-charts-*.tgz"
     npm i ../ag-stack.tgz ../ag-grid-community.tgz ../ag-grid-enterprise.tgz ../ag-grid-${fw}.tgz ../ag-charts-*.tgz @playwright/test@${playwright_version} --cache ${cache_location}
+
+    ag_stack_locations=$(npm query '#ag-stack' | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).map((node) => node.location).join(' ')")
+    if [[ ${ag_stack_locations} != "node_modules/ag-stack" ]] ; then
+        echo ">>> expected a single deduplicated ag-stack, found: ${ag_stack_locations:-none}" >&2
+        exit 1
+    fi
 fi
 
 patch_dir=../patches

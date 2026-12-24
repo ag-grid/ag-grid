@@ -77,9 +77,17 @@
     "pack:verify": {
       "executor": "nx:run-commands",
       "dependsOn": ["pack:extract"],
-      "inputs": ["allOutputs", "{workspaceRoot}/scripts/package/sanity-check-package.js"],
+      "inputs": [
+        "allOutputs",
+        "{workspaceRoot}/scripts/package/sanity-check-package.js",
+        "{projectRoot}/src/**/*",
+        "{workspaceRoot}/scripts/package/verify-package-imports.mjs"
+      ],
       "options": {
-        "commands": ["node scripts/package/sanity-check-package.js dist/artifacts/contents/{projectRoot}/package"]
+        "commands": [
+          "node scripts/package/sanity-check-package.js dist/artifacts/contents/{projectRoot}/package",
+          "node scripts/package/verify-package-imports.mjs --entry {projectRoot}/src/main.ts -- dist/artifacts/contents/{projectRoot}/package"
+        ]
       },
       "configurations": {
         "production": {},
