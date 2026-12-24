@@ -36,7 +36,7 @@
   "bugs": {
     "url": "https://github.com/ag-grid/ag-grid/issues"
   },
-  "homepage": "http://www.ag-grid.com/",
+  "homepage": "https://www.ag-grid.com/",
   "devDependencies": {
     "@vusion/webfonts-generator": "0.8.0",
     "chokidar-cli": "3.0.0",

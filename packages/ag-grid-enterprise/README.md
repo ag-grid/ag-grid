@@ -1,22 +1,38 @@
 # AG Grid Enterprise
 
-This project contains AG Grid Enterprise features.
+`ag-grid-enterprise` adds the Enterprise features of [AG Grid](https://www.ag-grid.com/), such as Row Grouping, Pivoting, Integrated Charts, Excel Export and the Server-Side Row Model, to `ag-grid-community`.
 
-See [www.ag-grid.com](http://www.ag-grid.com) for an overview and full documentation.
+See [www.ag-grid.com](https://www.ag-grid.com/) for an overview and full documentation, and the [Community vs Enterprise](https://www.ag-grid.com/javascript-data-grid/community-vs-enterprise/) page for a feature comparison.
 
-# Frameworks Supported
+## Installation
 
-Framework specific Getting Started guides:
+```sh
+$ npm install --save ag-grid-community ag-grid-enterprise
+```
 
-[Angular](https://www.ag-grid.com/angular-data-grid/getting-started/) | [Javascript](https://www.ag-grid.com/javascript-grid/getting-started/) | [React](https://www.ag-grid.com/react-data-grid/getting-started/) | [TypeScript](https://www.ag-grid.com/javascript-grid/building-typescript/) | [VueJS](https://www.ag-grid.com/vue-data-grid/getting-started/)
+Register the Enterprise modules and set your licence key:
 
-This is not free software, this software is covered by copyright and to use you need a commercial license.
+```js
+import { ModuleRegistry } from 'ag-grid-community';
+import { AllEnterpriseModule, LicenseManager } from 'ag-grid-enterprise';
 
-See the [LICENSE file](https://www.ag-grid.com/eula/commercial/) for more info.
+ModuleRegistry.registerModules([AllEnterpriseModule]);
 
-# Issue Reporting
+LicenseManager.setLicenseKey('your licence key');
+```
 
-If you are an Enterprise customer (or are evaluating AG Grid Enterprise) and wish to report a Bug or raise a new Feature Request please do so on our [Support Portal](https://ag-grid.zendesk.com/).
+See [Installing Your Licence Key](https://www.ag-grid.com/javascript-data-grid/license-install/) for details. You can try AG Grid Enterprise locally without a licence key.
 
-To Sign Up:
-Send an email to accounts@ag-grid.com with your license key
+## Getting Started
+
+Framework-specific Getting Started guides:
+
+[JavaScript](https://www.ag-grid.com/javascript-data-grid/getting-started/) | [React](https://www.ag-grid.com/react-data-grid/getting-started/) | [Angular](https://www.ag-grid.com/angular-data-grid/getting-started/) | [Vue](https://www.ag-grid.com/vue-data-grid/getting-started/)
+
+## License
+
+`ag-grid-enterprise` is not free software. It is covered by copyright, and using it requires a commercial licence. See the [AG Grid Enterprise EULA](https://www.ag-grid.com/eula/commercial/) for more information.
+
+## Support
+
+AG Grid Enterprise customers, including those evaluating it with a trial licence, can report bugs and raise feature requests through our [Support Portal](https://ag-grid.zendesk.com/hc/en-us).
