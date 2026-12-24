@@ -1,6 +1,9 @@
 import type { IErrorValidationParams } from '../../interfaces/iCellEditor';
 
-/** To type the options you set in `colDef.cellEditorParams`, use `SelectCellEditorUserParams`. */
+/**
+ * To type the options you set in `colDef.cellEditorParams`, use `SelectCellEditorUserParams`.
+ * Its generics are ordered `TData, TValue, TContext`, so the value type comes second.
+ */
 export interface ISelectCellEditorParams<TValue = any> {
     /** List of values to display */
     values: TValue[];
