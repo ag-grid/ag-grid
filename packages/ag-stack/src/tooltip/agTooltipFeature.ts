@@ -137,6 +137,10 @@ export class AgTooltipFeature<
         this.getRegisteredSvc()?.hideSourceTooltip(this);
     }
 
+    public isTooltipShowing(): boolean {
+        return !!this.tooltipManager?.isShowing();
+    }
+
     public showTooltipOnFocus(): void {
         this.getRegisteredSvc()?.showTooltipOnFocus(this);
     }
