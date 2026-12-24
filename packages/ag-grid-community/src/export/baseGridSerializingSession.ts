@@ -14,6 +14,7 @@ import type {
 } from '../interfaces/exportParams';
 import type { IRowGroupColsService } from '../interfaces/iColsService';
 import type { CellValueResolveFrom } from '../interfaces/iEditService';
+import { _isDateAggResult } from '../utils/value';
 import type { LogService } from '../validation/logService';
 import type { ValueService } from '../valueService/valueService';
 import { _getExportDateText } from './exportDate';
@@ -23,6 +24,9 @@ import type {
     HeaderRowAccumulator,
     RowAccumulator,
 } from './iGridSerializer';
+
+/** A group's date average as its `Date`, so that it exports as other dates do. */
+const unwrapDateAggResult = (value: unknown): unknown => (_isDateAggResult(value) ? value.toDate() : value);
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export abstract class BaseGridSerializingSession<T> implements GridSerializingSession<T> {
@@ -129,7 +133,7 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         const valueSvc = this.valueSvc;
         if (this.processCellCallback) {
             const valueFrom = this.valueFrom;
-            const result: unknown =
+            const result = unwrapDateAggResult(
                 this.processCellCallback(
                     _addGridCommonParams(this.gos, {
                         accumulatedRowIndex,
@@ -146,7 +150,8 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
                             valueSvc.formatValue(column, node, valueToFormat) ??
                             valueToFormat,
                     })
-                ) ?? '';
+                ) ?? ''
+            );
             return {
                 value: result,
                 valueFormatted: this.formatUnformattedDate(result, null, column, node),
@@ -191,7 +196,7 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
         node: RowNode,
         useRawFormula?: boolean
     ): { value: any; valueFormatted: string | null } {
-        const { value, valueFormatted } = this.valueSvc.getValueForDisplay({
+        const { value: displayValue, valueFormatted } = this.valueSvc.getValueForDisplay({
             column,
             node,
             includeValueFormatted: true,
@@ -200,6 +205,7 @@ export abstract class BaseGridSerializingSession<T> implements GridSerializingSe
             from: this.valueFrom,
             transformValues: this.transformValues,
         });
+        const value = unwrapDateAggResult(displayValue);
         return { value, valueFormatted: this.formatUnformattedDate(value, valueFormatted, column, node) };
     }
 
