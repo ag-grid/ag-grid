@@ -7,7 +7,7 @@ globs: ['**/*']
 
 ## Ambiguity and confidence
 
-Don't guess. If requirements, facts or details are ambiguous, research them, or say what is unclear and why, and ask for guidance.
+Don't guess. If requirements, facts or details are ambiguous, research them. If they're still unclear, stop and ask, saying what is unclear and why. Admitting you don't know is a good outcome, and better than guessing and being wrong.
 
 ## AI Agent Instructions
 
