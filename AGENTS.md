@@ -1,6 +1,6 @@
 ## Ambiguity and confidence
 
-**NEVER guess:** This is the number one rule; if requirements, facts or details are ambiguous it is much better to admit this and ask for guidance (with context on why the ambiguity where possible) or do more research to ground things out, than to guess with a risk of being wrong.
+Don't guess. If requirements, facts or details are ambiguous, research them. If they're still unclear, stop and ask, saying what is unclear and why. Admitting you don't know is a good outcome, and better than guessing and being wrong.
 
 ## AI Agent Instructions
 
