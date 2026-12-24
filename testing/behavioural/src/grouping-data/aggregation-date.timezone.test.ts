@@ -1,5 +1,4 @@
 import { TestGridsManager, waitForEvent } from 'ag-test-utils';
-import { it } from 'vitest';
 
 import type { GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, DateFilterModule } from 'ag-grid-community';
