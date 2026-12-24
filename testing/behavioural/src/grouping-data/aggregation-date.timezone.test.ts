@@ -1,7 +1,7 @@
 import { TestGridsManager, waitForEvent } from 'ag-test-utils';
 
 import type { GridApi, GridOptions } from 'ag-grid-community';
-import { ClientSideRowModelModule, DateFilterModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, DateFilterModule, QuickFilterModule } from 'ag-grid-community';
 import { CellSelectionModule, RowGroupingModule, StatusBarModule } from 'ag-grid-enterprise';
 
 import { DATE_STRINGS, DATE_TYPES, local, localIso } from '../date-lock-in-utils';
@@ -50,7 +50,14 @@ function statusBarItems(api: GridApi): Record<string, string | null> {
 
 describeInTimezones('date lock-in: aggregation', (timezone) => {
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, RowGroupingModule, CellSelectionModule, StatusBarModule, DateFilterModule],
+        modules: [
+            ClientSideRowModelModule,
+            RowGroupingModule,
+            CellSelectionModule,
+            StatusBarModule,
+            DateFilterModule,
+            QuickFilterModule,
+        ],
     });
 
     afterEach(() => gridsManager.reset());
@@ -248,6 +255,21 @@ describeInTimezones('date lock-in: aggregation', (timezone) => {
         const groups: string[] = [];
         api.forEachNodeAfterFilter((node) => node.group && groups.push(node.id!));
         expect(groups).toEqual(['row-group-g1-x', 'row-group-g1-x-g2-a', 'row-group-g1-x-g2-b']);
+    });
+
+    test.each([false, true])('quick filter searches the displayed group date average, cached: %s', async (cached) => {
+        const api = await createNestedAverageGrid({ groupAggFiltering: true, cacheQuickFilter: cached });
+        const filteredIds = (quickFilterText: string) => {
+            api.setGridOption('quickFilterText', quickFilterText);
+            const ids: string[] = [];
+            api.forEachNodeAfterFilter((node) => node.group && ids.push(node.id!));
+            return ids;
+        };
+
+        // only the top group's average is 8 October, so no leaf or child group matches on its own
+        expect(filteredIds('2020-10-08')).toEqual(['row-group-g1-x', 'row-group-g1-x-g2-a', 'row-group-g1-x-g2-b']);
+        // text of `Date.toString()`, which no cell shows
+        expect(filteredIds('GMT')).toEqual([]);
     });
 
     test('status bar counts a group date average without adding it up', async () => {

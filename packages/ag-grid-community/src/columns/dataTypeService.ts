@@ -151,7 +151,11 @@ export class DataTypeService extends BeanStub implements NamedBean {
         // a definition from `getColumnDefs()` set again with another data type still carries this callback
         const baseDataType = this.getBaseDataType(col);
         // a missing date is formatted too, as the cell shows whatever the formatter gives it (e.g. a placeholder)
-        if (!baseDataType || (value != null && !isDateValueOfBaseDataType(baseDataType, value))) {
+        // and so is a group's date average, which holds its date in an aggregation result
+        if (
+            !baseDataType ||
+            (value != null && !isDateValueOfBaseDataType(baseDataType, value) && !_isDateAggResult(value))
+        ) {
             return value;
         }
         // a string or missing value from a `filterValueGetter` cannot be told apart from what the cell displays
