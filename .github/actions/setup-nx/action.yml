@@ -86,6 +86,13 @@ outputs:
 runs:
     using: 'composite'
     steps:
+        # The ag-charts-* betas this repo pins are published only to registry.ag-grid.com, so a
+        # `yarn install` that misses the yarn cache 404s against the default public registry.
+        # Default it here for callers whose workflow env does not set it; an explicit value wins.
+        - name: Default Yarn to the AG registry
+          if: env.YARN_NPM_REGISTRY_SERVER == ''
+          shell: bash
+          run: echo "YARN_NPM_REGISTRY_SERVER=https://registry.ag-grid.com" >> "$GITHUB_ENV"
         - name: Setup Nx (shared core)
           id: core
           uses: ./external/ag-shared/github/actions/setup-nx-core
