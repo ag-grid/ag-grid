@@ -1,3 +1,5 @@
+import type { GridOptionUpdate } from './model/exampleModel';
+
 export type TransformTsFileExt = undefined | '.js' | '.tsx' | '.jsx';
 
 export interface ExampleSettings {
@@ -94,6 +96,7 @@ export interface ParsedBindings {
     inlineGridStyles: InlineGridStyles;
     data: DataCallback;
     tData: string;
+    gridOptionUpdates: GridOptionUpdate[];
 }
 
 export interface GeneratedContents extends ExampleConfig {

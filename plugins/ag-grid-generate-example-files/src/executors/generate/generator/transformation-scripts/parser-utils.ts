@@ -864,3 +864,47 @@ if (enableTestIds) {
     `;
     return `${enableStart}${method}${enableEnd}`;
 }
+
+/** Import statements for a typescript example's entry file, followed by the test id setup. */
+export function getTypescriptImports(bindings: ParsedBindings, currFile: string): string[] {
+    const { imports: bindingImports, properties } = bindings;
+    const imports = [];
+
+    const localeImport = findLocaleImport(bindingImports);
+    if (localeImport) {
+        imports.push(`import { ${localeImport.imports.join(', ')} } from '@ag-grid-community/locale';`);
+    }
+
+    const bImports = [...(bindingImports || [])];
+    const propertyInterfaces = getPropertyInterfaces(properties, currFile);
+    if (propertyInterfaces.length > 0) {
+        bImports.push(...getTypeImports(propertyInterfaces));
+    }
+
+    if (bImports.length > 0) {
+        addBindingImports(bImports, imports, false);
+    }
+
+    imports.push(getEnableAGTestIdLogic());
+
+    return imports;
+}
+
+export function getTearDownCode(exampleCode: string): string {
+    const apisPresent = ['gridApi', 'topApi', 'bottomApi', 'leftApi', 'rightApi'].filter((api) =>
+        exampleCode.includes(api)
+    );
+    if (apisPresent.length === 0) {
+        return '';
+    }
+
+    return `(<any>window).tearDownExample = () => [${apisPresent.join()}].forEach(api => api?.destroy());`;
+}
+
+// The example generator does not currently extract grid imports in the component files
+// This is a shortcut to be able to support adding support for agGrid.isCombinedFilterModel in a custom component file
+export const AG_GRID_EXPORTED_FUNCS_USED_IN_EXAMPLES_COMPS = ['isCombinedFilterModel'];
+
+export function regExpEscape(input: string) {
+    return input.replace(/[-[\]{}()*+!<=:?./\\^$|#\s,]/g, '\\$&');
+}

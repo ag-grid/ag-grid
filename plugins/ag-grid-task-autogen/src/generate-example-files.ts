@@ -30,6 +30,7 @@ export function createTask(parentProject: string, srcRelativeInputPath: string):
                 `{workspaceRoot}/documentation/${parentProject}/src/example-fake-servers/**/*`,
                 '{workspaceRoot}/documentation/ag-grid-docs/public/example-runner/**',
                 { env: 'AG_EXAMPLE_FORMAT' },
+                { env: 'AG_EXAMPLE_GEN_NEW' },
             ],
             outputs: ['{options.outputPath}'],
             cache: true,
