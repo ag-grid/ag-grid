@@ -2,18 +2,9 @@ import type { IErrorValidationParams } from '../../interfaces/iCellEditor';
 
 /**
  * To type the options you set in `colDef.cellEditorParams`, use `SelectCellEditorUserParams`.
- * Its generics are ordered `TData, TValue, TContext`, so `TValue` and `TData` are swapped compared with this type.
+ * Its generics are ordered `TData, TValue, TContext`, so the value type comes second.
  */
-export interface ISelectCellEditorParams<TValue = any, TData = any, TContext = any> extends SelectCellEditorUserParams<
-    TData,
-    TValue,
-    TContext
-> {}
-
-/**
- * Options for the provided select cell editor that you set in `colDef.cellEditorParams`.
- */
-export interface SelectCellEditorUserParams<TData = any, TValue = any, TContext = any> {
+export interface ISelectCellEditorParams<TValue = any> {
     /** List of values to display */
     values: TValue[];
     /**
@@ -29,6 +20,16 @@ export interface SelectCellEditorUserParams<TData = any, TValue = any, TContext 
      * treated as pixels, otherwise it should be a valid CSS size string. Default: Width of the cell being edited.
      */
     valueListMaxWidth?: number | string;
+}
+
+/**
+ * Options for the provided select cell editor that you set in `colDef.cellEditorParams`.
+ */
+export interface SelectCellEditorUserParams<
+    TData = any,
+    TValue = any,
+    TContext = any,
+> extends ISelectCellEditorParams<TValue> {
     /**
      * Optional validation callback that will override the `getValidationErrors()` of Provided Editors.
      * Use this to return your own custom errors.

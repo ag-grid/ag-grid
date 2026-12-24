@@ -79,6 +79,7 @@ import type {
     TextInputFloatingFilterUserParams,
     ToolbarMenuItemParams,
 } from 'ag-grid-community';
+import type { CustomCellEditorProps } from 'ag-grid-react';
 
 const accept = <T>(value: T): T => value;
 
@@ -232,14 +233,11 @@ describe('provided cell editor user params types', () => {
         expectTypeOf<IFormulaCellEditorParams>().toExtend<FormulaCellEditorUserParams>();
     });
 
-    it('add getValidationErrors to the rich select and select params', () => {
+    it('leave getValidationErrors off the existing select and rich select interfaces', () => {
         type Row = { id: string };
         type Ctx = { locale: string };
-        accept<IRichCellEditorParams<any, string, string>>({ values: ['a'], getValidationErrors: validate });
-        accept<ISelectCellEditorParams<string>>({ values: ['a'], getValidationErrors: validate });
-
-        expectTypeOf<keyof IRichCellEditorParams>().toEqualTypeOf<RichKeys | 'getValidationErrors'>();
-        expectTypeOf<keyof ISelectCellEditorParams>().toEqualTypeOf<SelectKeys | 'getValidationErrors'>();
+        expectTypeOf<keyof IRichCellEditorParams>().toEqualTypeOf<RichKeys>();
+        expectTypeOf<keyof ISelectCellEditorParams>().toEqualTypeOf<SelectKeys>();
 
         expectTypeOf<
             ValidationParams<RichCellEditorParams<Row, string, Ctx>>['cellEditorParams']['context']
@@ -247,12 +245,19 @@ describe('provided cell editor user params types', () => {
         expectTypeOf<ValidationParams<RichCellEditorParams<Row, string, Ctx>>['value']>().toEqualTypeOf<
             string | null | undefined
         >();
-        expectTypeOf<
-            ValidationParams<ISelectCellEditorParams<string, Row, Ctx>>['cellEditorParams']['context']
-        >().toEqualTypeOf<Ctx>();
-        expectTypeOf<
-            ValidationParams<ISelectCellEditorParams<string, Row, Ctx>>['cellEditorParams']['data']
-        >().toEqualTypeOf<Row>();
+    });
+
+    it('allow an interface to extend both the grid-supplied and the existing select params', () => {
+        type Row = { id: string };
+        type Ctx = { locale: string };
+        interface SelectParams extends ICellEditorParams<Row, string, Ctx>, ISelectCellEditorParams {}
+        interface ReactSelectParams extends CustomCellEditorProps<Row, string>, ISelectCellEditorParams {}
+        interface RichSelectParams
+            extends Omit<ICellEditorParams<Row, string, Ctx>, 'parseValue' | 'formatValue'>, IRichCellEditorParams {}
+
+        expectTypeOf<ValidationParams<SelectParams>['cellEditorParams']['data']>().toEqualTypeOf<Row>();
+        expectTypeOf<ValidationParams<ReactSelectParams>['cellEditorParams']['data']>().toEqualTypeOf<Row>();
+        expectTypeOf<ValidationParams<RichSelectParams>['cellEditorParams']['data']>().toEqualTypeOf<Row>();
     });
 
     it('leave the existing editor interfaces unchanged', () => {
@@ -603,8 +608,12 @@ describe('user params types for the existing user-only interfaces', () => {
     });
 
     it('hold the same options as the existing interfaces', () => {
-        expectTypeOf<keyof SelectCellEditorUserParams>().toEqualTypeOf<keyof ISelectCellEditorParams>();
-        expectTypeOf<keyof RichSelectCellEditorUserParams>().toEqualTypeOf<keyof IRichCellEditorParams>();
+        expectTypeOf<keyof SelectCellEditorUserParams>().toEqualTypeOf<
+            keyof ISelectCellEditorParams | 'getValidationErrors'
+        >();
+        expectTypeOf<keyof RichSelectCellEditorUserParams>().toEqualTypeOf<
+            keyof IRichCellEditorParams | 'getValidationErrors'
+        >();
         expectTypeOf<keyof ProvidedFilterUserParams>().toEqualTypeOf<keyof IProvidedFilterParams>();
         expectTypeOf<keyof SimpleFilterUserParams>().toEqualTypeOf<keyof ISimpleFilterParams>();
         expectTypeOf<keyof ScalarFilterUserParams>().toEqualTypeOf<keyof IScalarFilterParams>();
