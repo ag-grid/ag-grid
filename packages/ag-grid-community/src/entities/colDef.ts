@@ -211,7 +211,8 @@ export type ColAggFunc<TData = any, TValue = any> = string | IAggFunc<TData, TVa
  * shape for custom agg functions that expose a scalar value alongside metadata (e.g. a count, used
  * when re-aggregating across nested groups).
  *
- * - `avg` returns `{ value, count, toString(), toNumber() }`
+ * - `avg` returns `{ value, count, toString(), toNumber() }`. When it averages `Date` values, `value` is the average
+ *   instant in epoch milliseconds and the result also has `toDate()`.
  * - `count` returns `{ value, toString(), toNumber() }`
  *
  * Other built-ins (`sum`, `min`, `max`, `first`, `last`) return plain scalars.

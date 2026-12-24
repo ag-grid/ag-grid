@@ -81,6 +81,27 @@ describeInTimezones('date lock-in: range chart of date row groups', () => {
         ]);
     });
 
+    test('a date average column is a date category, not a series of milliseconds', async () => {
+        const { series, axes, data } = await chartOptions(
+            {
+                columnDefs: [
+                    { field: 'g', rowGroup: true, hide: true },
+                    { field: 'when', cellDataType: 'date', aggFunc: 'avg' },
+                    { field: 'gold', aggFunc: 'sum' },
+                ],
+                rowData: [
+                    { g: 'a', when: local(2020, 10, 9), gold: 1 },
+                    { g: 'b', when: local(2020, 10, 11), gold: 2 },
+                ],
+            },
+            ['when', 'gold']
+        );
+
+        expect(series.map((s: any) => s.yKey)).toEqual(['gold']);
+        expect(axes.x.type).toBe('time');
+        expect(data.map((datum: any) => datum.when)).toEqual([local(2020, 10, 9), local(2020, 10, 11)]);
+    });
+
     it.each(['date', 'dateTime'])('collapsed %s groups: labels match the group cell text', async (type) => {
         const { labels } = await groupedChart(type, [local(2020, 10, 10, 23, 30), local(2020, 10, 11)], {}, COLLAPSED);
 
@@ -166,23 +187,26 @@ describeInTimezones('date lock-in: range chart of date row groups', () => {
         expect(data[0].children[0].other.value).toEqual(['2020-10-10', '2021-01-01']);
     });
 
-    test('treemap of collapsed groups with an aggregated plain date column: its labels are formatted', async () => {
-        const { data } = await chartOptions(
-            {
-                columnDefs: [
-                    { field: 'when', cellDataType: 'date', rowGroup: true, hide: true },
-                    { field: 'other', cellDataType: 'date', aggFunc: 'first' },
-                    { field: 'gold', aggFunc: 'sum' },
-                ],
-                ...COLLAPSED,
-                rowData: [{ when: local(2020, 10, 10), other: local(2021, 1, 1), gold: 1 }],
-            },
-            [GROUP_COL_ID, 'other', 'gold'],
-            'treemap'
-        );
+    it.each(['first', 'avg'])(
+        'treemap of collapsed groups with a date column aggregated by %s: its labels are formatted',
+        async (aggFunc) => {
+            const { data } = await chartOptions(
+                {
+                    columnDefs: [
+                        { field: 'when', cellDataType: 'date', rowGroup: true, hide: true },
+                        { field: 'other', cellDataType: 'date', aggFunc },
+                        { field: 'gold', aggFunc: 'sum' },
+                    ],
+                    ...COLLAPSED,
+                    rowData: [{ when: local(2020, 10, 10), other: local(2021, 1, 1), gold: 1 }],
+                },
+                [GROUP_COL_ID, 'other', 'gold'],
+                'treemap'
+            );
 
-        expect(data[0].other.value).toEqual(['2021-01-01']);
-    });
+            expect(data[0].other.value).toEqual(['2021-01-01']);
+        }
+    );
 
     test('custom valueFormatter on the date row group column: labels use it, as the group cell does', async () => {
         const { labels } = await groupedChart(

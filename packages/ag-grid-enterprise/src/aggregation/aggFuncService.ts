@@ -284,8 +284,23 @@ const AVERAGE_PROTO = /* #__PURE__ */ Object.freeze({
     },
 } as any);
 
+// Proto for `avg` of `Date` values: `value` is the average instant in epoch milliseconds
+const DATE_AVERAGE_PROTO = /* #__PURE__ */ Object.freeze({
+    toString: function () {
+        return this.toDate().toString();
+    },
+    // used for sorting
+    toNumber: function () {
+        return this.value;
+    },
+    toDate: function () {
+        return new Date(Math.round(this.value));
+    },
+} as any);
+
 // the average function is tricky as the multiple levels require weighted averages
 // for the non-leaf node aggregations.
+// Dates are averaged by instant, but only when there are no numeric values (numbers take precedence, as in min/max).
 function aggAvg(params: IAggFuncParams): {
     value: number | bigint | null;
     count: number;
@@ -293,6 +308,8 @@ function aggAvg(params: IAggFuncParams): {
     const { values } = params;
     let sum: any = 0; // the logic ensures that we never combine bigint arithmetic with numbers, but TS is hard to please
     let count = 0;
+    let dateSum = 0;
+    let dateCount = 0;
 
     // for optimum performance, we use a for loop here rather than calling any helper methods or using functional code
     for (let i = 0; i < values.length; i++) {
@@ -302,8 +319,13 @@ function aggAvg(params: IAggFuncParams): {
         if (typeof currentValue === 'number' || typeof currentValue === 'bigint') {
             valueToAdd = currentValue;
             count++;
+        } else if (currentValue == null) {
+            continue;
+        } else if (Object.getPrototypeOf(currentValue) === DATE_AVERAGE_PROTO) {
+            // checked before the numeric wrapper below, which a date average would otherwise also match
+            dateSum += currentValue.value * currentValue.count;
+            dateCount += currentValue.count;
         } else if (
-            currentValue != null &&
             (typeof currentValue.value === 'number' || typeof currentValue.value === 'bigint') &&
             typeof currentValue.count === 'number'
         ) {
@@ -312,6 +334,12 @@ function aggAvg(params: IAggFuncParams): {
                 currentValue.value *
                 (typeof currentValue.value === 'number' ? currentValue.count : BigInt(currentValue.count));
             count += currentValue.count;
+        } else if (currentValue instanceof Date) {
+            const time = currentValue.getTime();
+            if (!Number.isNaN(time)) {
+                dateSum += time;
+                dateCount++;
+            }
         }
 
         if (typeof valueToAdd === 'number') {
@@ -322,20 +350,29 @@ function aggAvg(params: IAggFuncParams): {
     }
 
     let value: null | number = null;
+    let proto = AVERAGE_PROTO;
 
     // avoid divide by zero error
     if (count > 0) {
         value = sum / ((typeof sum === 'number' ? count : BigInt(count)) as any);
+    } else if (dateCount > 0) {
+        value = dateSum / dateCount;
+        count = dateCount;
+        proto = DATE_AVERAGE_PROTO;
     }
 
     // the previous aggregation data
     const existingAggData = params.rowNode?.aggData?.[params.column?.getColId()];
-    if (existingAggData?.count === count && existingAggData.value === value) {
+    if (
+        existingAggData?.count === count &&
+        existingAggData.value === value &&
+        Object.getPrototypeOf(existingAggData) === proto
+    ) {
         // the underlying values haven't changed, return the old object to avoid triggering change detection
         return existingAggData;
     }
 
-    const result = Object.create(AVERAGE_PROTO);
+    const result = Object.create(proto);
     result.count = count;
     result.value = value;
     return result;

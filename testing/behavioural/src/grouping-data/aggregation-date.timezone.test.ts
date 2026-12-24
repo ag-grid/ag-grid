@@ -1,11 +1,10 @@
 import { TestGridsManager, waitForEvent } from 'ag-test-utils';
-import { it } from 'vitest';
 
 import type { GridApi, GridOptions } from 'ag-grid-community';
-import { ClientSideRowModelModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, DateFilterModule, QuickFilterModule } from 'ag-grid-community';
 import { CellSelectionModule, RowGroupingModule, StatusBarModule } from 'ag-grid-enterprise';
 
-import { DATE_STRINGS, DATE_TYPES, local } from '../date-lock-in-utils';
+import { DATE_STRINGS, DATE_TYPES, local, localIso } from '../date-lock-in-utils';
 import type { TestTimezone } from '../timezone-test-utils';
 import { describeInTimezones } from '../timezone-test-utils';
 
@@ -51,7 +50,14 @@ function statusBarItems(api: GridApi): Record<string, string | null> {
 
 describeInTimezones('date lock-in: aggregation', (timezone) => {
     const gridsManager = new TestGridsManager({
-        modules: [ClientSideRowModelModule, RowGroupingModule, CellSelectionModule, StatusBarModule],
+        modules: [
+            ClientSideRowModelModule,
+            RowGroupingModule,
+            CellSelectionModule,
+            StatusBarModule,
+            DateFilterModule,
+            QuickFilterModule,
+        ],
     });
 
     afterEach(() => gridsManager.reset());
@@ -89,6 +95,8 @@ describeInTimezones('date lock-in: aggregation', (timezone) => {
         expect(raw.first).toBe(values[0]);
         expect(raw.last).toBe(values[2]);
         expect(raw.count).toEqual({ value: 3 });
+        const average = values.reduce((total, value) => total + value.getTime(), 0) / values.length;
+        expect(raw.avg).toEqual({ value: average, count: 3 });
 
         expect(raw.sum).toBeNull();
 
@@ -99,6 +107,7 @@ describeInTimezones('date lock-in: aggregation', (timezone) => {
             first: dateTime ? '2020-10-10T23:30:00' : '2020-10-10',
             last: dateTime ? '2020-10-10T00:00:00' : '2020-10-10',
             count: '3',
+            avg: localIso(new Date(Math.round(average)), dateTime),
 
             sum: null,
         });
@@ -207,10 +216,74 @@ describeInTimezones('date lock-in: aggregation', (timezone) => {
         expect(raw.max).toBe(localIsLater ? DATE_STRINGS.noOffset : DATE_STRINGS.utc);
     });
 
-    // AG-19888
-    it.fails('shows the average date', async () => {
+    test('shows the average date', async () => {
         const { formatted } = await aggregate('date', [local(2020, 10, 9), local(2020, 10, 11)]);
         expect(formatted.avg).toBe('2020-10-10');
+    });
+
+    /** Group `a` holds 2 October, group `b` three rows of 10 October, both under group `x`, averaged in column `v`. */
+    function createNestedAverageGrid(gridOptions: GridOptions = {}) {
+        const rows = [local(2020, 10, 2), local(2020, 10, 10), local(2020, 10, 10), local(2020, 10, 10)];
+        return gridsManager.createGridAndWait('nested-average', {
+            columnDefs: [
+                { field: 'g1', rowGroup: true },
+                { field: 'g2', rowGroup: true },
+                { field: 'v', cellDataType: 'date', aggFunc: 'avg', filter: 'agDateColumnFilter' },
+            ],
+            rowData: rows.map((v, i) => ({ g1: 'x', g2: i === 0 ? 'a' : 'b', v })),
+            ...gridOptions,
+        });
+    }
+
+    test('weights nested date averages by row count', async () => {
+        const api = await createNestedAverageGrid({ grandTotalRow: 'bottom' });
+        const rowNode = api.getRowNode('row-group-g1-x')!;
+        const grandTotal = api.getDisplayedRowAtIndex(api.getDisplayedRowCount() - 1)!;
+
+        expect(api.getCellValue({ rowNode, colKey: 'v', useFormatter: true })).toBe('2020-10-08');
+        expect(api.getCellValue({ rowNode: grandTotal, colKey: 'v', useFormatter: true })).toBe('2020-10-08');
+        expect(api.getCellValue({ rowNode, colKey: 'v' })).toEqual({ value: local(2020, 10, 8).getTime(), count: 4 });
+        expect(rowNode.getDataValue('v', 'value')).toEqual(local(2020, 10, 8));
+    });
+
+    test('date filter compares group date averages by instant', async () => {
+        const api = await createNestedAverageGrid({ groupAggFiltering: true, groupDefaultExpanded: -1 });
+
+        // only the top group's average is 8 October, so no leaf or child group matches on its own
+        api.setFilterModel({ v: { filterType: 'date', type: 'equals', dateFrom: '2020-10-08' } });
+
+        const groups: string[] = [];
+        api.forEachNodeAfterFilter((node) => node.group && groups.push(node.id!));
+        expect(groups).toEqual(['row-group-g1-x', 'row-group-g1-x-g2-a', 'row-group-g1-x-g2-b']);
+    });
+
+    test.each([false, true])('quick filter searches the displayed group date average, cached: %s', async (cached) => {
+        const api = await createNestedAverageGrid({ groupAggFiltering: true, cacheQuickFilter: cached });
+        const filteredIds = (quickFilterText: string) => {
+            api.setGridOption('quickFilterText', quickFilterText);
+            const ids: string[] = [];
+            api.forEachNodeAfterFilter((node) => node.group && ids.push(node.id!));
+            return ids;
+        };
+
+        // only the top group's average is 8 October, so no leaf or child group matches on its own
+        expect(filteredIds('2020-10-08')).toEqual(['row-group-g1-x', 'row-group-g1-x-g2-a', 'row-group-g1-x-g2-b']);
+        // text of `Date.toString()`, which no cell shows
+        expect(filteredIds('GMT')).toEqual([]);
+    });
+
+    test('status bar counts a group date average without adding it up', async () => {
+        const api = await createNestedAverageGrid({
+            groupDefaultExpanded: -1,
+            cellSelection: true,
+            statusBar: { statusPanels: [{ statusPanel: 'agAggregationComponent' }] },
+        });
+
+        const selectionChanged = waitForEvent('cellSelectionChanged', api);
+        api.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns: ['v'] });
+        await selectionChanged;
+
+        expect(statusBarItems(api)).toEqual({ Average: null, Count: '2', Min: null, Max: null, Sum: null });
     });
 
     test.each(DATE_TYPES)('status bar only counts %s cells', async (type) => {

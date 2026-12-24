@@ -1,6 +1,6 @@
 import { TestGridsManager } from 'ag-test-utils';
 
-import type { ColDef, GridApi } from 'ag-grid-community';
+import type { ColDef, GridApi, IRowNode } from 'ag-grid-community';
 import { AllCommunityModule, ClientSideRowModelModule } from 'ag-grid-community';
 import { RowGroupingModule } from 'ag-grid-enterprise';
 
@@ -103,6 +103,34 @@ describeInTimezones('date lock-in: CSV export', () => {
                 ['2020-10-11', '2020-10-11T00:00:00', '2020-10-11', '2020-10-10T23:30:00+05:00'],
                 ['', '', '2020-10-12', '2020-10-10T23:30:00Z']
             )
+        );
+    });
+
+    test('a group date average without a formatter is written as local ISO text', async () => {
+        const api = await gridsManager.createGridAndWait('csv', {
+            columnDefs: [
+                { field: 'g', rowGroup: true, hide: true },
+                {
+                    colId: 'date',
+                    field: 'v',
+                    cellDataType: 'date',
+                    aggFunc: 'avg',
+                    useValueFormatterForExport: false,
+                },
+                { colId: 'untyped', field: 'v', cellDataType: false, aggFunc: 'avg' },
+            ],
+            rowData: [
+                { g: 'x', v: local(2020, 10, 10, 10) },
+                { g: 'x', v: local(2020, 10, 10, 12) },
+            ],
+            groupDefaultExpanded: 0,
+        });
+        const groupRow = '" -> x","2020-10-10","2020-10-10T11:00:00"';
+        const params = { skipColumnHeaders: true, shouldRowBeSkipped: ({ node }: { node: IRowNode }) => !node.group };
+
+        expect(api.getDataAsCsv(params)).toBe(groupRow);
+        expect(api.getDataAsCsv({ ...params, processCellCallback: ({ value }) => value })).toBe(
+            '"x","2020-10-10","2020-10-10T11:00:00"'
         );
     });
 

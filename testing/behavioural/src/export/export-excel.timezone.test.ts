@@ -138,6 +138,29 @@ describeInTimezones('date lock-in: Excel export', () => {
         ]);
     });
 
+    test('a DateTime style writes a group date average as a date, whatever its formatter', async () => {
+        const api = await gridsManager.createGridAndWait('excel', {
+            excelStyles: [{ id: 'dateTimeStyle', dataType: 'DateTime' }],
+            columnDefs: [
+                { field: 'g', rowGroup: true, hide: true },
+                {
+                    field: 'v',
+                    cellDataType: 'dateTime',
+                    aggFunc: 'avg',
+                    cellClass: 'dateTimeStyle',
+                    valueFormatter: () => 'F',
+                },
+            ],
+            rowData: [
+                { g: 'x', v: local(2020, 10, 10, 10) },
+                { g: 'x', v: local(2020, 10, 10, 12) },
+            ],
+        });
+
+        const [groupRow] = await bodyCells(api);
+        expect(groupRow[1]).toEqual(['d', '2020-10-10T11:00:00.000']);
+    });
+
     test('String-styled and merged cells write Dates as local ISO text', async () => {
         const api = await gridsManager.createGridAndWait('excel', {
             excelStyles: [{ id: 'text', dataType: 'String' }],

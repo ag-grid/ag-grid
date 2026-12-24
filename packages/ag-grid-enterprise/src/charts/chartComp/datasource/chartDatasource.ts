@@ -15,7 +15,7 @@ import type {
     SortOption,
     SortService,
 } from 'ag-grid-community';
-import { BeanStub, _isClientSideRowModel, _isServerSideRowModel } from 'ag-grid-community';
+import { BeanStub, _isClientSideRowModel, _isDateAggResult, _isServerSideRowModel } from 'ag-grid-community';
 
 import type { ColState } from '../model/chartDataModel';
 import { DEFAULT_CHART_CATEGORY } from '../model/chartDataModel';
@@ -218,7 +218,7 @@ export class ChartDatasource extends BeanStub {
                         }
                     } else {
                         // leaf nodes can be directly added to dimension columns
-                        data[colId] = valueObject;
+                        data[colId] = _isDateAggResult(valueObject) ? valueObject.toDate() : valueObject;
                     }
                 } else {
                     // introduce a default category when no dimensions exist with a value based off row index (+1)
@@ -482,7 +482,7 @@ export class ChartDatasource extends BeanStub {
     }
 
     private getGroupLabel(rowNode: RowNode, column: AgColumn, valueObject: any): string {
-        if (valueObject instanceof Date) {
+        if (valueObject instanceof Date || _isDateAggResult(valueObject)) {
             // the auto group column has no date formatter, so format with the row group column it displays
             const { rowGroupColumn } = rowNode;
             const formatColumn =

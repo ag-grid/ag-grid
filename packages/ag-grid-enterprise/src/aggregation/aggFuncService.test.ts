@@ -338,4 +338,51 @@ describe('aggAvg', () => {
     it('returns null for empty array', () => {
         expect(avg(createParams([])).toNumber()).toBeNull();
     });
+
+    describe('dates', () => {
+        const day = (d: number) => new Date(Date.UTC(2020, 9, d));
+
+        it('averages valid Dates by instant', () => {
+            const result = avg(createParams([day(9), null, new Date(Number.NaN), undefined, day(11)]));
+
+            expect(result).toMatchObject({ value: day(10).getTime(), count: 2 });
+            expect(result.toNumber()).toBe(day(10).getTime());
+            expect(result.toDate()).toEqual(day(10));
+            expect(result.toString()).toBe(day(10).toString());
+        });
+
+        it('returns the empty numeric result when no Date is valid', () => {
+            const result = avg(createParams([new Date(Number.NaN), null]));
+
+            expect(result).toEqual({ value: null, count: 0 });
+            expect(result.toString()).toBe('');
+            expect(result.toDate).toBeUndefined();
+        });
+
+        it('returns the numeric average when numbers and Dates are mixed', () => {
+            const dateAvg = avg(createParams([day(9)]));
+
+            expect(avg(createParams([4, day(9), dateAvg, { count: 2, value: 1 }])).toNumber()).toBe(2);
+        });
+
+        it('weights date averages from groups by their count', () => {
+            const parent = avg(createParams([day(2), avg(createParams([day(10), day(10), day(10)]))]));
+
+            expect(parent.count).toBe(4);
+            expect(parent.toDate()).toEqual(day(8));
+            expect(avg(createParams([parent])).toDate()).toEqual(day(8));
+        });
+
+        it('does not reuse a numeric result with the same value and count', () => {
+            const time = day(10).getTime();
+            const existing = avg(createParams([time]));
+            const column = { getColId: () => 'col' } as AgColumn;
+            const rowNode = { aggData: { col: existing } };
+
+            const result = avg({ ...createParams([day(10)], column), rowNode } as unknown as IAggFuncParams);
+
+            expect(result).not.toBe(existing);
+            expect(result.toDate()).toEqual(day(10));
+        });
+    });
 });

@@ -15,6 +15,7 @@ import {
     _formatNumberCommas,
     _getRowBelow,
     _getRowNode,
+    _isDateAggResult,
     _isRowBefore,
 } from 'ag-grid-community';
 
@@ -267,6 +268,10 @@ export class AggregationComp extends Component implements IStatusPanelComp {
                         }
 
                         count++;
+
+                        if (_isDateAggResult(value)) {
+                            return;
+                        }
 
                         // see if value is wrapped, can happen when doing count() or avg() functions
                         if (typeof value === 'object' && 'value' in value) {
