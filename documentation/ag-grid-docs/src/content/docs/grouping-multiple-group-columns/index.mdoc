@@ -38,7 +38,7 @@ const gridOptions = {
         minWidth: 220,
         cellRendererParams: {
             suppressCount: true,
-        }
+        } as GroupCellRendererUserParams
     }
 }
 ```
@@ -82,7 +82,7 @@ const gridOptions = {
     autoGroupColumnDef: {
         cellRendererParams: {
             suppressCount: true,
-        }
+        } as GroupCellRendererUserParams
     },
     rowSelection: {
         mode: 'singleRow',
@@ -93,7 +93,7 @@ const gridOptions = {
 
 ### Configurable Options
 
-{% interfaceDocumentation interfaceName="IGroupCellRendererParams" overrideSrc="group-cell-renderer/group-cell-renderer.json" config={ "description": "" } /%}
+{% interfaceDocumentation interfaceName="GroupCellRendererUserParams" overrideSrc="group-cell-renderer/group-cell-renderer.json" config={ "description": "" } /%}
 
 ### Checkbox Selection
 
@@ -135,7 +135,7 @@ const gridOptions = {
     autoGroupColumnDef: {
         cellRendererParams: {
             innerRenderer: CustomMedalCellRenderer,
-        },
+        } as GroupCellRendererUserParams,
     },
 }
 ```

@@ -150,6 +150,14 @@ export function releaseSpaceKey(element: HTMLElement, opts?: KeyboardEventInit):
     element.dispatchEvent(new KeyboardEvent('keyup', spaceKeyInit(opts)));
 }
 
-export function pressAKey(element: HTMLElement, opts?: KeyboardEventInit): void {
-    element.dispatchEvent(new KeyboardEvent('keydown', { ...opts, key: KeyCode.A, keyCode: 65, bubbles: true }));
+export function pressAKey(element: HTMLElement, opts?: KeyboardEventInit): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', {
+        ...opts,
+        key: KeyCode.A,
+        keyCode: 65,
+        bubbles: true,
+        cancelable: true,
+    });
+    element.dispatchEvent(event);
+    return event;
 }

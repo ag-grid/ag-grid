@@ -3,13 +3,12 @@ import type {
     AgComponent,
     AgDraggingEvent,
     AgDropTarget,
+    AgEvent,
     BaseEvents,
     BaseProperties,
     IPropertiesService,
 } from 'ag-stack';
 import { AgAbstractBean, AutoScrollService, _radioCssClass } from 'ag-stack';
-
-import type { AgEvent } from 'ag-grid-community';
 
 import type { AgVirtualList } from './agVirtualList';
 import agVirtualListDragFeatureCSS from './agVirtualListDragFeature.css';
@@ -17,6 +16,7 @@ import type { AgVirtualListDragParams, VirtualListDragItem } from './iVirtualLis
 
 const LIST_ITEM_HOVERED = 'ag-list-item-hovered';
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgVirtualListDragFeature<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,

@@ -230,13 +230,17 @@ The `Refresh Data` button triggers the cell components to refresh by randomising
 
 ### Tooltips
 
-Custom Cell Renderers can register a tooltip by calling the `setTooltip` method on the params passed to the component. See [Tooltips for Custom Components](./tooltips-columns/#tooltips-for-custom-components) for how this interacts with column tooltip options.
+Pass a function to `params.setTooltipTruncationCheck` to tell the grid whether your renderer's text is truncated. Return `true` when the text is clipped, `false` when it fits, or `undefined` if you cannot measure it.
+
+With `tooltipShowMode: 'whenTruncated'`, the column must also configure a tooltip. With `'auto'`, the grid can show the cell value without one. `'standard'` and `'whenDifferent'` ignore the check. See [Tooltips for Custom Components](./tooltips-columns/#tooltips-for-custom-components) for an example.
+
+To set the tooltip content from the renderer, call `params.setTooltip(value, shouldDisplayTooltip)`. The optional display callback takes precedence over the grid's display mode and the renderer's truncation check.
 {% if isFramework("javascript", "angular", "vue") %}
-{% interfaceDocumentation interfaceName="ICellRendererParams" names=["setTooltip"] config={"description": ""} /%}
+{% interfaceDocumentation interfaceName="ICellRendererParams" names=["setTooltip", "setTooltipTruncationCheck"] config={"description": ""} /%}
 {% /if %}
 
 {% if isFramework("react") %}
-{% interfaceDocumentation interfaceName="CustomCellRendererProps" names=["setTooltip"] /%}
+{% interfaceDocumentation interfaceName="CustomCellRendererProps" names=["setTooltip", "setTooltipTruncationCheck"] /%}
 {% /if %}
 
 The example below registers a tooltip on every Athlete cell, with a `shouldDisplayTooltip` callback that only allows it when the row's Gold value is greater than 1. The following can be noted:
@@ -341,7 +345,7 @@ By default when a cell is clicked on, the grid will perform actions including:
 
 - Starting editing, if [Editing](./cell-editing/) is enabled.
 
-This behaviour may not be desirable for custom cell components, e.g. if they contain interactive elements. In this situation, the grid can be prevented from handling the mouse event (`'click'`, `'dblclick'`, `'mousedown'` or `'touchstart'`), by passing the `suppressMouseEventHandling` callback to `cellRendererParams`.
+This behaviour may not be desirable for custom cell components, e.g. if they contain interactive elements. In this situation, the grid can be prevented from handling the mouse event (`'click'`, `'dblclick'` or `'pointerdown'`), by passing the `suppressMouseEventHandling` callback to `cellRendererParams`. Browsers without pointer events send `'mousedown'` or `'touchstart'` instead of `'pointerdown'`.
 
 ```{% frameworkTransform=true %}
 const gridOptions = {

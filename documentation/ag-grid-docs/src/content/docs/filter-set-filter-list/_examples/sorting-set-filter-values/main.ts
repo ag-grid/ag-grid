@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, ISetFilterParams } from 'ag-grid-community';
+import type { GridApi, GridOptions, SetFilterUserParams } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import {
     ColumnMenuModule,
@@ -22,7 +22,7 @@ ModuleRegistry.registerModules([
     SetFilterModule,
 ]);
 
-const filterParams: ISetFilterParams = {
+const filterParams: SetFilterUserParams = {
     comparator: (a: string | null, b: string | null) => {
         const valA = a == null ? 0 : parseInt(a);
         const valB = b == null ? 0 : parseInt(b);

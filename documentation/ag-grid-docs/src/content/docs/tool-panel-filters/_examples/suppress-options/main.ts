@@ -1,4 +1,4 @@
-import type { ColDef, ColGroupDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, ColGroupDef, FiltersToolPanelUserParams, GridApi, GridOptions } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -71,7 +71,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                 toolPanelParams: {
                     suppressExpandAll: true,
                     suppressFilterSearch: true,
-                },
+                } as FiltersToolPanelUserParams,
             },
         ],
         defaultToolPanel: 'filters',

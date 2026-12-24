@@ -245,7 +245,7 @@ describe('EditModelService', () => {
     });
 
     describe('start', () => {
-        // findNextCellToFocusOn suspends the model while it may initialise editors (see singleCellEditStrategy),
+        // full-row editing suspends the model during findNextCellToFocusOn,
         // so start() can run for a row that already has editing entries while suspended.
         it('keeps existing editing entries and editingCount in sync when suspended', () => {
             editModelService['beans'] = { valueSvc: { getValueFromData: () => 'src' } } as any;

@@ -6,7 +6,7 @@ import type {
     NamedBean,
     RowNode,
 } from 'ag-grid-community';
-import { BeanStub } from 'ag-grid-community';
+import { BeanStub, _getExportDateText } from 'ag-grid-community';
 
 /**
  * Containers helper functions specific to row group col values.
@@ -90,7 +90,11 @@ export class ShowRowGroupColValueService extends BeanStub implements NamedBean, 
         const { value, displayedNode } = groupValue;
         const footerSvc = this.beans.footerSvc;
         if (footerSvc?.doesCellShowTotalPrefix(displayedNode, column)) {
-            const footerValue = footerSvc.applyTotalPrefix(value, formattedValue, displayedNode, column as AgColumn);
+            const totalText =
+                exporting && formattedValue == null && value instanceof Date
+                    ? _getExportDateText(this.beans.dataTypeSvc, value, displayedNode.rowGroupColumn as AgColumn)
+                    : formattedValue;
+            const footerValue = footerSvc.applyTotalPrefix(value, totalText, displayedNode, column as AgColumn);
             return footerValue;
         }
 

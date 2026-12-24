@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions, GroupCellRendererUserParams } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { RowGroupingModule } from 'ag-grid-enterprise';
 
@@ -31,7 +31,7 @@ const gridOptions: GridOptions<IOlympicData> = {
         cellRendererParams: {
             suppressCount: true,
             innerRenderer: CustomMedalCellRenderer,
-        },
+        } as GroupCellRendererUserParams,
     },
     // optional as 'singleColumn' is the default group display type
     groupDisplayType: 'singleColumn',

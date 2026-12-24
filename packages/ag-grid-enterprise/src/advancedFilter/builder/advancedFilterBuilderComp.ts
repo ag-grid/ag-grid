@@ -1,4 +1,5 @@
 import { RefPlaceholder, _addManagedElementListeners, _removeFromParent } from 'ag-stack';
+import type { VerticalSection } from 'ag-stack';
 
 import type {
     AdvancedFilterModel,
@@ -10,7 +11,6 @@ import type {
     FilterManager,
     IAdvancedFilterBuilderParams,
     JoinAdvancedFilterModel,
-    VerticalSection,
 } from 'ag-grid-community';
 import { Component, FilterButtonComp } from 'ag-grid-community';
 

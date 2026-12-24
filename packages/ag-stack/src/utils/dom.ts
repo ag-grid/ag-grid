@@ -492,7 +492,8 @@ export function _throttleToFrame(
     };
 }
 
-type Attributes = { [key: string]: string };
+/** `style` is excluded: a strict CSP blocks style attributes, so set `element.style` instead. */
+type Attributes = { [key: string]: string } & { style?: never };
 type TagName<SelectorType extends string> = keyof HTMLElementTagNameMap | Lowercase<SelectorType>;
 /** Type to help avoid typos, add new roles as required. */
 type RoleType =
@@ -502,6 +503,7 @@ type RoleType =
     | 'gridcell'
     | 'heading'
     | 'listbox'
+    | 'listitem'
     | 'menu'
     | 'option'
     | 'presentation'

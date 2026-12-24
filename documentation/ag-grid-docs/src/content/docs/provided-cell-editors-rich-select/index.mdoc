@@ -11,15 +11,15 @@ Edit any cell in the grid below to see the Rich Select Cell Editor.
 
 {% gridExampleRunner title="Rich Select Editor" name="rich-select-editor" exampleHeight=400 /%}
 
-Enabled with `agRichSelectCellEditor` and configured with `IRichCellEditorParams`.
+Enabled with `agRichSelectCellEditor` and configured with `RichSelectCellEditorUserParams`.
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agRichSelectCellEditor',
         cellEditorParams: {
             values: ['English', 'Spanish', 'French', 'Portuguese', '(other)'],
-        }
+        } as RichSelectCellEditorUserParams
         // ...other props
     }
 ]
@@ -53,4 +53,4 @@ The Rich Select editor can be configured to load values asynchronously. For larg
 
 ## API
 
-See all properties available on the [IRichCellEditorParams](./provided-cell-editors-rich-select-customisation/#api) interface.
+See all properties available on the [RichSelectCellEditorUserParams](./provided-cell-editors-rich-select-customisation/#api) interface.

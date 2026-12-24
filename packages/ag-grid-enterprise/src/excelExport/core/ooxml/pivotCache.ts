@@ -1,7 +1,7 @@
 import { _escapeString } from 'ag-stack/core';
 
 import { RELATIONSHIP_NAMESPACE, SPREADSHEET_NAMESPACE } from '../assets/excelConstants';
-import { escapeExcelAttribute } from '../assets/excelUtils';
+import { escapeExcelAttribute, formatExcelDate } from '../assets/excelUtils';
 import type { XmlFactoryElement } from '../assets/xmlFactory';
 import { createXmlPart } from '../assets/xmlFactory';
 import type { CacheField, PivotResource, PivotScalar } from '../pivotTable';
@@ -76,7 +76,7 @@ function item(value: PivotScalar): XmlFactoryElement {
         return { name: 'm' };
     }
     if (value instanceof Date) {
-        return { name: 'd', properties: { rawMap: { v: dateText(value.getTime()) } } };
+        return { name: 'd', properties: { rawMap: { v: formatExcelDate(value) } } };
     }
     if (typeof value === 'boolean') {
         return { name: 'b', properties: { rawMap: { v: Number(value) } } };
@@ -104,16 +104,12 @@ function sharedItems({ kind, blank, items, min, max, fractional, longText }: Cac
                 // bounds describe shared items, not the inline values in pivotCacheRecords.
                 minValue: number && items.length ? min : undefined,
                 maxValue: number && items.length ? max : undefined,
-                minDate: date && items.length ? dateText(min!) : undefined,
-                maxDate: date && items.length ? dateText(max!) : undefined,
+                minDate: date && items.length ? formatExcelDate(new Date(min!)) : undefined,
+                maxDate: date && items.length ? formatExcelDate(new Date(max!)) : undefined,
                 longText: Number(!!longText),
                 count: items.length || undefined,
             },
         },
         children: items.length ? items.map(item) : undefined,
     };
-}
-
-function dateText(value: number): string {
-    return new Date(value).toISOString().slice(0, -1);
 }

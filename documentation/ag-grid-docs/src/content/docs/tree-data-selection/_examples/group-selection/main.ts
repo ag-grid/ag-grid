@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, GroupSelectionMode } from 'ag-grid-community';
+import type { GridApi, GridOptions, GroupCellRendererUserParams, GroupSelectionMode } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -60,7 +60,7 @@ const gridOptions: GridOptions = {
         cellRenderer: 'agGroupCellRenderer',
         cellRendererParams: {
             suppressCount: true,
-        },
+        } as GroupCellRendererUserParams,
     },
     rowSelection: {
         mode: 'multiRow',

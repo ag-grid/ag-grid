@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, ISelectCellEditorParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, SelectCellEditorUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -23,7 +23,7 @@ const columnDefs: ColDef[] = [
         cellEditor: 'agSelectCellEditor',
         cellEditorParams: {
             values: colors,
-        } as ISelectCellEditorParams,
+        } as SelectCellEditorUserParams,
     },
     {
         headerName: 'Select Editor With Max Height and Max Width',
@@ -33,7 +33,7 @@ const columnDefs: ColDef[] = [
             values: colors,
             valueListMaxHeight: 200,
             valueListMaxWidth: 150,
-        } as ISelectCellEditorParams,
+        } as SelectCellEditorUserParams,
     },
 ];
 

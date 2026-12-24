@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions, SelectCellEditorUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ColumnApiModule,
@@ -40,7 +40,7 @@ function getColumnDefs() {
             cellEditor: 'agSelectCellEditor',
             cellEditorParams: {
                 values: ['Porsche', 'Toyota', 'Ford', 'AAA', 'BBB', 'CCC'],
-            },
+            } as SelectCellEditorUserParams,
         },
         { field: 'model' },
         { field: 'field4', headerName: 'Read Only', editable: false },

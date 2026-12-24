@@ -1,6 +1,6 @@
 import { RefPlaceholder } from 'ag-stack';
 
-import type { BeanCollection, GridSelect, GridToggleButton, IChartService } from 'ag-grid-community';
+import type { BeanCollection, ElementParams, GridSelect, GridToggleButton, IChartService } from 'ag-grid-community';
 import { AgSelect, AgToggleButton, Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../agStack/agGroupComponent';
@@ -14,6 +14,12 @@ import {
 } from '../../utils/seriesTypeMapper';
 import type { ChartMenuContext } from '../chartMenuContext';
 import { ChartMenuParamsFactory } from '../chartMenuParamsFactory';
+
+const ChartSpecificDataPanelElement: ElementParams = {
+    tag: 'div',
+    attrs: { id: 'chartSpecificGroup' },
+    children: [{ tag: 'ag-group-component', ref: 'chartSpecificGroup' }],
+};
 
 export class ChartSpecificDataPanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -49,16 +55,9 @@ export class ChartSpecificDataPanel extends Component {
             expanded: this.isOpen,
             items: [...this.createDirectionSelect(), this.createReverseSelect(), this.createGroupTypeSelect()],
         };
-        this.setTemplate(
-            /* html */ `
-            <div id="chartSpecificGroup">
-                <ag-group-component data-ref="chartSpecificGroup"></ag-group-component>
-            </div>`,
-            [AgGroupComponentSelector],
-            {
-                chartSpecificGroup: chartSpecificGroupParams,
-            }
-        );
+        this.setTemplate(ChartSpecificDataPanelElement, [AgGroupComponentSelector], {
+            chartSpecificGroup: chartSpecificGroupParams,
+        });
         this.setDisplayed(this.hasContent);
     }
 

@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions, GroupCellRendererUserParams, SetFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -56,7 +56,7 @@ const gridOptions: GridOptions = {
                         return `${+sizeInKb.toFixed(2)} KB`;
                     }
                 },
-            },
+            } as SetFilterUserParams,
             valueFormatter: (params) => {
                 if (params.value == null) {
                     return ''; // params.value can be null/undefined here (e.g. no size for this row)
@@ -79,7 +79,7 @@ const gridOptions: GridOptions = {
     autoGroupColumnDef: {
         cellRendererParams: {
             suppressCount: true,
-        },
+        } as GroupCellRendererUserParams,
     },
     treeData: true,
     groupDefaultExpanded: -1,

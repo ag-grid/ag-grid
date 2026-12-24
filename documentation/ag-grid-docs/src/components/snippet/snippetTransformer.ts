@@ -29,7 +29,11 @@ class SnippetTransformer {
         let parsedSyntaxTreeResults;
         try {
             // create a syntax tree from the supplied snippet (also contains separated comments)
-            parsedSyntaxTreeResults = parseModule(this.snippet, { comment: true, loc: true, range: true });
+            parsedSyntaxTreeResults = parseModule(maskTypeAssertions(this.snippet), {
+                comment: true,
+                loc: true,
+                range: true,
+            });
         } catch (error) {
             throw new Error(
                 `Snippet transformation failed (parse error).\n` +
@@ -38,6 +42,8 @@ class SnippetTransformer {
                 { cause: error }
             );
         }
+
+        includeTypeAssertions(parsedSyntaxTreeResults.body, this.snippet);
 
         // imports are the same in every framework, so they are copied to the top of the output unchanged
         const imports = parsedSyntaxTreeResults.body
@@ -349,6 +355,28 @@ class ReactTransformer extends SnippetTransformer {
         return ''; // react comments are added in-place
     }
 }
+
+// `as Type` casts are TypeScript, which esprima can't read. They are blanked out before parsing with the offsets kept, so node ranges still slice the original snippet.
+const typeAssertionSource = String.raw`\s+as\s+[A-Za-z_$][\w$.]*(?:<[^<>]*>)?(?:\[\])*`;
+const maskTypeAssertions = (snippet: string) =>
+    snippet.replace(new RegExp(String.raw`(?<=[}\])])` + typeAssertionSource, 'g'), (match) =>
+        match.replace(/[^\n]/g, ' ')
+    );
+
+// a cast after a top-level property's value is outside its node, so extend the node to keep the cast in the slice
+const includeTypeAssertions = (body, snippet: string) => {
+    const typeAssertion = new RegExp('^' + typeAssertionSource);
+    body.filter(isVarDeclaration)
+        .flatMap((declaration) => declaration.declarations)
+        .filter((declarator) => declarator.init && isObjectExpr(declarator.init))
+        .flatMap((declarator) => declarator.init.properties)
+        .forEach((property) => {
+            const cast = snippet.slice(property.range[1]).match(typeAssertion);
+            if (cast) {
+                property.range[1] += cast[0].length;
+            }
+        });
+};
 
 const isJsLiteralValue = (value: string) => {
     value = value.trim();

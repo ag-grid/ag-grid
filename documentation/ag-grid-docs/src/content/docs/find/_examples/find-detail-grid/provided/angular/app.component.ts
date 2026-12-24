@@ -4,12 +4,12 @@ import { AgGridAngular } from 'ag-grid-angular';
 import {
     ClientSideRowModelModule,
     ColDef,
+    DetailCellRendererUserParams,
     FindOptions,
     FirstDataRenderedEvent,
     GetDetailRowDataParams,
     GetFindMatchesParams,
     GetRowIdParams,
-    IDetailCellRendererParams,
     ModuleRegistry,
     RowApiModule,
     enableDevValidations,
@@ -56,7 +56,7 @@ export class AppComponent {
     toolbar = {
         items: ['agFindToolbarItem' as const],
     };
-    detailCellRendererParams: Partial<IDetailCellRendererParams> = {
+    detailCellRendererParams: DetailCellRendererUserParams = {
         // level 2 grid options
         detailGridOptions: {
             columnDefs: [{ field: 'a2', cellRenderer: 'agGroupCellRenderer' }, { field: 'b2' }],
@@ -82,7 +82,7 @@ export class AppComponent {
                     params.successCallback(params.data.children);
                 },
                 getFindMatches: (params: GetFindMatchesParams) => this.getFindMatches(params),
-            } as IDetailCellRendererParams,
+            } as DetailCellRendererUserParams,
         },
         getDetailRowData: (params: GetDetailRowDataParams) => {
             params.successCallback(params.data.children);

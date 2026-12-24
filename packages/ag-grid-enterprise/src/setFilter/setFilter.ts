@@ -403,7 +403,7 @@ export class SetFilter<V = string>
         const virtualList = (this.virtualList = this.createBean(
             new VirtualList({
                 cssIdentifier: 'filter',
-                ariaRole: isTree ? 'tree' : 'listbox',
+                ariaRole: isTree ? 'tree' : 'list',
                 listName: filterListName,
             })
         ));
@@ -875,7 +875,10 @@ export class SetFilter<V = string>
 
         this.checkAndRefreshVirtualList();
         this.onUiChanged();
-        void this.focusRowIfAlive(focusedRow);
+        // requesting focus again can cause the virtual list to ignore the next navigation key
+        if (this.params.treeList || !this.eSetFilterList.contains(_getActiveDomElement(this.beans))) {
+            void this.focusRowIfAlive(focusedRow);
+        }
     }
 
     public setMiniFilter(newMiniFilter: string | null, silent?: boolean): void {
@@ -1274,7 +1277,6 @@ class ModelWrapperWithSelectAll<V> implements VirtualListModel {
     }
 }
 
-// isRowSelected is used by VirtualList to add aria tags for flat lists. We want to suppress this when using trees
 class TreeModelWrapper implements VirtualListModel {
     constructor(private readonly model: VirtualListModel) {}
 

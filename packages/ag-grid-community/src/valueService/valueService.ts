@@ -1,4 +1,4 @@
-import { _getOwn, _hasOwn, _isExpressionString } from 'ag-stack';
+import { _getOwn, _hasOwn, _isExpressionString, _serialiseDate } from 'ag-stack';
 
 import type { GridApi } from '../api/gridApi';
 import type { ColumnModel } from '../columns/columnModel';
@@ -147,6 +147,8 @@ export class ValueService extends BeanStub implements NamedBean {
     }): {
         value: any;
         valueFormatted: string | null;
+        /** Group cells only: the node the value was taken from. */
+        displayedNode?: IRowNode;
     } {
         const column = params.column;
         const node = params.node;
@@ -175,6 +177,7 @@ export class ValueService extends BeanStub implements NamedBean {
                 valueFormatted: params.includeValueFormatted
                     ? showRowGroupColValueSvc.formatAndPrefixGroupColValue(groupValue, column, params.exporting)
                     : null,
+                displayedNode: groupValue.displayedNode,
             };
         }
 
@@ -533,6 +536,9 @@ export class ValueService extends BeanStub implements NamedBean {
         if (this.formula?.isFormulaErrorValue(column, node, value)) {
             return value;
         }
+        if (!suppliedFormatter && useFormatterFromColumn && this.isUnformattedFormulaDate(column, node, value)) {
+            return _serialiseDate(value, false);
+        }
         let result: string | null = null;
         // supplied formatter wins (e.g. set filter items have their own); otherwise use the column's
         const formatter = suppliedFormatter ?? (useFormatterFromColumn ? column.valueFormatter : undefined);
@@ -563,6 +569,19 @@ export class ValueService extends BeanStub implements NamedBean {
             result = value.join(', ');
         }
         return result;
+    }
+
+    /** A formula's `Date` result in a column with no date or user formatter would otherwise display as `Date.toString()`. */
+    private isUnformattedFormulaDate(column: AgColumn, node: IRowNode | null, value: unknown): value is Date {
+        const formula = this.formula;
+        if (!(value instanceof Date) || !formula || !(column.allowFormula || column.calculated)) {
+            return false;
+        }
+        const dataTypeSvc = this.dataTypeSvc;
+        const noDateOrUserFormatter = column.valueFormatter
+            ? !!dataTypeSvc?.isDefaultValueFormatter(column) && !dataTypeSvc.isDateBaseDataType(column)
+            : !column.refData;
+        return noDateOrUserFormatter && formula.isFormulaDateValue(column, node, value);
     }
 
     /**
@@ -987,7 +1006,12 @@ export class ValueService extends BeanStub implements NamedBean {
         // Use 'data' - grouping keys should be based on committed data, not pending edits.
         // Row structure should remain stable during editing; rows only move groups when edits are committed.
         // col is always a pivot-BY or row-group column (never a pivot result column), so no pivot redirect.
-        let result = this.getValueFromData(col, rowNode);
+        return this.getKeyForValue(col, rowNode, this.getValueFromData(col, rowNode));
+    }
+
+    /** The group key `col` gives `value`, as if it were the value of `rowNode`. */
+    public getKeyForValue(col: AgColumn, rowNode: IRowNode, value: any): any {
+        let result = value;
         const colDef = col.colDef;
         const keyCreator = colDef.keyCreator;
         if (keyCreator) {

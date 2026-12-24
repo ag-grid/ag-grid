@@ -1,6 +1,7 @@
-import type { ITooltipFeature, _SpaceKeyAction } from 'ag-stack';
+import type { ITooltipFeature, LongTapEvent, _SpaceKeyAction } from 'ag-stack';
 import {
     RefPlaceholder,
+    TouchListener,
     _addManagedElementListeners,
     _addSpaceKeyAction,
     _getAriaLabelWithState,
@@ -19,13 +20,11 @@ import type {
     GridCheckbox,
     GridDragSource,
     HeaderTooltipSourceParams,
-    LongTapEvent,
 } from 'ag-grid-community';
 import {
     AgCheckboxSelector,
     Component,
     KeyCode,
-    TouchListener,
     _createIconNoSpan,
     _getToolPanelClassesFromColDef,
 } from 'ag-grid-community';

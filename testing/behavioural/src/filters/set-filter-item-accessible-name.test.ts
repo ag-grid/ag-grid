@@ -37,24 +37,32 @@ describe('Set Filter item accessible name', () => {
         });
     }
 
-    const options = () =>
+    const listItems = () =>
         Array.from(document.querySelectorAll<HTMLElement>('.ag-filter-menu .ag-filter-virtual-list-item'));
 
-    /** Each option is named once: by its own aria-label, with the visible label hidden from its name. */
-    function expectNamedOnce(names: (string | null)[], checkboxNames: string[] = names as string[]) {
-        const items = options();
-        expect(items.map((el) => el.getAttribute('aria-label'))).toEqual(names);
-        items.forEach((el, i) => {
-            expect(el.querySelector('.ag-checkbox-label')!.getAttribute('aria-hidden')).toBe('true');
-            expect(el.querySelector('input')).toHaveAccessibleName(checkboxNames[i]);
-        });
+    function expectAccessibleCheckboxList(names: string[]) {
+        const items = listItems();
+        expect(items).toHaveLength(names.length);
+        const setSize = String(names.length);
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            expect(item.parentElement).toHaveAttribute('role', 'list');
+            expect(item).toHaveAttribute('role', 'listitem');
+            expect(item).toHaveAttribute('aria-posinset', String(i + 1));
+            expect(item).toHaveAttribute('aria-setsize', setSize);
+            expect(item).not.toHaveAttribute('tabindex');
+            expect(item).not.toHaveAttribute('aria-label');
+            expect(item).not.toHaveAttribute('aria-checked');
+            expect(item.querySelector('.ag-checkbox-label')).toHaveAttribute('aria-hidden', 'true');
+            expect(item.querySelector('input[type="checkbox"]')).toHaveAccessibleName(names[i]);
+        }
     }
 
     test('(Select All), values and blanks are each named by their text', async () => {
         const api = createGrid(rows('A', 'B', null));
         await ColumnFilterHarness.open(api, 'value');
 
-        expectNamedOnce(['(Select All)', '(Blanks)', 'A', 'B']);
+        expectAccessibleCheckboxList(['(Select All)', '(Blanks)', 'A', 'B']);
     });
 
     test('in Excel mode the names follow a mini filter search', async () => {
@@ -63,7 +71,15 @@ describe('Set Filter item accessible name', () => {
 
         await filter.miniFilterSearch('A');
 
-        expectNamedOnce(['(Select All Search Results)', 'Add current selection to filter', 'A']);
+        expectAccessibleCheckboxList(['(Select All Search Results)', 'Add current selection to filter', 'A']);
+    });
+
+    test('items keep their position in the current results when a mini filter reuses rows', async () => {
+        const api = createGrid(rows('A', 'B', 'C'));
+        const filter = await ColumnFilterHarness.open(api, 'value');
+
+        await filter.miniFilterSearch('A');
+        expectAccessibleCheckboxList(['(Select All)', 'A']);
     });
 
     test('a retained value takes its retained name and returns to its text', async () => {
@@ -73,11 +89,11 @@ describe('Set Filter item accessible name', () => {
 
         api.setGridOption('rowData', rows('A'));
         await asyncSetTimeout(0);
-        expectNamedOnce(['(Select All)', 'A', 'B, not in current data'], ['(Select All)', 'A', 'B']);
+        expectAccessibleCheckboxList(['(Select All)', 'A', 'B, not in current data']);
 
         api.setGridOption('rowData', rows('A', 'B'));
         await asyncSetTimeout(0);
-        expectNamedOnce(['(Select All)', 'A', 'B']);
+        expectAccessibleCheckboxList(['(Select All)', 'A', 'B']);
     });
 
     test('an item drawn by a cell renderer is named once by its checkbox', async () => {
@@ -86,7 +102,7 @@ describe('Set Filter item accessible name', () => {
         });
         await ColumnFilterHarness.open(api, 'value');
 
-        expectNamedOnce([null, null], ['(Select All)', 'A']);
+        expectAccessibleCheckboxList(['(Select All)', 'A']);
     });
 
     test('tree list items keep their own labelling', async () => {
@@ -96,7 +112,7 @@ describe('Set Filter item accessible name', () => {
         });
         await ColumnFilterHarness.open(api, 'value');
 
-        const items = options();
+        const items = listItems();
         expect(items.map((el) => el.getAttribute('aria-label'))).toEqual([
             '(Select All) Filter Value',
             'A Filter Value',

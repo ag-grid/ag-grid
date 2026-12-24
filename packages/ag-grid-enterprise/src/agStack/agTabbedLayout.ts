@@ -8,6 +8,7 @@ import type {
 } from 'ag-stack';
 import {
     AgTabGuardComp,
+    KeyCode,
     RefPlaceholder,
     _addManagedElementListeners,
     _clearElement,
@@ -24,9 +25,7 @@ import {
     _setAriaSelected,
 } from 'ag-stack';
 
-import { KeyCode } from 'ag-grid-community';
-
-import { findFocusableElementBeforeTabGuard, isTargetUnderManagedComponent } from '../misc/enterpriseFocusUtils';
+import { findFocusableElementBeforeTabGuard, isTargetUnderManagedComponent } from './agFocusUtils';
 import type { AgTabbedItem, AgTabbedLayoutParams } from './iTabbedLayout';
 
 interface TabbedItemWrapper<TContainerType extends string> {
@@ -52,6 +51,7 @@ function getTabbedLayoutTemplate<TComponentSelectorType extends string>(
     };
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgTabbedLayout<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,

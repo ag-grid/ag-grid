@@ -1,8 +1,12 @@
-import type { AgBeanCollection, BaseEvents, BaseProperties, ICommonSource, IPropertiesService } from 'ag-stack';
-import { AgTabGuardComp, _getActiveDomElement, _getTabOrderedElements } from 'ag-stack';
-
-import type { IComponent } from 'ag-grid-community';
-import { KeyCode } from 'ag-grid-community';
+import type {
+    AgBeanCollection,
+    BaseEvents,
+    BaseProperties,
+    ICommonSource,
+    IComponent,
+    IPropertiesService,
+} from 'ag-stack';
+import { AgTabGuardComp, KeyCode, _getActiveDomElement, _getTabOrderedElements } from 'ag-stack';
 
 import type { AgMenuItemComponent } from './agMenuItemComponent';
 

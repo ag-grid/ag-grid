@@ -1,13 +1,21 @@
-import type { AgAbstractBean, AgBeanCollection, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
+import type {
+    AgAbstractBean,
+    AgBeanCollection,
+    AgEvent,
+    BaseEvents,
+    BaseProperties,
+    IPropertiesService,
+    VerticalSection,
+} from 'ag-stack';
 
-import type { AgEvent, VerticalSection } from 'ag-grid-community';
-
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface VirtualListDragItem<R> {
     rowIndex: number;
     position: VerticalSection;
     component: R;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgVirtualListDragParams<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,

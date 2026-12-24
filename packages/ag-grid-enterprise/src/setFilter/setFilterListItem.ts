@@ -1,5 +1,6 @@
-import type { ITooltipFeature } from 'ag-stack';
+import type { ComponentInstanceClaim, ITooltipFeature } from 'ag-stack';
 import {
+    ComponentInstanceGuard,
     RefPlaceholder,
     _addManagedElementListeners,
     _getAriaLabelWithState,
@@ -17,8 +18,6 @@ import {
 import type {
     AgColumn,
     AgEvent,
-    ColDef,
-    ComponentInstanceClaim,
     ElementParams,
     FilterDisplayParams,
     GridCheckbox,
@@ -32,7 +31,6 @@ import type {
 import {
     AgCheckboxSelector,
     Component,
-    ComponentInstanceGuard,
     _addGridCommonParams,
     _createElement,
     _createIcon,
@@ -171,7 +169,7 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
 
         this.eCheckbox
             .setLabelEllipsis(true)
-            // A flat option carries the name, so the label is not read again; the checkbox stays named by it.
+            // aria-labelledby still names the checkbox while the hidden label prevents duplicate announcements
             .setLabelAriaHidden(!this.isTree)
             .setValue(this.isSelected, true)
             .setDisabled(!!this.params.readOnly)
@@ -200,7 +198,10 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
         }
 
         if (this.params.readOnly) {
-            // Don't add event listeners if we're read-only.
+            // disabled checkboxes cannot receive focus, so keep the row keyboard navigable
+            if (!this.isTree) {
+                this.focusWrapper.tabIndex = -1;
+            }
             return;
         }
 
@@ -254,7 +255,7 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     }
 
     public override getFocusableElement(): HTMLElement {
-        return this.focusWrapper;
+        return this.isTree || this.params.readOnly ? this.focusWrapper : this.eCheckbox.getInputElement();
     }
 
     private setupExpansion(): void {
@@ -312,6 +313,10 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     }
 
     private onCheckboxChanged(isSelected: boolean): void {
+        // clicking the label toggles the checkbox without focusing it
+        if (!this.isTree) {
+            this.eCheckbox.getInputElement().focus({ preventScroll: true });
+        }
         this.isSelected = isSelected;
 
         const event: SetFilterListItemSelectionChangedEvent = {
@@ -376,27 +381,24 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
         _setAriaDescribedBy(ariaEl, this.eCheckbox.getInputElement().id);
     }
 
-    /** The class and the aria label; the default tooltip reads `isMissing` when it is reset. */
     private applyMissing(): void {
         const isMissing = this.isMissing;
         this.toggleCss('ag-set-filter-item-missing', isMissing);
-        const ariaEl = this.getAriaElement();
-        if (this.isTree && (isMissing || !this.cellRendererComponent)) {
-            this.setupFixedAriaLabels(this.formattedValue);
-        } else if (this.isTree) {
-            // A tree item drawn by a renderer has no fixed label of its own, only the one saying it is missing.
-            _setAriaLabel(ariaEl, null);
-            _setAriaDescribedBy(ariaEl);
-        } else {
-            this.refreshFlatAriaLabel();
-        }
-    }
 
-    /** Named explicitly, as browsers differ on naming an option from content through its labelled checkbox. */
-    private refreshFlatAriaLabel(): void {
-        const content = this.labelContent;
-        const textLabel = typeof content === 'string' && content !== '' ? content : null;
-        _setAriaLabel(this.getAriaElement(), this.isMissing ? this.getMissingAriaLabel() : textLabel);
+        if (!this.isTree) {
+            this.eCheckbox.setInputAriaLabel(isMissing ? this.getMissingAriaLabel() : null);
+            return;
+        }
+
+        if (isMissing || !this.cellRendererComponent) {
+            this.setupFixedAriaLabels(this.formattedValue);
+            return;
+        }
+
+        // clear the missing-value label so the rendered content can name the tree item
+        const ariaElement = this.getAriaElement();
+        _setAriaLabel(ariaElement, null);
+        _setAriaDescribedBy(ariaElement);
     }
 
     /** The configured label replaces `ariaNotInCurrentData`, so the name holds the text shown. */
@@ -432,9 +434,10 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     }
 
     private refreshAriaChecked(): void {
-        const ariaEl = this.getAriaElement();
-
-        _setAriaChecked(ariaEl, this.eCheckbox.getValue());
+        if (!this.isTree) {
+            return;
+        }
+        _setAriaChecked(this.getAriaElement(), this.eCheckbox.getValue());
     }
 
     private refreshAriaExpanded(): void {
@@ -627,9 +630,6 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     private setCheckboxLabel(content: HTMLElement | string): void {
         this.labelContent = content;
         this.refreshCheckboxLabel();
-        if (!this.isTree) {
-            this.refreshFlatAriaLabel();
-        }
     }
 
     private refreshCheckboxLabel(): void {
@@ -659,9 +659,5 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
         this.pendingCellRendererClaim = undefined;
         this.beans.tooltipSourceSvc?.removeTooltip(this.focusWrapper);
         super.destroy();
-    }
-
-    public getComponentHolder(): ColDef {
-        return this.params.column.getColDef();
     }
 }

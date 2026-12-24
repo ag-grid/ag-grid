@@ -42,9 +42,9 @@ export class AggFuncService extends BeanStub implements NamedBean, IAggFuncServi
         funcMap.set('sum', aggSum);
         funcMap.set('first', aggFirst);
         funcMap.set('last', aggLast);
-        const getDateStringParser = this.getDateStringParser.bind(this);
-        funcMap.set('min', (params: IAggFuncParams) => aggMinMax(params, false, getDateStringParser));
-        funcMap.set('max', (params: IAggFuncParams) => aggMinMax(params, true, getDateStringParser));
+        const getDateStringToTime = this.getDateStringToTime.bind(this);
+        funcMap.set('min', (params: IAggFuncParams) => aggMinMax(params, false, getDateStringToTime));
+        funcMap.set('max', (params: IAggFuncParams) => aggMinMax(params, true, getDateStringToTime));
         funcMap.set('count', aggCount);
         funcMap.set('avg', aggAvg);
         for (const name of funcMap.keys()) {
@@ -54,8 +54,8 @@ export class AggFuncService extends BeanStub implements NamedBean, IAggFuncServi
         this.updateOrderedFuncNames();
     }
 
-    /** Returns the column's date parser when it holds date strings, otherwise `null` so strings are ignored. */
-    private getDateStringParser({ column }: IAggFuncParams): DateStringParser | null {
+    /** Returns the column's date string to time conversion, or `null` for other columns so strings are ignored. */
+    private getDateStringToTime({ column }: IAggFuncParams): DateStringToTime | null {
         const dataTypeSvc = this.beans.dataTypeSvc;
         const agColumn = column as AgColumn | undefined;
         if (!dataTypeSvc || !agColumn) {
@@ -65,7 +65,7 @@ export class AggFuncService extends BeanStub implements NamedBean, IAggFuncServi
         if (baseDataType !== 'dateString' && baseDataType !== 'dateTimeString') {
             return null;
         }
-        return dataTypeSvc.getDateParserFunction(agColumn);
+        return dataTypeSvc.getDateStringToTimeFunction(agColumn);
     }
 
     public getDefaultFuncLabel(fctName: DefaultAggFuncName): string {
@@ -173,24 +173,25 @@ function aggLast(params: IAggFuncParams): any {
     return params.values.length > 0 ? _last(params.values) : null;
 }
 
-type DateStringParser = (value: string | undefined) => Date | undefined;
+type DateStringToTime = (value: string) => number;
 
 /**
  * Shared implementation of `min` and `max`. Supports numbers and bigints, `Date` objects, and date strings when the
  * column's base data type is `dateString` or `dateTimeString`. Numeric values take precedence: if any are present, the
  * numeric result is returned. Otherwise, the earliest/latest valid date is returned as the original value (never a new
- * instance), so the result keeps the column's type and identity across re-aggregation.
+ * instance), so the result keeps the column's type and identity across re-aggregation. Date strings with a `Z` or UTC
+ * offset compare by instant, unless the column has a custom `dateParser`.
  */
 function aggMinMax(
     params: IAggFuncParams,
     isMax: boolean,
-    getDateStringParser: (params: IAggFuncParams) => DateStringParser | null
+    getDateStringToTime: (params: IAggFuncParams) => DateStringToTime | null
 ): number | bigint | Date | string | null {
     const { values } = params;
     let numberResult: number | bigint | null = null;
     let dateResult: Date | string | null = null;
     let dateResultTime = 0;
-    let dateStringParser: DateStringParser | null | undefined;
+    let dateStringToTime: DateStringToTime | null | undefined;
 
     // for optimum performance, we use a for loop here rather than calling any helper methods or using functional code
     for (let i = 0; i < values.length; i++) {
@@ -212,13 +213,13 @@ function aggMinMax(
             time = value.getTime();
         } else if (typeof value === 'string') {
             // resolved lazily, so columns without string values never pay for the data type lookup
-            if (dateStringParser === undefined) {
-                dateStringParser = getDateStringParser(params);
+            if (dateStringToTime === undefined) {
+                dateStringToTime = getDateStringToTime(params);
             }
-            if (!dateStringParser) {
+            if (!dateStringToTime) {
                 continue;
             }
-            time = dateStringParser(value)?.getTime() ?? Number.NaN;
+            time = dateStringToTime(value);
         } else {
             continue;
         }

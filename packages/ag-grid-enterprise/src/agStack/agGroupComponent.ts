@@ -3,12 +3,14 @@ import type {
     AgBeanCollection,
     AgComponentSelector,
     AgElementParams,
+    AgEvent,
     BaseEvents,
     BaseProperties,
     IPropertiesService,
 } from 'ag-stack';
 import {
     AgAbstractComponent,
+    KeyCode,
     RefPlaceholder,
     _addManagedElementListeners,
     _addSpaceKeyAction,
@@ -22,8 +24,8 @@ import {
     _setDisplayed,
 } from 'ag-stack';
 
-import type { AgCheckbox, AgEvent, _AgWidgetSelectorType } from 'ag-grid-community';
-import { AgCheckboxSelector, AgToggleButton, KeyCode } from 'ag-grid-community';
+import type { AgCheckbox, _AgWidgetSelectorType } from 'ag-grid-community';
+import { AgCheckboxSelector, AgToggleButton } from 'ag-grid-community';
 
 import agGroupComponentCSS from './agGroupComponent.css';
 
@@ -31,6 +33,7 @@ type GroupItem<TBeanCollection> = AgBaseComponent<TBeanCollection> | HTMLElement
 type Align = 'start' | 'end' | 'center' | 'stretch';
 type GroupDirection = 'horizontal' | 'vertical';
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgGroupComponentParams<TBeanCollection> {
     title?: string;
     enabled?: boolean;
@@ -85,6 +88,7 @@ function getAgGroupComponentTemplate<TBeanCollection>(
     };
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgGroupComponent<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,
@@ -710,6 +714,7 @@ class DefaultTitleBar<
     }
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const AgGroupComponentSelector: AgComponentSelector<_AgWidgetSelectorType> = {
     selector: 'AG-GROUP-COMPONENT',
     component: AgGroupComponent,

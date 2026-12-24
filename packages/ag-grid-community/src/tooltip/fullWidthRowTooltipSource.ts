@@ -10,7 +10,8 @@ export class FullWidthRowTooltipSource extends TextTooltipSource {
         private readonly eGui: HTMLElement,
         protected readonly rowNode: RowNode,
         public rendererValue: string | undefined,
-        public rendererShouldDisplay: (() => boolean) | undefined
+        public rendererShouldDisplay: (() => boolean) | undefined,
+        private readonly truncationChecks: ReadonlyMap<HTMLElement, () => boolean | undefined>
     ) {
         super(beans);
     }
@@ -21,11 +22,6 @@ export class FullWidthRowTooltipSource extends TextTooltipSource {
 
     public getLocation(): TooltipLocation {
         return 'fullWidthRow';
-    }
-
-    /** A renderer's text cannot be measured, so a truncation mode treats it as unmeasured. */
-    public getTextElement(): HTMLElement | undefined {
-        return undefined;
     }
 
     public getTooltip(): ResolvedTooltip {
@@ -45,5 +41,9 @@ export class FullWidthRowTooltipSource extends TextTooltipSource {
             node: rowNode,
             data: rowNode.data,
         };
+    }
+
+    protected override isTextTruncated(): boolean | undefined {
+        return this.truncationChecks.get(this.getGui())?.();
     }
 }

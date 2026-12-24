@@ -2,6 +2,7 @@ import type {
     CellClassParams,
     GridApi,
     GridOptions,
+    GroupCellRendererUserParams,
     ICellRendererParams,
     IRowNode,
     RefreshCellsParams,
@@ -103,7 +104,7 @@ const gridOptions: GridOptions<IFile> = {
         cellRendererParams: {
             suppressCount: true,
             innerRenderer: FileCellRenderer,
-        },
+        } as GroupCellRendererUserParams,
         cellClassRules: {
             'hover-over': (params) => {
                 return params.node === potentialParent;

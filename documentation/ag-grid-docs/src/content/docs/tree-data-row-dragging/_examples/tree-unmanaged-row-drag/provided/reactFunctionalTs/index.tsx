@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import {
     ClientSideRowModelApiModule,
     ClientSideRowModelModule,
+    type GroupCellRendererUserParams,
     RowDragModule,
     enableDevValidations,
 } from 'ag-grid-community';
@@ -40,7 +41,7 @@ const STATIC_GRID_OPTIONS: GridOptions<IFile> = {
         rowDrag: true,
         headerName: 'Files',
         minWidth: 300,
-        cellRendererParams: { suppressCount: true, innerRenderer: FileCellRenderer },
+        cellRendererParams: { suppressCount: true, innerRenderer: FileCellRenderer } as GroupCellRendererUserParams,
     },
     defaultColDef: { flex: 1 },
     groupDefaultExpanded: -1,

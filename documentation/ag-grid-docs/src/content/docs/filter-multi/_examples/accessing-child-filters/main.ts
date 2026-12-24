@@ -3,7 +3,7 @@ import type {
     GridApi,
     GridOptions,
     IMultiFilter,
-    IMultiFilterParams,
+    MultiFilterUserParams,
     SetFilterUi,
 } from 'ag-grid-community';
 import {
@@ -53,7 +53,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                     },
                 ],
                 buttons: ['apply', 'clear'],
-            } as IMultiFilterParams & FilterWrapperParams,
+            } as MultiFilterUserParams & FilterWrapperParams,
         },
     ],
     defaultColDef: {

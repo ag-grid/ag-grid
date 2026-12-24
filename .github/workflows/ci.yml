@@ -249,7 +249,7 @@ jobs:
           case " $affected " in *" ag-grid-community "*) unit_projects="$unit_projects --project=ag-grid-community";; esac
           case " $affected " in *" ag-grid-enterprise "*) unit_projects="$unit_projects --project=ag-grid-enterprise";; esac
           case " $affected " in *" @ag-grid-community/locale "*) unit_projects="$unit_projects --project=locale";; esac
-          case " $affected " in *" ag-behavioural-testing "*) unit_projects="$unit_projects --project=behavioural --project=behavioural-isolated";; esac
+          case " $affected " in *" ag-behavioural-testing "*) unit_projects="$unit_projects --project=behavioural --project=behavioural-isolated --project=behavioural-timezone";; esac
           echo "unit_projects=${unit_projects# }" >> $GITHUB_OUTPUT
           echo "Affected unit vitest projects: ${unit_projects:-<none>}"
 
@@ -806,7 +806,7 @@ jobs:
         uses: ./.github/actions/snapshot-branch
         with:
           path: testing/*-package-tests/e2e/*-snapshots/
-          source_branch: ${{ github.head_ref || 'latest' }}
+          source_branch: ${{ github.head_ref || github.ref_name }}
           branch: ${{ needs.init.outputs.snapshot_branch }}
           type: ${{ matrix.framework }}-package-tests:test:package
 

@@ -1,7 +1,7 @@
 {
   "name": "ag-grid-vue3",
   "description": "AG Grid Vue 3 Component",
-  "version": "37.0.0-beta.20261222.125",
+  "version": "37.0.0-beta.20261223.1553",
   "author": "AG Grid <info@ag-grid.com>",
   "license": "MIT",
   "files": [
@@ -44,8 +44,8 @@
     "build-only:watch": "vite build --watch"
   },
   "dependencies": {
-    "ag-charts-types": "15.0.0-beta.20261222",
-    "ag-grid-community": "37.0.0-beta.20261222.125"
+    "ag-charts-types": "15.0.0-beta.20261222.1257",
+    "ag-grid-community": "37.0.0-beta.20261223.1553"
   },
   "devDependencies": {
     "@tsconfig/node20": "^20.1.10",

@@ -550,7 +550,7 @@ describe('ag-grid formulas general behaviour', () => {
 
             await gridRows.check(`
             ROOT id:ROOT_NODE_ID
-            └── LEAF id:dates row-number:"1" today:"${todayIso}" now:"${nowIso}"
+            └── LEAF id:dates row-number:"1" today:"2024-05-17" now:"2024-05-17"
         `);
 
             expect(todayIso).toBe(expectedToday.toISOString());

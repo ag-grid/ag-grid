@@ -16,11 +16,15 @@ export class SetFilterListItemTooltipSource extends _TextTooltipSource {
         return this.eGui;
     }
 
+    public getAriaElement(): HTMLElement {
+        return this.item.getFocusableElement();
+    }
+
     public getLocation(): 'setFilterValue' {
         return 'setFilterValue';
     }
 
-    public getTextElement(): HTMLElement | undefined {
+    public override getTextElement(): HTMLElement | undefined {
         return this.item.getTooltipTextElement();
     }
 

@@ -1,4 +1,4 @@
-import type { ColDef, ColGroupDef, GridOptions } from 'ag-grid-community';
+import type { ColDef, ColGroupDef, ColumnsToolPanelUserParams, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { ColumnsToolPanelModule } from 'ag-grid-enterprise';
 
@@ -56,7 +56,7 @@ const gridOptions: GridOptions = {
                         columnIcon: '●',
                         columnGroupIcon: '◆',
                     },
-                },
+                } as ColumnsToolPanelUserParams,
             },
         ],
         defaultToolPanel: 'columns',

@@ -3,8 +3,8 @@ import type {
     GridApi,
     GridOptions,
     ICellRendererParams,
-    ISetFilterParams,
     SetFilterHandler,
+    SetFilterUserParams,
 } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { ColumnMenuModule, ContextMenuModule, FiltersToolPanelModule, SetFilterModule } from 'ag-grid-enterprise';
@@ -35,7 +35,7 @@ const gridOptions: GridOptions = {
             filterParams: {
                 caseSensitive: false,
                 cellRenderer: colourCellRenderer,
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
         },
         {
             headerName: 'Case-Sensitive Values',
@@ -44,7 +44,7 @@ const gridOptions: GridOptions = {
             filterParams: {
                 caseSensitive: true,
                 cellRenderer: colourCellRenderer,
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
         },
     ],
     defaultColDef: {

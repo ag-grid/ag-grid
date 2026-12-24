@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { CheckboxCellRendererUserParams, GridApi, GridOptions } from 'ag-grid-community';
 import {
     CheckboxEditorModule,
     ClientSideRowModelModule,
@@ -59,7 +59,12 @@ const gridOptions: GridOptions<IOlympicDataTypes> = {
         { field: 'athlete' },
         { field: 'age', minWidth: 100 },
         { field: 'hasGold', minWidth: 100, headerName: 'Gold' },
-        { field: 'hasSilver', minWidth: 100, headerName: 'Silver', cellRendererParams: { disabled: true } },
+        {
+            field: 'hasSilver',
+            minWidth: 100,
+            headerName: 'Silver',
+            cellRendererParams: { disabled: true } as CheckboxCellRendererUserParams,
+        },
         { field: 'dateObject', headerName: 'Date' },
         { field: 'date', headerName: 'Date (String)' },
         { field: 'dateTime', headerName: 'DateTime', cellDataType: 'dateTime', minWidth: 250 },

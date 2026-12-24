@@ -1,7 +1,7 @@
 import React, { StrictMode, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import type { ColDef, RowSelectionOptions, StatusPanelDef } from 'ag-grid-community';
+import type { AggregationStatusPanelUserParams, ColDef, RowSelectionOptions, StatusPanelDef } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     EventApiModule,
@@ -88,7 +88,7 @@ const GridExample = () => {
                     statusPanel: 'agAggregationComponent',
                     statusPanelParams: {
                         aggFuncs: ['count', 'sum'],
-                    },
+                    } as AggregationStatusPanelUserParams,
                 },
             ],
         };

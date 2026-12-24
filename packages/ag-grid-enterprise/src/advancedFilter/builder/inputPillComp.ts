@@ -38,6 +38,8 @@ const inputComponentDescriptors: {
     dateTimeString: [AgInputDateField, (i: GridInputDateField) => i.setIncludeTime(true)],
 };
 
+const DATE_WITH_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d/;
+
 export class InputPillComp extends PillComp<InputPillCompEvent> {
     private eEditor: GridInputTextField | undefined;
     /** What the editor opened with, so closing it untouched is not read back as an edit. */
@@ -105,7 +107,9 @@ export class InputPillComp extends PillComp<InputPillCompEvent> {
     private createEditorComp(): GridInputTextField {
         // An operand edited as displayed is text no typed input would keep, so it is edited as text.
         const type = this.params.editValueFormatter ? 'text' : this.params.type;
-        const [Comp, postConstruct] = inputComponentDescriptors[type];
+        // A date-only input blanks a value holding a time.
+        const hasTime = (type === 'date' || type === 'dateString') && DATE_WITH_TIME.test(this.value);
+        const [Comp, postConstruct] = inputComponentDescriptors[hasTime ? 'dateTime' : type];
         // eslint-disable-next-line sonarjs/new-operator-misuse -- false positive: Comp is a class constructor from inputComponentDescriptors
         const instance = this.createBean(new Comp());
         postConstruct?.(instance);

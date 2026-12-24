@@ -13,7 +13,8 @@ import type {
     TabToNextGridContainerParams,
     TabToNextHeaderParams,
 } from 'ag-grid-community';
-import { PaginationModule, getGridElement } from 'ag-grid-community';
+import { PaginationModule, TextEditorModule, getGridElement } from 'ag-grid-community';
+import { AdvancedFilterModule } from 'ag-grid-enterprise';
 
 interface RowData {
     athlete: string;
@@ -229,6 +230,42 @@ describe('Focus Overrides', () => {
             └── LEAF id:2 athlete:"C" country:"PT" sport:"S3"
         `);
     });
+
+    test.each([undefined, 'singleCell', 'fullRow'] as const)(
+        'Shift+Tab to the Advanced Filter remembers the requested column (edit type: %s)',
+        async (editType) => {
+            const tabToNextCell = vi.fn(({ api }: TabToNextCellParams<RowData>) => ({
+                rowIndex: -1,
+                rowPinned: null,
+                column: api.getColumn('country')!,
+            }));
+            const api = gridsManager.createGrid<RowData>(
+                'myGrid',
+                {
+                    columnDefs,
+                    rowData,
+                    enableAdvancedFilter: true,
+                    editType,
+                    defaultColDef: { editable: true },
+                    tabToNextCell,
+                },
+                { modules: [AdvancedFilterModule, TextEditorModule] }
+            );
+            api.setFocusedCell(1, 'athlete');
+            if (editType) {
+                api.startEditingCell({ rowIndex: 1, colKey: 'athlete' });
+                expect(api.getCellEditorInstances().length).toBeGreaterThan(0);
+            }
+
+            await userEvent.setup().tab({ shift: true });
+            expect(document.activeElement).toHaveClass('ag-advanced-filter');
+            expect(api.getCellEditorInstances()).toHaveLength(0);
+            expect(tabToNextCell).toHaveBeenCalledTimes(1);
+
+            dispatchKeyDown('ArrowDown');
+            expect(document.activeElement?.closest('.ag-cell')?.getAttribute('col-id')).toBe('country');
+        }
+    );
 
     describe('tabToNextCell returning false', () => {
         let tabDefaultPrevented: boolean[];

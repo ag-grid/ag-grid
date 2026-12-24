@@ -1,7 +1,5 @@
-import type { AgBeanCollection, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
+import type { AgBeanCollection, BaseEvents, BaseProperties, IMenuItem, IPropertiesService } from 'ag-stack';
 import { AgAbstractComponent, _createAgElement, _isNodeOrElement, _setAriaChecked, _setAriaExpanded } from 'ag-stack';
-
-import type { IMenuItem } from 'ag-grid-community';
 
 import type { AgMenuItemParams } from './agMenuItemComponent';
 
@@ -10,6 +8,7 @@ interface AgMenuItemRendererParams {
     isCompact?: boolean;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgMenuItemRenderer<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,

@@ -49,7 +49,7 @@ const gridOptions = {
             cellEditor: 'agSelectCellEditor',
             cellEditorParams: {
                 values: extractKeys(carMappings)
-            },
+            } as SelectCellEditorUserParams,
             // convert code to value
             valueFormatter: params => {
                 return lookupValue(carMappings, params.value);
@@ -69,11 +69,11 @@ When editing using Cell Editors it's important to ensure the underlying data is 
 
 When using the `TextCellEditor` with a `valueFormatter`, you may want to display the formatted text rather than the code when editing. In this case you should also include the `useFormatter` property as follows:
 
-```js
+```ts
 cellEditor: 'agTextCellEditor',
 cellEditorParams: {
     useFormatter: true
-}
+} as TextCellEditorUserParams
 ```
 
 ### Example: Value Handlers
@@ -109,7 +109,7 @@ const gridOptions = {
             cellEditor: 'agSelectCellEditor',
             cellEditorParams: {
                values: extractKeys(carMappings)
-            },
+            } as SelectCellEditorUserParams,
             refData: carMappings
         }
     ]
