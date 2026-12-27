@@ -1,15 +1,15 @@
 {
   "name": "ag-grid-module-size-bundlers",
   "private": true,
-  "version": "37.0.0-beta.20261223.1553",
+  "version": "37.0.0-beta.20261227.2027",
   "type": "module",
   "scripts": {
     "module-combinations": "tsx run.ts"
   },
   "dependencies": {
-    "ag-grid-community": "37.0.0-beta.20261223.1553",
-    "ag-grid-enterprise": "37.0.0-beta.20261223.1553",
-    "ag-grid-react": "37.0.0-beta.20261223.1553",
+    "ag-grid-community": "37.0.0-beta.20261227.2027",
+    "ag-grid-enterprise": "37.0.0-beta.20261227.2027",
+    "ag-grid-react": "37.0.0-beta.20261227.2027",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
