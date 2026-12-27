@@ -4924,6 +4924,88 @@ ignore:
             Used in build & dev - not included in final production build
         expires: '2027-03-02T00:00:00.000Z'
         created: 2026-12-13T01:40:51.292Z
+  SNYK-JS-AXIOS-24337958:
+    - '@axe-core/cli@4.13.0 > chromedriver@154.0.0 > axios@1.20.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+    - 'rulesync@8.8.1 > fastmcp@3.34.0 > mcp-proxy@6.7.21 > pipenet@1.4.0 > axios@1.20.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+  SNYK-JS-AXIOS-24337965:
+    - '@axe-core/cli@4.13.0 > chromedriver@154.0.0 > axios@1.20.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+    - 'rulesync@8.8.1 > fastmcp@3.34.0 > mcp-proxy@6.7.21 > pipenet@1.4.0 > axios@1.20.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+  SNYK-JS-AXIOS-24389593:
+    - '@axe-core/cli@4.13.0 > chromedriver@154.0.0 > axios@1.20.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+    - 'rulesync@8.8.1 > fastmcp@3.34.0 > mcp-proxy@6.7.21 > pipenet@1.4.0 > axios@1.20.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+  SNYK-JS-AXIOS-24389584:
+    - '@axe-core/cli@4.13.0 > chromedriver@154.0.0 > axios@1.20.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+    - 'rulesync@8.8.1 > fastmcp@3.34.0 > mcp-proxy@6.7.21 > pipenet@1.4.0 > axios@1.20.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+  SNYK-JS-HONO-24357229:
+    - 'rulesync@8.8.1 > @modelcontextprotocol/sdk@1.27.1 > hono@4.13.5':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+    - 'rulesync@8.8.1 > fastmcp@3.34.0 > hono@4.13.5':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+    - 'rulesync@8.8.1 > fastmcp@3.34.0 > @modelcontextprotocol/sdk@1.26.0 > hono@4.13.5':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+  SNYK-JS-AXIOS-24389596:
+    - '@axe-core/cli@4.13.0 > chromedriver@154.0.0 > axios@1.20.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+    - 'rulesync@8.8.1 > fastmcp@3.34.0 > mcp-proxy@6.7.21 > pipenet@1.4.0 > axios@1.20.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+  SNYK-JS-AXIOS-24427176:
+    - '@axe-core/cli@4.13.0 > chromedriver@154.0.0 > axios@1.20.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+    - 'rulesync@8.8.1 > fastmcp@3.34.0 > mcp-proxy@6.7.21 > pipenet@1.4.0 > axios@1.20.0':
+        reason: >-
+            Used in build & dev - not included in final production build
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
 patch: {}
 
 # Snyk Code (SAST) exclusion.
