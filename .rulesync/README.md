@@ -118,7 +118,7 @@ Rules load automatically when you edit files matching their glob patterns.
 
 | Rule            | Activates on                                        | Description                                  |
 | --------------- | --------------------------------------------------- | -------------------------------------------- |
-| 🟢 `docs-pages` | `documentation/**/*.mdoc`, `documentation/**/*.md`  | Creating and maintaining documentation pages |
+| 🟢 `docs-pages` | `documentation/**/*.mdoc`                           | Creating and maintaining documentation pages |
 | 🟢 `examples`   | `documentation/**/_examples/**/*`                   | Working with examples in AG Grid             |
 
 ---
