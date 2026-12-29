@@ -272,9 +272,17 @@ export class SortService extends BeanStub implements NamedBean {
             this.setTargetSort(column, sortDef, multiSort, source, index);
             return;
         }
-        this.setTargetSort(target, sortDef, multiSort, source);
-        // a cycle index is a position in the clicked column's `sortingOrder`, so the clicked column keeps it
-        column.sortCycleIndex = index;
+        const syncSvc = this.beans.syncSvc;
+        syncSvc.beginUpdate(source);
+        try {
+            this.setTargetSort(target, sortDef, multiSort, source);
+            // a cycle index is a position in the clicked column's `sortingOrder`, so the clicked column keeps it
+            column.sortCycleIndex = index;
+            // the clicked header shows the sort it changed, so `sortChanged` lists it
+            this.reportSortChanges(source, [column]);
+        } finally {
+            syncSvc.endUpdate();
+        }
     }
 
     public progressSortFromEvent(column: AgColumn, event: MouseEvent | KeyboardEvent): void {
@@ -341,6 +349,12 @@ export class SortService extends BeanStub implements NamedBean {
             }
             // a group column's sort is newer than its sources', which then have it
             this.setColSort(column, sortDef, source, cycleIndex);
+            if (column.showRowGroup && !hasOwnData(column)) {
+                // the sorts of the row grouped columns it sorts are superseded, so clearing it leaves them unsorted
+                for (let i = 1, len = columnsToUpdate.length; i < len; ++i) {
+                    this.setColSort(columnsToUpdate[i], getSortDefFromInput(), source);
+                }
+            }
 
             const doingMultiSort = (multiSort || gos.get('alwaysMultiSort')) && !gos.get('suppressMultiSort');
             const updatedColumns = doingMultiSort

@@ -455,6 +455,15 @@ describe('sort numbers shown in headers and the sortIndex column state reports',
             });
         }
 
+        test('a click on the second lists it in sortChanged, its header showing the sort it changed', async () => {
+            const api = await create({ columnDefs: unsorted(customCols()), groupDisplayType: 'custom' });
+            await click(api, 'countryB');
+            const listed: string[][] = [];
+            api.addEventListener('sortChanged', (e) => listed.push((e.columns ?? []).map((c) => c.getColId())));
+            await click(api, 'countryA');
+            expect(listed.map((ids) => ids.sort())).toEqual([['country', 'countryA', 'countryB']]);
+        });
+
         test("a click on the second follows its own sortingOrder, not the first's", async () => {
             const columnDefs = unsorted(customCols()).map((col) =>
                 col.colId === 'countryA' ? { ...col, sortingOrder: ['asc', null] as ColDef['sortingOrder'] } : col
@@ -542,6 +551,25 @@ describe('sort numbers shown in headers and the sortIndex column state reports',
                     await click(api, 'all', true);
                     expect(headers(api)).toEqual([...inOrder('All↑2', 'One↑2'), 'Sport↑1']);
                     expect(state(api).filter((s) => s.startsWith('one'))).toEqual([]);
+                });
+
+                test('a Shift+click clearing the narrower one clears the sort its row group had before', async () => {
+                    const api = await createBoth();
+                    if (groupFirst) {
+                        await click(api, 'one');
+                        await clickPill(api, 'Country', true);
+                        expect(headers(api)).toEqual(inOrder('All↕', 'One↓'));
+                    } else {
+                        await clickPill(api, 'Country');
+                        await clickPill(api, 'Year', true);
+                        await clickPill(api, 'Country', true);
+                        expect(headers(api)).toEqual(inOrder('All↕1', 'One↓2'));
+                    }
+
+                    await click(api, 'one', true);
+                    expect(headers(api).filter((h) => h.startsWith('One'))).toEqual([]);
+                    expect(state(api).filter((s) => s.startsWith('country') || s.startsWith('one'))).toEqual([]);
+                    expect(groupKeys(api)).toEqual(['Ireland', 'Spain']);
                 });
             });
         }
