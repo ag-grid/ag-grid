@@ -14,6 +14,12 @@ export function trackFileGrids(creatorClass: typeof GridCoreCreator): void {
     const create = creatorClass.prototype.create;
     creatorClass.prototype.create = function (this: GridCoreCreator, ...args: Parameters<typeof create>): GridApi {
         const api = create.apply(this, args);
+        // Let go of the destroyed ones now, not at the file's end: each holds its beans and DOM.
+        for (const other of fileGrids) {
+            if (other.isDestroyed()) {
+                fileGrids.delete(other);
+            }
+        }
         // Undefined when creation aborts.
         if (api) {
             fileGrids.add(api);
