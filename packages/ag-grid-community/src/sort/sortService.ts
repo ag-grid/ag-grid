@@ -268,8 +268,13 @@ export class SortService extends BeanStub implements NamedBean {
     public progressSort(column: AgColumn, multiSort: boolean, source: ColumnEventType): void {
         const target = this.getSortTarget(column);
         const { sortDef, index } = this.getNextCycleSort(column, target);
-        // a cycle index is a position in the clicked column's `sortingOrder`, so only that column keeps it
-        this.setTargetSort(target, sortDef, multiSort, source, target === column ? index : undefined);
+        if (target === column) {
+            this.setTargetSort(column, sortDef, multiSort, source, index);
+            return;
+        }
+        this.setTargetSort(target, sortDef, multiSort, source);
+        // a cycle index is a position in the clicked column's `sortingOrder`, so the clicked column keeps it
+        column.sortCycleIndex = index;
     }
 
     public progressSortFromEvent(column: AgColumn, event: MouseEvent | KeyboardEvent): void {
@@ -588,8 +593,9 @@ export class SortService extends BeanStub implements NamedBean {
 
     /** The sort a click on `column` gives `target`, the column it changes: the next in `column`'s `sortingOrder`. */
     private getNextCycleSort(column: AgColumn, target: AgColumn): { sortDef: SortDef; index: number } {
-        const cycleIndex = target === column ? column.sortCycleIndex : 0;
-        return this.getNextSortDefAndIndex(column, this.getStoredSortDef(target), cycleIndex);
+        // a redirected click advances the sort the header shows, that of its first row grouped column
+        const shown = target === column ? column : this.beans.showRowGroupCols!.getSortSources(column)![0];
+        return this.getNextSortDefAndIndex(column, this.getStoredSortDef(shown), column.sortCycleIndex);
     }
 
     /** The sort owner's stored sort, so a hidden group sort still sets the next click; `null` when unsorted. */
@@ -600,7 +606,7 @@ export class SortService extends BeanStub implements NamedBean {
 
     /** Next `sortingOrder` entry and its index. The scan starts at `cachedIndex` when that is a valid
      *  position, so a repeated entry resolves to the one the last click landed on rather than always to
-     *  its first occurrence. */
+     *  its first occurrence; with no match from there, it scans from the start. */
     private getNextSortDefAndIndex(
         column: AgColumn,
         currentSortDef: SortDef | null,
@@ -611,10 +617,12 @@ export class SortService extends BeanStub implements NamedBean {
         if (len === 0) {
             return { sortDef: getSortDefFromInput(), index: 0 };
         }
+        const start = cachedIndex < len ? cachedIndex : 0;
         let current = -1;
-        for (let i = cachedIndex < len ? cachedIndex : 0; i < len; ++i) {
-            if (areSortDefsEqual(sortingOrder[i], currentSortDef)) {
-                current = i;
+        for (let i = 0; i < len; ++i) {
+            const at = (start + i) % len;
+            if (areSortDefsEqual(sortingOrder[at], currentSortDef)) {
+                current = at;
                 break;
             }
         }

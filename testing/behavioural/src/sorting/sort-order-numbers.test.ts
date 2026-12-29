@@ -468,6 +468,37 @@ describe('sort numbers shown in headers and the sortIndex column state reports',
             expect(state(api)).toEqual([]);
         });
 
+        test("a click on the second keeps its place in its own sortingOrder's repeated entries", async () => {
+            const columnDefs = unsorted(customCols()).map((col) =>
+                col.colId === 'countryA'
+                    ? { ...col, sortingOrder: ['asc', 'desc', 'asc', null] as ColDef['sortingOrder'] }
+                    : col
+            );
+            const api = await create({ columnDefs, groupDisplayType: 'custom' });
+            await click(api, 'countryB');
+            await click(api, 'countryA');
+            expect(headers(api)).toEqual(['Country A↓', 'Country B↓']);
+            await click(api, 'countryA');
+            expect(headers(api)).toEqual(['Country A↑', 'Country B↑']);
+            await click(api, 'countryA');
+            expect(headers(api)).toEqual([]);
+            expect(state(api)).toEqual([]);
+        });
+
+        test('a click on the second advances the sort it shows when its row grouped column overrides the first', async () => {
+            const api = await create({ columnDefs: unsorted(customCols()), groupDisplayType: 'custom' });
+            api.applyColumnState({
+                state: [
+                    { colId: 'countryB', sort: 'asc' },
+                    { colId: 'country', sort: 'desc' },
+                ],
+            });
+            await asyncSetTimeout(0);
+            expect(headers(api)).toEqual(['Country A↓', 'Country B↓']);
+            await click(api, 'countryA');
+            expect(headers(api)).toEqual([]);
+        });
+
         for (const groupFirst of [true, false]) {
             describe(`a column showing every row group ${groupFirst ? 'before' : 'after'} one showing the first`, () => {
                 const createBoth = () => {
