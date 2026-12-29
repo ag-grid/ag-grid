@@ -234,10 +234,11 @@ export class ShowRowGroupColsService extends BeanStub implements NamedBean, ISho
         return idx;
     }
 
-    /** The group column a sorted column ranks with: the one whose sort it has, else the first showing it. */
+    /** The group column a sorted column ranks with: the one whose sort it has, else the one holding its sort. */
     private getSortGroupCol(col: AgColumn): AgColumn {
-        const owner = this.beans.sortSvc.getSortOwner(col);
-        return owner !== col ? owner : (this.groupColsBySource.get(col)?.[0] ?? col);
+        const sortSvc = this.beans.sortSvc;
+        const owner = sortSvc.getSortOwner(col);
+        return owner !== col ? owner : (sortSvc.getSortGroupCol(col) ?? col);
     }
 }
 

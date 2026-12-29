@@ -145,7 +145,9 @@ export class GridChanges {
 
     public pivotModeChanged(): void {
         this.rowChanges.pivotMode = true;
-        this.headerChanges.displayNames = true;
+        const headerChanges = this.headerChanges;
+        headerChanges.displayNames = true;
+        headerChanges.sort = true; // the sort numbers count the sorts the mode applies
         this.columnState = true;
     }
 
