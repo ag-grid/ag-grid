@@ -485,19 +485,23 @@ describe('sort numbers shown in headers and the sortIndex column state reports',
             expect(state(api)).toEqual([]);
         });
 
-        test('a click on the second advances the sort it shows when its row grouped column overrides the first', async () => {
-            const api = await create({ columnDefs: unsorted(customCols()), groupDisplayType: 'custom' });
-            api.applyColumnState({
-                state: [
-                    { colId: 'countryB', sort: 'asc' },
-                    { colId: 'country', sort: 'desc' },
-                ],
+        for (const shiftKey of [false, true]) {
+            test(`a ${shiftKey ? 'Shift+' : ''}click on the second advances the sort it shows when its row grouped column overrides the first`, async () => {
+                const api = await create({ columnDefs: unsorted(customCols()), groupDisplayType: 'custom' });
+                api.applyColumnState({
+                    state: [
+                        { colId: 'countryB', sort: 'asc' },
+                        { colId: 'country', sort: 'desc' },
+                        { colId: 'athlete', sort: 'asc' },
+                    ],
+                });
+                await asyncSetTimeout(0);
+                expect(headers(api)).toEqual(['Country A↓1', 'Country B↓1', 'Athlete↑2']);
+                await click(api, 'countryA', shiftKey);
+                expect(headers(api)).toEqual(shiftKey ? ['Athlete↑'] : []);
+                expect(state(api)).toEqual(shiftKey ? ['athlete:asc:0'] : []);
             });
-            await asyncSetTimeout(0);
-            expect(headers(api)).toEqual(['Country A↓', 'Country B↓']);
-            await click(api, 'countryA');
-            expect(headers(api)).toEqual([]);
-        });
+        }
 
         for (const groupFirst of [true, false]) {
             describe(`a column showing every row group ${groupFirst ? 'before' : 'after'} one showing the first`, () => {

@@ -362,7 +362,8 @@ export class SortService extends BeanStub implements NamedBean {
         }
     }
 
-    /** Clears the sorts of the other group columns showing only columns the group column `column` sorts. */
+    /** Clears the sorts of the other group columns showing only columns the group column `column` sorts.
+     *  Unsorted ones are cleared too, so a sort their row grouped columns had before this one stays superseded. */
     private clearSharedGroupSorts(column: AgColumn, source: ColumnEventType): AgColumn[] {
         const cleared: AgColumn[] = [];
         const showRowGroupCols = this.beans.showRowGroupCols;
@@ -373,12 +374,13 @@ export class SortService extends BeanStub implements NamedBean {
                 const col = groupCols[j];
                 if (
                     col !== column &&
-                    col.sortDef.direction &&
                     !hasOwnData(col) &&
                     showRowGroupCols!.getSortSources(col)!.length <= sources!.length
                 ) {
+                    if (col.sortDef.direction) {
+                        cleared.push(col);
+                    }
                     this.setColSort(col, getSortDefFromInput(), source);
-                    cleared.push(col);
                 }
             }
         }
