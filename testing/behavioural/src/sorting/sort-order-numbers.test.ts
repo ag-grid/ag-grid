@@ -455,6 +455,19 @@ describe('sort numbers shown in headers and the sortIndex column state reports',
             });
         }
 
+        test("a click on the second follows its own sortingOrder, not the first's", async () => {
+            const columnDefs = unsorted(customCols()).map((col) =>
+                col.colId === 'countryA' ? { ...col, sortingOrder: ['asc', null] as ColDef['sortingOrder'] } : col
+            );
+            const api = await create({ columnDefs, groupDisplayType: 'custom' });
+            await click(api, 'countryB');
+            expect(headers(api)).toEqual(['Country A↑', 'Country B↑']);
+            // Country A skips descending, so its click after the ascending sort clears it
+            await click(api, 'countryA');
+            expect(headers(api)).toEqual([]);
+            expect(state(api)).toEqual([]);
+        });
+
         for (const groupFirst of [true, false]) {
             describe(`a column showing every row group ${groupFirst ? 'before' : 'after'} one showing the first`, () => {
                 const createBoth = () => {

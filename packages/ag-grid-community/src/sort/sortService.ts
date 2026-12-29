@@ -266,13 +266,10 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     public progressSort(column: AgColumn, multiSort: boolean, source: ColumnEventType): void {
-        column = this.getSortTarget(column);
-        const { sortDef, index } = this.getNextSortDefAndIndex(
-            column,
-            this.getStoredSortDef(column),
-            column.sortCycleIndex
-        );
-        this.setTargetSort(column, sortDef, multiSort, source, index);
+        const target = this.getSortTarget(column);
+        const { sortDef, index } = this.getNextCycleSort(column, target);
+        // a cycle index is a position in the clicked column's `sortingOrder`, so only that column keeps it
+        this.setTargetSort(target, sortDef, multiSort, source, target === column ? index : undefined);
     }
 
     public progressSortFromEvent(column: AgColumn, event: MouseEvent | KeyboardEvent): void {
@@ -582,10 +579,17 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     public getNextSortDirection(column: AgColumn, currentSort?: SortDef | SortDirection | null): SortDef {
-        const useCycle = currentSort === undefined;
-        const currentSortDef = useCycle ? this.getStoredSortDef(column) : getSortDefFromInput(currentSort);
-        // Without an explicit current sort this must agree with `progressSort`, so honour the cycle position.
-        return this.getNextSortDefAndIndex(column, currentSortDef, useCycle ? column.sortCycleIndex : 0).sortDef;
+        if (currentSort === undefined) {
+            // Without an explicit current sort this must agree with `progressSort`, so honour the cycle position.
+            return this.getNextCycleSort(column, this.getSortTarget(column)).sortDef;
+        }
+        return this.getNextSortDefAndIndex(column, getSortDefFromInput(currentSort)).sortDef;
+    }
+
+    /** The sort a click on `column` gives `target`, the column it changes: the next in `column`'s `sortingOrder`. */
+    private getNextCycleSort(column: AgColumn, target: AgColumn): { sortDef: SortDef; index: number } {
+        const cycleIndex = target === column ? column.sortCycleIndex : 0;
+        return this.getNextSortDefAndIndex(column, this.getStoredSortDef(target), cycleIndex);
     }
 
     /** The sort owner's stored sort, so a hidden group sort still sets the next click; `null` when unsorted. */
