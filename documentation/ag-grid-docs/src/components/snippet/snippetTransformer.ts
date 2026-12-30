@@ -192,19 +192,22 @@ class AngularTransformer extends SnippetTransformer {
 
     // only literals that are safe inside a template attribute, and that don't need a property to carry a comment
     isInlined(property) {
-        const [start, end] = property.value.range;
+        const { value, range } = property.value;
+        const content = typeof value === 'string' ? value : this.snippet.slice(range[0], range[1]);
         return (
             !this.options.suppressFrameworkContext &&
             !property.comment &&
             isLiteralExpr(property.value) &&
-            !/["&]/.test(this.snippet.slice(start, end))
+            !/["&]/.test(content)
         );
     }
 
     // a string renders as attr="value" if it can't be misread inside a template attribute, anything else as a binding
     getTemplateProperty(name, node) {
-        if (typeof node.value === 'string' && !/[{}\r\n]/.test(node.value)) {
-            return `${name}="${node.value}"`;
+        if (typeof node.value === 'string') {
+            return /[{}\r\n]/.test(node.value)
+                ? this.getBinding(name, toSingleQuotedLiteral(node.value))
+                : `${name}="${node.value}"`;
         }
         return this.getBinding(name, this.snippet.slice(node.range[0], node.range[1]));
     }
@@ -492,6 +495,9 @@ const getReactValue = (node) => {
     const value = node.value.value;
     return typeof value === 'string' ? `"${value}"` : `{${value}}`;
 };
+
+// the value must not contain double quotes, which would come out escaped
+const toSingleQuotedLiteral = (value: string) => `'${JSON.stringify(value).slice(1, -1).replace(/'/g, "\\'")}'`;
 
 const isEventHandlerName = (name) => /^on[A-Z]/.test(name);
 const capitalise = (str) => str[0].toUpperCase() + str.substr(1);

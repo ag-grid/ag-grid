@@ -273,6 +273,25 @@ const gridOptions = {
 };`);
     });
 
+    describe('given string scalars in either quote style', () => {
+        runSnippetFrameworkTests(`const gridOptions = {
+    doubleQuoted: "416d1177",
+    singleQuoted: '416d1177',
+    emptyString: "",
+    apostrophe: "it's",
+    quoteInSingle: 'a"b',
+    quoteInDouble: "a\\"b",
+    quoteEscaped: 'a\\u0022b',
+    ampersand: "&lt;",
+    ampersandEscaped: '\\x26lt;',
+    bracesInDouble: "a{b}",
+    bracesInSingle: 'a{b}',
+    bracesWithApostrophe: "it's {a}",
+    bracesWithBackslash: "c:\\\\{a}",
+    newlineInDouble: "a\\nb",
+};`);
+    });
+
     describe('given event handlers', () => {
         runSnippetFrameworkTests(`const gridOptions = {
     onGridReady: (params) => {},
