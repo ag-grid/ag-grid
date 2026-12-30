@@ -1,5 +1,10 @@
 import type { BeanCollection, Column, IRowNode } from 'ag-grid-community';
 
+/** Escapes a data value before it goes into an HTML string. */
+export function escapeHtml(value: unknown): string {
+    return String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
 export const _getDependentCells = (beans: BeanCollection, rowNode: IRowNode) =>
     beans.rowRenderer.getCellCtrls([rowNode]);
 

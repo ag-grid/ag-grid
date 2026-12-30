@@ -1,5 +1,7 @@
 import type { ICellRendererComp, ICellRendererParams } from 'ag-grid-community';
 
+import { escapeHtml } from './utils';
+
 export class CustomCellRenderer implements ICellRendererComp {
     eGui: any;
 
@@ -26,10 +28,10 @@ export class CustomCellRenderer implements ICellRendererComp {
         const age = params.data?.age ? `(${params.data.age})` : '';
         this.eGui.innerHTML = /* html */ `
             <div  class="athlete-info">
-                <span>${params.data?.firstName ?? ''} </span>
-                <span>${params.data?.lastName ?? ''}</span>
+                <span>${escapeHtml(params.data?.firstName ?? '')} </span>
+                <span>${escapeHtml(params.data?.lastName ?? '')}</span>
             </div>
-            <span>${age}</span>
+            <span>${escapeHtml(age)}</span>
         `;
 
         return false;

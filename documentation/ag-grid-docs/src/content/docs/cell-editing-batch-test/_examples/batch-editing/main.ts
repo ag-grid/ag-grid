@@ -70,6 +70,7 @@ import {
     _getCellCtrl,
     _getDependentCells,
     _getRelatedRows,
+    escapeHtml,
 } from './utils';
 
 if (process.env.NODE_ENV !== 'production') {
@@ -404,10 +405,10 @@ function getCellsEditing(api: GridApi) {
                 <tr>
                     <td>${index}</td>
                     <td>${cell.rowIndex}</td>
-                    <td>${trim(cell.colId)}</td>
+                    <td>${escapeHtml(trim(cell.colId))}</td>
                     <td>${cell.rowPinned ?? ''}</td>
-                    <td>${trim(cell.oldValue)}</td>
-                    <td>${trim(cell.newValue)}</td>
+                    <td>${escapeHtml(trim(cell.oldValue))}</td>
+                    <td>${escapeHtml(trim(cell.newValue))}</td>
                     <td style="text-decoration: italic">${cell.state}</td>
                 </tr>
             `
