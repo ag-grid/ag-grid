@@ -2517,6 +2517,9 @@
         --ag-pinned-row-border: var(--ag-borders-critical) var(--ag-border-color);
         --ag-row-border: var(--ag-row-border-style) var(--ag-row-border-color) var(--ag-row-border-width);
 
+        // legacy themes have no maximum body height for domLayout: 'autoHeight', but the probe still reads it
+        --ag-auto-height-max-body-height: none;
+
         div {
             position: absolute;
         }
