@@ -89,7 +89,7 @@ export abstract class SimpleFilterModelFormatter<
         } else if (model.type === 'blank' || model.type === 'notBlank') {
             return forToolPanel
                 ? translateForFilter(this, model.type === 'blank' ? 'filterSummaryBlank' : 'filterSummaryNotBlank')
-                : translate(model.type, model.type);
+                : translateForFilter(this, model.type);
         } else {
             const condition = model;
             const customOption = this.optionsFactory.getCustomOption(condition.type);

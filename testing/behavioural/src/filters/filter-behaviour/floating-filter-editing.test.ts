@@ -179,6 +179,37 @@ describe('Floating filter editing', () => {
         expect(floatingInput(api, 'age').value).toBe('20～35');
     });
 
+    test.each([
+        ['text', 'agTextColumnFilter'],
+        ['number', 'agNumberColumnFilter'],
+        ['bigint', 'agBigIntColumnFilter'],
+        ['date', 'agDateColumnFilter'],
+    ])('%s: blank options show their name, or the translation of it', async (filterType, filter) => {
+        const columnDefs: ColDef[] = [{ field: 'value', filter, floatingFilter: true }];
+        const showModel = async (api: GridApi, model: object, expected: string): Promise<void> => {
+            await api.setColumnFilterModel('value', model);
+            api.onFilterChanged();
+            // A date column also has its hidden date picker input, so find the read-only text input.
+            const readOnlyInput = () => floatingBody(api, 'value').querySelector<HTMLInputElement>('input[readonly]');
+            await waitFor(() => expect(readOnlyInput()?.value).toBe(expected));
+        };
+        const blank = { filterType, type: 'blank' };
+        const notBlank = { filterType, type: 'notBlank' };
+
+        const api = await gridsManager.createGridAndWait('grid1', { columnDefs, rowData: [{ value: null }] });
+        await showModel(api, blank, 'Blank');
+        await showModel(api, notBlank, 'Not blank');
+        await showModel(api, { filterType, operator: 'OR', conditions: [blank, notBlank] }, 'Blank OR Not blank');
+
+        const translatedApi = await gridsManager.createGridAndWait('grid2', {
+            columnDefs,
+            rowData: [{ value: null }],
+            localeText: { blank: 'Vide', notBlank: 'Non vide' },
+        });
+        await showModel(translatedApi, blank, 'Vide');
+        await showModel(translatedApi, notBlank, 'Non vide');
+    });
+
     test('set: a locale phrases the read-only summary, with and without hidden values', async () => {
         const countries = Array.from({ length: 12 }, (_, i) => `C${String(i).padStart(2, '0')}`);
         const api = await gridsManager.createGridAndWait('grid1', {
