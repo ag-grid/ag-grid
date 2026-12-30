@@ -43,13 +43,13 @@ const SHOWN_DATE_ONLY: Record<ModelName, { date: string; text: string }> = {
     equalsDate: { date: '2020-10-10', text: '' },
     equalsTime: { date: '2020-10-10', text: '' },
     inRange: { date: '', text: '2020-10-10-2020-10-11' },
-    blank: { date: '', text: 'blank' },
+    blank: { date: '', text: 'Blank' },
 };
 const SHOWN_WITH_TIME: Record<ModelName, { date: string; text: string }> = {
     equalsDate: { date: '2020-10-10T00:00', text: '' },
     equalsTime: { date: '2020-10-10T23:30', text: '' },
     inRange: { date: '', text: '2020-10-10-2020-10-11' },
-    blank: { date: '', text: 'blank' },
+    blank: { date: '', text: 'Blank' },
 };
 const SHOWN: Record<DateType, Record<ModelName, { date: string; text: string }>> = {
     date: SHOWN_DATE_ONLY,
