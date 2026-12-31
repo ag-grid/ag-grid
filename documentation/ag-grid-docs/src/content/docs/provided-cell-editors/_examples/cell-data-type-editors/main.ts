@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, INumberCellEditorParams, ValueFormatterParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, NumberCellEditorUserParams, ValueFormatterParams } from 'ag-grid-community';
 import {
     CheckboxEditorModule,
     ClientSideRowModelModule,
@@ -23,7 +23,7 @@ const columnDefs: ColDef[] = [
         cellEditor: 'agNumberCellEditor',
         cellEditorParams: {
             precision: 0,
-        } as INumberCellEditorParams,
+        } as NumberCellEditorUserParams,
     },
     {
         headerName: 'Date Editor',

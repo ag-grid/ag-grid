@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { GridColumns, GridRows, TestGridsManager } from 'ag-test-utils';
 
 import type { Column, GridApi, IRowNode } from 'ag-grid-community';
-import { ClientSideRowModelModule, GridStateModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, GridStateModule, LocaleModule } from 'ag-grid-community';
 import { CalculatedColumnsModule, PivotModule, RowGroupingModule, ShowValuesAsModule } from 'ag-grid-enterprise';
 
 interface SaleRow {
@@ -37,6 +37,7 @@ describe('showValuesAs transform', () => {
         modules: [
             ClientSideRowModelModule,
             GridStateModule,
+            LocaleModule,
             RowGroupingModule,
             PivotModule,
             ShowValuesAsModule,
@@ -647,6 +648,27 @@ describe('showValuesAs transform', () => {
         expect(formatted).toBe('25.00%');
         // The column's own valueFormatter never receives the transformed (fractional) value.
         expect(valueFormatterValues).not.toContain(0.25);
+    });
+
+    test('the built-in percentage formatter follows the locale decimal separator and percent pattern', async () => {
+        const api = gridsManager.createGrid('formatter-locale', {
+            columnDefs: [
+                { field: 'country' },
+                { field: 'amount', aggFunc: 'sum', showValuesAs: 'percentOfGrandTotal' },
+            ],
+            getRowId: ({ data }) => data.id,
+            rowData: [
+                { id: '1', country: 'A', amount: 25 },
+                { id: '2', country: 'B', amount: 75 },
+            ] satisfies SaleRow[],
+            localeText: { decimalSeparator: ',', showValuesAsPercentValue: '${value}\u202F%' },
+        });
+
+        await new GridRows(api, 'formatter locale').check(`
+            ROOT id:ROOT_NODE_ID amount:"100,00\u202F%"
+            ├── LEAF id:1 country:"A" amount:"25,00\u202F%"
+            └── LEAF id:2 country:"B" amount:"75,00\u202F%"
+        `);
     });
 
     test('showValuesAs inherits from defaultColDef', async () => {

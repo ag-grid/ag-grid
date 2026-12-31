@@ -1,4 +1,4 @@
-import type { ChartType } from 'ag-grid-community';
+import type { ChartType, ElementParams } from 'ag-grid-community';
 import { Component } from 'ag-grid-community';
 
 import type { ChartSeriesType } from '../../utils/seriesTypeMapper';
@@ -14,11 +14,13 @@ const INTERACTIVITY_GROUPS = ['navigator', 'zoom', 'animation', 'crosshair'] as 
 
 type ChartInteractivityGroup = (typeof INTERACTIVITY_GROUPS)[number];
 
+const AdvancedSettingsPanelElement: ElementParams = { tag: 'div', cls: 'ag-chart-advanced-settings-wrapper' };
+
 export class AdvancedSettingsPanel extends Component {
     private chartPanelFeature: ChartPanelFeature;
 
     constructor(private readonly chartMenuContext: ChartMenuContext) {
-        super(/* html */ `<div class="ag-chart-advanced-settings-wrapper"></div>`);
+        super(AdvancedSettingsPanelElement);
     }
 
     public postConstruct(): void {

@@ -149,7 +149,7 @@ const gridOptions = {
                     cellDate.setHours(0, 0, 0, 0);
                     return cellDate.getTime() - filterLocalDateAtMidnight.getTime();
                 },
-            },
+            } as DateFilterUserParams,
         },
     ],
 }
@@ -294,7 +294,7 @@ const gridOptions = {
             filter: 'agNumberColumnFilter',
             filterParams: {
                 filterOptions: ['greaterThan', 'lessThan', 'isAnyOf', 'isNoneOf'],
-            },
+            } as NumberFilterUserParams,
         },
         // A Set Filter column that does not include the Set Options, just its filterOptions
         {
@@ -302,13 +302,13 @@ const gridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 filterOptions: ['contains', 'equals'],
-            },
+            } as SetFilterUserParams,
         },
     ],
 };
 ```
 
-A column with a filter other than the Set Filter keeps that filter and its `filterParams` unchanged. Its values are offered unconfigured, apart from `colDef.keyCreator` and its filter value getter: the active filter's on a Selectable Filter column where it names one, else `colDef.filterValueGetter`. Where the key creator is the one its [Cell Data Type](./cell-data-types/#pre-defined-cell-data-types) provides, such as for `date` or `object`, the values are shown with the column's [Value Formatter](./value-formatters/), which that key creator names them by.
+A column with a filter other than the Set Filter keeps that filter and its `filterParams` unchanged. Its values are offered unconfigured, apart from `colDef.keyCreator` and its filter value getter: the active filter's on a Selectable Filter column where it names one, else `colDef.filterValueGetter`. Where the key creator is the one its [Cell Data Type](./cell-data-types/#pre-defined-cell-data-types) provides, such as for `date` or `object`, the values are shown with the column's [Value Formatter](./value-formatters/).
 
 {% warning %}
 The `SetFilterModule` must be registered. Without it, naming either option in `filterOptions` reports a missing module and the column falls back to its default options.

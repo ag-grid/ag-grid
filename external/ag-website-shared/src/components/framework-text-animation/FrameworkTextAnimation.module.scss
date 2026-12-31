@@ -83,14 +83,17 @@
 }
 
 .javascript {
-    color: #f7df1e; // Yellow
+    // stylelint-disable-next-line color-no-hex -- JavaScript brand colour
+    color: #f7df1e;
 }
 
 .react {
-    color: #61dafb; // Light Blue
+    // stylelint-disable-next-line color-no-hex -- React brand colour
+    color: #61dafb;
 }
 
 .angular {
+    // stylelint-disable-next-line color-no-hex -- Angular brand colour
     background: linear-gradient(90deg, #e40035, #f60a48 24%, #f20755 35%, #dc087d 49%, #9717e7 74%, #6c00f5 100%);
     -webkit-background-clip: text;
     background-clip: text;
@@ -98,5 +101,6 @@
 }
 
 .vue {
-    color: #42b883; // Green
+    // stylelint-disable-next-line color-no-hex -- Vue brand colour
+    color: #42b883;
 }

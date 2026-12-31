@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, ITextCellEditorParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, TextCellEditorUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -22,7 +22,7 @@ const columnDefs: ColDef[] = [
         cellEditor: 'agTextCellEditor',
         cellEditorParams: {
             maxLength: 20,
-        } as ITextCellEditorParams,
+        } as TextCellEditorUserParams,
     },
     {
         field: 'value',
@@ -30,7 +30,7 @@ const columnDefs: ColDef[] = [
         cellEditor: 'agTextCellEditor',
         cellEditorParams: {
             maxLength: 20,
-        } as ITextCellEditorParams,
+        } as TextCellEditorUserParams,
     },
 ];
 

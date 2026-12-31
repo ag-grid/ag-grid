@@ -1985,6 +1985,12 @@
                                 },
                                 {
                                     "type": "item",
+                                    "title": "Pivot Tables",
+                                    "path": "excel-export-pivot-tables",
+                                    "isEnterprise": true
+                                },
+                                {
+                                    "type": "item",
                                     "title": "Multiple Sheets",
                                     "path": "excel-export-multiple-sheets",
                                     "isEnterprise": true

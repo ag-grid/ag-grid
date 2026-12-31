@@ -1,4 +1,4 @@
-import { _TOOLTIP_POSITIONS, _isStaticCssTheme, _isTooltipPosition } from 'ag-stack';
+import { _getTooltipPositions, _isStaticCssTheme, _isTooltipPosition } from 'ag-stack';
 
 import { _isSortDefValid, isSortDirectionValid } from '../../entities/agColumn';
 import type { DomLayoutType, GridOptions } from '../../entities/gridOptions';
@@ -724,7 +724,7 @@ const GRID_OPTION_VALIDATIONS: () => Validations<GridOptions> = () => {
                 }
                 return _createValidationWarning(320, {
                     property: 'tooltipPosition',
-                    allowed: _TOOLTIP_POSITIONS,
+                    allowed: _getTooltipPositions(),
                     value: tooltipPosition,
                 });
             },

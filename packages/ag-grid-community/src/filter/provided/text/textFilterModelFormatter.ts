@@ -1,4 +1,4 @@
-import { translateForFilter } from '../../filterLocaleText';
+import { translateFilterOptionKey, translateForFilter } from '../../filterLocaleText';
 import { SimpleFilterModelFormatter, TEXT_FILTER_TYPE_KEYS } from '../simpleFilterModelFormatter';
 import type { ITextFilterParams, TextFilterModel } from './iTextFilter';
 
@@ -33,7 +33,7 @@ export class TextFilterModelFormatter extends SimpleFilterModelFormatter<
         }
 
         if (isRange) {
-            return `${filter}-${filterTo}`;
+            return this.formatFloatingRange(`${filter}`, `${filterTo}`);
         }
 
         // cater for when the type doesn't need a value
@@ -41,6 +41,6 @@ export class TextFilterModelFormatter extends SimpleFilterModelFormatter<
             return `${filter}`;
         }
 
-        return `${type}`;
+        return translateFilterOptionKey(this, type);
     }
 }

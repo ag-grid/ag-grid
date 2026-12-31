@@ -1,7 +1,13 @@
 import React, { StrictMode, useCallback, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import type { ColDef, FirstDataRenderedEvent, GetRowIdParams, GridReadyEvent } from 'ag-grid-community';
+import type {
+    ColDef,
+    DetailCellRendererUserParams,
+    FirstDataRenderedEvent,
+    GetRowIdParams,
+    GridReadyEvent,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelApiModule,
     ClientSideRowModelModule,
@@ -11,7 +17,6 @@ import {
     enableDevValidations,
 } from 'ag-grid-community';
 import { ColumnMenuModule, ColumnsToolPanelModule, ContextMenuModule, MasterDetailModule } from 'ag-grid-enterprise';
-import type { CustomDetailCellRendererProps } from 'ag-grid-react';
 import { AgGridProvider, AgGridReact } from 'ag-grid-react';
 
 import type { IAccount } from './interfaces';
@@ -81,7 +86,7 @@ const GridExample = () => {
                 // params.successCallback([]);
                 params.successCallback(params.data.callRecords);
             },
-        } as CustomDetailCellRendererProps<IAccount, ICallRecord>;
+        } as DetailCellRendererUserParams<IAccount, ICallRecord>;
     }, []);
 
     const onGridReady = useCallback((params: GridReadyEvent) => {

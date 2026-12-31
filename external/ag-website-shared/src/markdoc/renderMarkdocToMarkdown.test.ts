@@ -4,6 +4,7 @@ import {
     type MarkdownResolvers,
     type RenderMarkdocToMarkdownOptions,
     fencedCodeBlock,
+    listMarkdocExamples,
     renderMarkdocToMarkdown,
 } from './renderMarkdocToMarkdown';
 
@@ -243,6 +244,22 @@ describe('renderMarkdocToMarkdown', () => {
         expect(output).toContain('#### Basic');
         expect(output).toContain('```jsx\n// react basic-grid\n```');
         expect(output).toContain('[Live example: Basic](https://example.test/basic-grid/react)');
+    });
+
+    it('places the example usage line after its code and before the live-example link', async () => {
+        const resolvers: MarkdownResolvers = {
+            loadExampleSource: async () => ({
+                code: 'const a = 1;',
+                language: 'js',
+                liveUrl: 'https://example.test/basic-grid',
+                usage: 'Uses: `ag-grid-community`',
+            }),
+        };
+        const output = await render('{% gridExampleRunner title="Basic" name="basic-grid" /%}', { resolvers });
+
+        expect(output).toContain(
+            '```js\nconst a = 1;\n```\n\nUses: `ag-grid-community`\n\n[Live example: Basic](https://example.test/basic-grid)'
+        );
     });
 
     it('delegates apiDocumentation/interfaceDocumentation to renderApiTable', async () => {
@@ -593,5 +610,68 @@ describe('renderMarkdocToMarkdown', () => {
         expect(output.endsWith('\n')).toBe(true);
         expect(output.endsWith('\n\n')).toBe(false);
         expect(output).not.toMatch(/\n{3,}/);
+    });
+});
+
+describe('listMarkdocExamples', () => {
+    const body = [
+        '{% gridExampleRunner title="First" name="first" exampleHeight=300 /%}',
+        '',
+        '{% if isFramework("react") %}',
+        '{% gridExampleRunner title="React only" name="react-only" /%}',
+        '{% else /%}',
+        '{% gridExampleRunner title="Others" name="others" /%}',
+        '{% /if %}',
+        '',
+        '{% note %}',
+        '{% gridExampleRunner title="Nested" name="nested" /%}',
+        '{% /note %}',
+        '',
+        '{% partial file="_shared.mdoc" /%}',
+    ].join('\n');
+    const readPartial = () => '{% gridExampleRunner title="From partial" name="from-partial" /%}';
+
+    it('lists the examples the framework renders, in page order, with resolved attributes', () => {
+        const examples = listMarkdocExamples({
+            body,
+            framework: 'react',
+            pageName: 'test-page',
+            markdocConfig,
+            readPartial,
+        });
+
+        expect(examples.map(({ attributes }) => attributes.name)).toEqual([
+            'first',
+            'react-only',
+            'nested',
+            'from-partial',
+        ]);
+        expect(examples[0]).toEqual({
+            tag: 'gridExampleRunner',
+            attributes: { title: 'First', name: 'first', exampleHeight: 300 },
+        });
+    });
+
+    it('follows the branch the framework selects', () => {
+        const examples = listMarkdocExamples({
+            body,
+            framework: 'vue',
+            pageName: 'test-page',
+            markdocConfig,
+            readPartial,
+        });
+
+        expect(examples.map(({ attributes }) => attributes.name)).toEqual([
+            'first',
+            'others',
+            'nested',
+            'from-partial',
+        ]);
+    });
+
+    it('skips partials when there is no readPartial', () => {
+        const examples = listMarkdocExamples({ body, framework: 'vue', pageName: 'test-page', markdocConfig });
+
+        expect(examples.map(({ attributes }) => attributes.name)).toEqual(['first', 'others', 'nested']);
     });
 });

@@ -4,11 +4,19 @@ import type { Store } from '@ag-website-shared/theming/store';
 
 import { iconSetAlpine, iconSetQuartzLight } from 'ag-grid-community';
 
+import { type GridBaseThemeId, setGridBaseTheme } from './baseTheme';
 import { getChartThemePalette, setStoredChartPalette } from './chartTheme';
 
-export type GridPreset = Preset & { chartPalette?: Palette };
+export type GridPreset = Preset & {
+    chartPalette?: Palette;
+    baseTheme?: GridBaseThemeId;
+};
+
+export type NamedGridPreset = GridPreset & { name: string };
 
 export const applyGridPreset = (store: Store, preset: GridPreset) => {
+    // Before applyPreset, which takes the parts a preset leaves unset from the base theme.
+    setGridBaseTheme(store, preset.baseTheme ?? 'quartz');
     applyPreset(store, preset);
     setStoredChartPalette(store, preset.chartPalette);
 };
@@ -35,14 +43,16 @@ const toPalette = ({ series, up, down, neutral }: PaletteSpec): Palette =>
         series.map(([fill, stroke]) => ({ fill, stroke, strokeDerived: false }))
     );
 
-export const lightModePreset: GridPreset = {
+export const lightModePreset: NamedGridPreset = {
+    name: 'Light',
     pageBackgroundColor: '#FAFAFA',
     params: {
         browserColorScheme: 'light',
     },
 };
 
-export const darkModePreset: GridPreset = {
+export const darkModePreset: NamedGridPreset = {
+    name: 'Dark',
     pageBackgroundColor: '#1D2634',
     params: {
         backgroundColor: '#1f2836',
@@ -57,10 +67,26 @@ export const darkModePreset: GridPreset = {
     chartPalette: getChartThemePalette('ag-default-dark'),
 };
 
-export const allPresets: GridPreset[] = [
+// No params or chart palette, so the accessible themes render as shipped, chart patterns included.
+const accessibleLightPreset: NamedGridPreset = {
+    name: 'Accessible Light',
+    baseTheme: 'accessibleLight',
+    pageBackgroundColor: '#F2F2F2',
+};
+
+const accessibleDarkPreset: NamedGridPreset = {
+    name: 'Accessible Dark',
+    baseTheme: 'accessibleDark',
+    pageBackgroundColor: '#1A1A1A',
+};
+
+export const allPresets: NamedGridPreset[] = [
     lightModePreset,
     darkModePreset,
+    accessibleLightPreset,
+    accessibleDarkPreset,
     {
+        name: 'Terminal',
         pageBackgroundColor: '#182323',
         params: {
             fontFamily: { googleFont: 'IBM Plex Mono' },
@@ -109,6 +135,7 @@ export const allPresets: GridPreset[] = [
         }),
     },
     {
+        name: 'Violet',
         pageBackgroundColor: '#F6F8F9',
         params: {
             fontFamily: { googleFont: 'Inter' },
@@ -152,6 +179,7 @@ export const allPresets: GridPreset[] = [
         }),
     },
     {
+        name: 'Midnight',
         pageBackgroundColor: '#141516',
         params: {
             fontFamily: { googleFont: 'Roboto' },
@@ -196,6 +224,7 @@ export const allPresets: GridPreset[] = [
         }),
     },
     {
+        name: 'Classic',
         pageBackgroundColor: '#ffffff',
         params: {
             backgroundColor: '#ffffff',
@@ -233,6 +262,7 @@ export const allPresets: GridPreset[] = [
     },
 
     {
+        name: 'Parchment',
         pageBackgroundColor: '#FFEAC1',
         params: {
             fontFamily: { googleFont: 'Merriweather' },
@@ -278,6 +308,7 @@ export const allPresets: GridPreset[] = [
         }),
     },
     {
+        name: 'Pixel',
         pageBackgroundColor: 'rgb(75, 153, 154)',
         params: {
             fontFamily: { googleFont: 'Pixelify Sans' },

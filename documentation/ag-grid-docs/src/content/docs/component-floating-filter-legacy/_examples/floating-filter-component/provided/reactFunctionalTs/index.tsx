@@ -1,7 +1,7 @@
 import React, { StrictMode, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import type { ColDef, INumberFilterParams } from 'ag-grid-community';
+import type { ColDef, NumberFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     NumberFilterModule,
@@ -19,7 +19,7 @@ if (process.env.NODE_ENV !== 'production') {
 
 const modules = [TextFilterModule, NumberFilterModule, ClientSideRowModelModule];
 
-const filterParams: INumberFilterParams = {
+const filterParams: NumberFilterUserParams = {
     filterOptions: ['greaterThan'],
     maxNumConditions: 1,
 };

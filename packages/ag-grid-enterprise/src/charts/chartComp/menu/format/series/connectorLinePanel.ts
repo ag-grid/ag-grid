@@ -1,4 +1,4 @@
-import type { BeanCollection } from 'ag-grid-community';
+import type { BeanCollection, ElementParams } from 'ag-grid-community';
 import { Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -8,6 +8,22 @@ import type { GroupComponentParams } from '../../../../../widgets/gridEnterprise
 import { ColorPickerSelector } from '../../../../widgets/colorPicker';
 import type { ChartTranslationKey, ChartTranslationService } from '../../../services/chartTranslationService';
 import type { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
+
+const ConnectorLinePanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        {
+            tag: 'ag-group-component',
+            ref: 'lineGroup',
+            children: [
+                { tag: 'ag-color-picker', ref: 'lineColorPicker' },
+                { tag: 'ag-slider', ref: 'lineStrokeWidthSlider' },
+                { tag: 'ag-slider', ref: 'lineOpacitySlider' },
+                { tag: 'ag-slider', ref: 'lineDashSlider' },
+            ],
+        },
+    ],
+};
 
 export class ConnectorLinePanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -28,24 +44,13 @@ export class ConnectorLinePanel extends Component {
             suppressOpenCloseIcons: true,
             suppressEnabledCheckbox: true,
         };
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="lineGroup">
-                <ag-color-picker data-ref="lineColorPicker"></ag-color-picker>
-                <ag-slider data-ref="lineStrokeWidthSlider"></ag-slider>
-                <ag-slider data-ref="lineOpacitySlider"></ag-slider>
-                <ag-slider data-ref="lineDashSlider"></ag-slider>                
-            </ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector, ColorPickerSelector, AgSliderSelector],
-            {
-                lineGroup: lineGroupParams,
-                lineColorPicker: this.chartMenuUtils.getDefaultColorPickerParams('line.stroke'),
-                lineStrokeWidthSlider: this.getSliderParams('strokeWidth', 10, 'line.strokeWidth'),
-                lineDashSlider: this.getSliderParams('lineDash', 30, 'line.lineDash', 1, true),
-                lineOpacitySlider: this.getSliderParams('strokeOpacity', 1, 'line.strokeOpacity', 0.05),
-            }
-        );
+        this.setTemplate(ConnectorLinePanelElement, [AgGroupComponentSelector, ColorPickerSelector, AgSliderSelector], {
+            lineGroup: lineGroupParams,
+            lineColorPicker: this.chartMenuUtils.getDefaultColorPickerParams('line.stroke'),
+            lineStrokeWidthSlider: this.getSliderParams('strokeWidth', 10, 'line.strokeWidth'),
+            lineDashSlider: this.getSliderParams('lineDash', 30, 'line.lineDash', 1, true),
+            lineOpacitySlider: this.getSliderParams('strokeOpacity', 1, 'line.strokeOpacity', 0.05),
+        });
     }
 
     private getSliderParams(

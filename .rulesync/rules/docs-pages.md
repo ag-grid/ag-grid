@@ -23,6 +23,11 @@ documentation/ag-grid-docs/src/content/docs/
 │   │   └── _examples/       # Feature examples
 ```
 
+### Page Layout
+
+- Put a live example at the top of the page, after the short intro and before the first `##` section.
+- End the page with an `## API Reference` section (`apiDocumentation` block), even when a sibling page has the same reference. Keep the section; a link to another page's reference does not replace it.
+
 ## Language Conventions
 
 - **Documentation text**: UK/British English (e.g., "colour", "behaviour")

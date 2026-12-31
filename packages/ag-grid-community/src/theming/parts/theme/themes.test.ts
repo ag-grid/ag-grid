@@ -18,4 +18,10 @@ describe('built-in themes', () => {
             .filter((feature) => (_themePartFeatures as readonly unknown[]).includes(feature));
         expect(swappableFeatures.at(-1)).toBe('colorScheme');
     });
+
+    it.each(themes)('%s uses the cell horizontal padding for the panel title bar', (_name, theme) => {
+        expect(theme._getParamsCss()).toContain(
+            '--ag-panel-title-bar-horizontal-padding: var(--ag-inherited-panel-title-bar-horizontal-padding, var(--ag-cell-horizontal-padding));'
+        );
+    });
 });

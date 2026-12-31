@@ -413,11 +413,19 @@ describe('cspRules', () => {
             expect(site).toContain("'sha256-7slCn/usH14D/QjSBhHPAkSInIZY56XqT8LTtYE71U8='");
         });
 
+        it('also authorises the updated referrer-tracking UTM tags', () => {
+            const site = getCspDirectives({ env: 'production', scope: 'site' })['script-src'];
+            expect(site).toContain("'sha256-2Dwh88tmhjfs4eExVkRTFxxyu9sC8w8wrwk8fvfK9q0='"); // page-view capture
+            expect(site).toContain("'sha256-5PV4HkvyGt/sNNONRAxXGC7mQ6kwlqFcYPvtb1o/1S4='"); // webhook POST
+        });
+
         it('is site-scope only, since examples keeps unsafe-inline', () => {
             const examples = getCspDirectives({ env: 'production', scope: 'examples' })['script-src'];
             expect(examples).not.toContain("'sha256-UZ79CQlmQa9u4xp1a60kP2//w3o9IvBsC2tdqv57moc='");
             expect(examples).not.toContain("'sha256-7f34QP24yF/YC+G6zSHRCBZrBez6xFf6GbcGIXkZ4K0='");
             expect(examples).not.toContain("'sha256-7slCn/usH14D/QjSBhHPAkSInIZY56XqT8LTtYE71U8='");
+            expect(examples).not.toContain("'sha256-2Dwh88tmhjfs4eExVkRTFxxyu9sC8w8wrwk8fvfK9q0='");
+            expect(examples).not.toContain("'sha256-5PV4HkvyGt/sNNONRAxXGC7mQ6kwlqFcYPvtb1o/1S4='");
         });
     });
 

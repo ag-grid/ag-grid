@@ -1,7 +1,14 @@
-import { cleanup } from '@testing-library/react';
+import { act, cleanup, waitFor } from '@testing-library/react';
 
 import type { ColDef } from 'ag-grid-community';
-import { ClientSideRowModelModule, KeyCode, ModuleRegistry, ValidationModule } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    ColumnApiModule,
+    KeyCode,
+    ModuleRegistry,
+    TextEditorModule,
+    ValidationModule,
+} from 'ag-grid-community';
 
 import { renderNavGrid } from './navigation-react-test-utils';
 import { dispatchKeyDown, getFocusedColId, getFocusedRowIndex } from './navigation-test-utils';
@@ -26,7 +33,7 @@ const rowData: RowData[] = [
 
 describe('Tab Cell Navigation (React)', () => {
     beforeAll(() => {
-        ModuleRegistry.registerModules([ClientSideRowModelModule, ValidationModule]);
+        ModuleRegistry.registerModules([ClientSideRowModelModule, ColumnApiModule, TextEditorModule, ValidationModule]);
     });
 
     afterEach(() => {
@@ -64,6 +71,35 @@ describe('Tab Cell Navigation (React)', () => {
         expect(getFocusedRowIndex(api)).toBe(0);
         expect(getFocusedColId(api)).toBe('c');
     });
+
+    test.each([false, true])(
+        'Shift+Tab honours a custom header target before React mounts it (full-row editing: %s)',
+        async (editing) => {
+            const api = await renderNavGrid({
+                rowData,
+                columnDefs: [{ field: 'a', editable: true }, { field: 'b', hide: true }, { field: 'c' }],
+            });
+            api.setGridOption('tabToNextCell', () => ({ rowIndex: -1, rowPinned: null, column: api.getColumn('b')! }));
+            api.setFocusedCell(1, 'a');
+            if (editing) {
+                act(() => {
+                    api.setGridOption('editType', 'fullRow');
+                    api.startEditingCell({ rowIndex: 1, colKey: 'a' });
+                });
+                await waitFor(() => expect(document.activeElement).toBeInstanceOf(HTMLInputElement));
+            }
+
+            act(() => {
+                api.setColumnsVisible(['b'], true);
+                dispatchKeyDown(KeyCode.TAB, { shiftKey: true });
+            });
+
+            expect(api.getEditingCells()).toHaveLength(0);
+            await waitFor(() =>
+                expect(document.activeElement?.closest('.ag-header-cell')?.getAttribute('col-id')).toBe('b')
+            );
+        }
+    );
 
     test('Tab at last cell of last row does not move focus off grid', async () => {
         const api = await renderNavGrid({ rowData, columnDefs });

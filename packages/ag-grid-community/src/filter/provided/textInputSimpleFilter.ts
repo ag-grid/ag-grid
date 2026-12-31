@@ -4,7 +4,7 @@ import { AgInputTextField } from '../../agWidgets/agInputTextField';
 import { _createElement } from '../../utils/element';
 import type { GridInputNumberField, GridInputTextField } from '../../widgets/gridWidgetTypes';
 import { installAllowedCharPattern } from './allowedCharPattern';
-import { FilterValidationTooltip } from './filterValidationTooltip';
+import { FilterValidationTooltipSource } from './filterValidationTooltipSource';
 import type { ISimpleFilterModel, SimpleFilterDisplayParams, Tuple } from './iSimpleFilter';
 import { SimpleFilter } from './simpleFilter';
 
@@ -41,7 +41,7 @@ export abstract class TextInputSimpleFilter<
     private readonly renderedValues = new WeakMap<E, RenderedValue<V>>();
     /** The parameters the mounted inputs were filled through; their text is only readable through these. */
     private renderedWith: P | undefined;
-    private readonly validationTooltips = new WeakMap<E, FilterValidationTooltip>();
+    private readonly validationTooltips = new WeakMap<E, FilterValidationTooltipSource>();
 
     /** The widget itself; the pair's shared decoration is the base's. */
     protected abstract createInputWidget(): E;
@@ -74,16 +74,12 @@ export abstract class TextInputSimpleFilter<
         this.getValidation(element).setMessage(message);
     }
 
-    private getValidation(element: E): FilterValidationTooltip {
+    private getValidation(element: E): FilterValidationTooltipSource {
         const existing = this.validationTooltips.get(element);
         if (existing) {
             return existing;
         }
-        const validation = new FilterValidationTooltip(
-            this.beans,
-            element.getInputElement(),
-            () => element.getGui().parentElement ?? undefined
-        );
+        const validation = new FilterValidationTooltipSource(this.beans, element.getInputElement(), element.getGui());
         element.addDestroyFunc(() => validation.hide());
         this.validationTooltips.set(element, validation);
         return validation;

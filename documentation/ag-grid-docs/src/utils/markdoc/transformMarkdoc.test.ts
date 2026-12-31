@@ -138,4 +138,24 @@ describe('transformMarkdoc', () => {
         // Full documents are rendered for a page that already has its framework in the URL
         expect(Markdoc.renderers.html(renderTree)).not.toContain('data-framework-link');
     });
+
+    it('substitutes the AG Studio site URL in a link href', () => {
+        const markdocContent =
+            'See {% link href="{% $PRODUCTION_STUDIO_SITE_URL %}/analysts/cross-filtering/" %}AG Studio{% /link %}';
+        const { partialRenderTree } = transformMarkdoc({ framework: 'react', markdocContent });
+
+        expect(Markdoc.renderers.html(partialRenderTree)).toBe(
+            'See <a href="https://www.ag-grid.com/studio/analysts/cross-filtering/">AG Studio</a>'
+        );
+    });
+
+    it("substitutes the page's framework in a link href", () => {
+        const markdocContent =
+            'See {% link href="{% $PRODUCTION_STUDIO_SITE_URL %}/{% $framework %}/server-side-data/" %}AG Studio{% /link %}';
+        const { partialRenderTree } = transformMarkdoc({ framework: 'vue', markdocContent });
+
+        expect(Markdoc.renderers.html(partialRenderTree)).toBe(
+            'See <a href="https://www.ag-grid.com/studio/vue/server-side-data/">AG Studio</a>'
+        );
+    });
 });

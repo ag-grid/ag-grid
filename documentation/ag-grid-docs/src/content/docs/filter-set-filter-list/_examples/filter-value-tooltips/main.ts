@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, ISetFilterParams } from 'ag-grid-community';
+import type { GridApi, GridOptions, SetFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -40,7 +40,7 @@ const gridOptions: GridOptions = {
             field: 'colA',
             tooltip: true,
             filter: 'agSetColumnFilter',
-            filterParams: { showTooltips: false },
+            filterParams: { showTooltips: false } as SetFilterUserParams,
         },
         {
             field: 'colB',
@@ -48,7 +48,7 @@ const gridOptions: GridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 showTooltips: true,
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
         },
         {
             field: 'colC',
@@ -57,7 +57,7 @@ const gridOptions: GridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 showTooltips: true,
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
         },
     ],
     sideBar: 'filters',

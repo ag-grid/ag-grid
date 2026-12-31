@@ -1,7 +1,7 @@
 import type { AgChartThemeOverrides, PaddingOptions } from 'ag-charts-types';
 import { RefPlaceholder } from 'ag-stack';
 
-import type { BeanCollection } from 'ag-grid-community';
+import type { BeanCollection, ElementParams } from 'ag-grid-community';
 import { Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -11,6 +11,22 @@ import type { ChartController } from '../../../chartController';
 import type { ChartTranslationService } from '../../../services/chartTranslationService';
 import type { ChartThemeOverridesSeriesType } from '../../../utils/seriesTypeMapper';
 import type { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
+
+const PaddingPanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        {
+            tag: 'ag-group-component',
+            ref: 'chartPaddingGroup',
+            children: [
+                { tag: 'ag-slider', ref: 'paddingTopSlider' },
+                { tag: 'ag-slider', ref: 'paddingRightSlider' },
+                { tag: 'ag-slider', ref: 'paddingBottomSlider' },
+                { tag: 'ag-slider', ref: 'paddingLeftSlider' },
+            ],
+        },
+    ],
+};
 
 export class PaddingPanel extends Component {
     private readonly paddingTopSlider: GridSlider = RefPlaceholder;
@@ -38,24 +54,13 @@ export class PaddingPanel extends Component {
         const getSliderParams = (property: keyof PaddingOptions) =>
             this.chartMenuUtils.getDefaultSliderParams('padding.' + property, property, 200);
 
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="chartPaddingGroup">
-                <ag-slider data-ref="paddingTopSlider"></ag-slider>
-                <ag-slider data-ref="paddingRightSlider"></ag-slider>
-                <ag-slider data-ref="paddingBottomSlider"></ag-slider>
-                <ag-slider data-ref="paddingLeftSlider"></ag-slider>
-            </ag-group-component>
-        <div>`,
-            [AgGroupComponentSelector, AgSliderSelector],
-            {
-                chartPaddingGroup: chartPaddingGroupParams,
-                paddingTopSlider: getSliderParams('top'),
-                paddingRightSlider: getSliderParams('right'),
-                paddingBottomSlider: getSliderParams('bottom'),
-                paddingLeftSlider: getSliderParams('left'),
-            }
-        );
+        this.setTemplate(PaddingPanelElement, [AgGroupComponentSelector, AgSliderSelector], {
+            chartPaddingGroup: chartPaddingGroupParams,
+            paddingTopSlider: getSliderParams('top'),
+            paddingRightSlider: getSliderParams('right'),
+            paddingBottomSlider: getSliderParams('bottom'),
+            paddingLeftSlider: getSliderParams('left'),
+        });
 
         this.addManagedEventListeners({
             chartOptionsChanged: (e) => {

@@ -49,20 +49,6 @@
     pointer-events: none;
 }
 
-.videoTour {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-
-    :global(.icon) {
-        fill: #f00;
-
-        #{$selector-darkmode} & {
-            fill: var(--color-text-primary);
-        }
-    }
-}
-
 .toolbarNav {
     position: sticky;
     top: var(--header-nav-height);

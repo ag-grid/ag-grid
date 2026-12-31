@@ -15,6 +15,15 @@ export function _getElementRootNode(element: Node): Document | ShadowRoot {
     return element.getRootNode() as Document | ShadowRoot;
 }
 
+/** Documents and detached links can also expose a `host` unrelated to Shadow DOM. */
+export function _getShadowHost(root: Node | null): Element | undefined {
+    return root?.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? (root as ShadowRoot).host : undefined;
+}
+
+export function _getParentElementOrShadowHost(element: Element): Element | null {
+    return element.parentElement ?? _getShadowHost(element.parentNode) ?? null;
+}
+
 /**
  * The focused element in the grid's own tree or, while focus is outside it, in the nearest enclosing root holding it,
  * where a component stands as its host: what to test with `contains` against grid elements, which stops at a shadow boundary.
@@ -23,11 +32,11 @@ export function _getElementRootNode(element: Node): Document | ShadowRoot {
 export function _getActiveDomElement(beans: UtilBeanCollection): Element | null {
     let root: Node = _getRootNode(beans);
     let active = (root as Document | ShadowRoot).activeElement;
-    let host = shadowHostOf(root);
+    let host = _getShadowHost(root);
     while (!active && host) {
         root = host.getRootNode();
         active = (root as Document | ShadowRoot).activeElement;
-        host = shadowHostOf(root);
+        host = _getShadowHost(root);
     }
     return active ?? null;
 }
@@ -72,7 +81,7 @@ export function _isNothingFocused(beans: UtilBeanCollection, activeEl = _getActi
     // nothing, or what encloses the grid (the body, a focus trap's container); contains() stops at a shadow boundary
     let node: Node | undefined = beans.eRootDiv;
     while (activeEl && node && !activeEl.contains(node)) {
-        node = shadowHostOf(node.getRootNode());
+        node = _getShadowHost(node.getRootNode());
     }
     return !activeEl || node != null;
 }
@@ -120,9 +129,4 @@ export function _getBodyWidth(beans: UtilBeanCollection): number {
 export function _getBodyHeight(beans: UtilBeanCollection): number {
     const body = _getPageBody(beans) as HTMLElement;
     return body?.clientHeight ?? (window.innerHeight || -1);
-}
-
-/** A shadow root's host; undefined for a document, a plain fragment or the top of a detached subtree. */
-function shadowHostOf(root: Node): Element | undefined {
-    return root.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? (root as ShadowRoot).host : undefined;
 }

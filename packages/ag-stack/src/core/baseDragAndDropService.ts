@@ -501,7 +501,7 @@ export abstract class BaseDragAndDropService<
             this.warnNoBody();
             return;
         }
-        this.disconnect = _initStyledRoot(this.beans.environment, targetEl, eGui);
+        this.disconnect = _initStyledRoot(this.beans.environment, targetEl, eGui, true);
     }
 
     private updateDragImageComp(): void {

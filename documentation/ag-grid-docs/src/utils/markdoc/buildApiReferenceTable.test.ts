@@ -65,6 +65,25 @@ describe('buildApiReferenceSection', () => {
         expect(bodyRows(output)[0].slice(0, 4)).toEqual(['`rowHeight`', '`number`', '', '`25`']);
     });
 
+    it("shows an event's framework binding beside its name", () => {
+        const output = buildApiReferenceSection(
+            {
+                config: {},
+                properties: {
+                    cellClicked: {
+                        definition: {},
+                        propertyType: 'CellClickedEvent',
+                        gridOpProp: { meta: { comment: 'Cell is clicked.' } },
+                        frameworkEventName: '@cell-clicked',
+                    },
+                },
+            },
+            { ...links, framework: 'vue' }
+        );
+
+        expect(bodyRows(output)[0][0]).toBe('`cellClicked` (Vue: `@cell-clicked`)');
+    });
+
     it('keeps inline links in descriptions, resolved to absolute doc URLs', () => {
         const output = buildApiReferenceSection({ config: {}, properties }, links);
 

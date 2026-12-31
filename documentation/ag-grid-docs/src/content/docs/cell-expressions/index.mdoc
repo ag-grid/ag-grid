@@ -84,6 +84,9 @@ will decide what the expressions are. It is not intended that you give this powe
 and have the cells editable. This is because AG Grid is not trying to give Excel expressions
 to the user, rather AG Grid is giving you, the developer, the power to design reports and
 include JavaScript logic inside the cells.
+
+Cell expressions run as JavaScript, so a value from an untrusted source could run any code in your application.
+Only enable them when every value in the grid comes from a trusted source. See [Security](./security/#expressions).
 {% /note %}
 
 To enable cell expressions, set `enableCellExpressions=true` in the gridOptions. Then, whenever the grid comes across a value starting with '=', it will treat it as an expression.

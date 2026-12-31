@@ -1,8 +1,14 @@
 import type { IAutoCompleteComponentParams } from '../../interfaces/iAutoComplete';
-import type { ICellEditorParams } from '../../interfaces/iCellEditor';
+import type { ICellEditorParams, IErrorValidationParams } from '../../interfaces/iCellEditor';
 
+/** The params the number cell editor receives: the grid-supplied editor fields plus `NumberCellEditorUserParams`. */
 export interface INumberCellEditorParams<TData = any, TContext = any>
-    extends ICellEditorParams<TData, number, TContext>, IAutoCompleteComponentParams {
+    extends ICellEditorParams<TData, number, TContext>, NumberCellEditorUserParams<TData, TContext> {}
+
+/**
+ * Options for the provided number cell editor that you set in `colDef.cellEditorParams`.
+ */
+export interface NumberCellEditorUserParams<TData = any, TContext = any> extends IAutoCompleteComponentParams {
     /** Min allowed value. */
     min?: number;
     /** Max allowed value. */
@@ -26,4 +32,10 @@ export interface INumberCellEditorParams<TData = any, TContext = any>
      * @default false
      */
     preventStepping?: boolean;
+    /**
+     * Optional validation callback that will override the `getValidationErrors()` of Provided Editors.
+     * Use this to return your own custom errors.
+     * @returns An array of non-empty, user-facing error messages, or `null` if the editor is valid.
+     */
+    getValidationErrors?: (params: IErrorValidationParams<TData, number, TContext>) => string[] | null;
 }

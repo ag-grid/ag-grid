@@ -1,6 +1,6 @@
 import { RefPlaceholder, _defaultComparator, _removeFromParent } from 'ag-stack';
 
-import type { AgComponentSelectorType, AgSelectParams, BeanCollection } from 'ag-grid-community';
+import type { AgComponentSelectorType, AgSelectParams, BeanCollection, ElementParams } from 'ag-grid-community';
 import { AgSelectSelector, Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../agStack/agGroupComponent';
@@ -33,6 +33,29 @@ export interface FontPanelParams {
     /** Where the effective value for a key lives when the label itself holds none. */
     valueWhenUnset?: <K extends keyof FontPanelOption>(key: K) => FontPanelOption[K];
 }
+
+const FontPanelElement: ElementParams = {
+    tag: 'div',
+    cls: 'ag-font-panel',
+    children: [
+        {
+            tag: 'ag-group-component',
+            ref: 'fontGroup',
+            children: [
+                { tag: 'ag-select', ref: 'familySelect' },
+                { tag: 'ag-select', ref: 'weightStyleSelect' },
+                {
+                    tag: 'div',
+                    cls: 'ag-charts-font-size-color',
+                    children: [
+                        { tag: 'ag-select', ref: 'sizeSelect' },
+                        { tag: 'ag-color-picker', ref: 'colorPicker' },
+                    ],
+                },
+            ],
+        },
+    ],
+};
 
 export class FontPanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -73,26 +96,13 @@ export class FontPanel extends Component {
             },
             useToggle: !suppressEnabledCheckbox,
         };
-        this.setTemplate(
-            /* html */ `<div class="ag-font-panel">
-        <ag-group-component data-ref="fontGroup">
-            <ag-select data-ref="familySelect"></ag-select>
-            <ag-select data-ref="weightStyleSelect"></ag-select>
-            <div class="ag-charts-font-size-color">
-                <ag-select data-ref="sizeSelect"></ag-select>
-                <ag-color-picker data-ref="colorPicker"></ag-color-picker>
-            </div>
-        </ag-group-component>
-    </div>`,
-            [AgGroupComponentSelector, AgSelectSelector, ColorPickerSelector],
-            {
-                fontGroup: fontGroupParams,
-                familySelect: this.getFamilySelectParams(),
-                weightStyleSelect: this.getWeightStyleSelectParams(),
-                sizeSelect: this.getSizeSelectParams(),
-                colorPicker: this.getColorPickerParams(),
-            }
-        );
+        this.setTemplate(FontPanelElement, [AgGroupComponentSelector, AgSelectSelector, ColorPickerSelector], {
+            fontGroup: fontGroupParams,
+            familySelect: this.getFamilySelectParams(),
+            weightStyleSelect: this.getWeightStyleSelectParams(),
+            sizeSelect: this.getSizeSelectParams(),
+            colorPicker: this.getColorPickerParams(),
+        });
         this.toggleCss('ag-font-panel-no-header', !title);
     }
 

@@ -1,6 +1,12 @@
 import { createApp, defineComponent, ref } from 'vue';
 
-import { ClientSideRowModelModule, ModuleRegistry, RowDragModule, enableDevValidations } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    type GroupCellRendererUserParams,
+    ModuleRegistry,
+    RowDragModule,
+    enableDevValidations,
+} from 'ag-grid-community';
 import type { GridOptions, RowDragEndEvent, RowDragMoveEvent, ValueFormatterParams } from 'ag-grid-community';
 import { TreeDataModule } from 'ag-grid-enterprise';
 import { AgGridVue } from 'ag-grid-vue3';
@@ -83,7 +89,7 @@ const VueExample = defineComponent({
                 cellRendererParams: {
                     suppressCount: true,
                     innerRenderer: FileCellRenderer,
-                },
+                } as GroupCellRendererUserParams,
             },
             defaultColDef: { flex: 1 },
             groupDefaultExpanded: -1,

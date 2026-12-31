@@ -1,28 +1,24 @@
-import React, { memo, useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 
 import type { CustomCellEditorProps } from 'ag-grid-react';
 
 export default memo(({ value, onValueChange, stopEditing }: CustomCellEditorProps) => {
     const isHappy = (value: string) => value === 'Happy';
 
-    const [ready, setReady] = useState(false);
-    const refContainer = useRef<HTMLDivElement>(null);
+    const refHappy = useRef<HTMLImageElement>(null);
+    const refSad = useRef<HTMLImageElement>(null);
 
     const checkAndToggleMoodIfLeftRight = (event: any) => {
-        if (ready) {
-            if (['ArrowLeft', 'ArrowRight'].indexOf(event.key) > -1) {
-                // left and right
-                const isLeft = event.key === 'ArrowLeft';
-                onValueChange(isLeft ? 'Happy' : 'Sad');
-                event.stopPropagation();
-            }
+        if (['ArrowLeft', 'ArrowRight'].indexOf(event.key) > -1) {
+            onValueChange(isHappy(value) ? 'Sad' : 'Happy');
+            event.stopPropagation();
         }
     };
 
+    // keep focus on the chosen face, so screen readers announce each change of mood
     useEffect(() => {
-        refContainer.current?.focus();
-        setReady(true);
-    }, []);
+        (value === 'Happy' ? refHappy : refSad).current?.focus();
+    }, [value]);
 
     useEffect(() => {
         window.addEventListener('keydown', checkAndToggleMoodIfLeftRight);
@@ -30,7 +26,7 @@ export default memo(({ value, onValueChange, stopEditing }: CustomCellEditorProp
         return () => {
             window.removeEventListener('keydown', checkAndToggleMoodIfLeftRight);
         };
-    }, [checkAndToggleMoodIfLeftRight, ready]);
+    }, [checkAndToggleMoodIfLeftRight]);
 
     const onClick = (happy: boolean) => {
         onValueChange(happy ? 'Happy' : 'Sad');
@@ -41,18 +37,24 @@ export default memo(({ value, onValueChange, stopEditing }: CustomCellEditorProp
     const sadClass = !isHappy(value) ? 'selected' : 'default';
 
     return (
-        <div
-            ref={refContainer}
-            className="mood"
-            tabIndex={1} // important - without this the key presses wont be caught
-        >
+        <div className="mood" role="radiogroup" aria-label="Mood">
             <img
+                ref={refHappy}
                 src="https://www.ag-grid.com/example-assets/smileys/happy.png"
+                alt="Happy"
+                role="radio"
+                aria-checked={isHappy(value)}
+                tabIndex={isHappy(value) ? 0 : -1}
                 onClick={() => onClick(true)}
                 className={happyClass}
             />
             <img
+                ref={refSad}
                 src="https://www.ag-grid.com/example-assets/smileys/sad.png"
+                alt="Sad"
+                role="radio"
+                aria-checked={!isHappy(value)}
+                tabIndex={isHappy(value) ? -1 : 0}
                 onClick={() => onClick(false)}
                 className={sadClass}
             />

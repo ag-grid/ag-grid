@@ -2,6 +2,7 @@ import type { Framework } from '@ag-grid-types';
 import Code from '@ag-website-shared/components/code/Code';
 import { LinkIcon } from '@ag-website-shared/components/link-icon/LinkIcon';
 import styles from '@ag-website-shared/components/reference-documentation/ApiReference.module.scss';
+import { getFrameworkDisplayText } from '@utils/framework';
 import { urlWithPrefix } from '@utils/urlWithPrefix';
 import classnames from 'classnames';
 import { Fragment, type FunctionComponent, useCallback, useEffect, useRef, useState } from 'react';
@@ -56,6 +57,7 @@ export const Property: FunctionComponent<{
     const idName = `reference-${id}-${name}`;
     const {
         displayNameSplit,
+        frameworkEventName,
         description,
         isObject,
         propertyType,
@@ -154,6 +156,17 @@ export const Property: FunctionComponent<{
                                         <span className={styles.defaultLabel}>default: </span>
                                         {defaultValue}
                                     </span>
+                                </div>
+                            )}
+
+                            {frameworkEventName && (
+                                <div className={styles.metaItem}>
+                                    <code className={classnames(styles.metaValue, styles.defaultValue)}>
+                                        <span className={styles.defaultLabel}>
+                                            {getFrameworkDisplayText(framework)}:{' '}
+                                        </span>
+                                        {frameworkEventName}
+                                    </code>
                                 </div>
                             )}
 

@@ -1,3 +1,4 @@
+import agStackImports from '../../eslint-rules/agstack-imports.mjs';
 import noMismatchedGenericArgs from '../../eslint-rules/no-mismatched-generic-args.mjs';
 import rootESLint, { sonarjsConfig } from '../../eslint.config.mjs';
 
@@ -5,7 +6,14 @@ export default [
     ...rootESLint,
     ...sonarjsConfig,
     {
-        plugins: { ag: { rules: { 'no-mismatched-generic-args': noMismatchedGenericArgs } } },
+        plugins: {
+            ag: {
+                rules: {
+                    'agstack-imports': agStackImports,
+                    'no-mismatched-generic-args': noMismatchedGenericArgs,
+                },
+            },
+        },
         languageOptions: {
             parserOptions: {
                 // NOTE: Loading tsconfig.json references does not work, so
@@ -53,7 +61,8 @@ export default [
                 {
                     object: 'document',
                     property: 'createElement',
-                    message: 'Prefer the _createElement helper from ag-grid-community over document.createElement.',
+                    message:
+                        'Prefer the _createElement helper from ag-grid-community (or _createAgElement from ag-stack in agStack) over document.createElement.',
                 },
             ],
             'no-restricted-syntax': [
@@ -105,6 +114,12 @@ export default [
             'sonarjs/use-type-alias': 0,
             'sonarjs/no-nested-template-literals': 0,
             'unicorn/prefer-modern-dom-apis': 'error',
+        },
+    },
+    {
+        files: ['src/agStack/**/*.ts'],
+        rules: {
+            'ag/agstack-imports': 'error',
         },
     },
     {

@@ -68,7 +68,7 @@
             border: none;
             background: transparent;
             border-radius: 6px;
-            color: var(--text-color-secondary);
+            color: inherit;
             font-size: var(--text-fs-base);
             font-weight: var(--text-semibold);
             cursor: pointer;
@@ -77,7 +77,7 @@
             box-shadow: none;
 
             &:hover:not(.active) {
-                background-color: rgba(255, 255, 255, 0.164);
+                background-color: color-mix(in srgb, var(--color-white) 16.4%, transparent);
             }
 
             &.active {
@@ -93,7 +93,7 @@
 
         #{$selector-darkmode} & {
             background-color: color-mix(in srgb, var(--color-brand-50), var(--color-bg-primary) 90%);
-            color: white;
+            color: var(--color-white);
         }
     }
 
@@ -137,20 +137,20 @@
     // The panel keeps its own dark identity in light mode. Shiki's 'ag-docs' theme emits token
     // colours as 'var(--color-code-*)', so redefining them here re-themes this panel alone.
     html:not(#{$selector-darkmode}) & {
-        --color-code-background: #111a4a;
-        --color-fg-primary: rgb(255 255 255 / 90%);
-        --color-code-comment: rgb(255 255 255 / 42%);
-        --color-code-tag: rgb(255 255 255 / 90%);
-        --color-code-keyword: #f472b6;
-        --color-code-class-name: #f472b6;
-        --color-code-string: #7dd3fc;
-        --color-code-symbol: #7dd3fc;
-        --color-code-selector: #7dd3fc;
+        --color-code-background: var(--color-code-panel-background);
+        --color-fg-primary: color-mix(in srgb, var(--color-white) 90%, transparent);
+        --color-code-comment: color-mix(in srgb, var(--color-white) 42%, transparent);
+        --color-code-tag: color-mix(in srgb, var(--color-white) 90%, transparent);
+        --color-code-keyword: var(--color-code-panel-keyword);
+        --color-code-class-name: var(--color-code-panel-keyword);
+        --color-code-string: var(--color-code-panel-string);
+        --color-code-symbol: var(--color-code-panel-string);
+        --color-code-selector: var(--color-code-panel-string);
         --color-code-function: var(--color-brand-200);
-        --color-code-property: #a2a6ba;
-        --color-code-punctuation: #81869f;
-        --color-code-deleted: #81869f;
-        --color-code-line-number: rgb(255 255 255 / 90%);
+        --color-code-property: var(--color-code-panel-property);
+        --color-code-punctuation: var(--color-code-panel-punctuation);
+        --color-code-deleted: var(--color-code-panel-punctuation);
+        --color-code-line-number: color-mix(in srgb, var(--color-white) 90%, transparent);
         --color-code-line-number-opacity: 1;
     }
 
@@ -223,7 +223,7 @@
         #{$selector-darkmode} & {
             color: var(--color-white);
             background-color: color-mix(in srgb, var(--color-white), var(--color-bg-primary) 90%);
-            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            border: 1px solid color-mix(in srgb, var(--color-white) 10%, transparent) !important;
         }
     }
 }
@@ -267,20 +267,20 @@
 
     svg {
         path {
-            fill: rgba(255, 255, 255, 0.3);
+            fill: color-mix(in srgb, var(--color-white) 30%, transparent);
         }
     }
 
     svg:hover {
         cursor: pointer;
         path {
-            fill: rgba(255, 255, 255, 1);
+            fill: var(--color-white);
         }
     }
 
     .active {
         path {
-            fill: white;
+            fill: var(--color-white);
         }
     }
 }

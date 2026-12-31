@@ -1,4 +1,4 @@
-import type { _SpaceKeyAction } from 'ag-stack';
+import type { ITooltipFeature, _SpaceKeyAction } from 'ag-stack';
 import {
     RefPlaceholder,
     _addSpaceKeyAction,
@@ -13,18 +13,11 @@ import type {
     AgColumn,
     ElementParams,
     FilterOpenedEvent,
+    HeaderTooltipSourceParams,
     IFilterComp,
     IconName,
-    TooltipFeature,
 } from 'ag-grid-community';
-import {
-    Component,
-    FilterComp,
-    KeyCode,
-    _createElement,
-    _createIconNoSpan,
-    _resolveHeaderTooltip,
-} from 'ag-grid-community';
+import { Component, FilterComp, KeyCode, _createElement, _createIconNoSpan } from 'ag-grid-community';
 
 type ToolPanelFilterCompEvent = 'filterChanged';
 
@@ -65,7 +58,7 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
     private spaceKeyAction: _SpaceKeyAction;
     private underlyingFilter: IFilterComp | null;
     private filterComp?: FilterComp;
-    private tooltipFeature?: TooltipFeature;
+    private tooltipFeature?: ITooltipFeature;
 
     constructor(
         private readonly hideHeader: boolean,
@@ -110,7 +103,7 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
             eFilterToolPanelHeader.removeAttribute('tabindex');
         } else {
             eFilterToolPanelHeader.setAttribute('tabindex', '0');
-            this.setupTooltip();
+            this.beans.tooltipSourceSvc?.addDeferredTooltip(this, eFilterToolPanelHeader);
         }
 
         this.addManagedListeners(column, { filterChanged: this.onFilterChanged.bind(this) });
@@ -122,29 +115,25 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
         this.tooltipFeature?.refreshTooltip();
     }
 
-    private setupTooltip(): void {
-        this.tooltipFeature = this.createOptionalManagedBean(
-            this.beans.tooltipSvc?.createTooltip({
-                getGui: () => this.eFilterToolPanelHeader,
-                getTextElement: () => this.eFilterName,
-                getLocation: () => 'filterToolPanelColumnGroup',
-                getTooltip: () => {
-                    const displayName = this.getColumnFilterName();
-                    return _resolveHeaderTooltip(
-                        this.gos,
-                        this.gos.addCommon({
-                            location: 'filterToolPanelColumnGroup',
-                            column: this.column,
-                            colDef: this.column.colDef,
-                            value: displayName,
-                            valueFormatted: displayName,
-                        })
-                    );
-                },
-            })
+    public createTooltip(): void {
+        const beans = this.beans;
+        this.tooltipFeature = beans.tooltipSourceSvc!.addColumnItemTooltip(
+            this,
+            'filterToolPanelColumnGroup',
+            this.eFilterToolPanelHeader
         );
 
         this.addManagedEventListeners({ newColumnsLoaded: () => this.tooltipFeature?.refreshTooltip() });
+    }
+
+    public getHeaderTooltipParams(): HeaderTooltipSourceParams {
+        const column = this.getColumn();
+        const displayName = this.getColumnFilterName();
+        return { column, colDef: column?.colDef, value: displayName, valueFormatted: displayName };
+    }
+
+    public getTooltipTextElement(): HTMLElement {
+        return this.eFilterName;
     }
 
     private onKeyDown(e: KeyboardEvent): void {
@@ -300,5 +289,10 @@ export class ToolPanelFilterComp extends Component<ToolPanelFilterCompEvent> {
         }
 
         this.collapse();
+    }
+
+    public override destroy(): void {
+        this.beans.tooltipSourceSvc?.removeTooltip(this.eFilterToolPanelHeader);
+        super.destroy();
     }
 }

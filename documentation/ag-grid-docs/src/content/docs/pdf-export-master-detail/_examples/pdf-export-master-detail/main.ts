@@ -1,7 +1,7 @@
 import type {
+    DetailCellRendererUserParams,
     GridApi,
     GridOptions,
-    IDetailCellRendererParams,
     PdfCell,
     PdfCellStyle,
     ProcessRowGroupForExportParams,
@@ -100,7 +100,7 @@ const gridOptions: GridOptions<IAccount> = {
         getDetailRowData: (params) => {
             params.successCallback(params.data.callRecords);
         },
-    } as IDetailCellRendererParams<IAccount, ICallRecord>,
+    } as DetailCellRendererUserParams<IAccount, ICallRecord>,
     defaultPdfExportParams: {
         columnWidth: 'auto',
         getCustomContentBelowRow: getDetailRows,

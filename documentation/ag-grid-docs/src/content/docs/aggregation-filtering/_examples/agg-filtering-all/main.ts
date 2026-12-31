@@ -44,8 +44,9 @@ const gridOptions: GridOptions = {
         document.querySelector<HTMLInputElement>('#groupAggFiltering')!.checked = true;
         params.api.setFilterModel({
             total: {
-                type: 'contains',
-                filter: '192',
+                filterType: 'number',
+                type: 'equals',
+                filter: 192,
             },
         });
     },

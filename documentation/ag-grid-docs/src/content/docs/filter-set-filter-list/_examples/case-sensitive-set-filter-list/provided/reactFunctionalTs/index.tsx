@@ -1,7 +1,7 @@
 import React, { StrictMode, useCallback, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import type { ColDef, FirstDataRenderedEvent, SideBarDef } from 'ag-grid-community';
+import type { ColDef, FirstDataRenderedEvent, SetFilterUserParams, SideBarDef } from 'ag-grid-community';
 import { ClientSideRowModelModule, enableDevValidations } from 'ag-grid-community';
 import {
     ColumnMenuModule,
@@ -87,7 +87,7 @@ const GridExample = () => {
             filterParams: {
                 caseSensitive: false,
                 cellRenderer: colourCellRenderer,
-            },
+            } as SetFilterUserParams,
         },
         {
             headerName: 'Case-Sensitive Values',
@@ -96,7 +96,7 @@ const GridExample = () => {
             filterParams: {
                 caseSensitive: true,
                 cellRenderer: colourCellRenderer,
-            },
+            } as SetFilterUserParams,
         },
         {
             headerName: 'Case-Sensitive Values + Search',
@@ -106,7 +106,7 @@ const GridExample = () => {
                 caseSensitive: true,
                 miniFilterCaseSensitive: true,
                 cellRenderer: colourCellRenderer,
-            },
+            } as SetFilterUserParams,
         },
     ]);
     const defaultColDef = useMemo<ColDef>(() => {

@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions, GroupCellRendererUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -35,7 +35,7 @@ const gridOptions: GridOptions<IOlympicData> = {
         minWidth: 240,
         cellRendererParams: {
             suppressCount: true,
-        },
+        } as GroupCellRendererUserParams,
     },
     groupDisplayType: 'multipleColumns',
     rowSelection: {

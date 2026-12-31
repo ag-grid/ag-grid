@@ -88,9 +88,10 @@ test.agExample(import.meta, () => {
             // appear briefly; what the claim guarantees on every framework is that no edit takes effect.
             // Mounting it with Number('a') also makes the React development build warn about a NaN value -
             // a defect in the React example rather than in the grid, so the warning is opted into here.
+            // Matched by prefix: Firefox fills in the `%s` that Chromium and WebKit report raw.
             await expect(cell).toHaveText('14');
         },
-        { allowedConsoleMessages: ['Received NaN for the `%s` attribute'] }
+        { allowedConsoleMessages: ['Received NaN for the `'] }
     );
 
     // NumericCellEditor.isCancelAfterEnd rejects a value containing '007'. Only the vanilla/typescript
@@ -111,4 +112,31 @@ test.agExample(import.meta, () => {
 
     rejectsDoubleOhSeven(test.typescript);
     rejectsDoubleOhSeven(test.vanilla);
+
+    test.eachFramework('the mood popup is a radio group operated with the keyboard', async ({ agIdFor, page }) => {
+        const cell = agIdFor.cell('2', 'value');
+        await cell.click();
+        await page.keyboard.press('Enter');
+
+        const moodGroup = page.locator('.ag-popup').getByRole('radiogroup', { name: 'Mood' });
+        await expect(moodGroup.getByRole('radio', { name: 'Happy', checked: true })).toBeFocused();
+
+        await page.keyboard.press('ArrowLeft');
+        await expect(moodGroup.getByRole('radio', { name: 'Sad', checked: true })).toBeFocused();
+
+        await page.keyboard.press('Enter');
+        await expect(moodGroup).toHaveCount(0);
+        await expect(cell).toHaveText('Sad');
+    });
+
+    test.eachFramework('clicking a mood radio commits that mood', async ({ agIdFor, page }) => {
+        const cell = agIdFor.cell('2', 'value');
+        await cell.dblclick();
+
+        const moodGroup = page.locator('.ag-popup').getByRole('radiogroup', { name: 'Mood' });
+        await moodGroup.getByRole('radio', { name: 'Sad' }).click();
+
+        await expect(moodGroup).toHaveCount(0);
+        await expect(cell).toHaveText('Sad');
+    });
 });

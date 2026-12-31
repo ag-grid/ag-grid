@@ -919,8 +919,11 @@ describe('Set Filter — value model & UI (coverage)', () => {
             const item = Array.from(
                 document.querySelectorAll<HTMLElement>('.ag-filter-menu .ag-virtual-list-item')
             ).find((row) => row.querySelector('.ag-checkbox-label')?.textContent?.trim() === label)!;
-            item.focus();
-            return item;
+            const checkbox = item.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+            const target = checkbox.disabled ? item : checkbox;
+            target.focus();
+            expect(document.activeElement).toBe(target);
+            return target;
         };
         const createGrid = (filterParams: ISetFilterParams) =>
             gridsManager.createGridAndWait('grid1', {
@@ -1258,8 +1261,6 @@ describe('Set Filter — value model & UI (coverage)', () => {
         const selectAll = items[0];
         expect(selectAll.textContent).toContain('(Select All)');
         expect(selectAll.querySelector<HTMLInputElement>('input[type="checkbox"]')!.indeterminate).toBe(true);
-        // The item's aria state sits on the virtual-list row wrapping it, not on the item itself.
-        expect(selectAll.closest('[role="option"]')!.getAttribute('aria-checked')).toBe('mixed');
         // ▪ is (Select All) indeterminate while every mounted value below it is checked.
         await new FilterDom(api, 'virtualised set filter', { colId: 'country' }).checkFilterDom(`
             COLUMN FILTER (set)

@@ -206,6 +206,9 @@ export class MultiFloatingFilterComp extends Component implements IFloatingFilte
         const eShown = floatingFilters[shownIndex]?.getGui();
         if (hidesFocus && eShown) {
             _focusInto(eShown);
+        } else {
+            // the header keeps focus, and its children's tooltips, focused through it, follow the shown one
+            this.beans.tooltipSvc?.refreshFocusedSources(this.getGui());
         }
     }
 

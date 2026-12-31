@@ -1,4 +1,4 @@
-import type { BeanCollection } from 'ag-grid-community';
+import type { BeanCollection, ElementParams } from 'ag-grid-community';
 import { Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -6,6 +6,13 @@ import { AgSliderSelector } from '../../../../../agStack/agSlider';
 import type { GroupComponentParams } from '../../../../../widgets/gridEnterpriseWidgetTypes';
 import type { ChartTranslationService } from '../../../services/chartTranslationService';
 import type { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
+
+const CapsPanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        { tag: 'ag-group-component', ref: 'capsGroup', children: [{ tag: 'ag-slider', ref: 'capLengthRatioSlider' }] },
+    ],
+};
 
 export class CapsPanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -33,17 +40,9 @@ export class CapsPanel extends Component {
         );
         capLengthRatioSliderParams.step = 0.05;
 
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="capsGroup">
-                <ag-slider data-ref="capLengthRatioSlider"></ag-slider>
-            </ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector, AgSliderSelector],
-            {
-                capsGroup: capsGroupParams,
-                capLengthRatioSlider: capLengthRatioSliderParams,
-            }
-        );
+        this.setTemplate(CapsPanelElement, [AgGroupComponentSelector, AgSliderSelector], {
+            capsGroup: capsGroupParams,
+            capLengthRatioSlider: capLengthRatioSliderParams,
+        });
     }
 }

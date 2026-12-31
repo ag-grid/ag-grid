@@ -425,8 +425,8 @@ runs:
               HEAD_REF: ${{ inputs.head-ref }}
               PR_TITLE: ${{ inputs.pr-title }}
               PR_AUTHOR: ${{ inputs.pr-author }}
-              GITHUB_TOKEN: ${{ inputs.github-token }}
-              GH_TOKEN: ${{ inputs.github-token }}
+              # No GitHub token here: the diff is pre-generated and Codex reviews a
+              # PR author's text, so it must not see any credential.
           run: |
               # Output file paths (unique per PR to avoid conflicts)
               output_file=".codex-review-${{ inputs.pr-number }}.${{ steps.prompt.outputs.output_ext }}"
@@ -444,6 +444,7 @@ runs:
               cat "${{ steps.prompt.outputs.prompt_file }}" "${context_file}" "${diff_file}" | codex exec \
                 --output-last-message "${output_file}" \
                 --sandbox read-only \
+                -c 'shell_environment_policy.inherit="core"' \
                 2>"${error_file}" \
                 >/dev/null
               exit_code=$?

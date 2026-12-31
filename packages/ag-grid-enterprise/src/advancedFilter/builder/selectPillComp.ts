@@ -14,7 +14,7 @@ import {
 import type { ElementParams, RichSelectParams } from 'ag-grid-community';
 import { AgInputTextFieldSelector, KeyCode, _stopPropagationForAgGrid } from 'ag-grid-community';
 
-import { AgRichSelect } from '../../widgets/agRichSelect';
+import { RichSelect } from '../../widgets/richSelect';
 import type { AutocompleteEntry } from '../autocomplete/autocompleteParams';
 
 interface SelectPillParams extends Omit<RichSelectParams<AutocompleteEntry>, 'selectedTick'> {
@@ -54,7 +54,7 @@ const SelectPillElement: ElementParams = {
         },
     ],
 };
-export class SelectPillComp extends AgRichSelect<AutocompleteEntry> {
+export class SelectPillComp extends RichSelect<AutocompleteEntry> {
     /** Characters typed on the closed pill, which start the search once the deferred picker opens. */
     private pendingSearch = '';
     /** While the picker is open the search input, not the pill, is the focused combobox. */

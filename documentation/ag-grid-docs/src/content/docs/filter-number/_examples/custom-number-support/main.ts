@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, INumberFilterParams, ValueFormatterParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, NumberFilterUserParams, ValueFormatterParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -20,7 +20,7 @@ const numberValueFormatter = function (params: ValueFormatterParams) {
     return params.value.toFixed(2);
 };
 
-const saleFilterParams: INumberFilterParams = {
+const saleFilterParams: NumberFilterUserParams = {
     allowedCharPattern: '\\d\\-\\,\\$',
     numberParser: (text: string | null) => {
         return text == null ? null : parseFloat(text.replace(',', '.').replace('$', ''));

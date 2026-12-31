@@ -1,6 +1,6 @@
 import type { AdvancedFilterOnlyOptionKey } from '../../../interfaces/advancedFilterModel';
 import type { FilterDisplayParams, IFilterParams } from '../../../interfaces/iFilter';
-import type { IScalarFilterParams } from '../iScalarFilter';
+import type { ScalarFilterUserParams } from '../iScalarFilter';
 import type {
     CustomFilterOptionKey,
     DateFilterOptionKey,
@@ -53,22 +53,30 @@ export interface PresetDateRangeFilterModel extends DateFilterModel {
 
 /**
  * Parameters provided by the grid to the `init` and `refresh` methods of a `DateFilter`.
- * For the properties you configure in `colDef.filterParams`, use `IDateFilterParams`.
+ * For the properties you configure in `colDef.filterParams`, use `DateFilterUserParams`.
  */
 export type DateFilterDisplayParams<TData = any> = IDateFilterParams &
     FilterDisplayParams<TData, any, DateFilterModel | ICombinedSimpleModel<DateFilterModel>>;
 
 /**
  * Parameters provided by the grid to the `init` method of a `DateFilter`.
- * For the properties you configure in `colDef.filterParams`, use `IDateFilterParams`.
+ * For the properties you configure in `colDef.filterParams`, use `DateFilterUserParams`.
  * @deprecated v37 Use `DateFilterDisplayParams` instead.
  */
 export type DateFilterParams<TData = any> = IDateFilterParams & IFilterParams<TData>;
 /**
  * Parameters used in `colDef.filterParams` to configure a Date Filter (`agDateColumnFilter`).
+ *
+ * To type the options you set in `colDef.filterParams`, use `DateFilterUserParams`.
  */
 
-export interface IDateFilterParams extends IScalarFilterParams {
+export interface IDateFilterParams extends DateFilterUserParams {}
+
+/**
+ * Options for the provided date filter that you set in `colDef.filterParams`.
+ * The component receives these, merged with the grid-supplied fields, as `DateFilterDisplayParams`.
+ */
+export interface DateFilterUserParams extends ScalarFilterUserParams {
     /** Array of filter options to present to the user, and the options the Advanced Filter offers for the column. */
     filterOptions?: (IFilterOptionDef | DateFilterOptionKey | AdvancedFilterOnlyOptionKey)[];
     /** The default filter option to be selected. Must be one of the offered options. */

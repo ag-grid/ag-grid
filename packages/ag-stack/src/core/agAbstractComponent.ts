@@ -7,22 +7,12 @@ import type {
     VisibleChangedEvent,
 } from '../interfaces/agComponent';
 import { RefPlaceholder } from '../interfaces/agComponent';
-import type { AgCoreBean } from '../interfaces/agCoreBean';
 import type { BaseEvents } from '../interfaces/baseEvents';
 import type { BaseProperties } from '../interfaces/baseProperties';
 import type { IPropertiesService } from '../interfaces/iProperties';
-import type { ComponentTooltipSource, ITooltipFeature } from '../interfaces/iTooltip';
 import { CssClassManager } from '../rendering/cssClassManager';
-import { _getAriaLabel } from '../utils/aria';
 import type { AgElementParams } from '../utils/dom';
-import {
-    DataRefAttribute,
-    _createAgElement,
-    _isNodeOrElement,
-    _loadTemplate,
-    _setDisplayed,
-    _setVisible,
-} from '../utils/dom';
+import { DataRefAttribute, _createAgElement, _isNodeOrElement, _setDisplayed, _setVisible } from '../utils/dom';
 import { AgAbstractBean } from './agAbstractBean';
 
 let compIdSequence = 0;
@@ -71,7 +61,7 @@ export class AgAbstractComponent<
     private readonly cssManager: CssClassManager;
 
     constructor(
-        templateOrParams?: string | AgElementParams<TComponentSelectorType>,
+        elementParams?: AgElementParams<TComponentSelectorType>,
         componentSelectors?: AgComponentSelector<TComponentSelectorType, TBeanCollection>[]
     ) {
         super();
@@ -79,8 +69,8 @@ export class AgAbstractComponent<
         this.cssManager = new CssClassManager(() => this.eGui);
 
         this.componentSelectors = new Map((componentSelectors ?? []).map((comp) => [comp.selector, comp]));
-        if (templateOrParams) {
-            this.setTemplate(templateOrParams);
+        if (elementParams) {
+            this.setTemplate(elementParams);
         }
     }
 
@@ -109,19 +99,6 @@ export class AgAbstractComponent<
 
     public getCompId(): number {
         return this.compId;
-    }
-
-    public addTooltip(source: ComponentTooltipSource): ITooltipFeature | undefined {
-        const { beans } = this;
-        const ctrl = { getGui: () => this.getGui(), ...source };
-        ctrl.getTooltipAccessibleName ??= () => _getAriaLabel(ctrl.getAriaElement?.() ?? ctrl.getGui());
-        const feature = beans.registry.createDynamicBean<AgCoreBean<TBeanCollection> & ITooltipFeature>(
-            'tooltipFeature',
-            false,
-            ctrl,
-            beans
-        );
-        return this.createOptionalManagedBean(feature, beans.context);
     }
 
     private getDataRefAttribute(element: Element): string | null {
@@ -271,18 +248,11 @@ export class AgAbstractComponent<
     }
 
     protected setTemplate(
-        templateOrParams: AgElementParams<TComponentSelectorType> | string | null | undefined,
+        elementParams: AgElementParams<TComponentSelectorType>,
         componentSelectors?: AgComponentSelector<TComponentSelectorType, TBeanCollection>[],
         paramsMap?: { [key: string]: any }
     ): void {
-        let eGui: HTMLElement;
-        if (typeof templateOrParams === 'string' || templateOrParams == null) {
-            eGui = _loadTemplate(templateOrParams);
-        } else {
-            eGui = _createAgElement(templateOrParams);
-        }
-
-        this.setTemplateFromElement(eGui, componentSelectors, paramsMap);
+        this.setTemplateFromElement(_createAgElement(elementParams), componentSelectors, paramsMap);
     }
 
     protected setTemplateFromElement(

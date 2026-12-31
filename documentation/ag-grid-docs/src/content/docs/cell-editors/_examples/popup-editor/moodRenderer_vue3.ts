@@ -10,7 +10,7 @@ export default defineComponent({
             required: true,
         },
     },
-    template: '<div class="mood-renderer"><img style="width: 20px;" :src="imgForMood" /></div>',
+    template: '<div class="mood-renderer"><img style="width: 20px;" :src="imgForMood" :alt="mood" /></div>',
     data() {
         return {
             mood: 'Happy',
@@ -23,7 +23,7 @@ export default defineComponent({
         },
 
         setMood(params: ICellRendererParams) {
-            this.mood = params.value;
+            this.mood = params.value === 'Happy' ? 'Happy' : 'Sad';
             this.imgForMood =
                 'https://www.ag-grid.com/example-assets/smileys/' + (this.mood === 'Happy' ? 'happy.png' : 'sad.png');
         },

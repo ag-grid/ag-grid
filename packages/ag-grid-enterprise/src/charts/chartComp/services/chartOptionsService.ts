@@ -355,14 +355,6 @@ export class ChartOptionsService extends BeanStub {
         }
     }
 
-    public awaitChartOptionUpdate(func: () => void) {
-        const chart = this.chartController.getChartProxy().getChart();
-        chart
-            .waitForUpdate()
-            .then(() => func())
-            .catch((e) => this.error(108, { e }));
-    }
-
     private getAxisProperty<T = string>(expression: string): T {
         return this.readProcessed<T>({ kind: 'axis', direction: 'x' }, expression) as T;
     }

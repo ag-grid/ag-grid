@@ -15,7 +15,7 @@
 }
 
 .number {
-    background-color: #e5e9eda9;
+    background-color: color-mix(in srgb, var(--color-util-gray-200) 66.3%, transparent);
     height: var(--number-size);
     width: var(--number-size);
     display: flex;
@@ -28,7 +28,7 @@
     flex-shrink: 0;
 
     #{$selector-darkmode} & {
-        background-color: #e5e9ed26;
+        background-color: color-mix(in srgb, var(--color-util-gray-800) 15%, transparent);
     }
 }
 

@@ -2,6 +2,7 @@ import type {
     AgComponentSelectorType,
     AgSelectParams,
     BeanCollection,
+    ElementParams,
     GridSelect,
     ListOption,
 } from 'ag-grid-community';
@@ -30,7 +31,7 @@ export abstract class DragDataPanel extends Component {
         protected readonly chartController: ChartController,
         protected readonly allowMultipleSelection: boolean,
         private readonly maxSelection: number | undefined,
-        template?: string
+        template?: ElementParams
     ) {
         super(template);
     }

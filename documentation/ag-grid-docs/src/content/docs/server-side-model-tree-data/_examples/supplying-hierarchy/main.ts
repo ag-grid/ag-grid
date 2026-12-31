@@ -2,6 +2,7 @@ import type {
     ColDef,
     GridApi,
     GridOptions,
+    GroupCellRendererUserParams,
     ICellRendererParams,
     IServerSideDatasource,
     IServerSideGetRowsParams,
@@ -53,7 +54,7 @@ const gridOptions: GridOptions = {
                 // display employeeName rather than group key (employeeId)
                 return params.data.employeeName;
             },
-        },
+        } as GroupCellRendererUserParams,
     },
     rowModelType: 'serverSide',
     treeData: true,

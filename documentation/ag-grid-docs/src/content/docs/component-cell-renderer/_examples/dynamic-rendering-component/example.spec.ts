@@ -16,6 +16,15 @@ test.agExample(import.meta, () => {
         await expect(agIdFor.cell('2', 'value_1').locator('img')).toHaveAttribute('src', /smileys\/happy\.png/);
     });
 
+    // Rows 2 and 5 are the Happy and Sad mood rows.
+    test.eachFramework('each mood cell has a text alternative', async ({ agIdFor, page }) => {
+        await ensureGridReady(page);
+        await waitForGridContent(page);
+
+        await expect(agIdFor.cell('2', 'value_1').getByRole('img', { name: 'Happy' })).toBeVisible();
+        await expect(agIdFor.cell('5', 'value_1').getByRole('img', { name: 'Sad' })).toBeVisible();
+    });
+
     test.eachFramework('Sorting the type column reorders the rendered rows', async ({ agIdFor, page }) => {
         await ensureGridReady(page);
         await waitForGridContent(page);

@@ -336,7 +336,6 @@ const DetailCellRenderer = createDetailCellRenderer(AgGridReactUi);
 
 class ReactFrameworkOverrides extends VanillaFrameworkOverrides {
     private queueUpdates = false;
-    public override readonly renderingEngine = 'react';
 
     constructor(
         private readonly processQueuedUpdates: () => void,

@@ -2,8 +2,8 @@ import type {
     FirstDataRenderedEvent,
     GridApi,
     GridOptions,
-    ISetFilterParams,
     SetFilterHandler,
+    SetFilterUserParams,
     SetFilterValuesFuncParams,
 } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
@@ -43,11 +43,11 @@ function valuesCallback(params: SetFilterValuesFuncParams) {
     }, 1000);
 }
 
-const arrayFilterParams: ISetFilterParams = {
+const arrayFilterParams: SetFilterUserParams = {
     values: valuesArray,
 };
 
-const callbackFilterParams: ISetFilterParams = {
+const callbackFilterParams: SetFilterUserParams = {
     values: valuesCallback,
     refreshValuesOnOpen: true,
 };

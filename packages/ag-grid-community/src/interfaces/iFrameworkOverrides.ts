@@ -37,11 +37,6 @@ export interface IFrameworkOverrides extends AgFrameworkOverrides {
     readonly batchFrameworkComps: boolean;
 
     /**
-     * Which rendering engine is used for the grid components. Can be either 'vanilla' or 'react'.
-     */
-    readonly renderingEngine: 'vanilla' | 'react';
-
-    /**
      * Returns the framework specific url for linking to a documentation page.
      * @param path Optional path to append to the base url. i.e 'aligned-grids' Does not need the leading `/`
      */

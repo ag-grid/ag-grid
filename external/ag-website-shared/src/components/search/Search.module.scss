@@ -16,14 +16,14 @@
     margin-right: auto;
     padding: $spacing-size-2 $spacing-size-3;
     border-radius: var(--radius-lg);
-    background-color: rgba(255, 255, 255, 0.15);
+    background-color: color-mix(in srgb, var(--color-white) 15%, transparent);
     color: var(--color-fg-white);
     cursor: pointer;
     transition:
         background-color 0.5s ease-in-out,
         border 0.5s ease-in-out,
         box-shadow 0.5s ease-in-out;
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid color-mix(in srgb, var(--color-white) 5%, transparent);
     font-weight: var(--text-semibold);
 
     @container site-header (min-width: #{$docs-search-inline}) {
@@ -31,15 +31,15 @@
     }
 
     #{$selector-darkmode} & {
-        background-color: rgba(255, 255, 255, 0.1);
+        background-color: color-mix(in srgb, var(--color-white) 10%, transparent);
         border: 1px solid color-mix(in srgb, var(--color-brand-200), var(--color-bg-primary) 90%);
     }
 
     &:hover {
-        background-color: rgba(255, 255, 255, 0.15);
+        background-color: color-mix(in srgb, var(--color-white) 15%, transparent);
         transition: all 0.5s;
         box-shadow: var(--shadow-lg);
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        border: 1px solid color-mix(in srgb, var(--color-white) 20%, transparent);
     }
 
     &::-webkit-search-decoration,
@@ -80,7 +80,7 @@
     font-size: var(--text-fs-sm);
 
     font-weight: var(--text-semibold);
-    background-color: rgba(255, 255, 255, 0.2);
+    background-color: color-mix(in srgb, var(--color-white) 20%, transparent);
     color: var(--color-fg-white);
     padding-right: $spacing-size-1;
     padding-left: $spacing-size-1;
@@ -105,6 +105,6 @@
 
     #{$selector-darkmode} & {
         color: var(--color-fg-white);
-        background-color: rgba(255, 255, 255, 0.2);
+        background-color: color-mix(in srgb, var(--color-white) 20%, transparent);
     }
 }

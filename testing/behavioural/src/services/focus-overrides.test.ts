@@ -13,7 +13,8 @@ import type {
     TabToNextGridContainerParams,
     TabToNextHeaderParams,
 } from 'ag-grid-community';
-import { PaginationModule, getGridElement } from 'ag-grid-community';
+import { PaginationModule, TextEditorModule, getGridElement } from 'ag-grid-community';
+import { AdvancedFilterModule } from 'ag-grid-enterprise';
 
 interface RowData {
     athlete: string;
@@ -228,6 +229,113 @@ describe('Focus Overrides', () => {
             ├── LEAF id:1 athlete:"B" country:"IE" sport:"S2"
             └── LEAF id:2 athlete:"C" country:"PT" sport:"S3"
         `);
+    });
+
+    test.each([undefined, 'singleCell', 'fullRow'] as const)(
+        'Shift+Tab to the Advanced Filter remembers the requested column (edit type: %s)',
+        async (editType) => {
+            const tabToNextCell = vi.fn(({ api }: TabToNextCellParams<RowData>) => ({
+                rowIndex: -1,
+                rowPinned: null,
+                column: api.getColumn('country')!,
+            }));
+            const api = gridsManager.createGrid<RowData>(
+                'myGrid',
+                {
+                    columnDefs,
+                    rowData,
+                    enableAdvancedFilter: true,
+                    editType,
+                    defaultColDef: { editable: true },
+                    tabToNextCell,
+                },
+                { modules: [AdvancedFilterModule, TextEditorModule] }
+            );
+            api.setFocusedCell(1, 'athlete');
+            if (editType) {
+                api.startEditingCell({ rowIndex: 1, colKey: 'athlete' });
+                expect(api.getCellEditorInstances().length).toBeGreaterThan(0);
+            }
+
+            await userEvent.setup().tab({ shift: true });
+            expect(document.activeElement).toHaveClass('ag-advanced-filter');
+            expect(api.getCellEditorInstances()).toHaveLength(0);
+            expect(tabToNextCell).toHaveBeenCalledTimes(1);
+
+            dispatchKeyDown('ArrowDown');
+            expect(document.activeElement?.closest('.ag-cell')?.getAttribute('col-id')).toBe('country');
+        }
+    );
+
+    describe('tabToNextCell returning false', () => {
+        let tabDefaultPrevented: boolean[];
+        const recordTab = (event: KeyboardEvent) => {
+            if (event.key === 'Tab') {
+                tabDefaultPrevented.push(event.defaultPrevented);
+            }
+        };
+
+        beforeEach(() => {
+            tabDefaultPrevented = [];
+            document.addEventListener('keydown', recordTab);
+        });
+
+        afterEach(() => {
+            document.removeEventListener('keydown', recordTab);
+        });
+
+        test('Tab moves focus to the first control of the pagination panel', async () => {
+            const api = await gridsManager.createGridAndWait<RowData>(
+                'myGrid',
+                {
+                    columnDefs,
+                    rowData,
+                    pagination: true,
+                    paginationPageSize: 5,
+                    paginationPageSizeSelector: [5, 10],
+                    tabToNextCell: () => false,
+                },
+                { modules: [PaginationModule] }
+            );
+            const pageSizeSelector = (getGridElement(api) as HTMLElement).querySelector<HTMLElement>(
+                '.ag-paging-page-size .ag-picker-field-wrapper'
+            );
+            expect(pageSizeSelector).toBeTruthy();
+
+            api.setFocusedCell(0, 'country');
+            await asyncSetTimeout(0);
+
+            await userEvent.setup().tab();
+
+            expect(pageSizeSelector).toHaveFocus();
+            expect(tabDefaultPrevented).toEqual([true]);
+        });
+
+        test('Tab is left to the browser when no grid container follows the cells', async () => {
+            const host = document.createElement('div');
+            const gridDiv = document.createElement('div');
+            const belowInput = document.createElement('input');
+            host.append(gridDiv, belowInput);
+            document.body.appendChild(host);
+
+            try {
+                const api = await gridsManager.createGridAndWait<RowData>(gridDiv, {
+                    columnDefs,
+                    rowData,
+                    tabToNextCell: () => false,
+                });
+
+                api.setFocusedCell(0, 'country');
+                await asyncSetTimeout(0);
+
+                await userEvent.setup().tab();
+
+                expect(tabDefaultPrevented).toEqual([false]);
+                expect(belowInput).toHaveFocus();
+            } finally {
+                host.remove();
+            }
+        });
     });
 
     test('navigateToNextCell override reroutes arrow navigation target', async () => {

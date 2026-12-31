@@ -1,4 +1,19 @@
+import type { Page } from '@playwright/test';
 import { expect, gridApiHandle, gridEventLog, test } from '@utils/grid/test-utils';
+
+// Each browser rejects permission names it does not know, and Firefox knows neither.
+const CLIPBOARD_PERMISSIONS: Record<string, string[]> = {
+    chromium: ['clipboard-read', 'clipboard-write'],
+    webkit: ['clipboard-read'],
+};
+
+const grantClipboardPermissions = async (page: Page) => {
+    const browserName = page.context().browser()?.browserType().name() ?? '';
+    const permissions = CLIPBOARD_PERMISSIONS[browserName];
+    if (permissions) {
+        await page.context().grantPermissions(permissions);
+    }
+};
 
 test.agExample(import.meta, () => {
     if (process.env.PRE_34_VERSION) {
@@ -136,8 +151,7 @@ test.agExample(import.meta, () => {
     });
 
     test.typescript('Paste in batch stages value as pending edit', async ({ page, agIdFor }) => {
-        // Grant clipboard permissions so AG Grid can use navigator.clipboard
-        await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+        await grantClipboardPermissions(page);
 
         // Row 0: gold=1, silver=2, bronze=3. Row 1: gold=2, silver=1, bronze=3
         const sourceCell = agIdFor.cell('0', 'gold'); // value = 1
@@ -171,8 +185,7 @@ test.agExample(import.meta, () => {
     });
 
     test.typescript('Copy reflects pending batch value not committed data', async ({ page, agIdFor }) => {
-        // Grant clipboard permissions so AG Grid can use navigator.clipboard
-        await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+        await grantClipboardPermissions(page);
 
         // Row 0: gold=1. Row 1: silver=1 (initial)
         const editCell = agIdFor.cell('0', 'gold');

@@ -2,6 +2,9 @@ import type {
     CellValueChangedEvent,
     GridApi,
     GridOptions,
+    RichSelectCellEditorUserParams,
+    SelectCellEditorUserParams,
+    SetFilterUserParams,
     ValueFormatterParams,
     ValueSetterParams,
 } from 'ag-grid-community';
@@ -70,7 +73,7 @@ const gridOptions: GridOptions = {
             cellEditor: 'agSelectCellEditor',
             cellEditorParams: {
                 values: carCodes,
-            },
+            } as SelectCellEditorUserParams,
             filter: 'agSetColumnFilter',
             refData: carMappings,
         },
@@ -81,11 +84,11 @@ const gridOptions: GridOptions = {
             cellEditorParams: {
                 values: colourCodes,
                 cellRenderer: ColourCellRenderer,
-            },
+            } as RichSelectCellEditorUserParams,
             filter: 'agSetColumnFilter',
             filterParams: {
                 cellRenderer: ColourCellRenderer,
-            },
+            } as SetFilterUserParams,
             refData: colourMappings,
             cellRenderer: ColourCellRenderer,
         },
@@ -95,7 +98,7 @@ const gridOptions: GridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 cellRenderer: ColourCellRenderer,
-            },
+            } as SetFilterUserParams,
             refData: colourMappings,
             cellRenderer: ColourCellRenderer,
         },

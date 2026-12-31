@@ -1,8 +1,8 @@
 import type {
     GridApi,
     GridOptions,
-    ISetFilterParams,
     KeyCreatorParams,
+    SetFilterUserParams,
     ValueFormatterParams,
     ValueGetterParams,
 } from 'ag-grid-community';
@@ -65,7 +65,7 @@ const gridOptions: GridOptions = {
             keyCreator: (params: KeyCreatorParams) => params.value.name,
             filterParams: {
                 valueFormatter: (params: ValueFormatterParams) => (params.value ? params.value.name : '(Blanks)'),
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
         },
     ],
     defaultColDef: {

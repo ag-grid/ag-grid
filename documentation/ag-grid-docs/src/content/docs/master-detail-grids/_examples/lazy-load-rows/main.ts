@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, IDetailCellRendererParams } from 'ag-grid-community';
+import type { DetailCellRendererUserParams, GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { ColumnMenuModule, ColumnsToolPanelModule, ContextMenuModule, MasterDetailModule } from 'ag-grid-enterprise';
 
@@ -48,7 +48,7 @@ const gridOptions: GridOptions<IAccount> = {
                 params.successCallback(params.data.callRecords);
             }, 1000);
         },
-    } as IDetailCellRendererParams<IAccount, ICallRecord>,
+    } as DetailCellRendererUserParams<IAccount, ICallRecord>,
 };
 
 // setup the grid after the page has finished loading

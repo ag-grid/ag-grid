@@ -2,6 +2,7 @@ import type { LocaleTextFunc } from 'ag-stack';
 import { _translateTokens } from 'ag-stack';
 
 import type { GridOptionsService } from '../gridOptionsService';
+import type { BuiltInTooltipControl } from '../tooltip/tooltipComponent';
 import { _formatNumberCommas } from '../utils/number';
 
 export function _formatPaginationNumber(
@@ -95,4 +96,21 @@ export function _getPageAriaStatus(localeTextFunc: LocaleTextFunc, page: string,
         `${pageWord} \${page} ${localeTextFunc('of', 'of')} \${total}`,
         { page, total }
     );
+}
+
+/** The translated name of what one of the page buttons does. */
+export function _getPageButtonTooltip(
+    localeTextFunc: LocaleTextFunc,
+    control: BuiltInTooltipControl
+): string | undefined {
+    switch (control) {
+        case 'firstPage':
+            return localeTextFunc('tooltipFirstPage', 'Go to first page');
+        case 'previousPage':
+            return localeTextFunc('tooltipPreviousPage', 'Go to previous page');
+        case 'nextPage':
+            return localeTextFunc('tooltipNextPage', 'Go to next page');
+        case 'lastPage':
+            return localeTextFunc('tooltipLastPage', 'Go to last page');
+    }
 }

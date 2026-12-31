@@ -33,7 +33,13 @@ export interface SelectableFilterDef {
     filterValueGetter?: string | ValueGetterFunc;
 }
 
-export interface SelectableFilterParams {
+/** To type the options you set in `colDef.filterParams`, use `SelectableFilterUserParams`. */
+export interface SelectableFilterParams extends SelectableFilterUserParams {}
+
+/**
+ * Options for the provided selectable filter (`agSelectableColumnFilter`) that you set in `colDef.filterParams`.
+ */
+export interface SelectableFilterUserParams {
     /**
      * List of possible filters which will show in the filter card.
      * If not provided, will default to grid-provided filters

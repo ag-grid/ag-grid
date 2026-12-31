@@ -1,8 +1,13 @@
-name: Codex Security Review
+name: Security Review
+# Manual runs are named "Security Review (<mode>)", or "Security Review (<mode> <shard>)" for one shard. A changed-files
+# review diffs from the newest successful run on the same branch that covered the same shards (see resolve-base.sh)
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('Security Review ({0}{1})', inputs.review_mode, inputs.shard && format(' {0}', inputs.shard) || '') || 'Security Review' }}
 
-# Weekly Codex review of the source tree for security vulnerabilities. Shards are defined in
-# .github/codex-security-review.json. Findings go to Slack only: this repo is public, so the
-# action keeps them out of the workflow log, job summary, artifacts and caches.
+# Weekly Claude review of the files changed since the last complete review, for security
+# vulnerabilities. Shards are defined in .github/codex-security-review.json. Findings are tracked as
+# issues in the private ag-grid/security-findings repo, and changes are posted to Slack: this repo is
+# public, so the action keeps findings out of the workflow log, job summary, artifacts and caches.
+# Label an issue "wont do" there to stop reviews reporting it again.
 #
 # Not reviewed: tests and test harnesses (testing, utilities), _examples under the docs, ESLint
 # rules, patches to third-party packages, README assets, and editor and agent configuration.
@@ -11,6 +16,12 @@ name: Codex Security Review
 on:
     workflow_dispatch:
         inputs:
+            review_mode:
+                description: 'full reviews every file; changed reviews only files changed since the last complete review'
+                type: choice
+                options: [full, changed]
+                default: full
+                required: false
             shard:
                 description: 'Only review this shard (see .github/codex-security-review.json). Empty reviews all shards.'
                 type: string
@@ -26,6 +37,8 @@ on:
 
 permissions:
     contents: read
+    # To find the last complete review, the base of a changed-files review
+    actions: read
 
 concurrency:
     group: codex-security-review
@@ -36,16 +49,17 @@ env:
 
 jobs:
     review:
-        # Forks have no secrets and shouldn't spend Codex credits
+        # Forks have no secrets and shouldn't spend API credits
         if: github.repository == 'ag-grid/ag-grid'
-        # Pinned to ubuntu-24.04: the Codex sandbox setup is only verified there (see pr-review.yml)
         runs-on: ubuntu-24.04
         timeout-minutes: 360
         steps:
             - name: Checkout
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
-                  fetch-depth: 1
+                  # Full history, without file contents, to diff against the last complete review
+                  fetch-depth: 0
+                  filter: blob:none
                   persist-credentials: false
 
             - name: Setup Node
@@ -53,15 +67,17 @@ jobs:
               with:
                   node-version-file: '.nvmrc'
 
-            - name: Codex security review
-              uses: ./external/ag-shared/github/actions/codex-security-review
+            - name: Claude security review
+              uses: ./external/ag-shared/github/actions/claude-security-review
               with:
-                  codex-api-key: ${{ secrets.CODEX_API_KEY }}
+                  anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
                   shards-file: .github/codex-security-review.json
                   shard: ${{ inputs.shard }}
+                  review-mode: ${{ inputs.review_mode || 'auto' }}
+                  findings-repo: ag-grid/security-findings
+                  findings-app-id: ${{ secrets.SECURITY_AUTOFIX_APP_ID }}
+                  findings-app-private-key: ${{ secrets.SECURITY_AUTOFIX_PRIVATE_KEY }}
                   min-severity: ${{ inputs.min_severity || 'medium' }}
                   slack-bot-oauth-token: ${{ secrets.SLACK_BOT_OAUTH_TOKEN }}
                   slack-channel: ${{ env.SLACK_CHANNEL }}
-                  # Fewer concurrent Codex sessions than the default 3, to stay inside the API rate limit
-                  parallel-shards: 2
                   product-name: AG Grid

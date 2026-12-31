@@ -1,7 +1,7 @@
 import React, { StrictMode, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import type { ColDef } from 'ag-grid-community';
+import type { ColDef, RichSelectCellEditorUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     CustomEditorModule,
@@ -50,7 +50,7 @@ const GridExample = () => {
             cellEditorParams: {
                 cellRenderer: GenderRenderer,
                 values: ['Male', 'Female'],
-            },
+            } as RichSelectCellEditorUserParams,
         },
         {
             field: 'mood',

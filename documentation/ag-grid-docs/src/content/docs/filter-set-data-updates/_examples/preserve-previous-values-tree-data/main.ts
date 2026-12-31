@@ -1,4 +1,11 @@
-import type { FirstDataRenderedEvent, GridApi, GridOptions, KeyCreatorParams } from 'ag-grid-community';
+import type {
+    FiltersToolPanelUserParams,
+    FirstDataRenderedEvent,
+    GridApi,
+    GridOptions,
+    KeyCreatorParams,
+    SetFilterUserParams,
+} from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { ColumnMenuModule, FiltersToolPanelModule, SetFilterModule, TreeDataModule } from 'ag-grid-enterprise';
 
@@ -28,7 +35,7 @@ const gridOptions: GridOptions = {
             treeList: true,
             keyCreator: (params: KeyCreatorParams) => (params.value ? params.value.join('/') : null),
             preservePreviousValues: true,
-        },
+        } as SetFilterUserParams,
     },
     treeData: true,
     getDataPath: (data) => data.path,
@@ -41,7 +48,7 @@ const gridOptions: GridOptions = {
                 labelKey: 'filters',
                 iconKey: 'filter',
                 toolPanel: 'agFiltersToolPanel',
-                toolPanelParams: { suppressSyncLayoutWithGrid: true },
+                toolPanelParams: { suppressSyncLayoutWithGrid: true } as FiltersToolPanelUserParams,
             },
         ],
         defaultToolPanel: 'filters',

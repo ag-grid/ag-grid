@@ -1,4 +1,10 @@
-import type { CellValueChangedEvent, GridApi, GridOptions, ICellEditorParams } from 'ag-grid-community';
+import type {
+    CellValueChangedEvent,
+    GridApi,
+    GridOptions,
+    ICellEditorParams,
+    RichSelectCellEditorUserParams,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     LargeTextEditorModule,
@@ -50,7 +56,7 @@ const gridOptions: GridOptions = {
             cellEditorParams: {
                 values: ['Male', 'Female'],
                 cellRenderer: GenderCellRenderer,
-            },
+            } as RichSelectCellEditorUserParams,
         },
         {
             field: 'country',
@@ -58,7 +64,7 @@ const gridOptions: GridOptions = {
             cellEditorParams: {
                 cellHeight: 50,
                 values: ['Ireland', 'USA'],
-            },
+            } as RichSelectCellEditorUserParams,
         },
         {
             field: 'city',

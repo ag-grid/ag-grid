@@ -772,6 +772,298 @@ this.postSort = rowNodes => {
 this.getDataPath = (data) => data.path;"
 `;
 
+exports[`Snippet Component > given a type assertion on an object property > it should create 'angular' snippets 1`] = `
+"<ag-grid-angular
+    [columnDefs]="columnDefs"
+    [detailCellRendererParams]="detailCellRendererParams"
+    /* other grid options ... */ />
+
+this.columnDefs = [
+    {
+        field: 'age',
+        filterParams: {
+            filterOptions: ['greaterThan', 'lessThan'],
+        } as NumberFilterUserParams,
+    },
+];
+this.detailCellRendererParams = {
+    getDetailRowData: params => params.successCallback([]),
+} as DetailCellRendererUserParams;"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'angular' snippets with space between properties 1`] = `
+"<ag-grid-angular
+    [columnDefs]="columnDefs"
+    [detailCellRendererParams]="detailCellRendererParams"
+    /* other grid options ... */ />
+
+this.columnDefs = [
+    {
+        field: 'age',
+        filterParams: {
+            filterOptions: ['greaterThan', 'lessThan'],
+        } as NumberFilterUserParams,
+    },
+];
+
+this.detailCellRendererParams = {
+    getDetailRowData: params => params.successCallback([]),
+} as DetailCellRendererUserParams;"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'angular' snippets without framework context 1`] = `
+"this.columnDefs = [
+    {
+        field: 'age',
+        filterParams: {
+            filterOptions: ['greaterThan', 'lessThan'],
+        } as NumberFilterUserParams,
+    },
+];
+this.detailCellRendererParams = {
+    getDetailRowData: params => params.successCallback([]),
+} as DetailCellRendererUserParams;"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'angular' snippets without framework context and space between properties 1`] = `
+"this.columnDefs = [
+    {
+        field: 'age',
+        filterParams: {
+            filterOptions: ['greaterThan', 'lessThan'],
+        } as NumberFilterUserParams,
+    },
+];
+
+this.detailCellRendererParams = {
+    getDetailRowData: params => params.successCallback([]),
+} as DetailCellRendererUserParams;"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'javascript' snippets 1`] = `
+"const gridOptions = {
+    columnDefs: [
+        {
+            field: 'age',
+            filterParams: {
+                filterOptions: ['greaterThan', 'lessThan'],
+            } as NumberFilterUserParams,
+        },
+    ],
+    detailCellRendererParams: {
+        getDetailRowData: params => params.successCallback([]),
+    } as DetailCellRendererUserParams,
+
+    // other grid options ...
+}"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'javascript' snippets with space between properties 1`] = `
+"const gridOptions = {
+    columnDefs: [
+        {
+            field: 'age',
+            filterParams: {
+                filterOptions: ['greaterThan', 'lessThan'],
+            } as NumberFilterUserParams,
+        },
+    ],
+
+    detailCellRendererParams: {
+        getDetailRowData: params => params.successCallback([]),
+    } as DetailCellRendererUserParams,
+
+    // other grid options ...
+}"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'javascript' snippets without framework context 1`] = `
+"columnDefs: [
+    {
+        field: 'age',
+        filterParams: {
+            filterOptions: ['greaterThan', 'lessThan'],
+        } as NumberFilterUserParams,
+    },
+],
+detailCellRendererParams: {
+    getDetailRowData: params => params.successCallback([]),
+} as DetailCellRendererUserParams,"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'javascript' snippets without framework context and space between properties 1`] = `
+"columnDefs: [
+    {
+        field: 'age',
+        filterParams: {
+            filterOptions: ['greaterThan', 'lessThan'],
+        } as NumberFilterUserParams,
+    },
+],
+
+detailCellRendererParams: {
+    getDetailRowData: params => params.successCallback([]),
+} as DetailCellRendererUserParams,"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'react' snippets 1`] = `
+"const [columnDefs, setColumnDefs] = useState([
+    {
+        field: 'age',
+        filterParams: {
+            filterOptions: ['greaterThan', 'lessThan'],
+        } as NumberFilterUserParams,
+    },
+]);
+const detailCellRendererParams = useMemo(() => { 
+	return {
+        getDetailRowData: params => params.successCallback([]),
+    } as DetailCellRendererUserParams;
+}, []);
+
+<AgGridReact
+    columnDefs={columnDefs}
+    detailCellRendererParams={detailCellRendererParams}
+    /* other props ... */
+/>"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'react' snippets with space between properties 1`] = `
+"const [columnDefs, setColumnDefs] = useState([
+    {
+        field: 'age',
+        filterParams: {
+            filterOptions: ['greaterThan', 'lessThan'],
+        } as NumberFilterUserParams,
+    },
+]);
+
+const detailCellRendererParams = useMemo(() => { 
+	return {
+        getDetailRowData: params => params.successCallback([]),
+    } as DetailCellRendererUserParams;
+}, []);
+
+<AgGridReact
+    columnDefs={columnDefs}
+    detailCellRendererParams={detailCellRendererParams}
+    /* other props ... */
+/>"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'react' snippets without framework context 1`] = `
+"const [columnDefs, setColumnDefs] = useState([
+    {
+        field: 'age',
+        filterParams: {
+            filterOptions: ['greaterThan', 'lessThan'],
+        } as NumberFilterUserParams,
+    },
+]);
+const detailCellRendererParams = useMemo(() => { 
+	return {
+        getDetailRowData: params => params.successCallback([]),
+    } as DetailCellRendererUserParams;
+}, []);
+
+<AgGridReact
+    columnDefs={columnDefs}
+    detailCellRendererParams={detailCellRendererParams}
+/>"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'react' snippets without framework context and space between properties 1`] = `
+"const [columnDefs, setColumnDefs] = useState([
+    {
+        field: 'age',
+        filterParams: {
+            filterOptions: ['greaterThan', 'lessThan'],
+        } as NumberFilterUserParams,
+    },
+]);
+
+const detailCellRendererParams = useMemo(() => { 
+	return {
+        getDetailRowData: params => params.successCallback([]),
+    } as DetailCellRendererUserParams;
+}, []);
+
+<AgGridReact
+    columnDefs={columnDefs}
+    detailCellRendererParams={detailCellRendererParams}
+/>"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'vue' snippets 1`] = `
+"<ag-grid-vue
+    :columnDefs="columnDefs"
+    :detailCellRendererParams="detailCellRendererParams"
+    /* other grid options ... */>
+</ag-grid-vue>
+
+this.columnDefs = [
+    {
+        field: 'age',
+        filterParams: {
+            filterOptions: ['greaterThan', 'lessThan'],
+        } as NumberFilterUserParams,
+    },
+];
+this.detailCellRendererParams = {
+    getDetailRowData: params => params.successCallback([]),
+} as DetailCellRendererUserParams;"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'vue' snippets with space between properties 1`] = `
+"<ag-grid-vue
+    :columnDefs="columnDefs"
+    :detailCellRendererParams="detailCellRendererParams"
+    /* other grid options ... */>
+</ag-grid-vue>
+
+this.columnDefs = [
+    {
+        field: 'age',
+        filterParams: {
+            filterOptions: ['greaterThan', 'lessThan'],
+        } as NumberFilterUserParams,
+    },
+];
+
+this.detailCellRendererParams = {
+    getDetailRowData: params => params.successCallback([]),
+} as DetailCellRendererUserParams;"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'vue' snippets without framework context 1`] = `
+"this.columnDefs = [
+    {
+        field: 'age',
+        filterParams: {
+            filterOptions: ['greaterThan', 'lessThan'],
+        } as NumberFilterUserParams,
+    },
+];
+this.detailCellRendererParams = {
+    getDetailRowData: params => params.successCallback([]),
+} as DetailCellRendererUserParams;"
+`;
+
+exports[`Snippet Component > given a type assertion on an object property > it should create 'vue' snippets without framework context and space between properties 1`] = `
+"this.columnDefs = [
+    {
+        field: 'age',
+        filterParams: {
+            filterOptions: ['greaterThan', 'lessThan'],
+        } as NumberFilterUserParams,
+    },
+];
+
+this.detailCellRendererParams = {
+    getDetailRowData: params => params.successCallback([]),
+} as DetailCellRendererUserParams;"
+`;
+
 exports[`Snippet Component > given api statements > it should create 'angular' snippets 1`] = `
 "// save the columns state
 const savedState = this.gridApi.getColumnState();

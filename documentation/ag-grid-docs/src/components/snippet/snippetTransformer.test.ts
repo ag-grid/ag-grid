@@ -98,6 +98,24 @@ describe('Snippet Component', () => {
         );
     });
 
+    describe('given a type assertion on an object property', () => {
+        runSnippetFrameworkTests(
+            `const gridOptions = {
+    columnDefs: [
+        {
+            field: 'age',
+            filterParams: {
+                filterOptions: ['greaterThan', 'lessThan'],
+            } as NumberFilterUserParams,
+        },
+    ],
+    detailCellRendererParams: {
+        getDetailRowData: params => params.successCallback([]),
+    } as DetailCellRendererUserParams,
+}`
+        );
+    });
+
     describe('given a mix of grid options', () => {
         runSnippetFrameworkTests(
             `const gridOptions = {

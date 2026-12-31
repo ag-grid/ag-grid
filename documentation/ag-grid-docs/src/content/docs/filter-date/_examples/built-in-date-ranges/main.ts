@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, DateFilterUserParams, GridApi, GridOptions } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     DateFilterModule,
@@ -47,7 +47,7 @@ const columnDefs: ColDef[] = [
                 'last12Months',
                 'last24Months',
             ],
-        },
+        } as DateFilterUserParams,
     },
 ];
 

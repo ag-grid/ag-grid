@@ -12,6 +12,7 @@ const UNIT_PROJECTS = [
     'locale',
     'behavioural',
     'behavioural-isolated',
+    'behavioural-timezone',
 ];
 
 export default {

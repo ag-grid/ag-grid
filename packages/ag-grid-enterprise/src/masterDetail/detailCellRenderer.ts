@@ -1,4 +1,4 @@
-import { RefPlaceholder, _missing } from 'ag-stack';
+import { RefPlaceholder, _loadTemplate, _missing } from 'ag-stack';
 
 import type {
     BeanCollection,
@@ -72,11 +72,10 @@ export class DetailCellRenderer extends Component implements ICellRenderer {
             setDefaultTemplate();
         } else if (typeof params.template === 'string') {
             // use user provided template
-            this.setTemplate(params.template, []);
+            this.setTemplateFromElement(_loadTemplate(params.template), []);
         } else if (typeof params.template === 'function') {
             const templateFunc = params.template;
-            const template = templateFunc(params);
-            this.setTemplate(template, []);
+            this.setTemplateFromElement(_loadTemplate(templateFunc(params)), []);
         } else {
             this.beans.log.warn(168);
             setDefaultTemplate();

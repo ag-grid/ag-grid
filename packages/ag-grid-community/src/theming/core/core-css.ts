@@ -461,11 +461,6 @@ export interface CoreParams extends SharedThemeParams {
     iconButtonActiveIndicatorColor: ColorValue;
 
     /**
-     * Color of the tick shown on the selected item in lists, such as the current value in the rich select editor's list
-     */
-    listItemSelectedIconColor: ColorValue;
-
-    /**
      * Background color of the overlay shown over the grid e.g. a data loading indicator.
      */
     modalOverlayBackgroundColor: ColorValue;
@@ -621,11 +616,6 @@ export interface CoreParams extends SharedThemeParams {
     columnDragIndicatorWidth: LengthValue;
 
     /**
-     * Width of the indicator line used to show where an item will be inserted when dragging to reorder items in a list, e.g. columns in the Columns Tool Panel
-     */
-    listDragIndicatorWidth: LengthValue;
-
-    /**
      * Padding above and below the items in menus, e.g. the column menu and context menu
      */
     menuItemVerticalPadding: LengthValue;
@@ -679,21 +669,6 @@ export interface CoreParams extends SharedThemeParams {
      * Multiply the row vertical padding by a number, e.g. 1.5 to increase by 50%. Has no effect if rowHeight is set.
      */
     rowVerticalPaddingScale: ScaleValue;
-
-    /**
-     * Background color for selected items within the multiple select widget
-     */
-    selectCellBackgroundColor: ColorValue;
-
-    /**
-     * Border for selected items within the multiple select widget
-     */
-    selectCellBorder: BorderValue;
-
-    /**
-     * Background color of selected rows in the grid and in dropdown menus.
-     */
-    selectedRowBackgroundColor: ColorValue;
 
     /**
      * Text color of selected rows in the grid. Icons in selected rows also use this color unless `iconColor` is set. When not set, selected rows keep their normal text color.
@@ -883,11 +858,6 @@ export interface CoreParams extends SharedThemeParams {
     valueChangeValueHighlightBackgroundColor: ColorValue;
 
     /**
-     * Background color of the outermost container around the grid.
-     */
-    wrapperBackgroundColor: ColorValue;
-
-    /**
      * Borders around the outside of the grid
      */
     wrapperBorder: BorderValue;
@@ -1069,7 +1039,10 @@ export interface CoreParams extends SharedThemeParams {
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> = {
+export const coreDefaults: Readonly<
+    Omit<CoreParams, keyof SharedThemeParams> & Pick<SharedThemeParams, 'panelTitleBarHorizontalPadding'>
+> = {
+    panelTitleBarHorizontalPadding: { ref: 'cellHorizontalPadding' },
     wrapperBorder: true,
     bodyScrollbarBorder: false,
     rowBorder: true,
@@ -1146,21 +1119,18 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     rowHeaderHoverColor: { ref: 'rowHoverColor' },
     columnHoverColor: accentMix(0.05),
     columnHeaderHoverColor: { ref: 'columnHoverColor' },
-    selectedRowBackgroundColor: accentMix(0.12),
     selectedRowTextColor: 'initial',
     selectedRowBorder: false,
     selectedRowRangeSelectionBorderColor: { ref: 'rangeSelectionBorderColor' },
     selectedRowDragIndicatorColor: { ref: 'rowDragIndicatorColor' },
     selectedRowDragHandleColor: { ref: 'dragHandleColor' },
     selectedRowNoteIndicatorColor: { ref: 'noteIndicatorColor' },
-    listItemSelectedIconColor: 'inherit',
     modalOverlayBackgroundColor: {
         ref: 'backgroundColor',
         mix: 0.66,
     },
     dataBackgroundColor: backgroundColor,
     oddRowBackgroundColor: { ref: 'dataBackgroundColor' },
-    wrapperBackgroundColor: backgroundColor,
     wrapperBorderRadius: 8,
     cellHorizontalPadding: {
         calc: 'spacing * 2 * cellHorizontalPaddingScale',
@@ -1267,10 +1237,6 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     columnDropVerticalEmptyMessageTextColor: { ref: 'textColor' },
     columnDropHorizontalEmptyMessageFontSize: 'inherit',
     columnDropVerticalEmptyMessageFontSize: 'inherit',
-    selectCellBackgroundColor: foregroundMix(0.07),
-    selectCellBorder: {
-        color: foregroundMix(0.13),
-    },
     advancedFilterBuilderButtonBarBorder: true,
     advancedFilterBuilderIndentSize: {
         calc: 'spacing * 2 + iconSize',
@@ -1326,7 +1292,6 @@ export const coreDefaults: Readonly<Omit<CoreParams, keyof SharedThemeParams>> =
     rowDragIndicatorWidth: 2,
     columnDragIndicatorColor: { ref: 'accentColor' },
     columnDragIndicatorWidth: 2,
-    listDragIndicatorWidth: 1,
     menuItemVerticalPadding: { calc: 'spacing + 2px' },
     formulaToken1Color: '#3269c6',
     formulaToken1BackgroundColor: { ref: 'formulaToken1Color', mix: 0.08 },

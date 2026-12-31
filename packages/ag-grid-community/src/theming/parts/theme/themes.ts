@@ -79,7 +79,8 @@ export const themeQuartz: Theme<ThemeDefaultParams> =
     /*#__PURE__*/
     makeThemeQuartzTreeShakeable();
 
-const themeOpalParams = () => ({
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export const themeOpalParams = () => ({
     fontFamily: [{ googleFont: 'Atkinson Hyperlegible Next' }, ...defaultFontFamily()],
     numericFontFamily: [{ googleFont: 'Atkinson Hyperlegible Mono' }, ...defaultMonospaceFontFamily()],
     rowNumbersFontFamily: { ref: 'numericFontFamily' },

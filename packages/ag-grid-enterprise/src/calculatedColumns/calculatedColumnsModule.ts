@@ -20,6 +20,7 @@ export const CalculatedColumnsModule: _ModuleWithApi<_CalculatedColumnsGridApi> 
     version: VERSION,
     beans: [CalculatedColumnsService],
     apiFunctions: { openAddCalculatedColumnDialog, openCalculatedColumnDialog, refreshCalculatedColumns },
+    // TooltipModule, not TooltipCoreModule: apps registering this module rely on its default tooltips.
     dependsOn: [FormulaModule, _PopupModule, ColumnApiModule, TooltipModule, SharedUserColumnsModule],
     css: [calculatedColumnsCSS],
 };

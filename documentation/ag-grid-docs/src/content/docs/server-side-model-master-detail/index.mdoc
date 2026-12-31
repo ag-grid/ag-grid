@@ -44,7 +44,7 @@ const gridOptions = {
             // supply data to the detail grid
             params.successCallback(params.data);
         }
-    },
+    } as DetailCellRendererUserParams,
 }
 ```
 
@@ -152,7 +152,7 @@ const gridOptions = {
         getDetailRowData: params => {
             params.successCallback(params.data.projects || []);
         }
-    }
+    } as DetailCellRendererUserParams
 };
 ```
 

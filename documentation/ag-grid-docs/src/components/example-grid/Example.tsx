@@ -186,12 +186,13 @@ const ExampleInner = ({
             headerRowHeight: 40,
             rowHeight: 30,
             fontSize: 14,
-            addImageToCell: (rowIndex, column, value) => {
-                if (column.getColId() === 'country' && base64Flags) {
+            addImageToCell: (_rowIndex, column, value) => {
+                const flag = column.getColId() === 'country' && base64Flags?.[COUNTRY_CODES[value]];
+                if (flag) {
                     return {
                         image: {
                             id: value,
-                            base64: base64Flags[COUNTRY_CODES[value]],
+                            base64: flag,
                             imageType: 'png',
                             width: 20,
                             height: 12,
@@ -206,6 +207,11 @@ const ExampleInner = ({
             },
         }),
         [base64Flags]
+    );
+
+    const excelExportParams = useMemo<ExcelExportParams>(
+        () => ({ ...defaultExportParams, exportAsExcelPivotTable: { fallback: 'snapshot' } }),
+        [defaultExportParams]
     );
 
     const defaultPdfExportParams = useMemo<PdfExportParams>(
@@ -513,7 +519,7 @@ const ExampleInner = ({
                                 columnTypes={columnTypes}
                                 dataTypeDefinitions={dataTypeDefinitions}
                                 defaultCsvExportParams={defaultExportParams as CsvExportParams}
-                                defaultExcelExportParams={defaultExportParams as ExcelExportParams}
+                                defaultExcelExportParams={excelExportParams}
                                 defaultPdfExportParams={defaultPdfExportParams}
                                 onGridReady={onGridReady}
                             />

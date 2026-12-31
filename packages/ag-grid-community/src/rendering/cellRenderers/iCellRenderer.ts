@@ -59,6 +59,13 @@ export interface ICellRendererParams<TData = any, TValue = any, TContext = any> 
      * @param shouldDisplayTooltip A function returning a boolean that allows the tooltip to be displayed conditionally.
      */
     setTooltip: (value: string, shouldDisplayTooltip?: () => boolean) => void;
+    /**
+     * Registers a check the grid calls when a tooltip in `'auto'` or `'whenTruncated'` mode depends on truncation.
+     * The check returns `true` if the rendered text is truncated, `false` if it fits, or `undefined` if it cannot be measured.
+     * A display callback supplied to `setTooltip` takes precedence.
+     * @param isTruncated Replaces any check registered earlier by this renderer.
+     */
+    setTooltipTruncationCheck: (isTruncated: () => boolean | undefined) => void;
 }
 
 export interface ISetFilterCellRendererParams<TData = any, TContext = any> extends AgGridCommon<TData, TContext> {
@@ -97,7 +104,7 @@ export interface GetCellRendererInstancesParams<TData = any> extends GetCellsPar
 export interface EventCellRendererParams<TData = any, TValue = any, TContext = any> {
     /**
      * Return `true` to prevent the grid from handling the following mouse events:
-     * `'click'`, `'dblclick'`, `'mousedown'`, `'touchstart'`.
+     * `'click'`, `'dblclick'`, `'pointerdown'` (`'mousedown'` or `'touchstart'` without pointer events).
      *
      * This will prevent actions performed via the mouse, such as focusing a cell,
      * selecting a row, starting a cell selection, or starting an edit.

@@ -3,6 +3,7 @@ import { getEntry, type CollectionEntry } from 'astro:content';
 import { getFrameworkFromPath, getPageNameFromPath } from '@components/docs/utils/urlPaths';
 import ExampleRunnerContainer from '@components/example-runner/components/ExampleRunnerContainer.astro';
 import ExampleRunnerSourceCode from '@components/example-runner/components/ExampleRunnerSourceCode.astro';
+import ExampleUsageLine from '@components/example-runner/components/ExampleUsageLine.astro';
 import { getExampleViewerFiles } from '@components/example-runner/utils/exampleViewerFiles';
 import { resolveInternalFramework } from '@components/example-runner/utils/resolveInternalFramework';
 import { getIsArchive, getIsDev } from '@utils/env';
@@ -11,6 +12,7 @@ import { DocsExampleRunner } from './DocsExampleRunner';
 import { DISABLE_EXAMPLE_RUNNER, DISABLE_EXAMPLE_SOURCE_EMBED } from '@constants';
 import { getGeneratedContents, type GeneratedExampleParams } from '@components/example-generator';
 import { getSupportedFrameworks } from '@components/docs/utils/filesData';
+import { getPageExampleUsages } from '@components/docs/utils/pageExampleUsages';
 import JsonLd from '@ag-website-shared/components/structured-data/JsonLd.astro';
 import { type JsonLdObject } from '@ag-website-shared/utils/structuredData';
 import { buildExampleSourceCode } from '@utils/docsStructuredData';
@@ -69,6 +71,10 @@ try {
     console.error('Error generating contents for:', generatedExampleParams);
 }
 
+const usage = DISABLE_EXAMPLE_RUNNER
+    ? undefined
+    : (await getPageExampleUsages({ pageName, framework, request: Astro.locals })).get(name);
+
 let sourceCodeStructuredData: JsonLdObject | undefined;
 // Layout.astro suppresses all structured data on archive builds; match that here too, since an
 // archived example would otherwise share its @id with the current one and misdescribe it.
@@ -114,3 +120,4 @@ if (sourceCode && !getIsArchive()) {
         {sourceCodeStructuredData && <JsonLd data={sourceCodeStructuredData} />}
     </ExampleRunnerContainer>
 )}
+{usage && <ExampleUsageLine usage={usage} />}

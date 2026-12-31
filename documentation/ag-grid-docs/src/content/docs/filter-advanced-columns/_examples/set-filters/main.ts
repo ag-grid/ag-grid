@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, ISetFilterParams, ValueFormatterParams } from 'ag-grid-community';
+import type { GridApi, GridOptions, SetFilterUserParams, ValueFormatterParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -40,7 +40,7 @@ const gridOptions: GridOptions<IOlympicDataTypes> = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 cellRenderer: CountryCellRenderer,
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
         },
         {
             field: 'athlete',
@@ -48,7 +48,7 @@ const gridOptions: GridOptions<IOlympicDataTypes> = {
             filterParams: {
                 valueFormatter: ({ value }: ValueFormatterParams<IOlympicDataTypes, string>) =>
                     value == null ? '(Blanks)' : value.toUpperCase(),
-            },
+            } as SetFilterUserParams,
         },
         {
             field: 'dateObject',
@@ -56,7 +56,7 @@ const gridOptions: GridOptions<IOlympicDataTypes> = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 treeList: true,
-            },
+            } as SetFilterUserParams,
         },
         { field: 'sport', filter: 'agTextColumnFilter' },
         { field: 'gold', filter: 'agNumberColumnFilter' },

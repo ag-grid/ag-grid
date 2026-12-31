@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions, GroupCellRendererUserParams } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { TreeDataModule } from 'ag-grid-enterprise';
 
@@ -32,7 +32,7 @@ const gridOptions: GridOptions = {
         headerName: 'Name',
         cellRendererParams: {
             suppressCount: true,
-        },
+        } as GroupCellRendererUserParams,
     },
     rowData: getData(),
     treeData: true, // enable Tree Data mode

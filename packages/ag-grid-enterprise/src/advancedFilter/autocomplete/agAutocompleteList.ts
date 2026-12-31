@@ -1,6 +1,7 @@
 import {
     AgPopupComponent,
     RefPlaceholder,
+    _clamp,
     _exists,
     _isVisible,
     _setAriaActiveDescendant,
@@ -16,7 +17,7 @@ import type {
     GridOptionsService,
     GridOptionsWithDefaults,
 } from 'ag-grid-community';
-import { KeyCode, _clamp, _createIconNoSpan } from 'ag-grid-community';
+import { KeyCode, _createIconNoSpan } from 'ag-grid-community';
 
 import { VirtualList } from '../../widgets/virtualList';
 import agAutocompleteCSS from './agAutocomplete.css';

@@ -125,16 +125,16 @@
                           "string",
                           "null"
                         ],
-                        "description": "Primary date filter value in YYYY-MM-DD HH:mm:ss format",
-                        "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$"
+                        "description": "Primary date filter value in YYYY-MM-DD format",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                       },
                       "dateTo": {
                         "type": [
                           "string",
                           "null"
                         ],
-                        "description": "Secondary date filter value for range operations in YYYY-MM-DD HH:mm:ss format",
-                        "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$"
+                        "description": "Secondary date filter value for range operations in YYYY-MM-DD format",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                       }
                     }
                   },

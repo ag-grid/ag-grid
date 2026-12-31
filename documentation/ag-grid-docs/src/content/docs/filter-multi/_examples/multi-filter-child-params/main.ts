@@ -1,10 +1,10 @@
 import type {
+    DateFilterUserParams,
     GridApi,
     GridOptions,
-    IDateFilterParams,
-    IMultiFilterParams,
-    ISetFilterParams,
-    ITextFilterParams,
+    MultiFilterUserParams,
+    SetFilterUserParams,
+    TextFilterUserParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
@@ -29,7 +29,7 @@ ModuleRegistry.registerModules([
     DateFilterModule,
 ]);
 
-const dateFilterParams: IMultiFilterParams = {
+const dateFilterParams: MultiFilterUserParams = {
     filters: [
         {
             filter: 'agDateColumnFilter',
@@ -39,7 +39,7 @@ const dateFilterParams: IMultiFilterParams = {
 
                     return getDate(cellValue).getTime() - filterDate.getTime();
                 },
-            } as IDateFilterParams,
+            } as DateFilterUserParams,
         },
         {
             filter: 'agSetColumnFilter',
@@ -47,7 +47,7 @@ const dateFilterParams: IMultiFilterParams = {
                 comparator: (a: string, b: string) => {
                     return getDate(a).getTime() - getDate(b).getTime();
                 },
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
         },
     ],
 };
@@ -65,13 +65,13 @@ const gridOptions: GridOptions<IOlympicData> = {
                         filter: 'agTextColumnFilter',
                         filterParams: {
                             defaultOption: 'startsWith',
-                        } as ITextFilterParams,
+                        } as TextFilterUserParams,
                     },
                     {
                         filter: 'agSetColumnFilter',
                     },
                 ],
-            } as IMultiFilterParams,
+            } as MultiFilterUserParams,
         },
         {
             field: 'date',

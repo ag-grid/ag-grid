@@ -112,7 +112,7 @@
       }
     },
     "lint": {
-      "dependsOn": ["lint:links"]
+      "dependsOn": ["lint:links", "lint:styles"]
     },
     "lint:links": {
       "command": "tsx ../../external/ag-website-shared/scripts/checkLinkShapes.ts src ../../external/ag-website-shared/src --ignore src/content/campaigns/bryntum-products",

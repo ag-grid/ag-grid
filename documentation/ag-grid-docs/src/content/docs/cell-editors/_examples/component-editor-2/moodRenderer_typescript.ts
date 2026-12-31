@@ -23,10 +23,9 @@ export class MoodRenderer implements ICellRendererComp {
         this.mood = params.value;
 
         if (this.mood !== '' || this.mood !== undefined) {
-            const imgUrl =
-                'https://www.ag-grid.com/example-assets/smileys/' +
-                (params.value === 'Happy' ? 'happy.png' : 'sad.png');
-            this.eGui.innerHTML = `<img width="20px" src="${imgUrl}" />`;
+            const isHappy = params.value === 'Happy';
+            const imgUrl = 'https://www.ag-grid.com/example-assets/smileys/' + (isHappy ? 'happy.png' : 'sad.png');
+            this.eGui.innerHTML = `<img width="20px" src="${imgUrl}" alt="${isHappy ? 'Happy' : 'Sad'}" />`;
             return true;
         }
 

@@ -1,7 +1,7 @@
 import type { AgSparklineOptions } from 'ag-charts-community';
 import { AgChartsCommunityModule } from 'ag-charts-community';
 
-import type { GridApi, GridOptions, ValueGetterParams } from 'ag-grid-community';
+import type { GridApi, GridOptions, SparklineCellRendererUserParams, ValueGetterParams } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { ClipboardModule, ContextMenuModule, SparklinesModule } from 'ag-grid-enterprise';
 
@@ -32,7 +32,7 @@ const gridOptions: GridOptions = {
                 sparklineOptions: {
                     type: 'area',
                 } as AgSparklineOptions,
-            },
+            } as SparklineCellRendererUserParams,
             valueGetter: (params: ValueGetterParams) => {
                 const formattedData: any = [];
                 const rateOfChange = params.data.rateOfChange;

@@ -1,7 +1,7 @@
 import type { AgSparklineOptions } from 'ag-charts-community';
 import { AgChartsCommunityModule } from 'ag-charts-community';
 
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions, SparklineCellRendererUserParams } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { ClipboardModule, ContextMenuModule, SparklinesModule } from 'ag-grid-enterprise';
 
@@ -53,7 +53,7 @@ const gridOptions: GridOptions = {
                         },
                     },
                 } as AgSparklineOptions,
-            },
+            } as SparklineCellRendererUserParams,
         },
         {
             field: 'volume',

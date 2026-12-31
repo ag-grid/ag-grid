@@ -24,7 +24,9 @@ const ALIGNMENTS: Record<TooltipPosition, Alignment> = {
 const OPPOSITE: Record<TooltipSide, TooltipSide> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export const TOOLTIP_POSITIONS = Object.keys(ALIGNMENTS);
+export function getTooltipPositions(): string[] {
+    return Object.keys(ALIGNMENTS);
+}
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function isTooltipPosition(value: unknown): value is TooltipPosition {
@@ -90,18 +92,12 @@ export function findTooltipPosition(
     };
 }
 
-/**
- * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
- *
- * Keeps a tooltip beside its source where it fits, so it does not cover the source's neighbours.
- */
+/** Keeps a tooltip beside its source where it fits, so it does not cover the source's neighbours. */
 export interface TooltipSidePlacement {
     /** The widest the tooltip may grow. */
     maxWidth: number;
     /** The narrowest a wrapping tooltip may be squeezed beside the source before another side is tried. */
     minWidth: number;
-    /** Neighbouring content the above / below fallback must clear, e.g. the other inputs of a range. */
-    getGroupRect?: () => Rect;
 }
 
 /**
@@ -116,7 +112,7 @@ export function findTooltipSidePlacement(
     options: {
         position: 'left' | 'right';
         offset: BaseCoreProperties['tooltipOffset'];
-        placement: Pick<TooltipSidePlacement, 'maxWidth' | 'minWidth'>;
+        placement: TooltipSidePlacement;
         measureWidth: (maxWidth: number, position: TooltipPosition) => number;
     }
 ): { position: TooltipPosition; reference: Rect; maxWidth: number } {

@@ -1,6 +1,13 @@
 import { _areEqual, _clearElement } from 'ag-stack';
 
-import type { BeanCollection, ChartType, GridCheckbox, GridSelect, SeriesChartType } from 'ag-grid-community';
+import type {
+    BeanCollection,
+    ChartType,
+    ElementParams,
+    GridCheckbox,
+    GridSelect,
+    SeriesChartType,
+} from 'ag-grid-community';
 import { AgCheckbox, AgSelect, Component } from 'ag-grid-community';
 
 import { AgGroupComponent } from '../../../../agStack/agGroupComponent';
@@ -9,6 +16,8 @@ import type { ChartController } from '../../chartController';
 import type { ColState } from '../../model/chartDataModel';
 import type { ChartTranslationService } from '../../services/chartTranslationService';
 import { getFullChartNameTranslationKey } from '../../utils/seriesTypeMapper';
+
+const SeriesChartTypePanelElement: ElementParams = { tag: 'div', attrs: { id: 'seriesChartTypeGroup' } };
 
 export class SeriesChartTypePanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -27,7 +36,7 @@ export class SeriesChartTypePanel extends Component {
         private columns: ColState[],
         private isOpen?: boolean
     ) {
-        super(/* html */ `<div id="seriesChartTypeGroup"></div>`);
+        super(SeriesChartTypePanelElement);
     }
 
     public postConstruct() {

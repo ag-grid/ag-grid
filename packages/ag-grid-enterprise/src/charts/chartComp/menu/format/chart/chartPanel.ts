@@ -1,6 +1,6 @@
 import { RefPlaceholder } from 'ag-stack';
 
-import type { BeanCollection } from 'ag-grid-community';
+import type { BeanCollection, ElementParams } from 'ag-grid-community';
 import { Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -9,6 +9,8 @@ import type { ChartTranslationService } from '../../../services/chartTranslation
 import type { FormatPanelOptions } from '../formatPanel';
 import { BackgroundPanel } from './backgroundPanel';
 import { PaddingPanel } from './paddingPanel';
+
+const ChartPanelElement: ElementParams = { tag: 'div', children: [{ tag: 'ag-group-component', ref: 'chartGroup' }] };
 
 export class ChartPanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -41,13 +43,7 @@ export class ChartPanel extends Component {
                 this.createManagedBean(new BackgroundPanel(chartMenuParamsFactory)),
             ],
         };
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="chartGroup"></ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector],
-            { chartGroup: chartGroupParams }
-        );
+        this.setTemplate(ChartPanelElement, [AgGroupComponentSelector], { chartGroup: chartGroupParams });
         registerGroupComponent(this.chartGroup);
     }
 }

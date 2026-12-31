@@ -329,4 +329,26 @@ describe('menu tooltip triggers', () => {
         await userEvent.hover(first);
         await expectTooltip('First tooltip');
     });
+
+    test('a menu item in a popup outside the grid shows its tooltip on hover', async () => {
+        const api = await gridMgr.createGridAndWait('menu-tooltip-popup-parent', {
+            columnDefs: [{ field: 'value' }],
+            rowData: [{ value: 'Cell' }],
+            popupParent: document.body,
+            tooltipShowDelay: 0,
+            getContextMenuItems: () => [{ name: 'First', tooltip: 'First tooltip' }],
+        });
+        api.showContextMenu();
+        const item = await waitFor(() => {
+            const option = document.querySelector<HTMLElement>('.ag-menu-option');
+            expect(option).toHaveTextContent('First');
+            return option!;
+        });
+        expect(getGridElement(api)!.contains(item)).toBe(false);
+
+        item.dispatchEvent(new MouseEvent('mouseenter'));
+        await waitFor(() =>
+            expect(getVisibleTooltips().map((tooltip) => tooltip.textContent)).toEqual(['First tooltip'])
+        );
+    });
 });

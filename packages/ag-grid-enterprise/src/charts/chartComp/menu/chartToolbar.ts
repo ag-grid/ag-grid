@@ -1,6 +1,6 @@
 import { RefPlaceholder, _addManagedElementListeners, _clearElement } from 'ag-stack';
 
-import type { BeanCollection, ChartToolbarMenuItemOptions, IconName } from 'ag-grid-community';
+import type { BeanCollection, ChartToolbarMenuItemOptions, ElementParams, IconName } from 'ag-grid-community';
 import { Component, _createElement, _createIconNoSpan } from 'ag-grid-community';
 
 import type { ChartTranslationKey, ChartTranslationService } from '../services/chartTranslationService';
@@ -10,6 +10,8 @@ interface ChartToolbarButton {
     iconName: IconName;
     callback: (eventSource: HTMLElement) => void;
 }
+
+const ChartToolbarElement: ElementParams = { tag: 'div', ref: 'eMenu', cls: 'ag-chart-menu' };
 
 export class ChartToolbar extends Component {
     private chartTranslation: ChartTranslationService;
@@ -23,7 +25,7 @@ export class ChartToolbar extends Component {
     private buttonListenersDestroyFuncs: ((() => null) | undefined)[] = [];
 
     constructor() {
-        super(/* html */ `<div class="ag-chart-menu" data-ref="eMenu"></div>`);
+        super(ChartToolbarElement);
     }
 
     public updateParams(params: { buttons: ChartToolbarButton[] }): void {

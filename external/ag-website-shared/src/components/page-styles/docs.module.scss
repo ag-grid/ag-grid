@@ -190,6 +190,17 @@ blockquote:where(:not(:last-child)) {
     table-layout: fixed;
 }
 
+.pageSections :global(article) :global(table:not([class])) {
+    :global(th),
+    :global(td) {
+        overflow-wrap: anywhere;
+
+        &:not(:last-child) {
+            padding-inline-end: $spacing-size-4;
+        }
+    }
+}
+
 // Hack to target "intro" section of docs page
 .pageSections > :global(article) > :global(p:first-child) {
     font-size: var(--text-fs-lg);

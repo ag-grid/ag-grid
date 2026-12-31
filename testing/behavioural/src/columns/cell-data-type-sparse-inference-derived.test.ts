@@ -8,6 +8,7 @@ import {
     DateFilterModule,
     NumberEditorModule,
     NumberFilterModule,
+    QuickFilterModule,
     TextEditorModule,
     TextFilterModule,
     getGridElement,
@@ -32,6 +33,7 @@ describe('derived behaviour of a sparsely inferred cellDataType', () => {
             NumberFilterModule,
             TextFilterModule,
             DateFilterModule,
+            QuickFilterModule,
         ],
     });
 
@@ -54,6 +56,7 @@ describe('derived behaviour of a sparsely inferred cellDataType', () => {
         'comparator',
         'filter',
         'getFindText',
+        'getQuickFilterText',
         'keyCreator',
         'suppressKeyboardEvent',
         'valueFormatter',
@@ -81,6 +84,7 @@ describe('derived behaviour of a sparsely inferred cellDataType', () => {
     test.each([
         ['number', [{ year: null }, { year: 2000 }, { year: 2001 }]],
         ['text', [{ year: null }, { year: 'a' }, { year: 'b' }] as unknown as Row[]],
+        ['dateString', [{ year: null }, { year: '2020-06-01' }, { year: '2020-06-02' }] as unknown as Row[]],
     ])('a sparsely inferred %s column matches an explicit declaration', (cellDataType, rowData) => {
         const api = createParityGrid(rowData as Row[], cellDataType);
 

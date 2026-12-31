@@ -86,7 +86,11 @@ export interface IFormulaService extends Bean {
     resolveValue(col: AgColumn, row: RowNode): unknown;
     getDataSourceFormula(row: RowNode, col: AgColumn): string | undefined;
     getFormulaError(col: AgColumn, row: RowNode): Error | null;
+    /** The translated error of a formula or calculated cell; undefined for none. */
+    getFormulaErrorMessage(col: AgColumn, row: RowNode): string | undefined;
     isFormulaErrorValue(col: AgColumn, row: IRowNode | null, value: unknown): boolean;
+    /** Whether `value` is the valid `Date` result of this formula or calculated cell. */
+    isFormulaDateValue(col: AgColumn, row: IRowNode | null, value: unknown): value is Date;
     normaliseFormula(value: string, shorthand: boolean): string | null;
     validateExpression(expression: string): Error | null;
     getColByRef(ref: string): AgColumn | null;

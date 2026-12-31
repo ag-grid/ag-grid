@@ -1,8 +1,8 @@
 import type { AgBeanCollection, AgComponentSelector, BaseEvents, BaseProperties, IPropertiesService } from 'ag-stack';
-import { _getDocument, _setAriaHasPopup } from 'ag-stack';
+import { _createAgElement, _getDocument, _setAriaHasPopup } from 'ag-stack';
 
 import type { AgPickerFieldParams, _AgWidgetSelectorType } from 'ag-grid-community';
-import { AgPickerField, _createElement } from 'ag-grid-community';
+import { AgPickerField } from 'ag-grid-community';
 
 import { AgColor } from './agColor';
 import { AgColorPanel } from './agColorPanel';
@@ -10,6 +10,7 @@ import agColorPickerCSS from './agColorPicker.css';
 import type { AgDialogCallbacks } from './agDialog';
 import { AgDialog } from './agDialog';
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgColorPickerParams<TComponentSelectorType extends string> extends Omit<
     AgPickerFieldParams<TComponentSelectorType>,
     'pickerType' | 'pickerAriaLabelKey' | 'pickerAriaLabelValue'
@@ -20,6 +21,7 @@ export interface AgColorPickerParams<TComponentSelectorType extends string> exte
     dialogCallbacks?: AgDialogCallbacks<any, any>;
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgColorPicker<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,
@@ -62,11 +64,11 @@ export class AgColorPicker<
     }
 
     public override postConstruct() {
-        this.eDisplayFieldColor = _createElement({
+        this.eDisplayFieldColor = _createAgElement({
             tag: 'span',
             cls: 'ag-color-picker-color',
         });
-        this.eDisplayFieldText = _createElement({
+        this.eDisplayFieldText = _createAgElement({
             tag: 'span',
             cls: 'ag-color-picker-value',
         });
@@ -188,6 +190,7 @@ export class AgColorPicker<
     }
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export const AgColorPickerSelector: AgComponentSelector<_AgWidgetSelectorType> = {
     selector: 'AG-COLOR-PICKER',
     component: AgColorPicker,

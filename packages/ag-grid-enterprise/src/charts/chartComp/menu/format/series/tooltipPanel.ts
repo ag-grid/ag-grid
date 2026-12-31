@@ -1,7 +1,7 @@
 import type { AgTooltipMode } from 'ag-charts-types';
 import { RefPlaceholder } from 'ag-stack';
 
-import type { GridSelect } from 'ag-grid-community';
+import type { ElementParams, GridSelect } from 'ag-grid-community';
 import { AgSelectSelector, Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -12,6 +12,13 @@ import type { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
 function _capitalise<T extends string>(str: T): Capitalize<T> {
     return (str[0].toUpperCase() + str.substring(1)) as Capitalize<T>;
 }
+
+const TooltipPanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        { tag: 'ag-group-component', ref: 'tooltipGroup', children: [{ tag: 'ag-select', ref: 'tooltipMode' }] },
+    ],
+};
 
 export class TooltipPanel extends Component {
     private readonly tooltipMode: GridSelect = RefPlaceholder;
@@ -43,18 +50,10 @@ export class TooltipPanel extends Component {
             tooltipModeLocaleKey,
             tooltipModeSelectionOptions
         );
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="tooltipGroup">
-                <ag-select data-ref="tooltipMode"></ag-select>
-            </ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector, AgSelectSelector],
-            {
-                tooltipGroup: tooltipGroupParams,
-                tooltipMode: tooltipModeSelectParams,
-            }
-        );
+        this.setTemplate(TooltipPanelElement, [AgGroupComponentSelector, AgSelectSelector], {
+            tooltipGroup: tooltipGroupParams,
+            tooltipMode: tooltipModeSelectParams,
+        });
 
         this.addManagedEventListeners({
             chartOptionsChanged: () => {

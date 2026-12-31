@@ -28,8 +28,7 @@ import type { GetDetailRowDataParams } from 'ag-grid-community';
 import { ClientSideRowModelModule } from 'ag-grid-community';
 import { MasterDetailModule } from 'ag-grid-enterprise';
 
-// TODO: disabled due to AG-19206 - re-enable once fixed
-describe.skip('master detail async getDetailRowData callback after detail destroyed', () => {
+describe('master detail async getDetailRowData callback after detail destroyed', () => {
     const gridsManager = new TestGridsManager({
         modules: [ClientSideRowModelModule, MasterDetailModule],
     });
@@ -61,6 +60,31 @@ describe.skip('master detail async getDetailRowData callback after detail destro
         await waitFor(() => expect(document.querySelectorAll('.ag-details-row').length).toBe(0));
 
         // In the test environment the destroyed-grid diagnostic is thrown; outside it is logged.
+        expect(() => callbacks[0]([{ x: 'a' }])).not.toThrow();
+    });
+
+    test('late successCallback after the master row is collapsed does not log a destroyed grid error', async () => {
+        const callbacks: ((rowData: any[]) => void)[] = [];
+
+        const api = gridsManager.createGrid('myGrid', {
+            columnDefs: [{ field: 'a' }],
+            masterDetail: true,
+            rowData: [{ a: 1 }],
+            detailCellRendererParams: {
+                detailGridOptions: { columnDefs: [{ field: 'x' }] },
+                getDetailRowData: (params: GetDetailRowDataParams) => {
+                    callbacks.push(params.successCallback);
+                },
+            },
+        });
+
+        const masterNode = api.getDisplayedRowAtIndex(0)!;
+        masterNode.setExpanded(true);
+        await waitFor(() => expect(callbacks.length).toBe(1));
+
+        masterNode.setExpanded(false);
+        await waitFor(() => expect(document.querySelectorAll('.ag-details-row').length).toBe(0));
+
         expect(() => callbacks[0]([{ x: 'a' }])).not.toThrow();
     });
 });

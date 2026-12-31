@@ -1,0 +1,21 @@
+---
+import styles from './ConformanceLevel.module.scss';
+import type { ConformanceLevel } from './conformanceLevels';
+
+interface Props {
+    level: ConformanceLevel;
+}
+
+const TONES: Record<ConformanceLevel, string> = {
+    Supports: styles.supports,
+    'Partially Supports': styles.partiallySupports,
+    'Does Not Support': styles.doesNotSupport,
+    'Not Applicable': styles.neutral,
+    'Not Evaluated': styles.notEvaluated,
+    'See remarks': styles.neutral,
+};
+
+const { level } = Astro.props;
+---
+
+<span class:list={[styles.conformanceLevel, TONES[level]]}>{level}</span>

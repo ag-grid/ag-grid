@@ -1,0 +1,9 @@
+---
+import styles from './Dash.module.scss';
+---
+
+{/* A dash in place of its text, such as a zero count; screen readers and the page's Markdown copy still get the text. */}
+<span aria-hidden="true">–</span>
+<span class={styles.srOnly}>
+    <slot />
+</span>

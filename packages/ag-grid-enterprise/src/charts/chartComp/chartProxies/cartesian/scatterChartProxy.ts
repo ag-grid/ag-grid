@@ -37,7 +37,7 @@ export class ScatterChartProxy extends CartesianChartProxy<'scatter' | 'bubble'>
                     xName: seriesDefinition.xField.displayName ?? undefined,
                     yKey: seriesDefinition.yField.colId,
                     yName: seriesDefinition.yField.displayName ?? undefined,
-                    title: `${seriesDefinition.yField.displayName} vs ${seriesDefinition.xField.displayName}`,
+                    title: this.getSeriesTitle(seriesDefinition),
                     sizeKey: seriesDefinition.sizeField.colId,
                     sizeName: seriesDefinition.sizeField.displayName ?? '',
                     labelKey: labelFieldDefinition ? labelFieldDefinition.id : seriesDefinition.yField.colId,
@@ -52,7 +52,7 @@ export class ScatterChartProxy extends CartesianChartProxy<'scatter' | 'bubble'>
                 xName: seriesDefinition!.xField.displayName ?? undefined,
                 yKey: seriesDefinition!.yField.colId,
                 yName: seriesDefinition!.yField.displayName ?? undefined,
-                title: `${seriesDefinition!.yField.displayName} vs ${seriesDefinition!.xField.displayName}`,
+                title: this.getSeriesTitle(seriesDefinition!),
                 labelKey: labelFieldDefinition ? labelFieldDefinition.id : seriesDefinition!.yField.colId,
                 labelName: labelFieldDefinition ? labelFieldDefinition.name : undefined,
             };
@@ -60,6 +60,13 @@ export class ScatterChartProxy extends CartesianChartProxy<'scatter' | 'bubble'>
         });
 
         return this.crossFiltering ? this.extractCrossFilterSeries(series, params) : series;
+    }
+
+    private getSeriesTitle({ xField, yField }: SeriesDefinition): string {
+        return this.chartProxyParams.translate('scatterSeriesTitle', {
+            y: String(yField.displayName),
+            x: String(xField.displayName),
+        });
     }
 
     private extractCrossFilterSeries(

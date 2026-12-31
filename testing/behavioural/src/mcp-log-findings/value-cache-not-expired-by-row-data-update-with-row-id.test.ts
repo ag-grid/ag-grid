@@ -22,8 +22,7 @@ import { ClientSideRowModelModule, RowApiModule, ValueCacheModule } from 'ag-gri
  *
  * Source: found by an area review of Value getters and the value cache for AG-18665.
  */
-// TODO: disabled due to AG-19209 - re-enable once fixed
-describe.skip('Value cache expiry when rowData is updated with getRowId', () => {
+describe('Value cache expiry when rowData is updated with getRowId', () => {
     const gridsManager = new TestGridsManager({ modules: [ClientSideRowModelModule, ValueCacheModule, RowApiModule] });
 
     afterEach(() => gridsManager.reset());
@@ -45,5 +44,23 @@ describe.skip('Value cache expiry when rowData is updated with getRowId', () => 
         api.setGridOption('rowData', [rowA, rowB, { id: 'c' }]);
 
         expect(readCount()).toBe(3);
+    });
+
+    test('setting rowData that only removes a row expires the cache', () => {
+        const rowA = { id: 'a' };
+
+        const api = gridsManager.createGrid('myGrid', {
+            valueCache: true,
+            getRowId: (p) => p.data.id,
+            rowData: [rowA, { id: 'b' }],
+            columnDefs: [{ colId: 'count', valueGetter: (p) => p.api.getDisplayedRowCount() }],
+        });
+
+        const readCount = () => api.getCellValue({ rowNode: api.getRowNode('a')!, colKey: 'count' });
+        readCount(); // populates the cache
+
+        api.setGridOption('rowData', [rowA]);
+
+        expect(readCount()).toBe(1);
     });
 });

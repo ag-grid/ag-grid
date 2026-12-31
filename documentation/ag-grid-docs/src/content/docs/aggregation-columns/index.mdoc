@@ -155,6 +155,7 @@ The function receives the same parameters as a `valueGetter`, plus:
   `undefined`, and `value` is read from the row's data.
 - `aggValue`: this column's computed aggregate, `undefined` with the Server-Side Row Model. For the built-in `avg`
   and `count` functions, `value` and `aggValue` are result objects: read their `value` property for the number.
+  For an average of dates, `value` holds the average date in epoch milliseconds.
 
 The returned value is used everywhere the grid reads the cell value, including export, the clipboard,
 `api.getCellValue`, and sorting and filtering in the Client-Side Row Model. With the Server-Side Row Model, the server

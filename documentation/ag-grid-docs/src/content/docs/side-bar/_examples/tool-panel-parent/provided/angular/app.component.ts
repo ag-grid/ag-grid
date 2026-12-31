@@ -2,7 +2,14 @@ import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, ViewChild, signal } from '@angular/core';
 
 import { AgGridAngular } from 'ag-grid-angular';
-import type { ColDef, GridApi, GridReadyEvent, SideBarDef, ToolPanelDef } from 'ag-grid-community';
+import type {
+    ColDef,
+    ColumnsToolPanelUserParams,
+    GridApi,
+    GridReadyEvent,
+    SideBarDef,
+    ToolPanelDef,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -83,7 +90,11 @@ export class AppComponent {
         labelKey: 'columns',
         iconKey: 'columnsToolPanel',
         toolPanel: 'agColumnsToolPanel',
-        toolPanelParams: { suppressRowGroups: true, suppressValues: true, suppressPivotMode: true },
+        toolPanelParams: {
+            suppressRowGroups: true,
+            suppressValues: true,
+            suppressPivotMode: true,
+        } as ColumnsToolPanelUserParams,
     };
     filtersToolPanel: ToolPanelDef = {
         id: 'filters',

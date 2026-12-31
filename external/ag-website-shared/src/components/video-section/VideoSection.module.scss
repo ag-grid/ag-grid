@@ -29,7 +29,7 @@
         bottom: 0;
         width: 24px;
         height: 24px;
-        background-color: white; // Set the background color to white
+        background-color: var(--color-white);
         z-index: 0; // Ensures the background is behind the SVG
     }
 }
@@ -43,6 +43,7 @@ svg.ytIcon {
     right: 0;
     width: 75px;
     height: 75px;
+    // stylelint-disable-next-line color-no-hex -- YouTube brand colour
     fill: #e62117;
 }
 

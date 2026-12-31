@@ -5,7 +5,7 @@ import { GROUP_AUTO_COLUMN_ID, GROUP_HIERARCHY_COLUMN_ID_PREFIX as vcolPrefix } 
 test.agExample(import.meta, () => {
     test.eachFramework('Example', async ({ agIdFor }) => {
         const level0GroupRowId = `row-group-${vcolPrefix}-date-year-2008`;
-        const level1GroupRowId = `${level0GroupRowId}-${vcolPrefix}-date-month-8`;
+        const level1GroupRowId = `${level0GroupRowId}-${vcolPrefix}-date-month-08`;
         const level2GroupRowId = `${level1GroupRowId}-date-2008-08-24`;
 
         // Assert has grouped by date parts
@@ -13,7 +13,7 @@ test.agExample(import.meta, () => {
 
         // Expanding year group shows month group
         await agIdFor.groupContracted(level0GroupRowId, GROUP_AUTO_COLUMN_ID).click();
-        await expect(agIdFor.autoGroupCell(level1GroupRowId)).toHaveText('8 (5)', {
+        await expect(agIdFor.autoGroupCell(level1GroupRowId)).toHaveText('08 (5)', {
             useInnerText: true,
         });
 
@@ -61,7 +61,7 @@ test.agExample(import.meta, () => {
 
     test.eachFramework('Example reordering date-part chips in the row group panel', async ({ agIdFor }) => {
         const yearTopRowId = `row-group-${vcolPrefix}-date-year-2008`;
-        const monthTopRowId = `row-group-${vcolPrefix}-date-month-8`;
+        const monthTopRowId = `row-group-${vcolPrefix}-date-month-08`;
 
         // Initially grouped year -> month, so the top-level group is a year
         await expect(agIdFor.autoGroupCell(yearTopRowId)).toContainText('2008 (5)', { useInnerText: true });
@@ -73,7 +73,7 @@ test.agExample(import.meta, () => {
         );
 
         // The top-level group is now a month, confirming the chips are reorderable
-        await expect(agIdFor.autoGroupCell(monthTopRowId)).toContainText('8', { useInnerText: true });
+        await expect(agIdFor.autoGroupCell(monthTopRowId)).toContainText('08', { useInnerText: true });
     });
 
     test.eachFramework('Example with formatted months', async ({ agIdFor, page }) => {
@@ -127,7 +127,7 @@ test.agExample(import.meta, () => {
 
     test.eachFramework('Example with rowGroupIndex', async ({ page, agIdFor }) => {
         const level0GroupRowId = `row-group-${vcolPrefix}-date-year-2008`;
-        const level1GroupRowId = `${level0GroupRowId}-${vcolPrefix}-date-month-8`;
+        const level1GroupRowId = `${level0GroupRowId}-${vcolPrefix}-date-month-08`;
         const level2GroupRowId = `${level1GroupRowId}-date-2008-08-24`;
 
         const api = await gridApiHandle(page, '1');
@@ -150,7 +150,7 @@ test.agExample(import.meta, () => {
 
         // Expanding year group shows month group
         await agIdFor.groupContracted(level0GroupRowId, GROUP_AUTO_COLUMN_ID).click();
-        await expect(agIdFor.autoGroupCell(level1GroupRowId)).toHaveText('8 (5)', {
+        await expect(agIdFor.autoGroupCell(level1GroupRowId)).toHaveText('08 (5)', {
             useInnerText: true,
         });
 

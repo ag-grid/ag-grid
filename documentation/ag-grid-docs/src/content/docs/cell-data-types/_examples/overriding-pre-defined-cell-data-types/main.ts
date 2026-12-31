@@ -1,4 +1,5 @@
 import type {
+    DateStringCellEditorUserParams,
     DateTimeStringDataTypeDefinition,
     GridApi,
     GridOptions,
@@ -57,7 +58,7 @@ const gridOptions: GridOptions<IOlympicDataTypes> = {
             field: 'dateTimeWithSpace',
             cellDataType: 'dateTimeString',
             filterParams: { includeTime: true },
-            cellEditorParams: { includeTime: true },
+            cellEditorParams: { includeTime: true } as DateStringCellEditorUserParams,
         },
     ],
     defaultColDef: {

@@ -1,4 +1,4 @@
-import { _getActiveDomElement, _parseDateTimeFromString, _serialiseDate } from 'ag-stack';
+import { _getActiveDomElement, _parseDateTimeFromString } from 'ag-stack';
 
 import { _addGridCommonParams } from '../../../gridOptionsUtils';
 import type { IDateParams } from '../../../interfaces/dateComponent';
@@ -10,7 +10,7 @@ import { SimpleFilter } from '../simpleFilter';
 import { getValidityMessageKey, removeItems } from '../simpleFilterUtils';
 import { DateCompWrapper } from './dateCompWrapper';
 import { DEFAULT_DATE_FILTER_OPTIONS } from './dateFilterConstants';
-import { mapValuesFromDateFilterModel } from './dateFilterUtils';
+import { mapValuesFromDateFilterModel, serialiseDateFilterValue } from './dateFilterUtils';
 import type { DateFilterDisplayParams, DateFilterModel } from './iDateFilter';
 
 const DEFAULT_MIN_YEAR = 1000;
@@ -216,7 +216,7 @@ export class DateFilter extends SimpleFilter<DateFilterModel, Date, DateCompWrap
             if (value < minValidDate) {
                 return false;
             }
-        } else if (value.getUTCFullYear() < minValidYear) {
+        } else if (value.getFullYear() < minValidYear) {
             return false;
         }
 
@@ -224,7 +224,7 @@ export class DateFilter extends SimpleFilter<DateFilterModel, Date, DateCompWrap
             if (value > maxValidDate) {
                 return false;
             }
-        } else if (value.getUTCFullYear() > maxValidYear) {
+        } else if (value.getFullYear() > maxValidYear) {
             return false;
         }
 
@@ -267,17 +267,12 @@ export class DateFilter extends SimpleFilter<DateFilterModel, Date, DateCompWrap
         const type = this.getConditionType(position);
         const model: Partial<DateFilterModel> = {};
         const { params, filterType, beans } = this;
-        const dataTypeSvc = beans.dataTypeSvc;
         const values = this.getValues(position);
-        const includeDateTime =
-            params.includeTime ?? dataTypeSvc?.getDateIncludesTimeFlag(params.colDef.cellDataType) ?? true;
-
-        const separator = params.useIsoSeparator ? 'T' : ' ';
         if (values.length > 0) {
-            model.dateFrom = _serialiseDate(values[0], includeDateTime, separator);
+            model.dateFrom = serialiseDateFilterValue(values[0], params, beans.dataTypeSvc);
         }
         if (values.length > 1) {
-            model.dateTo = _serialiseDate(values[1], includeDateTime, separator);
+            model.dateTo = serialiseDateFilterValue(values[1], params, beans.dataTypeSvc);
         }
 
         return {

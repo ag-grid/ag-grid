@@ -1,10 +1,19 @@
 export { KeyCode } from './constants/keyCode';
+export { TouchListener } from './events/touchListener';
+export type {
+    DoubleTapEvent,
+    LongTapEvent,
+    TapEvent,
+    TouchListenerEvent,
+    TouchListenerOptions,
+} from './events/touchListener';
 export type { AgEvent } from './interfaces/agEvent';
 export type { ScrollDirection } from './interfaces/baseEvents';
 export type { IComponent } from './interfaces/iComponent';
 export type { DragListenerParams } from './interfaces/iDrag';
 export type { IDragAndDropImage } from './interfaces/iDragAndDrop';
 export type { IEventEmitter, IEventListener } from './interfaces/iEventEmitter';
+export type { BaseMenuItem, IMenuConfigParams, IMenuItem } from './interfaces/iMenuItem';
 export type { TooltipPosition } from './popup/tooltipPositionUtils';
 export type {
     AgComponentPopupPositionParams,

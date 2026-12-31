@@ -10,8 +10,8 @@ import type {
 } from 'ag-grid-community';
 import { AgAbstractCellEditor, KeyCode, _consoleError } from 'ag-grid-community';
 
-import { AgRichSelect } from '../widgets/agRichSelect';
-import type { RichSelectAsyncValuesSource } from './richSelectAsyncRequestsFeature';
+import type { RichSelectAsyncValuesSource } from '../agStack/agRichSelectAsyncRequestsFeature';
+import { RichSelect } from '../widgets/richSelect';
 
 const DEFAULT_VALUES_PAGE_LOAD_THRESHOLD = 10;
 type RichSelectValuesPageResult<TValue> = { values: TValue[]; lastRow?: number; cursor?: string | null };
@@ -24,7 +24,7 @@ export class RichSelectCellEditor<TData = any, TValue = any, TContext = any> ext
 > {
     protected override params: RichCellEditorParams<TData, TValue>;
     private focusAfterAttached: boolean;
-    protected eEditor: AgRichSelect<TValue>;
+    protected eEditor: RichSelect<TValue>;
     private pendingInitialEventKey: string | null = null;
     private initialEventKeyProcessed = false;
     /** Last raw input passed to `params.parseValue`. Initialised to `this` as an "uncached" sentinel — a DOM raw value can never equal the editor instance, so the first cache check always misses. */
@@ -50,7 +50,7 @@ export class RichSelectCellEditor<TData = any, TValue = any, TContext = any> ext
 
         const asyncMode = this.resolveAsyncMode();
         const { params: richSelectParams, valueList } = this.buildRichSelectParams(asyncMode);
-        const richSelect = this.createManagedBean(new AgRichSelect<TValue>(richSelectParams));
+        const richSelect = this.createManagedBean(new RichSelect<TValue>(richSelectParams));
 
         this.eEditor = richSelect;
         this.seededValue = this.params.value;
@@ -214,6 +214,7 @@ export class RichSelectCellEditor<TData = any, TValue = any, TContext = any> ext
             filterList,
             searchType,
             highlightMatch,
+            suppressSelectionCheckmark,
             eventKey,
             multiSelect,
             suppressDeselectAll,
@@ -222,9 +223,10 @@ export class RichSelectCellEditor<TData = any, TValue = any, TContext = any> ext
 
         const { isValuesPaged, isFullAsync } = asyncMode;
         const formatValueFn = formatValue ?? ((value: TValue | null | undefined) => String(value ?? ''));
+        const separator = this.getLocaleTextFunc()('filterSummaryListSeparator', ', ');
         const valueFormatter = (value: TValue | TValue[]): string => {
             if (Array.isArray(value)) {
-                return value.map((currentValue) => formatValueFn(currentValue)).join(', ');
+                return value.map((currentValue) => formatValueFn(currentValue)).join(separator);
             }
 
             return formatValueFn(value as TValue | null | undefined);
@@ -237,7 +239,7 @@ export class RichSelectCellEditor<TData = any, TValue = any, TContext = any> ext
             cellRowHeight: cellHeight,
             searchDebounceDelay,
             valueFormatter,
-            selectedTick: true,
+            selectedTick: !suppressSelectionCheckmark,
             pickerAriaLabelKey: 'ariaLabelRichSelectField',
             pickerAriaLabelValue: 'Rich Select Field',
             pickerType: 'virtual-list',

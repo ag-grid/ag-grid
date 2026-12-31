@@ -1,6 +1,12 @@
 import { TestGridsManager } from 'ag-test-utils';
 
-import { ClientSideRowModelModule, RowApiModule, ValueCacheModule } from 'ag-grid-community';
+import type { GridOptions } from 'ag-grid-community';
+import {
+    ClientSideRowModelApiModule,
+    ClientSideRowModelModule,
+    RowApiModule,
+    ValueCacheModule,
+} from 'ag-grid-community';
 
 /**
  * Issue: with `valueCache` enabled, a transaction that both updates a displayed row's data and adds a row leaves the
@@ -21,34 +27,56 @@ import { ClientSideRowModelModule, RowApiModule, ValueCacheModule } from 'ag-gri
  *
  * Source: found by an area review of Value getters and the value cache for AG-18665.
  */
-// TODO: disabled due to AG-19208 - re-enable once fixed
-describe.skip('Value cache keeps a value computed part-way through a data update', () => {
-    const gridsManager = new TestGridsManager({ modules: [ClientSideRowModelModule, ValueCacheModule, RowApiModule] });
+describe('Value cache keeps a value computed part-way through a data update', () => {
+    const gridsManager = new TestGridsManager({
+        modules: [ClientSideRowModelModule, ClientSideRowModelApiModule, ValueCacheModule, RowApiModule],
+    });
 
     afterEach(() => gridsManager.reset());
 
-    test('transaction that updates one row and adds another', () => {
-        const api = gridsManager.createGrid('myGrid', {
-            valueCache: true,
-            getRowId: (p) => p.data.id,
-            rowData: [
-                { id: 'a', name: 'Alpha' },
-                { id: 'b', name: 'Bravo' },
-            ],
-            columnDefs: [
-                { field: 'name' },
-                {
-                    colId: 'count',
-                    valueGetter: (p) => {
-                        let count = 0;
-                        p.api.forEachNode(() => count++);
-                        return count;
-                    },
-                },
-            ],
-        });
+    const ALPHA = { id: 'a', name: 'Alpha' };
+    const BRAVO = { id: 'b', name: 'Bravo' };
+    const BRAVO2 = { id: 'b', name: 'Bravo2' };
+    const CHARLIE = { id: 'c', name: 'Charlie' };
 
-        api.applyTransaction({ update: [{ id: 'b', name: 'Bravo2' }], add: [{ id: 'c', name: 'Charlie' }] });
+    const gridOptions: GridOptions = {
+        valueCache: true,
+        getRowId: (p) => p.data.id,
+        rowData: [ALPHA, BRAVO],
+        columnDefs: [
+            { field: 'name' },
+            {
+                colId: 'count',
+                valueGetter: (p) => {
+                    let count = 0;
+                    p.api.forEachNode(() => count++);
+                    return count;
+                },
+            },
+        ],
+    };
+
+    test('transaction that updates one row and adds another', () => {
+        const api = gridsManager.createGrid('myGrid', gridOptions);
+
+        api.applyTransaction({ update: [BRAVO2], add: [CHARLIE] });
+
+        expect(api.getCellValue({ rowNode: api.getRowNode('b')!, colKey: 'count' })).toBe(3);
+    });
+
+    test('async transaction that updates one row and adds another', () => {
+        const api = gridsManager.createGrid('myGrid', gridOptions);
+
+        api.applyTransactionAsync({ update: [BRAVO2], add: [CHARLIE] });
+        api.flushAsyncTransactions();
+
+        expect(api.getCellValue({ rowNode: api.getRowNode('b')!, colKey: 'count' })).toBe(3);
+    });
+
+    test('rowData update with getRowId that updates one row and adds another', () => {
+        const api = gridsManager.createGrid('myGrid', gridOptions);
+
+        api.setGridOption('rowData', [ALPHA, BRAVO2, CHARLIE]);
 
         expect(api.getCellValue({ rowNode: api.getRowNode('b')!, colKey: 'count' })).toBe(3);
     });

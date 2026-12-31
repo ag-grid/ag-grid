@@ -1,0 +1,18 @@
+<div class="example-wrapper">
+    <div class="example-controls">
+        <div class="controls-row">
+            <label>
+                <span>Show Values As</span>
+                <select id="show-values-as" onchange="onModeChange()">
+                    <option value="percentOfGrandTotal">% of Grand Total</option>
+                    <option value="percentOfColumnTotal">% of Column Total</option>
+                    <option value="percentOfRowTotal">% of Row Total</option>
+                    <option value="percentOfParentRowTotal">% of Parent Row Total</option>
+                    <option value="percentOfParentColumnTotal">% of Parent Column Total</option>
+                </select>
+            </label>
+            <button onclick="exportPivot()" class="primary">Export PivotTable</button>
+        </div>
+    </div>
+    <div id="myGrid"></div>
+</div>

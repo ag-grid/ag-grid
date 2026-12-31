@@ -371,7 +371,13 @@ export class SetFilterHandler<TValue = string>
             }
         }
 
-        return `(${numValues}) ${formattedValues.join(',')}${numValues > numToDisplay ? ',...' : ''}`;
+        // The floating filter is narrow, so it drops the spaces around the separator.
+        const separator = translateForSetFilter(this, 'filterSummaryListSeparator').trim();
+        const valueList = formattedValues.join(separator);
+        return translateForSetFilter(this, 'filterSummaryFloatingList', {
+            count: String(numValues),
+            values: numValues > numToDisplay ? `${valueList}${separator}...` : valueList,
+        });
     }
 
     public onAnyFilterChanged(): void {
@@ -732,13 +738,14 @@ export class SetFilterHandler<TValue = string>
 
     public getCrossFilterModel(
         callback: (
-            createKey: (value: TValue | null | undefined) => string | null,
+            createKey: (value: TValue | null | undefined, node?: IRowNode | null) => string | null,
             availableKeys: Set<string | null>,
-            existingValues: SetFilterModelValue | undefined
+            existingValues: SetFilterModelValue | undefined,
+            allValues: Map<string | null, TValue | null>
         ) => SetFilterModel
     ): SetFilterModel {
         const { createKey, valueModel, params } = this;
-        return callback(createKey, valueModel.displayableKeys, params.model?.values);
+        return callback(createKey, valueModel.displayableKeys, params.model?.values, valueModel.allValues);
     }
 
     public override destroy(): void {

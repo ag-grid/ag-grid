@@ -3,8 +3,8 @@ import type {
     GridApi,
     GridOptions,
     IFilterPlaceholderFunctionParams,
-    INumberFilterParams,
-    ITextFilterParams,
+    NumberFilterUserParams,
+    TextFilterUserParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
@@ -31,7 +31,7 @@ const columnDefs: ColDef<IOlympicData>[] = [
         filter: 'agTextColumnFilter',
         filterParams: {
             filterPlaceholder: 'Country...',
-        } as ITextFilterParams,
+        } as TextFilterUserParams,
     },
     {
         field: 'sport',
@@ -41,7 +41,7 @@ const columnDefs: ColDef<IOlympicData>[] = [
                 const { filterOptionKey, placeholder } = params;
                 return `${filterOptionKey} - ${placeholder}`;
             },
-        } as ITextFilterParams,
+        } as TextFilterUserParams,
     },
     {
         field: 'total',
@@ -51,7 +51,7 @@ const columnDefs: ColDef<IOlympicData>[] = [
                 const { filterOption } = params;
                 return `${filterOption} total`;
             },
-        } as INumberFilterParams,
+        } as NumberFilterUserParams,
     },
 ];
 

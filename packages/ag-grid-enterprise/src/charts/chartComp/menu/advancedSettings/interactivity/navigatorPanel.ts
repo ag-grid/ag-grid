@@ -1,4 +1,4 @@
-import type { BeanCollection } from 'ag-grid-community';
+import type { BeanCollection, ElementParams } from 'ag-grid-community';
 import { AgCheckboxSelector, Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -6,6 +6,20 @@ import { AgSliderSelector } from '../../../../../agStack/agSlider';
 import type { GroupComponentParams } from '../../../../../widgets/gridEnterpriseWidgetTypes';
 import type { ChartTranslationService } from '../../../services/chartTranslationService';
 import type { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
+
+const NavigatorPanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        {
+            tag: 'ag-group-component',
+            ref: 'navigatorGroup',
+            children: [
+                { tag: 'ag-slider', ref: 'navigatorHeightSlider' },
+                { tag: 'ag-checkbox', ref: 'navigatorMiniChartCheckbox' },
+            ],
+        },
+    ],
+};
 
 export class NavigatorPanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -41,19 +55,10 @@ export class NavigatorPanel extends Component {
             'miniChart'
         );
 
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="navigatorGroup">
-                <ag-slider data-ref="navigatorHeightSlider"></ag-slider>
-                <ag-checkbox data-ref="navigatorMiniChartCheckbox"></ag-checkbox>
-            </ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector, AgSliderSelector, AgCheckboxSelector],
-            {
-                navigatorGroup: navigatorGroupParams,
-                navigatorHeightSlider: navigatorHeightSliderParams,
-                navigatorMiniChartCheckbox: navigatorMiniChartCheckboxParams,
-            }
-        );
+        this.setTemplate(NavigatorPanelElement, [AgGroupComponentSelector, AgSliderSelector, AgCheckboxSelector], {
+            navigatorGroup: navigatorGroupParams,
+            navigatorHeightSlider: navigatorHeightSliderParams,
+            navigatorMiniChartCheckbox: navigatorMiniChartCheckboxParams,
+        });
     }
 }

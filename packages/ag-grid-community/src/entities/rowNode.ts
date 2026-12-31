@@ -17,6 +17,7 @@ import type {
 } from '../interfaces/iRowNode';
 import { ROOT_NODE_ID } from '../interfaces/iRowNode';
 import type { DetailGridInfo } from '../interfaces/masterDetail';
+import { _isDateAggResult } from '../utils/value';
 import type { AgColumn } from './agColumn';
 import { _resolvePivotColumnForRow } from './agColumn';
 import type { ColKey, IAggFuncResult } from './colDef';
@@ -662,6 +663,9 @@ export class RowNode<TData = any>
             // For 'value', 'edit', and 'batch' modes, resolve aggregation wrapper objects to their scalar
             // on agg columns. `typeof` precedes `aggFunc` to cheaply skip primitives (value is non-null here).
             if (typeof value === 'object' && column.aggFunc) {
+                if (_isDateAggResult(value)) {
+                    return value.toDate();
+                }
                 if (typeof value.toNumber === 'function') {
                     return value.toNumber();
                 }

@@ -1,6 +1,7 @@
 import { _last } from 'ag-stack';
+import type { VerticalSection } from 'ag-stack';
 
-import type { GridBodyCtrl, IStickyRowFeature, RowCtrl, RowNode, VerticalSection } from 'ag-grid-community';
+import type { GridBodyCtrl, IStickyRowFeature, RowCtrl, RowNode } from 'ag-grid-community';
 import { BeanStub, _getRowHeightForNode, _isClientSideRowModel, _isGroupRowsSticky } from 'ag-grid-community';
 
 export class StickyRowFeature extends BeanStub implements IStickyRowFeature {

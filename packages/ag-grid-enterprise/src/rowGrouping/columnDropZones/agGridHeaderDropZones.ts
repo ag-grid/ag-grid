@@ -8,10 +8,6 @@ class AgGridHeaderDropZones extends Component {
     private rowGroupComp: Component & FocusableContainer;
     private pivotComp: Component & FocusableContainer;
 
-    constructor() {
-        super();
-    }
-
     public postConstruct(): void {
         this.setGui(this.createNorthPanel());
         const onRowGroupChanged = this.onRowGroupChanged.bind(this);

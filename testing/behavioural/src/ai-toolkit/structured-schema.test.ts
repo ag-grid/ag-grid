@@ -590,6 +590,7 @@ describe('getStructuredSchema - filter feature', () => {
                 columnDefs: [
                     {
                         field: 'date',
+                        cellDataType: 'dateTimeString',
                         filter: 'agDateColumnFilter',
                         filterParams: { useIsoSeparator: true },
                     },
@@ -611,7 +612,7 @@ describe('getStructuredSchema - filter feature', () => {
             const schema = toJSON(api.getStructuredSchema());
             const dateFilter = resolveNullable(schema.properties.filter.properties.filterModel.properties.date);
             const dateFrom = dateFilter.properties.conditions.items.properties.dateFrom;
-            expect(dateFrom.pattern).toContain('T');
+            expect(dateFrom.pattern).toBe(String.raw`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$`);
             await new GridRows(api, `date filter uses ISO separator pattern when useIsoSeparator is true final state`)
                 .check(`
                     ROOT id:ROOT_NODE_ID
@@ -621,7 +622,7 @@ describe('getStructuredSchema - filter feature', () => {
 
         test('date filter uses space separator pattern by default', async () => {
             const api = gridsManager.createGrid('myGrid', {
-                columnDefs: [{ field: 'date', filter: 'agDateColumnFilter' }],
+                columnDefs: [{ field: 'date', cellDataType: 'dateTimeString', filter: 'agDateColumnFilter' }],
                 rowData: [{ date: '2024-01-01' }],
             });
             await new GridColumns(api, `date filter uses space separator pattern by default setup`).checkColumns(`
@@ -636,8 +637,7 @@ describe('getStructuredSchema - filter feature', () => {
             const schema = toJSON(api.getStructuredSchema());
             const dateFilter = resolveNullable(schema.properties.filter.properties.filterModel.properties.date);
             const dateFrom = dateFilter.properties.conditions.items.properties.dateFrom;
-            expect(dateFrom.pattern).not.toContain('T');
-            expect(dateFrom.pattern).toContain('\\d{2}');
+            expect(dateFrom.pattern).toBe(String.raw`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$`);
             await new GridRows(api, `date filter uses space separator pattern by default final state`).check(`
                 ROOT id:ROOT_NODE_ID
                 └── LEAF id:0 date:"2024-01-01"

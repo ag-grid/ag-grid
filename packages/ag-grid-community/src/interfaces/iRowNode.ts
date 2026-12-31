@@ -375,7 +375,7 @@ export interface IRowNode<TData = any> extends BaseRowNode<TData>, GroupRowNode<
      * - `'batch'` — Returns the pending batch value if batching, then falls back to aggregation and committed
      *   data. **Formulas are NOT resolved** — returns the raw formula string to mirror the edit-pipeline buffer.
      * - `'value'` — Same as `'data'` but unwraps `IAggFuncResult` (e.g. from `avg` or `count`) to its scalar
-     *   value. Formulas are resolved to their computed value.
+     *   value; an average of `Date` values unwraps to a `Date`. Formulas are resolved to their computed value.
      * - `'data-raw'` — Always returns committed data, skipping aggregation results (`rowNode.aggData`) and
      *   formula resolution. For group rows this is typically `undefined` since group rows do not hold leaf data.
      * - `'transformed'` — Returns the `showValuesAs` transformed value, or the raw value when no such mode applies,

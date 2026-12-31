@@ -1,4 +1,4 @@
-import { RefPlaceholder, _addManagedElementListeners, _clearElement } from 'ag-stack';
+import { RefPlaceholder, _addManagedElementListeners, _clearElement, _setDisplayed } from 'ag-stack';
 
 import type { GridOptions } from '../../entities/gridOptions';
 import { _addGridCommonParams } from '../../gridOptionsUtils';
@@ -118,8 +118,9 @@ export class FileInputOverlayComponent
         const eFileInput = _createElement<HTMLInputElement>({
             tag: 'input',
             cls: 'ag-file-input-input',
-            attrs: { type: 'file', style: 'display:none' },
+            attrs: { type: 'file' },
         });
+        _setDisplayed(eFileInput, false);
         _addManagedElementListeners(this, eFileInput, { change: () => this.onFileInputChange(eFileInput) });
         parent.appendChild(eFileInput);
 

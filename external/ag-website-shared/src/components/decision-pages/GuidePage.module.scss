@@ -1,0 +1,58 @@
+@use 'design-system' as *;
+
+// Guide pages. Their blocks wear the decision page styles (short answer, tables, choose-if cards,
+// notes); this file only spaces the blocks within a section and styles what those have no match for.
+
+// Blocks follow one another down a section, each held apart from the one above
+.block,
+.text,
+.list,
+.code,
+.subheading {
+    margin-top: $spacing-size-6;
+
+    &:first-child {
+        margin-top: 0;
+    }
+}
+
+.text p {
+    margin: 0;
+
+    & + p {
+        margin-top: $spacing-size-3;
+    }
+}
+
+// Rows are headed by their first cell, so the cells hold the width rather than a fixed feature column
+.table {
+    td,
+    th {
+        min-width: 160px;
+    }
+}
+
+// A titled item reads as a bold lead-in to its sentence, not as a separate heading
+.list {
+    font-size: var(--text-fs-base);
+
+    strong {
+        font-weight: var(--text-semibold);
+    }
+}
+
+.subheading {
+    margin-bottom: $spacing-size-2;
+    font-size: var(--text-fs-xl);
+
+    // Holds the text that follows close to its heading
+    & + .text {
+        margin-top: 0;
+    }
+}
+
+.code {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-size-3;
+}

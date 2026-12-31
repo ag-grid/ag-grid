@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, RowGroupOpenedEvent } from 'ag-grid-community';
+import type { GridApi, GridOptions, GroupCellRendererUserParams, RowGroupOpenedEvent } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     DateFilterModule,
@@ -63,7 +63,7 @@ const gridOptions: GridOptions = {
 
         cellRendererParams: {
             suppressCount: true,
-        },
+        } as GroupCellRendererUserParams,
     },
     rowData: getData(),
     treeData: true,

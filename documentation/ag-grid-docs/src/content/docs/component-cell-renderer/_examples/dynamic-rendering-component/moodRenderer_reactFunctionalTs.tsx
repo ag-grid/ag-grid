@@ -8,5 +8,5 @@ export default (props: CustomCellRendererProps) => {
 
     const mood = useMemo(() => imageForMood(props.value), [props.value]);
 
-    return <img width="20px" src={mood} />;
+    return <img width="20px" src={mood} alt={props.value === 'Happy' ? 'Happy' : 'Sad'} />;
 };

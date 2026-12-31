@@ -1,4 +1,4 @@
-import { RefPlaceholder, _removeFromParent, _setDisplayed, _toString } from 'ag-stack';
+import { RefPlaceholder, _loadTemplate, _removeFromParent, _setDisplayed, _toString } from 'ag-stack';
 
 import { _getInnerHeaderCompDetails } from '../../../components/framework/userCompUtils';
 import type { UserComponentFactory } from '../../../components/framework/userComponentFactory';
@@ -7,6 +7,9 @@ import { _isLegacyMenuEnabled } from '../../../gridOptionsUtils';
 import type { IHeaderComp, IHeaderParams, IInnerHeaderComponent } from '../../../interfaces/iHeader';
 import type { PopupToggleResult } from '../../../misc/menu/menuService';
 import type { SortIndicatorComp } from '../../../sort/sortIndicatorComp';
+import type { ControlTooltipHost } from '../../../tooltip/controlTooltipSource';
+import type { BuiltInTooltipControl, TooltipLocation } from '../../../tooltip/tooltipComponent';
+import type { TooltipSourceParams } from '../../../tooltip/tooltipFeature';
 import type { ElementParams } from '../../../utils/element';
 import type { IconName } from '../../../utils/icon';
 import { _createIconNoSpan } from '../../../utils/icon';
@@ -88,7 +91,7 @@ function getHeaderCompElementParams(indicators: number): ElementParams {
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export class AgColumnHeader extends Component implements IHeaderComp {
+export class AgColumnHeader extends Component implements IHeaderComp, ControlTooltipHost {
     // All the elements are optional, as they are not guaranteed to be present if the user provides a custom template
     private readonly eFilter?: HTMLElement = RefPlaceholder;
     private readonly eShowValuesAs?: HTMLElement = RefPlaceholder;
@@ -197,9 +200,12 @@ export class AgColumnHeader extends Component implements IHeaderComp {
         const column = params.column as AgColumn;
         const template = this.workOutTemplate(params);
         this.currentTemplate = template;
-        this.setTemplate(typeof template === 'string' ? template : getHeaderCompElementParams(template), [
-            sortSvc.SortIndicatorSelector,
-        ]);
+        const selectors = [sortSvc.SortIndicatorSelector];
+        if (typeof template === 'string') {
+            this.setTemplateFromElement(_loadTemplate(template), selectors);
+        } else {
+            this.setTemplate(getHeaderCompElementParams(template), selectors);
+        }
         this.currentFilterButton = params.enableFilterButton;
         this.currentFilterIcon = params.enableFilterIcon;
         this.currentIcons = column.colDef.icons;
@@ -307,15 +313,22 @@ export class AgColumnHeader extends Component implements IHeaderComp {
         this.currentSuppressMenuHide = currentSuppressMenuHide;
         _addPopupToggleButtonListeners(this, eMenu, () => this.toggleColumnMenu(eMenu));
         this.toggleMenuAlwaysShow(currentSuppressMenuHide);
-        this.addTooltip({
-            control: 'columnMenu',
-            getGui: () => eMenu,
-            getLocation: () => 'header',
-            getTooltip: () => ({
-                value: this.getLocaleTextFunc()('tooltipColumnMenu', 'Open column menu'),
-                params: { column: this.params.column },
-            }),
-        });
+        this.beans.tooltipSourceSvc?.addControlTooltip(this, eMenu, 'columnMenu');
+    }
+
+    public getTooltipLocation(): TooltipLocation {
+        return 'header';
+    }
+
+    public getControlTooltip(control: BuiltInTooltipControl): string {
+        const translate = this.getLocaleTextFunc();
+        return control === 'filter'
+            ? translate('tooltipFilter', 'Open filter')
+            : translate('tooltipColumnMenu', 'Open column menu');
+    }
+
+    public getTooltipParams(): TooltipSourceParams {
+        return { column: this.params.column };
     }
 
     private toggleMenuAlwaysShow(alwaysShow: boolean): void {
@@ -551,15 +564,7 @@ export class AgColumnHeader extends Component implements IHeaderComp {
 
         const column = this.params.column as AgColumn;
         this.addInIcon(icon, element, column);
-        this.addTooltip({
-            control: 'filter',
-            getGui: () => element,
-            getLocation: () => 'header',
-            getTooltip: () => ({
-                value: this.getLocaleTextFunc()('tooltipFilter', 'Open filter'),
-                params: { column: this.params.column },
-            }),
-        });
+        this.beans.tooltipSourceSvc?.addControlTooltip(this, element, 'filter');
 
         this.addManagedListeners(column, { filterChanged: filterChangedCallback });
         filterChangedCallback();
@@ -580,6 +585,10 @@ export class AgColumnHeader extends Component implements IHeaderComp {
     }
 
     public override destroy(): void {
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        tooltipSourceSvc?.removeTooltip(this.eMenu);
+        tooltipSourceSvc?.removeTooltip(this.eFilter);
+        tooltipSourceSvc?.removeTooltip(this.eFilterButton);
         super.destroy();
 
         this.innerHeaderComponent = this.destroyBean(this.innerHeaderComponent);

@@ -4,6 +4,8 @@ import {
     _addOrRemoveAttribute,
     _findFocusableElements,
     _getActiveDomElement,
+    _isHorizontalScrollShowing,
+    _isVerticalScrollShowing,
     _makeNull,
     _placeCaretAtEnd,
     _setAriaColIndex,
@@ -172,6 +174,8 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
      * feature so registering or clearing it never rebuilds the bean. Cleared when that renderer goes. */
     public rendererTooltipValue: string | undefined = undefined;
     public rendererTooltipShouldDisplay: (() => boolean) | undefined = undefined;
+    /** Registered by the live cellRenderer via `params.setTooltipTruncationCheck`. */
+    private rendererTruncationCheck: (() => boolean | undefined) | undefined = undefined;
 
     constructor(
         public readonly column: AgColumn,
@@ -206,8 +210,9 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
 
     private addFeatures(compBean: BeanStub): void {
         const { beans } = this;
-
-        this.enableTooltipFeature();
+        if (beans.tooltipSvc?.browserTooltips) {
+            beans.tooltipSourceSvc?.addCellTooltip(this);
+        }
 
         const { rangeSvc } = beans;
         const cellSelectionEnabled = rangeSvc && _isCellSelectionEnabled(beans.gos);
@@ -232,18 +237,17 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         this.disableTooltipFeature();
     }
 
-    private enableTooltipFeature(): void {
-        this.tooltipFeature = this.beans.tooltipSvc?.enableCellTooltipFeature(this);
-    }
-
     private disableTooltipFeature() {
         this.tooltipFeature = this.beans.context.destroyBean(this.tooltipFeature);
         this.rendererTooltipValue = undefined;
         this.rendererTooltipShouldDisplay = undefined;
+        this.rendererTruncationCheck = undefined;
     }
 
     /** Drops the outgoing renderer's tooltip so the column default applies again. */
     public resetCellRendererTooltip(): void {
+        this.rendererTruncationCheck = undefined;
+
         // Runs for every cell of every repaint, so exit before touching the feature.
         if (this.rendererTooltipValue == null || !this.isAlive()) {
             return;
@@ -259,7 +263,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         if (this.editorTooltipFeature) {
             this.disableEditorTooltipFeature();
         }
-        this.editorTooltipFeature = this.beans.tooltipSvc?.setupCellEditorTooltip(this, editor);
+        this.editorTooltipFeature = this.editSvc?.createEditorTooltip(this, editor);
 
         // Cell identity lets a delayed framework editor consume only its own preflight validation snapshot.
         this.editSvc?.populateModelValidationErrors(this);
@@ -278,6 +282,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         startEditing: boolean,
         compBean: BeanStub | undefined
     ): void {
+        this.releaseComp(); // unsetComp ignores an earlier mount's comp, so each mount releases what the last left
         this.comp = comp;
         this.eGui = eCell;
         this.drawnAriaColIndex = -1;
@@ -318,7 +323,6 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
             this.beans.cellStyles?.setupCellCustomStyle(this);
             this.editSvc?.applyCellEditStyles(this);
         }
-        this.tooltipFeature?.refreshTooltip();
         this.rangeFeature?.setComp(comp);
         this.rowResizeFeature?.refreshRowResizer();
 
@@ -379,10 +383,20 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
         return colDef.cellRenderer != null || colDef.cellRendererSelector != null;
     }
 
-    // Tracks the resolved renderer, excluding the grid's plain-text/Find fallback.
-    public hasConfiguredCellRenderer(): boolean {
-        return this.hasConfiguredRenderer;
+    public isTextTruncated(): boolean | undefined {
+        const comp = this.comp;
+        if (!comp) {
+            return undefined;
+        }
+        // a configured renderer owns the text. Plain values and grid highlights share the cell's label, which can
+        // clip wrapped lines even when its renderer clips horizontally
+        const label = this.hasConfiguredRenderer ? null : comp.getParentOfValue();
+        if (label && (_isHorizontalScrollShowing(label) || _isVerticalScrollShowing(label))) {
+            return true;
+        }
+        return this.rendererTruncationCheck?.() ?? (label ? false : undefined);
     }
+
     public getValueToDisplay(): any {
         return this.valueFormatted ?? this.value;
     }
@@ -593,6 +607,9 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
                 this.rendererTooltipShouldDisplay = shouldDisplayTooltip;
 
                 this.tooltipFeature?.refreshTooltip();
+            },
+            setTooltipTruncationCheck: (isTruncated: () => boolean | undefined) => {
+                this.rendererTruncationCheck = isTruncated;
             },
         });
 
@@ -1143,7 +1160,7 @@ export class CellCtrl extends BeanStub implements CompBeanOwner {
     private releaseComp(): void {
         const eGui = this.eGui;
         if (eGui == null) {
-            return; // never mounted
+            return; // never mounted; an unmount keeps eGui for its readers, so a later release repeats
         }
         _setDomData(this.beans.gos, eGui, DOM_DATA_KEY_CELL_CTRL, null);
         this.removeFeatures();

@@ -181,4 +181,44 @@ test.agExample(import.meta, () => {
         await expect(genderCell).not.toHaveClass(/ag-cell-batch-edit/);
         await expect(moodCell).not.toHaveClass(/ag-cell-batch-edit/);
     });
+
+    // Row 1 mood is 'Sad'.
+    test.eachFramework('each mood cell has a text alternative', async ({ agIdFor }) => {
+        await expect(agIdFor.cell('0', 'mood').getByRole('img', { name: 'Happy' })).toBeVisible();
+        await expect(agIdFor.cell('1', 'mood').getByRole('img', { name: 'Sad' })).toBeVisible();
+    });
+
+    test.eachFramework(
+        'the popup mood editor is a radio group operated with the keyboard',
+        async ({ agIdFor, page }) => {
+            const moodCell = agIdFor.cell('0', 'mood');
+            await page.locator('button', { hasText: 'Start Batch' }).click();
+            await moodCell.click();
+            await page.keyboard.press('Enter');
+
+            const moodGroup = page.locator('.ag-popup-editor').getByRole('radiogroup', { name: 'Mood' });
+            await expect(moodGroup.getByRole('radio', { name: 'Happy', checked: true })).toBeFocused();
+
+            await page.keyboard.press('ArrowLeft');
+            await expect(moodGroup.getByRole('radio', { name: 'Sad', checked: true })).toBeFocused();
+
+            await page.keyboard.press('Enter');
+            await expect(moodGroup).toHaveCount(0);
+            await expect(moodCell.getByRole('img', { name: 'Sad' })).toBeVisible();
+            await expect(moodCell).toHaveClass(/ag-cell-batch-edit/);
+        }
+    );
+
+    test.eachFramework('clicking a mood radio commits that mood to the batch', async ({ agIdFor, page }) => {
+        const moodCell = agIdFor.cell('0', 'mood');
+        await page.locator('button', { hasText: 'Start Batch' }).click();
+        await moodCell.dblclick();
+
+        const moodGroup = page.locator('.ag-popup-editor').getByRole('radiogroup', { name: 'Mood' });
+        await moodGroup.getByRole('radio', { name: 'Sad' }).click();
+
+        await expect(moodGroup).toHaveCount(0);
+        await expect(moodCell.getByRole('img', { name: 'Sad' })).toBeVisible();
+        await expect(moodCell).toHaveClass(/ag-cell-batch-edit/);
+    });
 });

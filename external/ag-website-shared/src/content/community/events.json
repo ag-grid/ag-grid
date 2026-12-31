@@ -238,7 +238,6 @@
         "startDate": "2023-06-14",
         "collage": "ng-conf-2023.webp",
         "countryIcon": "us.png",
-        "eventPage": "https://2023.ng-conf.org/",
         "recording": "https://www.youtube.com/watch?v=ELRCT7ooNCU"
     },
     {
@@ -260,7 +259,6 @@
         "logo": "/community/events/organiser-logos/ng-conf-logo.webp",
         "countryIcon": "us.png",
         "startDate": "2022-10-31",
-        "eventPage": "https://2022.ng-conf.org/",
         "recording": "https://www.youtube.com/watch?v=4dhBnvgb5H0"
     },
     {
@@ -294,7 +292,6 @@
         "countryIcon": "",
         "startDate": "2022-04-20",
         "endDate": "2022-04-21",
-        "eventPage": "https://geekle.us/schedule/react2",
         "recording": "https://www.youtube.com/watch?v=u4QTr56t7iM&t=8890s"
     },
     {
@@ -303,8 +300,7 @@
         "location": "Salt Lake City, USA",
         "logo": "/community/events/organiser-logos/ng-conf-logo.webp",
         "countryIcon": "us.png",
-        "startDate": "2020-11-19",
-        "eventPage": "https://enterprise2020.ng-conf.org/"
+        "startDate": "2020-11-19"
     },
     {
         "title": "React Summit",
@@ -332,7 +328,6 @@
         "logo": "/community/events/organiser-logos/angularconnect-logo.svg",
         "countryIcon": "united-kingdom.png",
         "startDate": "2019-09-19",
-        "eventPage": "http://www.angularconnect.com/2019/",
         "recording": "https://www.youtube.com/watch?v=lXbjICP6V44&t=1s"
     },
     {
@@ -351,8 +346,7 @@
         "location": "Salt Lake City, USA",
         "logo": "/community/events/organiser-logos/ng-conf-logo.webp",
         "countryIcon": "us.png",
-        "startDate": "2019-05-01",
-        "eventPage": "https://2019.ng-conf.org/"
+        "startDate": "2019-05-01"
     },
     {
         "title": "React Amsterdam",
@@ -405,7 +399,6 @@
         "logo": "/community/events/organiser-logos/ng-conf-logo.webp",
         "countryIcon": "us.png",
         "startDate": "2017-04-15",
-        "eventPage": "https://2017.ng-conf.org/",
         "recording": "https://www.youtube.com/playlist?list=PLOETEcp3DkCoS_2cW205cfRGl-Xp5jw4K"
     }
 ]

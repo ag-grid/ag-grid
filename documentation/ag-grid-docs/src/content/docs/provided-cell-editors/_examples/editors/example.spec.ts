@@ -16,7 +16,7 @@ const LOREM =
 
 test.agExample(import.meta, () => {
     // Docs: "Text Cell Editor - simple text editor that uses the standard HTML input",
-    // configured here with ITextCellEditorParams maxLength: 20.
+    // configured here with TextCellEditorUserParams maxLength: 20.
     test.eachFramework('the Text Cell Editor column uses a text input with maxLength 20', async ({ page, agIdFor }) => {
         await ensureGridReady(page);
 

@@ -1,3 +1,4 @@
+import type { BaseTooltipService } from '../tooltip/baseTooltipService';
 import type { AgCoreBeanCollection } from './agCoreBeanCollection';
 import type { BaseEvents } from './baseEvents';
 import type { BaseProperties } from './baseProperties';
@@ -10,7 +11,6 @@ import type { AgEventService, AgRawEvents } from './iEvent';
 import type { IIconService } from './iIconService';
 import type { IPopupService } from './iPopupService';
 import type { IPropertiesService } from './iProperties';
-import type { IRegistry } from './iRegistry';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface AgBeanCollection<
@@ -28,7 +28,7 @@ export interface AgBeanCollection<
     eRootDiv: HTMLElement;
     hasAncestorStyledRoot?: boolean;
     popupSvc?: IPopupService<any>;
-    registry: IRegistry<this, 'tooltipFeature' | 'highlightTooltipFeature' | 'tooltipStateManager'>;
+    tooltipSvc?: BaseTooltipService<any, TProperties, TGlobalEvents, TCommon, any, any, any, any>;
     iconSvc: IIconService<string, any>;
     dragSvc?: IDragService;
     dragAndDrop?: IDragAndDropService<any, any, any, any, any>;

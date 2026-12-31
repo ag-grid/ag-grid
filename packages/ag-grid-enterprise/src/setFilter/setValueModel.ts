@@ -13,7 +13,13 @@ import type {
     SetFilterValuesFunc,
     SetFilterValuesFuncParams,
 } from 'ag-grid-community';
-import { AgPromise, BeanStub, _addGridCommonParams, _getColumnStringComparator } from 'ag-grid-community';
+import {
+    AgPromise,
+    BeanStub,
+    _addGridCommonParams,
+    _getColumnStringComparator,
+    _isDateStringComparator,
+} from 'ag-grid-community';
 
 import type { CsrmValuesExtractor } from './csrmValueExtractor';
 import { mapFormattedKeys, setFilterNullIfBlank, treeDataOrGroupingComparator } from './setFilterUtils';
@@ -227,7 +233,9 @@ export class SetValueModel<TValue> extends BeanStub<SetValueModelEvent> {
         this.stringComparator = stringComparator;
         this.defaultComparator = defaultComparator;
 
-        const keyComparator = comparator ?? (colDef.comparator as (a: any, b: any) => number);
+        // a date string column's own comparator orders its rows, not its filter values
+        const colComparator = _isDateStringComparator(colDef.comparator) ? undefined : colDef.comparator;
+        const keyComparator = comparator ?? (colComparator as (a: any, b: any) => number);
         const treeDataOrGrouping = this.isTreeDataOrGrouping();
         let valueComparator: (a: TValue | null, b: TValue | null) => number;
         if (treeDataOrGrouping && !keyComparator) {

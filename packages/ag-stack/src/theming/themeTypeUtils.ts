@@ -312,7 +312,30 @@ const paramValidators: Record<
 };
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export const paramValueToCss = (param: string, value: unknown, themeLogger: ThemeLogger | null): string | false => {
+export type ParamValueToCss = (value: any, param: string, themeLogger: ThemeLogger | null) => string | false;
+
+/**
+ * Maps a param name suffix to the function that converts values of params with that suffix to CSS.
+ * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
+ */
+export type AdditionalParamTypes = Record<string, ParamValueToCss>;
+
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export const paramValueToCss = (
+    param: string,
+    value: unknown,
+    themeLogger: ThemeLogger | null,
+    additionalTypes?: AdditionalParamTypes
+): string | false => {
+    if (additionalTypes) {
+        // not routed through the memoized getParamType, which is shared by every theme
+        const lowerParam = param.toLowerCase();
+        for (const suffix of Object.keys(additionalTypes)) {
+            if (lowerParam.endsWith(suffix.toLowerCase())) {
+                return additionalTypes[suffix](value, param, themeLogger);
+            }
+        }
+    }
     const type = getParamType(param);
     return paramValidators[type](value, param, themeLogger);
 };

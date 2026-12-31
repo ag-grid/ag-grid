@@ -102,7 +102,7 @@
     padding-bottom: 1px;
 
     &::selection {
-        background-color: rgba(0, 0, 0, 0.4);
+        background-color: color-mix(in srgb, var(--color-black) 40%, transparent);
     }
 }
 

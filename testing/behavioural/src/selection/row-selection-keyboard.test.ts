@@ -6,8 +6,10 @@ import type { GridApi, GridOptions, Module } from 'ag-grid-community';
 import {
     CheckboxEditorModule,
     ClientSideRowModelModule,
+    PinnedRowModule,
     QuickFilterModule,
     RowSelectionModule,
+    enableDevValidations,
 } from 'ag-grid-community';
 import { CellSelectionModule, RowGroupingModule } from 'ag-grid-enterprise';
 
@@ -184,6 +186,54 @@ describe('Row Selection with Keyboard', () => {
 
         assertSelectedRowsByIndex([0, 1, 2, 3, 4, 5, 6], api);
         expect(api.getCellRanges()).toEqual([]);
+    });
+
+    describe('ctrl+A outside multi-row selection', () => {
+        beforeEach(() => {
+            // Diagnostics are asserted through the console here, and `rowSelection: 'single'` is deprecated.
+            enableDevValidations({ throwOn: [] });
+        });
+
+        function expectCtrlAChangesNothing(api: GridApi): void {
+            const selectedBefore = api.getSelectedNodes();
+            consoleErrorSpy.mockClear();
+            consoleWarnSpy.mockClear();
+
+            const cell = document.querySelector<HTMLElement>('#myGrid .ag-cell[col-id="sport"]')!;
+            const event = pressAKey(cell, { ctrlKey: true });
+
+            expect(api.getSelectedNodes()).toEqual(selectedBefore);
+            expect(consoleWarnSpy).not.toHaveBeenCalled();
+            expect(consoleErrorSpy).not.toHaveBeenCalled();
+            expect(event.defaultPrevented).toBe(true);
+        }
+
+        test.each<[string, GridOptions['rowSelection']]>([
+            ["mode: 'singleRow'", { mode: 'singleRow' }],
+            ["deprecated 'single'", 'single'],
+        ])('%s keeps the selected row and logs nothing', (_name, rowSelection) => {
+            const [api] = createGrid({ columnDefs, rowData, rowSelection });
+
+            expectCtrlAChangesNothing(api);
+            assertSelectedRowsByIndex([], api);
+
+            api.getDisplayedRowAtIndex(0)!.setSelected(true);
+            expectCtrlAChangesNothing(api);
+            assertSelectedRowsByIndex([0], api);
+        });
+
+        test('no rowSelection logs nothing', () => {
+            const [api] = createGrid({ columnDefs, rowData });
+            expectCtrlAChangesNothing(api);
+        });
+
+        test('cellSelection with only a pinned row logs nothing', () => {
+            const [api] = createGrid(
+                { columnDefs, rowData: [], pinnedTopRowData: [{ sport: 'football' }], cellSelection: true },
+                [PinnedRowModule]
+            );
+            expectCtrlAChangesNothing(api);
+        });
     });
 
     describe('Space acts on release', () => {

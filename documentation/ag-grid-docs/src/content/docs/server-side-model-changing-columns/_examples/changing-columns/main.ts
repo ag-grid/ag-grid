@@ -6,6 +6,7 @@ import type {
     GridOptions,
     IServerSideDatasource,
     IServerSideGetRowsParams,
+    SetFilterUserParams,
     SetFilterValuesFuncParams,
 } from 'ag-grid-community';
 import { ModuleRegistry, NumberFilterModule, createGrid, enableDevValidations } from 'ag-grid-community';
@@ -40,7 +41,7 @@ const colDefAthlete: ColDef = {
     filter: 'agSetColumnFilter',
     filterParams: {
         values: getAthletesAsync,
-    },
+    } as SetFilterUserParams,
     suppressHeaderMenuButton: true,
     suppressHeaderContextMenu: true,
 };

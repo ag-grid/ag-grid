@@ -7,6 +7,7 @@ import type {
     GridOptions,
     ICellRendererComp,
     ICellRendererParams,
+    MultiFilterUserParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
@@ -113,7 +114,7 @@ const columnDefs: ColDef[] = [
                     display: 'accordion',
                 },
             ],
-        },
+        } as MultiFilterUserParams,
     },
     { field: 'gold', enableValue: true },
     { field: 'silver', enableValue: true },

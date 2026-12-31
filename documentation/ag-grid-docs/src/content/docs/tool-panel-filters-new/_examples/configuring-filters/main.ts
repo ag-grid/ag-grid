@@ -1,4 +1,4 @@
-import type { DoesFilterPassParams, GridApi, GridOptions, SelectableFilterParams } from 'ag-grid-community';
+import type { DoesFilterPassParams, GridApi, GridOptions, SelectableFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     DateFilterModule,
@@ -56,7 +56,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                         filter: true, // default filter based on cell data type
                     },
                 ],
-            } as SelectableFilterParams,
+            } as SelectableFilterUserParams,
         },
         {
             field: 'year',
@@ -70,7 +70,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                         filter: 'agSetColumnFilter',
                     },
                 ],
-            } as SelectableFilterParams,
+            } as SelectableFilterUserParams,
         },
         { field: 'date', minWidth: 180, suppressFiltersToolPanel: true },
         { field: 'total', filter: false },

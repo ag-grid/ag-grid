@@ -128,14 +128,14 @@
 
 button.mobileNavButton {
     width: 100%;
-    background-color: rgba(255, 255, 255, 0.15);
+    background-color: color-mix(in srgb, var(--color-white) 15%, transparent);
     border: none;
     border-radius: var(--radius-lg);
     color: var(--color-button-primary-fg);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid color-mix(in srgb, var(--color-white) 5%, transparent);
 
     &:hover {
-        background-color: rgba(255, 255, 255, 0.19);
+        background-color: color-mix(in srgb, var(--color-white) 19%, transparent);
         color: var(--color-button-primary-fg);
     }
 
@@ -164,11 +164,11 @@ button.mobileNavButton {
     }
 
     #{$selector-darkmode} & {
-        background-color: rgba(255, 255, 255, 0.1);
+        background-color: color-mix(in srgb, var(--color-white) 10%, transparent);
         color: var(--color-fg-white);
 
         &:hover {
-            background-color: rgba(255, 255, 255, 0.19);
+            background-color: color-mix(in srgb, var(--color-white) 19%, transparent);
         }
     }
 }
@@ -313,7 +313,7 @@ button.mobileNavButton {
 
 .navItem {
     @container site-header (max-width: #{$nav-collapse}) {
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        border-top: 1px solid color-mix(in srgb, var(--color-white) 10%, transparent);
     }
 
     @container site-header (min-width: #{$nav-collapse}) {
@@ -445,12 +445,12 @@ button.navLink {
         .navLink:hover .pseudoIcon {
             box-shadow:
                 0 0 0 4px var(--color-bg-mobile-nav),
-                0 0 0 6px rgba(white, 0.3);
+                0 0 0 6px color-mix(in srgb, var(--color-white) 30%, transparent);
 
             #{$selector-darkmode}:has([data-is-homepage='false']) & {
                 box-shadow:
                     0 0 0 4px var(--color-bg-primary),
-                    0 0 0 6px rgba(white, 0.3);
+                    0 0 0 6px color-mix(in srgb, var(--color-white) 30%, transparent);
             }
         }
     }

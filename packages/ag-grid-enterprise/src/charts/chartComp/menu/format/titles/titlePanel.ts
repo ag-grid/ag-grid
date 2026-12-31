@@ -1,4 +1,4 @@
-import type { AgComponentSelectorType, AgInputTextFieldParams, BeanCollection } from 'ag-grid-community';
+import type { AgComponentSelectorType, AgInputTextFieldParams, BeanCollection, ElementParams } from 'ag-grid-community';
 import { AgInputTextField, Component } from 'ag-grid-community';
 
 import type { AgSliderParams } from '../../../../../agStack/agSlider';
@@ -9,6 +9,8 @@ import type { ChartTranslationKey, ChartTranslationService } from '../../../serv
 import type { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
 import type { FontPanelParams } from '../fontPanel';
 import { FontPanel } from '../fontPanel';
+
+const TitlePanelElement: ElementParams = { tag: 'div' };
 
 export class TitlePanel extends Component {
     protected chartTranslation: ChartTranslationService;
@@ -26,7 +28,7 @@ export class TitlePanel extends Component {
         private readonly name: ChartTranslationKey,
         protected readonly key: string
     ) {
-        super(/* html */ `<div></div>`);
+        super(TitlePanelElement);
         this.chartOptions = chartMenuUtils.getChartOptions();
     }
 

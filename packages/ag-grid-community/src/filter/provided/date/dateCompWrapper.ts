@@ -5,7 +5,7 @@ import type { BeanCollection } from '../../../context/context';
 import type { ColDef } from '../../../entities/colDef';
 import type { IDateComp, IDateParams } from '../../../interfaces/dateComponent';
 import type { IAfterGuiAttachedParams } from '../../../interfaces/iAfterGuiAttachedParams';
-import { FilterValidationTooltip } from '../filterValidationTooltip';
+import { FilterValidationTooltipSource } from '../filterValidationTooltipSource';
 
 const CLASS_INPUT_FIELD = '.ag-input-field-input';
 
@@ -16,7 +16,7 @@ export class DateCompWrapper {
     private tempValue: Date | null;
     private disabled: boolean | null;
     private alive = true;
-    private validation?: FilterValidationTooltip;
+    private validation?: FilterValidationTooltipSource;
     private afterGuiAttachedParams?: IAfterGuiAttachedParams;
 
     constructor(
@@ -123,11 +123,7 @@ export class DateCompWrapper {
             // A custom date component can replace its input, so the helper follows the one it renders now.
             if (this.validation?.eInput !== eInput) {
                 this.validation?.hide();
-                this.validation = new FilterValidationTooltip(
-                    this.beans,
-                    eInput,
-                    () => this.eParent.parentElement ?? undefined
-                );
+                this.validation = new FilterValidationTooltipSource(this.beans, eInput, this.eParent);
             }
             this.validation.setMessage(message);
         }

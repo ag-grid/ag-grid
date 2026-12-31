@@ -325,6 +325,7 @@
         "panelTitleBarFontWeight": {},
         "panelTitleBarHeight": {},
         "panelTitleBarBorder": {},
+        "panelTitleBarHorizontalPadding": {},
         "panelTitleBarIconColor": {},
         "columnSelectIndentSize": {}
     },

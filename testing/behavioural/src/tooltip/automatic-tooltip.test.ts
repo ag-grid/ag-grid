@@ -63,6 +63,14 @@ describe('Automatic truncated-text tooltips', () => {
         vi.spyOn(element, 'scrollHeight', 'get').mockReturnValue(20);
     };
 
+    const setValueTruncated = (label: HTMLElement, truncated: boolean) => {
+        const highlighted = label.querySelector<HTMLElement>('.ag-find-cell');
+        if (highlighted) {
+            setTruncated(label, false);
+        }
+        setTruncated(highlighted ?? label, truncated);
+    };
+
     const hover = async (element: HTMLElement) => {
         fireEvent.mouseEnter(element);
         await vi.advanceTimersByTimeAsync(1);
@@ -147,7 +155,7 @@ describe('Automatic truncated-text tooltips', () => {
         });
         for (const cell of grid.querySelectorAll<HTMLElement>('.ag-cell')) {
             expect(cell.querySelector('.ag-find-match')).toHaveTextContent('Displayed');
-            setTruncated(cell, true);
+            setValueTruncated(cell, true);
             await hover(cell);
             if (native) {
                 expect(cell).toHaveAttribute('title', 'Displayed value');
@@ -156,7 +164,7 @@ describe('Automatic truncated-text tooltips', () => {
             }
             fireEvent.mouseLeave(cell);
             await vi.advanceTimersByTimeAsync(1000);
-            setTruncated(cell, false);
+            setValueTruncated(cell, false);
             await hover(cell);
             if (native) {
                 expect(cell).toHaveAttribute('title', '');
@@ -164,6 +172,42 @@ describe('Automatic truncated-text tooltips', () => {
             expect(getVisibleTooltips()).toHaveLength(0);
             fireEvent.mouseLeave(cell);
         }
+    });
+
+    test.each([false, true])('defers measuring a refreshed Find match until hover (native=%s)', async (native) => {
+        const { api, grid } = await createGrid({ findSearchValue: 'Displayed', enableBrowserTooltips: native });
+        const cell = grid.querySelector<HTMLElement>('.ag-cell')!;
+        const match = cell.querySelector<HTMLElement>('.ag-find-cell')!;
+        setTruncated(cell, false);
+        const measure = vi.spyOn(match, 'scrollWidth', 'get').mockReturnValue(200);
+        vi.spyOn(match, 'clientWidth', 'get').mockReturnValue(100);
+
+        api.refreshCells({ force: true });
+        expect(measure).not.toHaveBeenCalled();
+        await hover(cell);
+        expect(measure).toHaveBeenCalled();
+        if (native) {
+            expect(cell).toHaveAttribute('title', 'Displayed value');
+        } else {
+            expect(getVisibleTooltips()[0]).toHaveTextContent('Displayed value');
+        }
+    });
+
+    test.each([
+        { mode: 'whenTruncated', tooltip: 'Details', truncated: true, expected: 'Details' },
+        { mode: 'whenTruncated', tooltip: 'Details', truncated: false, expected: undefined },
+        { mode: 'whenTruncated', tooltip: undefined, truncated: true, expected: undefined },
+        { mode: 'auto', tooltip: 'Details', truncated: false, expected: 'Details' },
+    ] as const)('Find respects $mode with tooltip=$tooltip and truncated=$truncated', async (params) => {
+        const { grid } = await createGrid({
+            columnDefs: [{ field: 'value', tooltip: params.tooltip }],
+            tooltipShowMode: params.mode,
+            findSearchValue: 'Displayed',
+        });
+        const cell = grid.querySelector<HTMLElement>('.ag-cell')!;
+        setValueTruncated(cell, params.truncated);
+        await hover(cell);
+        expect(getVisibleTooltips()[0]?.textContent).toBe(params.expected);
     });
 
     test.each([false, true])(
@@ -458,6 +502,53 @@ describe('Automatic truncated-text tooltips', () => {
             removed: ['Other value'],
         });
     });
+
+    test('a full-width group row previews its truncated formatted group value', async () => {
+        const grid = (
+            await createGrid({
+                columnDefs: [
+                    {
+                        field: 'value',
+                        rowGroup: true,
+                        hide: true,
+                        valueFormatter: (params) => `Country ${params.value}`,
+                    },
+                    { field: 'other' },
+                ],
+                rowData: [{ value: 'Australia', other: 'Other value' }],
+                groupDisplayType: 'groupRows',
+            })
+        ).grid;
+        const label = grid.querySelector<HTMLElement>('.ag-group-value')!;
+        setTruncated(label, true);
+        await hover(label.closest<HTMLElement>('.ag-full-width-row')!);
+        expect(getVisibleTooltips().map((element) => element.textContent)).toEqual(['Country Australia']);
+    });
+
+    test.each(['standard', 'auto'] as const)(
+        'a single group column with only a leaf tooltip shows it on leaf rows, and on group rows only the automatic preview (%s)',
+        async (mode) => {
+            const grid = (
+                await createGrid({
+                    tooltipShowMode: mode,
+                    columnDefs: [{ field: 'country', rowGroup: true, hide: true }, { field: 'value' }],
+                    autoGroupColumnDef: { tooltip: 'Leaf' },
+                    rowData: [{ country: 'Australia', value: 1 }],
+                    groupDefaultExpanded: -1,
+                })
+            ).grid;
+            const shown: string[][] = [];
+            for (const level of [0, 1]) {
+                const cell = grid.querySelector<HTMLElement>(`.ag-row-level-${level} [col-id="ag-Grid-AutoColumn"]`)!;
+                setTruncated(cell.querySelector<HTMLElement>('.ag-group-value') ?? cell, true);
+                await hover(cell);
+                shown.push(getVisibleTooltips().map((element) => element.textContent ?? ''));
+                fireEvent.mouseLeave(cell);
+                await vi.advanceTimersByTimeAsync(1000);
+            }
+            expect(shown).toEqual(mode === 'standard' ? [[], ['Leaf']] : [['Australia'], ['Leaf']]);
+        }
+    );
 
     test.each(
         (['auto', 'standard', 'whenTruncated', 'whenDifferent'] as const).flatMap((mode) =>
@@ -792,7 +883,7 @@ describe('Automatic truncated-text tooltips', () => {
             if (findSearchValue) {
                 expect(label.querySelector('.ag-find-match')).not.toBeNull();
             }
-            setTruncated(label, true);
+            setValueTruncated(label, true);
             const source = label.closest<HTMLElement>(
                 groupDisplayType === 'groupRows' ? '.ag-full-width-row' : '.ag-cell'
             )!;
@@ -927,14 +1018,19 @@ describe('Automatic truncated-text tooltips', () => {
     });
 
     test.each([false, true])('does not infer grid ownership from custom group markup (nested=%s)', async (nested) => {
-        const markup = '<span class="ag-cell-wrapper"><span class="ag-group-value">Custom text</span></span>';
+        const renderer = () => {
+            const wrapper = document.createElement('span');
+            wrapper.className = 'ag-cell-wrapper ag-group-default-inner-renderer';
+            wrapper.innerHTML = '<span class="ag-group-value">Custom text</span>';
+            if (!nested) {
+                return wrapper;
+            }
+            const parent = document.createElement('div');
+            parent.appendChild(wrapper);
+            return parent;
+        };
         const { grid } = await createGrid({
-            columnDefs: [
-                {
-                    field: 'value',
-                    cellRenderer: () => (nested ? `<div>${markup}</div>` : markup),
-                },
-            ],
+            columnDefs: [{ field: 'value', cellRenderer: renderer }],
             enableBrowserTooltips: true,
         });
         const cell = grid.querySelector<HTMLElement>('.ag-cell')!;
@@ -969,7 +1065,7 @@ describe('Automatic truncated-text tooltips', () => {
             if (options.findSearchValue) {
                 expect(label.querySelector('.ag-find-match')).toHaveTextContent('Long');
             }
-            setTruncated(label, true);
+            setValueTruncated(label, true);
             await hover(cell);
             if (options.native) {
                 expect(cell).toHaveAttribute('title', text);
@@ -978,7 +1074,7 @@ describe('Automatic truncated-text tooltips', () => {
             }
             fireEvent.mouseLeave(cell);
             await vi.advanceTimersByTimeAsync(1000);
-            setTruncated(label, false);
+            setValueTruncated(label, false);
             await hover(cell);
             if (options.native) {
                 expect(cell).toHaveAttribute('title', '');

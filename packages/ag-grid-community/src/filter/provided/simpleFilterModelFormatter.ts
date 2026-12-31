@@ -2,7 +2,6 @@ import { _translateTokens } from 'ag-stack';
 
 import { BeanStub } from '../../context/beanStub';
 import type { Column } from '../../interfaces/iColumn';
-import type { FilterLocaleTextKey } from '../filterLocaleText';
 import { translateForFilter } from '../filterLocaleText';
 import type { ProvidedFilterModel } from './iProvidedFilter';
 import type { FilterOptionKey, ICombinedSimpleModel, ISimpleFilterModel, ISimpleFilterParams } from './iSimpleFilter';
@@ -30,6 +29,16 @@ export const TEXT_FILTER_TYPE_KEYS = {
 } as const;
 
 type FilterTypeKeys = typeof SCALAR_FILTER_TYPE_KEYS | typeof TEXT_FILTER_TYPE_KEYS;
+
+/** Symbol operators read before their value in every language, so they need no whole-phrase key of their own. */
+const SYMBOL_OPERATOR_SUFFIXES: ReadonlySet<string> = new Set([
+    'Equals',
+    'NotEqual',
+    'GreaterThan',
+    'GreaterThanOrEqual',
+    'LessThan',
+    'LessThanOrEqual',
+]);
 
 export abstract class SimpleFilterModelFormatter<
     TFilterParams extends ISimpleFilterParams,
@@ -124,30 +133,44 @@ export abstract class SimpleFilterModelFormatter<
         customDisplayKey: string | undefined,
         customDisplayName: string | undefined
     ): string | null {
-        let typeValue: string | undefined;
-        const typeKey = this.getTypeKey(type);
-        if (typeKey) {
-            typeValue = translateForFilter(this, typeKey);
-        }
+        const translate = this.getLocaleTextFunc();
         if (customDisplayKey && customDisplayName) {
-            typeValue = this.getLocaleTextFunc()(customDisplayKey, customDisplayName);
+            const value = isRange ? this.formatRangeValues(getFilter(), getFilterTo()) : getFilter();
+            return this.formatCondition(translate(customDisplayKey, customDisplayName), value);
         }
-        if (typeValue != null) {
-            // 0 inputs covered by parent
-            const value = isRange
-                ? translateForFilter(this, 'filterSummaryInRangeValues', { from: getFilter(), to: getFilterTo() })
-                : getFilter();
-            return _translateTokens(this.getLocaleTextFunc(), 'filterSummaryCondition', '${operator} ${value}', {
-                operator: typeValue,
-                value,
-            });
+        const suffix = this.filterTypeKeys[type as keyof FilterTypeKeys];
+        if (!suffix) {
+            return null;
         }
-        return null;
+        const operator = translateForFilter(this, `filterSummary${suffix}`);
+        if (SYMBOL_OPERATOR_SUFFIXES.has(suffix)) {
+            return this.formatCondition(operator, getFilter());
+        }
+        // The default is built from the operator word, so a locale written before the per-operator keys keeps working.
+        const conditionKey = `filterSummary${suffix}Condition`;
+        if (isRange) {
+            const defaultTemplate = this.formatCondition(operator, this.formatRangeValues('${from}', '${to}'));
+            return _translateTokens(translate, conditionKey, defaultTemplate, { from: getFilter(), to: getFilterTo() });
+        }
+        return _translateTokens(translate, conditionKey, this.formatCondition(operator, '${value}'), {
+            value: getFilter(),
+        });
     }
 
-    protected getTypeKey(type: FilterOptionKey | null | undefined): FilterLocaleTextKey | null {
-        const suffix = this.filterTypeKeys[type as keyof FilterTypeKeys];
-        return suffix ? `filterSummary${suffix}` : null;
+    private formatCondition(operator: string, value: string): string {
+        return _translateTokens(this.getLocaleTextFunc(), 'filterSummaryCondition', '${operator} ${value}', {
+            operator,
+            value,
+        });
+    }
+
+    private formatRangeValues(from: string, to: string): string {
+        return translateForFilter(this, 'filterSummaryInRangeValues', { from, to });
+    }
+
+    /** The read-only floating filter text for a range condition. */
+    protected formatFloatingRange(from: string, to: string): string {
+        return _translateTokens(this.getLocaleTextFunc(), 'filterSummaryFloatingRange', '${from}-${to}', { from, to });
     }
 
     protected formatValue(value?: TValue | null): string {

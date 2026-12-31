@@ -1,4 +1,4 @@
-import { TestGridsManager } from 'ag-test-utils';
+import { AdvancedFilterHarness, TestGridsManager } from 'ag-test-utils';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
 import type { AdvancedFilterModel, ColDef } from 'ag-grid-community';
@@ -48,6 +48,29 @@ describe('Enterprise: prototype-name colIds / groupIds', () => {
 
         expect(api.getDisplayedRowCount()).toBe(1);
         expect(api.getDisplayedRowAtIndex(0)!.data.a).toBe('keep');
+    });
+
+    test('a restored join model whose type is a prototype name shows that type, not an Object member (join operator lookup)', () => {
+        const api = gridsManager.createGrid('g', {
+            columnDefs: [
+                { field: 'a', filter: true },
+                { field: 'b', filter: true },
+            ],
+            rowData: [{ a: 'x', b: 'y' }],
+            enableAdvancedFilter: true,
+        });
+        const restored: AdvancedFilterModel = JSON.parse(`{
+            "filterType": "join",
+            "type": "constructor",
+            "conditions": [
+                { "filterType": "text", "colId": "a", "type": "contains", "filter": "x" },
+                { "filterType": "text", "colId": "b", "type": "contains", "filter": "y" }
+            ]
+        }`);
+
+        api.setAdvancedFilterModel(restored);
+
+        expect(AdvancedFilterHarness.get(api).value).toBe('[A] contains "x" constructor [B] contains "y"');
     });
 
     test('row grouping by prototype-name colIds keeps order (orderedColsService colId map)', () => {

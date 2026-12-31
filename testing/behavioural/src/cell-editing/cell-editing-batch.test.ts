@@ -2,6 +2,7 @@ import { getByTestId, waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { userEvent } from '@testing-library/user-event';
 import { GridColumns, GridRows, TestGridsManager, waitForInput } from 'ag-test-utils';
+import { onTestFinished } from 'vitest';
 
 import {
     NumberEditorModule,
@@ -50,6 +51,56 @@ describe('Cell Editing Batch', () => {
         gridMgr.reset();
         vi.resetAllMocks();
         vi.clearAllMocks();
+    });
+
+    test.each([
+        { key: 'Shift+Tab', shift: true, target: 'a' },
+        { key: 'Tab', shift: false, target: 'c' },
+    ])('$key from the only editable cell keeps the change pending', async ({ shift, target }) => {
+        const api = await gridMgr.createGridAndWait('myGrid', {
+            columnDefs: [{ field: 'a' }, { field: 'b', editable: ({ node }) => node.rowIndex === 1 }, { field: 'c' }],
+            rowData: [
+                { a: 'a0', b: 'b0', c: 'c0' },
+                { a: 'a1', b: 'b1', c: 'c1' },
+            ],
+        });
+        const grid = getGridElement(api) as HTMLElement;
+        const user = userEvent.setup();
+        api.startBatchEdit();
+        const cell = await waitFor(() => getByTestId(grid, agTestIdFor.cell('1', 'b')));
+        await user.dblClick(cell);
+        const input = await waitForInput(grid, cell);
+        await user.clear(input);
+        await user.type(input, 'pending');
+        await user.tab({ shift });
+
+        expect(getByTestId(grid, agTestIdFor.cell('1', target))).toHaveFocus();
+        const rowNode = api.getRowNode('1')!;
+        expect(api.getCellValue({ rowNode, colKey: 'b', from: 'batch' })).toBe('pending');
+        expect(rowNode.data.b).toBe('b1');
+    });
+
+    test('Shift+Tab leaves a batch editor when leading rows and header focus are suppressed', async () => {
+        const api = await gridMgr.createGridAndWait('myGrid', {
+            columnDefs: [{ field: 'a', editable: true, suppressNavigable: ({ node }) => node.rowIndex === 0 }],
+            rowData: [{ a: 'title' }, { a: 'original' }],
+            suppressHeaderFocus: true,
+        });
+        const grid = getGridElement(api) as HTMLElement;
+        const before = document.createElement('input');
+        grid.before(before);
+        onTestFinished(() => before.remove());
+
+        const user = userEvent.setup();
+        api.startBatchEdit();
+        const cell = await waitFor(() => getByTestId(grid, agTestIdFor.cell('1', 'a')));
+        await user.dblClick(cell);
+        await user.clear(await waitForInput(grid, cell));
+        await user.keyboard('pending');
+        await user.tab({ shift: true });
+
+        expect(before).toHaveFocus();
+        expect(api.getCellValue({ rowNode: api.getRowNode('1')!, colKey: 'a', from: 'batch' })).toBe('pending');
     });
 
     test('batch edit: pending decoration, commit and cancel lifecycle', async () => {

@@ -32,8 +32,7 @@ import {
     setupAgTestIds,
 } from 'ag-grid-community';
 
-// TODO: disabled due to AG-19182 - re-enable once fixed
-describe.skip('agDateStringCellEditor with a text cellDataType', () => {
+describe('agDateStringCellEditor with a text cellDataType', () => {
     const gridMgr = new TestGridsManager({
         includeDefaultModules: true,
         modules: [ClientSideRowModelModule, DateEditorModule],
@@ -47,37 +46,33 @@ describe.skip('agDateStringCellEditor with a text cellDataType', () => {
         gridMgr.reset();
     });
 
-    test('editing a text column with agDateStringCellEditor does not throw', async () => {
-        const errors: unknown[] = [];
-        const onError = (e: ErrorEvent) => {
-            errors.push(e.error ?? e.message);
-            e.preventDefault();
-        };
-        window.addEventListener('error', onError);
+    test.each([
+        {
+            name: 'set explicitly',
+            colDef: { field: 'd', editable: true, cellEditor: 'agDateStringCellEditor', cellDataType: 'text' },
+            rowData: [{ d: '2025-01-01' }],
+            rowIndex: 0,
+        },
+        {
+            name: 'inferred from the data',
+            colDef: { field: 'd', editable: true, cellEditor: 'agDateStringCellEditor' },
+            rowData: [{ d: 'unknown' }, { d: '2025-01-01' }],
+            rowIndex: 1,
+        },
+    ])('edits and commits a date string when the text type is $name', async ({ colDef, rowData, rowIndex }) => {
+        const api = await gridMgr.createGridAndWait('myGrid', { columnDefs: [colDef], rowData });
+        expect(api.getColumn('d')!.getColDef().cellDataType).toBe('text');
+        const gridDiv = getGridElement(api)! as HTMLElement;
 
-        try {
-            const api = await gridMgr.createGridAndWait('myGrid', {
-                columnDefs: [
-                    { field: 'd', editable: true, cellEditor: 'agDateStringCellEditor', cellDataType: 'text' },
-                ],
-                rowData: [{ d: '2025-01-01' }],
-            });
-            const gridDiv = getGridElement(api)! as HTMLElement;
+        const cell = await waitFor(() => getByTestId(gridDiv, agTestIdFor.cell(String(rowIndex), 'd')));
+        await userEvent.dblClick(cell);
+        const input = await waitForInput(gridDiv, cell);
+        expect(input.value).toBe('2025-01-01');
 
-            const cell = await waitFor(() => getByTestId(gridDiv, agTestIdFor.cell('0', 'd')));
-            let thrown: unknown;
-            try {
-                await userEvent.dblClick(cell);
-                await waitForInput(gridDiv, cell);
-                api.stopEditing();
-            } catch (e) {
-                thrown = e;
-            }
+        const rowNode = api.getDisplayedRowAtIndex(rowIndex)!;
+        rowNode.setDataValue('d', '2025-06-20', 'edit');
+        api.stopEditing();
 
-            expect(errors).toEqual([]);
-            expect(thrown).toBeUndefined();
-        } finally {
-            window.removeEventListener('error', onError);
-        }
+        await waitFor(() => expect(rowNode.data.d).toBe('2025-06-20'));
     });
 });

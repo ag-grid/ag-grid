@@ -5,19 +5,19 @@
     font-family: var(--text-monospace-font-family);
     font-size: var(--text-fs-sm);
     font-weight: 400;
-    background-color: color-mix(in srgb, red, var(--color-bg-primary) 95%);
+    background-color: color-mix(in srgb, var(--color-util-error-600), var(--color-bg-primary) 95%);
     padding-top: 2px;
     padding-bottom: 2px;
     padding-left: 8px;
     padding-right: 8px;
     border-radius: var(--radius-sm);
-    color: red;
+    color: var(--color-util-error-600);
     font-size: var(--text-fs-sm);
     vertical-align: text-top;
 
     #{$selector-darkmode} & {
-        color: rgb(255, 174, 174);
-        background-color: color-mix(in srgb, rgb(236, 180, 180), var(--color-bg-primary) 90%);
+        color: var(--color-util-error-700);
+        background-color: color-mix(in srgb, var(--color-util-error-700), var(--color-bg-primary) 90%);
     }
 }
 
@@ -503,7 +503,7 @@ button.seeMore {
 
     10%,
     50% {
-        background-color: rgba(255, 255, 255, 0.075);
+        background-color: color-mix(in srgb, var(--color-white) 7.5%, transparent);
     }
 }
 

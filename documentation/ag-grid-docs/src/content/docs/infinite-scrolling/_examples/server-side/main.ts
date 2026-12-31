@@ -6,6 +6,8 @@ import type {
     ICellRendererParams,
     IDatasource,
     IGetRowsParams,
+    NumberFilterUserParams,
+    SetFilterUserParams,
     SortModelItem,
 } from 'ag-grid-community';
 import {
@@ -35,7 +37,7 @@ ModuleRegistry.registerModules([
     NumberFilterModule,
 ]);
 
-const filterParams = { values: getCountries() };
+const filterParams: SetFilterUserParams = { values: getCountries() };
 
 const columnDefs: ColDef[] = [
     // this row just shows the row index, doesn't use any data from the row
@@ -62,7 +64,7 @@ const columnDefs: ColDef[] = [
         filterParams: {
             filterOptions: ['equals', 'lessThan', 'greaterThan'],
             maxNumConditions: 1,
-        },
+        } as NumberFilterUserParams,
     },
     {
         field: 'country',
@@ -72,7 +74,7 @@ const columnDefs: ColDef[] = [
     {
         field: 'year',
         filter: 'agSetColumnFilter',
-        filterParams: { values: ['2000', '2004', '2008', '2012'] },
+        filterParams: { values: ['2000', '2004', '2008', '2012'] } as SetFilterUserParams,
     },
     { field: 'date' },
     { field: 'sport', suppressHeaderMenuButton: true },

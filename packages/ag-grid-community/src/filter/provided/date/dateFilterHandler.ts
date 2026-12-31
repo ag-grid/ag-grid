@@ -1,6 +1,7 @@
 import { _getOwn } from 'ag-stack';
 
 import type { Column } from '../../../interfaces/iColumn';
+import { _isDateAggResult } from '../../../utils/value';
 import type { Comparator } from '../iScalarFilter';
 import type { Tuple } from '../iSimpleFilter';
 import type { OptionsFactory } from '../optionsFactory';
@@ -60,6 +61,9 @@ export class DateFilterHandler extends ScalarFilterHandler<DateFilterModel, Date
         cellValue: Date,
         filterModel: DateFilterModel
     ): boolean {
+        if (_isDateAggResult(cellValue)) {
+            cellValue = cellValue.toDate();
+        }
         const type = filterModel.type;
 
         if (!this.isValid(cellValue)) {

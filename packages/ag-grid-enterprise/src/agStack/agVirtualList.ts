@@ -11,6 +11,7 @@ import type {
 } from 'ag-stack';
 import {
     AgTabGuardComp,
+    KeyCode,
     RefPlaceholder,
     _createAgElement,
     _observeResize,
@@ -22,15 +23,10 @@ import {
     _throttleToFrame,
 } from 'ag-stack';
 
-import { KeyCode } from 'ag-grid-community';
-
 import agVirtualListCSS from './agVirtualList.css';
 import type { VirtualListModel } from './iVirtualList';
 
-/** How long `awaitStable` polls for the container to reach its height before running the callbacks anyway. */
-const AWAIT_STABLE_TIMEOUT_MS = 100;
-const AWAIT_STABLE_POLL_MS = 10;
-
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface VirtualListParams<C> {
     cssIdentifier?: string;
     ariaRole?: string;
@@ -41,6 +37,10 @@ export interface VirtualListParams<C> {
     /** Called after every pass that draws the visible rows, whether a scroll, a resize or a refresh triggered it. */
     onRowsDrawn?: () => void;
 }
+
+/** How long `awaitStable` polls for the container to reach its height before running the callbacks anyway. */
+const AWAIT_STABLE_TIMEOUT_MS = 100;
+const AWAIT_STABLE_POLL_MS = 10;
 
 function getVirtualListTemplate<TComponentSelectorType extends string>(
     cssIdentifier: string
@@ -59,6 +59,7 @@ function getVirtualListTemplate<TComponentSelectorType extends string>(
     };
 }
 
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgVirtualList<
     TBeanCollection extends AgBeanCollection<TProperties, TGlobalEvents, TCommon, TPropertiesService>,
     TProperties extends BaseProperties,
@@ -336,10 +337,13 @@ export class AgVirtualList<
                 return;
             }
             const renderedRow = this.renderedRows.get(rowNumber);
-
-            if (renderedRow) {
-                renderedRow.eDiv.focus();
+            if (!renderedRow) {
+                return;
             }
+
+            // plain list items delegate focus to their control when it is enabled
+            const target = this.ariaRole === 'list' ? renderedRow.rowComponent.getFocusableElement() : renderedRow.eDiv;
+            target.focus();
         });
     }
 
@@ -551,12 +555,11 @@ export class AgVirtualList<
 
         const { cssIdentifier, ariaRole, renderedRows, eContainer } = this;
         const value = model.getRow(rowIndex);
-        const role = ariaRole === 'tree' ? 'treeitem' : 'option';
         const eDiv = _createAgElement<HTMLDivElement>({
             tag: 'div',
             cls: `ag-virtual-list-item ag-${cssIdentifier}-virtual-list-item`,
-            role,
-            attrs: { tabindex: '-1' },
+            role: getItemRole(ariaRole),
+            attrs: ariaRole === 'list' ? undefined : { tabindex: '-1' },
         });
 
         _setAriaSetSize(eDiv, model.getRowCount());
@@ -594,20 +597,28 @@ export class AgVirtualList<
     }
 
     private refreshRows(): void {
-        const rowCount = this.model.getRowCount();
-        this.renderedRows.forEach((row, rowIndex) => {
+        const { model, renderedRows } = this;
+        const rowCount = model.getRowCount();
+        const expectedSetSize = this.ariaRole === 'list' ? String(rowCount) : null;
+
+        for (const [rowIndex, row] of renderedRows) {
             if (rowIndex >= rowCount) {
                 this.removeRow(rowIndex);
-            } else {
-                const newValue = this.model.getRow(rowIndex);
-                if (this.model.areRowsEqual?.(row.value, newValue)) {
-                    this.componentUpdater(newValue, row.rowComponent);
-                } else {
-                    // to be replaced later
-                    this.removeRow(rowIndex);
-                }
+                continue;
             }
-        });
+
+            const newValue = model.getRow(rowIndex);
+            if (!model.areRowsEqual?.(row.value, newValue)) {
+                this.removeRow(rowIndex);
+                continue;
+            }
+
+            // filtering can change the total number of items without changing this item's position
+            if (expectedSetSize !== null && row.eDiv.getAttribute('aria-setsize') !== expectedSetSize) {
+                _setAriaSetSize(row.eDiv, rowCount);
+            }
+            this.componentUpdater(newValue, row.rowComponent);
+        }
     }
 
     private addScrollListener() {
@@ -633,4 +644,11 @@ export class AgVirtualList<
         this.awaitStableCallbacks.length = 0;
         super.destroy();
     }
+}
+
+function getItemRole(ariaRole: string): 'listitem' | 'treeitem' | 'option' {
+    if (ariaRole === 'list') {
+        return 'listitem';
+    }
+    return ariaRole === 'tree' ? 'treeitem' : 'option';
 }

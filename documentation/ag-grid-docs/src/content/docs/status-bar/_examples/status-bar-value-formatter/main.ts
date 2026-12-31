@@ -1,4 +1,9 @@
-import type { GridApi, GridOptions, IStatusPanelValueFormatterParams } from 'ag-grid-community';
+import type {
+    GridApi,
+    GridOptions,
+    IStatusPanelValueFormatterParams,
+    ProvidedStatusPanelUserParams,
+} from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { CellSelectionModule, StatusBarModule } from 'ag-grid-enterprise';
 
@@ -44,7 +49,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                         }
                         return String(value);
                     },
-                },
+                } as ProvidedStatusPanelUserParams,
             },
         ],
     },

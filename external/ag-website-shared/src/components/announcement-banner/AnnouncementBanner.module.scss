@@ -90,7 +90,7 @@
 
     &:hover {
         opacity: 1;
-        background-color: rgb(255 255 255 / 10%);
+        background-color: color-mix(in srgb, var(--color-white) 10%, transparent);
     }
 
     &:focus-visible {

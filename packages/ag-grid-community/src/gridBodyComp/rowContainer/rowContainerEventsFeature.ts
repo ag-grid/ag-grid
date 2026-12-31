@@ -12,7 +12,13 @@ import {
 import { BeanStub } from '../../context/beanStub';
 import type { EditService } from '../../edit/editService';
 import type { AgColumn } from '../../entities/agColumn';
-import { _getCtrlASelectsRows, _getSelectAll, _isCellSelectionEnabled, _isRowSelection } from '../../gridOptionsUtils';
+import {
+    _getCtrlASelectsRows,
+    _getSelectAll,
+    _isCellSelectionEnabled,
+    _isMultiRowSelection,
+    _isRowSelection,
+} from '../../gridOptionsUtils';
 import type { IClipboardService } from '../../interfaces/iClipboardService';
 import type { GetNoteParams } from '../../interfaces/notes';
 import type { CellCtrl } from '../../rendering/cell/cellCtrl';
@@ -336,7 +342,7 @@ export class RowContainerEventsFeature extends BeanStub {
 
         if (rangeSvc && _isCellSelectionEnabled(gos) && !_getCtrlASelectsRows(gos) && rowModel.isRowsToRender()) {
             _selectAllCells(this.beans);
-        } else if (selectionSvc) {
+        } else if (selectionSvc && _isMultiRowSelection(gos)) {
             selectionSvc.selectAllRowNodes({ source: 'keyboardSelectAll', selectAll: _getSelectAll(gos) });
         }
 

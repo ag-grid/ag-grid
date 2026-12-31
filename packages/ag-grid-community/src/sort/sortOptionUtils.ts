@@ -7,7 +7,7 @@ import type { SortMissingValues, SortType } from '../interfaces/iSort';
 import type { SortOption } from '../interfaces/iSortOption';
 import { _getColumnStringComparator } from './accentedSort';
 
-/** The grid's own data type comparators (`bigint`, `object`), which, unlike a user `comparator`, keep `sortMissingValues`. */
+/** The grid's own data type comparators (`bigint`, `object`, date strings), which, unlike a user `comparator`, keep `sortMissingValues`. */
 const builtInComparators = new WeakSet<SortComparatorFn>();
 
 /** Marks a comparator the grid sets from a cell data type, so `sortMissingValues` still applies with it. */

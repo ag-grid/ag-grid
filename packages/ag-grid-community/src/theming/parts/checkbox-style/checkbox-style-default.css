@@ -88,6 +88,11 @@
         }
     }
 
+    /* the row already provides the keyboard focus indicator */
+    :where(.ag-filter-virtual-list-item[role='listitem']:has(:focus-visible)) .ag-checkbox-input-wrapper {
+        box-shadow: none;
+    }
+
     :where(.ag-set-filter-item-missing) .ag-checkbox-input-wrapper {
         border-style: dashed;
 

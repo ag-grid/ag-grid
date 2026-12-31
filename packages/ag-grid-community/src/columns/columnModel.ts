@@ -240,6 +240,9 @@ export class ColumnModel extends BeanStub implements NamedBean {
             // once the columns are final: the group columns share their sorts as `treeData` now says
             beans.sortSvc.updateCoupled(source);
         }
+        if (autoGroupColumnDef) {
+            beans.tooltipSourceSvc?.followAutoGroupColumnDef();
+        }
     }
 
     public override destroy(): void {

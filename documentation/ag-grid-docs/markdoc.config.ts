@@ -34,7 +34,7 @@ import {
 import { getFrameworkCapitalised } from '@utils/markdoc/getFrameworkCapitalised';
 
 import { CONFORMANCE_LEVELS } from './src/components/conformance-level/conformanceLevels';
-import { agChartsVersion, agGridVersion } from './src/constants';
+import { PRODUCTION_STUDIO_SITE_URL, agChartsVersion, agGridVersion } from './src/constants';
 import versionsData from './src/content/versions/ag-grid-versions.json';
 import { errorParam } from './src/utils/markdoc/tags/errorParam';
 import { link } from './src/utils/markdoc/tags/link';
@@ -43,6 +43,7 @@ export default defineMarkdocConfig({
     variables: {
         agGridVersion,
         agChartsVersion,
+        PRODUCTION_STUDIO_SITE_URL,
     },
     nodes: {
         heading,

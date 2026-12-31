@@ -1,3 +1,4 @@
+import type { Module } from '../interfaces/iModule';
 import type { CapturedDiagnostic } from '../validation/logging';
 
 // Registration is process-global, so each case needs a fresh module graph to register a fake module into.
@@ -131,4 +132,39 @@ describe('grid ids that name Object properties', () => {
             expect(sharedKeys()).toEqual(keysBefore);
         }
     );
+});
+
+describe('registered modules for a grid', () => {
+    const fixture = (moduleName: string, extra: object = {}) => ({ moduleName, version: '1.0.0', ...extra }) as Module;
+
+    test('includes only modules registered globally or for that grid, for its row model', async () => {
+        vi.resetModules();
+        const { _registerModule, _unRegisterGridModules, _getRegisteredModules } = await import('./moduleRegistry');
+        const globalModule = fixture('Global');
+        const dependency = fixture('Dependency');
+        const gridModule = fixture('GridOnly', { dependsOn: [dependency] });
+        const sharedModule = fixture('Shared');
+        const rowModelModule = fixture('ClientSideOnly', { rowModels: ['clientSide'] });
+
+        _registerModule(globalModule, undefined);
+        _registerModule(gridModule, 'a');
+        _registerModule(sharedModule, 'a');
+        _registerModule(sharedModule, 'b');
+        _registerModule(rowModelModule, 'a');
+
+        expect(_getRegisteredModules('a', 'clientSide')).toEqual([
+            globalModule,
+            gridModule,
+            dependency,
+            sharedModule,
+            rowModelModule,
+        ]);
+        expect(_getRegisteredModules('a', 'serverSide')).not.toContain(rowModelModule);
+        expect(_getRegisteredModules('b', 'clientSide')).toEqual([globalModule, sharedModule]);
+
+        _unRegisterGridModules('a');
+
+        expect(_getRegisteredModules('a', 'clientSide')).toEqual([globalModule]);
+        expect(_getRegisteredModules('b', 'clientSide')).toEqual([globalModule, sharedModule]);
+    });
 });

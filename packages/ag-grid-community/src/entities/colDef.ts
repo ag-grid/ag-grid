@@ -211,7 +211,8 @@ export type ColAggFunc<TData = any, TValue = any> = string | IAggFunc<TData, TVa
  * shape for custom agg functions that expose a scalar value alongside metadata (e.g. a count, used
  * when re-aggregating across nested groups).
  *
- * - `avg` returns `{ value, count, toString(), toNumber() }`
+ * - `avg` returns `{ value, count, toString(), toNumber() }`. When it averages `Date` values, `value` is the average
+ *   instant in epoch milliseconds and the result also has `toDate()`.
  * - `count` returns `{ value, toString(), toNumber() }`
  *
  * Other built-ins (`sum`, `min`, `max`, `first`, `last`) return plain scalars.
@@ -510,6 +511,7 @@ export interface ColDef<TData = any, TValue = any> extends AbstractColDef<TData,
     /**
      * By default, values are formatted using the column's `valueFormatter` when exporting data from the grid.
      * This applies to CSV, Excel, and PDF export, as well as clipboard operations and the fill handle.
+     * The fill handle copies a `Date` into a `date` or `dateTime` column without formatting it.
      * Set to `false` to prevent values from being formatted for these operations.
      * Regardless of this option, if custom handling is provided for the export operation, the value formatter will not be used.
      * @default true
@@ -599,6 +601,7 @@ export interface ColDef<TData = any, TValue = any> extends AbstractColDef<TData,
     /**
      * By default, values are parsed using the column's `valueParser` when importing data to the grid.
      * This applies to clipboard operations and the fill handle.
+     * The fill handle copies a `Date` into a `date` or `dateTime` column without parsing it.
      * Set to `false` to prevent values from being parsed for these operations.
      * Regardless of this option, if custom handling is provided for the import operation, the value parser will not be used.
      * @default true
@@ -621,7 +624,7 @@ export interface ColDef<TData = any, TValue = any> extends AbstractColDef<TData,
     // *** Columns: Filtering *** //
 
     /**
-     *  A function to tell the grid what Quick Filter text to use for this column if you don't want to use the default (which is calling `toString` on the value).
+     *  A function to tell the grid what Quick Filter text to use for this column if you don't want to use the default (which is calling `toString` on the value, or the formatted value for date cell data types).
      * @agModule `QuickFilterModule`
      */
     getQuickFilterText?: GetQuickFilterText<TData, TValue>;

@@ -1,11 +1,11 @@
 import { FakeServer } from '@example-fake-servers/standard';
 
 import type {
+    DetailCellRendererUserParams,
     FirstDataRenderedEvent,
     GetDetailRowDataParams,
     GridApi,
     GridOptions,
-    IDetailCellRendererParams,
     IServerSideDatasource,
     RowHeightParams,
 } from 'ag-grid-community';
@@ -79,7 +79,7 @@ const gridOptions: GridOptions = {
             // supply details records to detail cell renderer (i.e. detail grid)
             params.successCallback(params.data.callRecords);
         },
-    } as IDetailCellRendererParams<IAccount, ICallRecord>,
+    } as DetailCellRendererUserParams<IAccount, ICallRecord>,
 
     getRowHeight: (params: RowHeightParams) => {
         if (params.node && params.node.detail) {

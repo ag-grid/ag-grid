@@ -1,10 +1,10 @@
 import type {
     ColDef,
+    DateFilterUserParams,
     GridApi,
     GridOptions,
-    IDateFilterParams,
-    INumberFilterParams,
-    ITextFilterParams,
+    NumberFilterUserParams,
+    TextFilterUserParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
@@ -23,7 +23,7 @@ if (process.env.NODE_ENV !== 'production') {
 
 ModuleRegistry.registerModules([TextFilterModule, ClientSideRowModelModule, NumberFilterModule, DateFilterModule]);
 
-const filterParams: IDateFilterParams = {
+const filterParams: DateFilterUserParams = {
     maxNumConditions: 1,
     comparator: (filterLocalDateAtMidnight: Date, cellValue: string) => {
         const dateAsString = cellValue;
@@ -53,13 +53,13 @@ const columnDefs: ColDef[] = [
         filterParams: {
             filterOptions: ['contains', 'startsWith', 'endsWith'],
             defaultOption: 'startsWith',
-        } as ITextFilterParams,
+        } as TextFilterUserParams,
     },
     {
         field: 'sport',
         filterParams: {
             maxNumConditions: 10,
-        } as ITextFilterParams,
+        } as TextFilterUserParams,
     },
     {
         field: 'age',
@@ -67,7 +67,7 @@ const columnDefs: ColDef[] = [
         filterParams: {
             numAlwaysVisibleConditions: 2,
             defaultJoinOperator: 'OR',
-        } as INumberFilterParams,
+        } as NumberFilterUserParams,
         maxWidth: 100,
     },
     {

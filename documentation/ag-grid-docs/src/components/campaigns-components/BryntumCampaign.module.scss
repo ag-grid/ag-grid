@@ -89,7 +89,7 @@
     color: var(--color-util-brand-600);
 
     #{$selector-darkmode} & {
-        color: var(--color-util-brand-900);
+        color: inherit;
     }
 }
 
@@ -173,12 +173,12 @@
     a + a {
         --icon-color: var(--color-white);
 
-        background-color: rgb(255 255 255 / 0.12);
+        background-color: color-mix(in srgb, var(--color-white) 12%, transparent);
         color: var(--color-white);
         border-color: transparent;
 
         &:hover {
-            background-color: rgb(255 255 255 / 0.2);
+            background-color: color-mix(in srgb, var(--color-white) 20%, transparent);
             color: var(--color-white);
             border-color: transparent;
         }
@@ -318,13 +318,13 @@
 .mediaShadow {
     border-radius: var(--radius-lg);
     box-shadow:
-        0 12px 32px rgb(0 0 0 / 0.12),
-        0 4px 12px rgb(0 0 0 / 0.06);
+        0 12px 32px color-mix(in srgb, var(--color-black) 12%, transparent),
+        0 4px 12px color-mix(in srgb, var(--color-black) 6%, transparent);
 
     #{$selector-darkmode} & {
         box-shadow:
-            0 12px 32px rgb(0 0 0 / 0.4),
-            0 4px 12px rgb(0 0 0 / 0.2);
+            0 12px 32px color-mix(in srgb, var(--color-black) 40%, transparent),
+            0 4px 12px color-mix(in srgb, var(--color-black) 20%, transparent);
     }
 }
 
@@ -706,7 +706,7 @@
         flex-shrink: 0;
 
         #{$selector-darkmode} & {
-            --icon-color: var(--color-util-brand-900);
+            --icon-color: var(--color-fg-primary);
         }
     }
 }

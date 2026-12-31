@@ -3,7 +3,6 @@ import { _SharedExportModule } from 'ag-grid-community';
 
 import { EnterpriseCoreModule } from '../agGridEnterpriseModule';
 import { VERSION } from '../version';
-import { ExcelCreator } from './excelCreator';
 import {
     exportDataAsExcel,
     exportMultipleSheetsAsExcel,
@@ -11,6 +10,7 @@ import {
     getMultipleSheetsAsExcel,
     getSheetDataForExcel,
 } from './excelExportApi';
+import { ExcelCreator } from './grid-adapter/excelCreator';
 
 /**
  * @feature Import & Export -> Excel

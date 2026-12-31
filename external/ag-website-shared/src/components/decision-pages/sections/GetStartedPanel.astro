@@ -2,8 +2,8 @@
 import { Icon } from '@ag-website-shared/components/icon/Icon';
 
 import styles from '../DecisionPage.module.scss';
-import { ctaAttributes } from '../decisionPageCta';
-import { COMPARISON_SECTIONS, GET_STARTED_CTAS } from '../decisionPageText';
+import { ctaAttributes, getStartedCtas } from '../decisionPageCta';
+import { COMPARISON_SECTIONS } from '../decisionPageText';
 import type { DecisionPageSite } from '../types';
 
 interface Props {
@@ -12,12 +12,11 @@ interface Props {
 }
 
 const { site, analyticsPrefix } = Astro.props;
-const getStarted = ctaAttributes({ site, analyticsPrefix, action: 'get-started', placement: 'get-started' });
-const trial = ctaAttributes({ site, analyticsPrefix, action: 'trial', placement: 'get-started' });
-const ctas = [
-    { cta: getStarted, href: site.urls.getStarted, label: GET_STARTED_CTAS.docs },
-    { cta: trial, href: site.urls.trial, label: GET_STARTED_CTAS.trial },
-];
+const ctas = getStartedCtas(site).map(({ action, url, label }) => ({
+    cta: ctaAttributes({ site, analyticsPrefix, action, placement: 'get-started' }),
+    href: url,
+    label,
+}));
 ---
 
 <div class={styles.getStarted}>

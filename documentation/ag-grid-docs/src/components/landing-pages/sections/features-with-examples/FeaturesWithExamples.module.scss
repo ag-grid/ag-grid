@@ -156,7 +156,7 @@
 }
 
 .featureDetail {
-    font-size: var(--text-fs-md);
+    font-size: var(--text-fs-base);
     margin-bottom: $spacing-size-2;
     color: var(--color-fg-secondary);
     line-height: 1.5;
@@ -167,23 +167,6 @@
         &:hover {
             text-decoration: underline;
         }
-    }
-}
-
-.docsLink {
-    display: inline-flex;
-    align-items: center;
-    gap: $spacing-size-2;
-    margin-top: $spacing-size-4;
-    color: var(--color-link);
-    font-weight: var(--text-medium);
-    font-size: var(--text-fs-md);
-    text-decoration: none;
-    transition: color 0.2s ease;
-
-    &:hover {
-        color: var(--color-link-hover);
-        text-decoration: underline;
     }
 }
 

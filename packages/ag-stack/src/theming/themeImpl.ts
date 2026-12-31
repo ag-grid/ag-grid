@@ -13,6 +13,7 @@ import type { Theme } from './theme';
 import type { _ThemeHooks, _ThemeUseContext } from './themeHooks';
 import type { ThemeLogger } from './themeLogger';
 import { paramValueToCss } from './themeTypeUtils';
+import type { AdditionalParamTypes } from './themeTypeUtils';
 import type { WithParamTypes } from './themeTypes';
 import { paramToVariableName } from './themeUtils';
 
@@ -27,24 +28,30 @@ export const _asThemeImpl = <TParams>(theme: Theme<TParams>): ThemeImpl => {
 };
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export const createSharedTheme = <TParams extends SharedThemeParams>(
-    themeLogger: ThemeLogger,
-    overridePrefix?: string
-): Theme<TParams> => new ThemeImpl({ themeLogger, overridePrefix });
+export type SharedThemeOptions = {
+    themeLogger: ThemeLogger;
+    /**
+     * If a theme element is nested inside another theme element,
+     * this allows the child to inherit different variables than the parent
+     */
+    overridePrefix?: string;
+    /**
+     * Additional param types for this theme, keyed by param name suffix. Matched case-insensitively
+     * before the built-in types; where several suffixes match, the first in key order wins.
+     */
+    paramTypes?: AdditionalParamTypes;
+};
+
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export const createSharedTheme = <TParams extends SharedThemeParams>(options: SharedThemeOptions): Theme<TParams> =>
+    new ThemeImpl(options);
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class ThemeImpl implements _ThemeHooks {
     public readonly _type = 'theming-api';
 
     constructor(
-        private readonly params: {
-            themeLogger: ThemeLogger;
-            /**
-             * If a theme element is nested inside another theme element,
-             * this allows the child to inherit different variables than the parent
-             */
-            overridePrefix?: string;
-        },
+        private readonly params: SharedThemeOptions,
         readonly parts: PartImpl[] = []
     ) {}
 
@@ -191,7 +198,7 @@ export class ThemeImpl implements _ThemeHooks {
             let variablesCss = '';
             let inheritanceCss = '';
             const modeParams = this._getModeParams();
-            const { overridePrefix, themeLogger } = this.params;
+            const { overridePrefix, themeLogger, paramTypes } = this.params;
             const cssOverridePrefix = overridePrefix ? `--ag-${overridePrefix}-` : undefined;
             for (const mode of Object.keys(modeParams)) {
                 const params = modeParams[mode];
@@ -204,7 +211,7 @@ export class ThemeImpl implements _ThemeHooks {
                 // NOSONAR - these are not localised
                 for (const key of Object.keys(params).sort()) {
                     const value = params[key];
-                    const cssValue = paramValueToCss(key, value, themeLogger);
+                    const cssValue = paramValueToCss(key, value, themeLogger, paramTypes);
                     if (cssValue === false) {
                         themeLogger.error(107, { key, value });
                     } else {

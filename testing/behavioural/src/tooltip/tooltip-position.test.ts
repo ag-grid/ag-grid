@@ -397,7 +397,7 @@ describe('Tooltip positioning callbacks', () => {
                     (element) => element.textContent?.trim() === '$14.00'
                 );
                 expect(item).toBeDefined();
-                return item!.closest<HTMLElement>('[tabindex]')!;
+                return item!.closest<HTMLElement>('.ag-filter-virtual-list-item')!;
             });
             source.dispatchEvent(new MouseEvent('mouseenter'));
 

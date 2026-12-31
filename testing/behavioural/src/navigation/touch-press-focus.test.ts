@@ -1,5 +1,6 @@
 import { getByTestId, waitFor } from '@testing-library/dom';
 import { TestGridsManager, assertSelectedCellRanges, asyncSetTimeout, initPointerEventPolyfill } from 'ag-test-utils';
+import { onTestFinished, vi } from 'vitest';
 
 import type { GridApi, GridOptions } from 'ag-grid-community';
 import { ClientSideRowModelModule, RowSelectionModule, agTestIdFor, setupAgTestIds } from 'ag-grid-community';
@@ -119,6 +120,33 @@ describe('touch press on a cell', () => {
 
         expectCellSelected(api);
         await waitFor(() => expect(events).toEqual(['cellMouseDown']));
+    });
+
+    test('a mouse press while another cell has focus moves focus to the pressed cell without scrolling', async () => {
+        const { api, gridDiv } = await createGrid();
+        const cell = await getCell(gridDiv);
+        api.setFocusedCell(0, 'athlete');
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+        onTestFinished(() => focus.mockRestore());
+
+        press(cell, 'mouse');
+
+        expect(document.activeElement).toBe(cell);
+        expect(focus.mock.calls.map(([options]) => options?.preventScroll)).toEqual([true]);
+    });
+
+    test('a mouse press the grid must focus the cell for itself does not scroll', async () => {
+        const { gridDiv } = await createGrid({ enableCellTextSelection: true });
+        const cell = await getCell(gridDiv);
+        // as a row dragger does, which leaves the browser not focusing the cell
+        cell.addEventListener('pointerdown', (event) => event.preventDefault(), { capture: true });
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+        onTestFinished(() => focus.mockRestore());
+
+        press(cell, 'mouse');
+
+        expect(document.activeElement).toBe(cell);
+        expect(focus.mock.calls.map(([options]) => options?.preventScroll)).toEqual([true]);
     });
 
     test('a touch on a full width row only focuses it once tapped', async () => {

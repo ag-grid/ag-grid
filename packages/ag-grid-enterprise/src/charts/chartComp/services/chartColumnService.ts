@@ -6,7 +6,7 @@ import type {
     ColumnNameService,
     RowNode,
 } from 'ag-grid-community';
-import { BeanStub, GROUP_AUTO_COLUMN_ID, _getRowNode } from 'ag-grid-community';
+import { BeanStub, GROUP_AUTO_COLUMN_ID, _getRowNode, _isDateAggResult } from 'ag-grid-community';
 
 export class ChartColumnService extends BeanStub {
     private colModel: ColumnModel;
@@ -119,7 +119,9 @@ export class ChartColumnService extends BeanStub {
 
         if (cellValue != null) {
             // unwrap value objects if present
-            if (typeof cellValue.toNumber === 'function') {
+            if (_isDateAggResult(cellValue)) {
+                cellValue = cellValue.toDate();
+            } else if (typeof cellValue.toNumber === 'function') {
                 cellValue = cellValue.toNumber();
             } else if (typeof cellValue.value === 'number') {
                 cellValue = cellValue.value;

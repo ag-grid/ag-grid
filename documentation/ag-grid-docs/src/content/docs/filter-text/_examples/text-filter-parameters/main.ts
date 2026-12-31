@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, ITextFilterParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, TextFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -20,20 +20,20 @@ const columnDefs: ColDef[] = [
         filterParams: {
             debounceMs: 200,
             maxNumConditions: 1,
-        } as ITextFilterParams,
+        } as TextFilterUserParams,
     },
     {
         field: 'country',
         filterParams: {
             trimInput: true,
             debounceMs: 1000,
-        } as ITextFilterParams,
+        } as TextFilterUserParams,
     },
     {
         field: 'sport',
         filterParams: {
             caseSensitive: true,
-        } as ITextFilterParams,
+        } as TextFilterUserParams,
     },
 ];
 

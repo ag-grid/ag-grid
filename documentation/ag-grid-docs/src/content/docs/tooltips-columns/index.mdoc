@@ -10,7 +10,7 @@ Tooltips for cells and headers can be shown in two ways. Set `tooltipShowMode: '
 
 ### Auto
 
-Set `tooltipShowMode: 'auto'` to show the full value of truncated text without configuring each column. This covers grid-rendered cells, headers, Set Filter items, tool panel labels and drop-zone pills. Floating-filter values also show their full value when truncated in this mode; they show no tooltip in other modes. Custom renderers receive no automatic text tooltip but can be configured to do so via [Tooltips for Custom Components](#tooltips-for-custom-components).
+Set `tooltipShowMode: 'auto'` to show the full value of truncated text without configuring each column. This covers grid-rendered cells, headers, Set Filter items, tool panel labels and drop-zone pills. Floating-filter values also show their full value when truncated in this mode; they show no tooltip in other modes. [Custom cell renderers](#tooltips-for-custom-components) can report truncation with `params.setTooltipTruncationCheck` to enable automatic previews.
 
 Configured tooltips also appear in this mode when the text is truncated or the tooltip differs from the [default value](#when-different).
 
@@ -37,7 +37,7 @@ The default mode shows configured tooltips without requiring truncation. Configu
 
 `tooltipShowMode: 'whenTruncated'` shows configured tooltips only when the text is truncated.
 
-For compatibility, `'whenTruncated'` continues to show configured tooltips when a custom renderer prevents the grid from measuring truncation and no callback is supplied.
+If the grid cannot measure the text in a [custom renderer](#tooltips-for-custom-components), `'whenTruncated'` continues to show configured tooltips unless a display callback overrides this behaviour.
 
 ### When Different
 
@@ -113,9 +113,17 @@ Tooltips are not shown for the missing values `undefined`, `null` and `''` (empt
 
 ## Tooltips for Custom Components
 
-Custom cell renderers and header components can register tooltip content at runtime with the `setTooltip` method on their params. `tooltip: false` and `headerTooltip: false` do not disable these. See [Cell Components](./component-cell-renderer/#tooltips), [Header Components](./column-headers-components/#tooltips) and [Column Groups](./column-groups/#custom-group-component-tooltips).
+In `'whenTruncated'` mode, the grid measures plain text returned by a JavaScript cell renderer function. For a [custom cell renderer](./component-cell-renderer/#tooltips) with its own layout, call `params.setTooltipTruncationCheck` with a function that reports whether the text is truncated.
 
-Custom renderers receive no automatic text tooltip in `'auto'` mode, except the grid's group cell renderer, which previews its truncated group value. To show a configured tooltip that matches the default value only when the text is truncated, supply `setTooltip(value, shouldDisplay)` with a callback that measures the relevant text element. The callback overrides the mode's display check.
+With `'whenTruncated'`, the column must also configure a tooltip. With `'auto'`, the grid can show the cell value without one. `'standard'` and `'whenDifferent'` ignore the check.
+
+The function returns `true` when the text is truncated or `false` when it fits. If the renderer registers no function, or the function returns `undefined`, the grid treats the text as unmeasured. In this case, `'whenTruncated'` shows configured tooltips and `'auto'` shows only tooltips that differ from the displayed value.
+
+The **Product** column keeps the product code visible and truncates only the name. Hover over the first two products. Only the first shows a tooltip. Widen the column until the full name fits, then hover over it again.
+
+{% gridExampleRunner title="Custom Cell Renderer Truncation" name="custom-renderer-truncation" exampleHeight=280 /%}
+
+Custom cell renderers, [header components](./column-headers-components/#tooltips) and [column group headers](./column-groups/#custom-group-component-tooltips) can also register tooltip content at runtime with `params.setTooltip(value, shouldDisplay)`. The optional `shouldDisplay` callback takes precedence over `tooltipShowMode` and the truncation check. Setting `tooltip: false` or `headerTooltip: false` does not disable these tooltips.
 
 ## Row Groups
 

@@ -2,9 +2,9 @@ import type {
     ColDef,
     GridApi,
     GridOptions,
-    IRichCellEditorParams,
     RichCellEditorValuesPageParams,
     RichCellEditorValuesPageResult,
+    RichSelectCellEditorUserParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
@@ -80,7 +80,7 @@ const columnDefs: ColDef[] = [
             valuesPageInitialStartRow: (value: string | null | undefined) => getInitialStartRowForValue(value),
             valuesPageSize: 80,
             valuesPageLoadThreshold: 8,
-        } as IRichCellEditorParams,
+        } as RichSelectCellEditorUserParams,
     },
 ];
 

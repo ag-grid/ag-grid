@@ -94,7 +94,8 @@ const GroupCellRenderer = forwardRef((props: GroupCellRendererParams, ref) => {
                 eExpandedRef.current!,
                 eContractedRef.current!,
                 GroupCellRenderer,
-                props
+                props,
+                eValueRef.current!
             );
         }
     }, []);

@@ -8,8 +8,11 @@ export const DEFAULT_MAX_CLAIM_AGE_DAYS = 90;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface DecisionPageSchemaOptions {
-    /** The site's technical reviewer keys, so a page can only credit a known engineer. */
-    reviewerKeys: readonly [string, ...string[]];
+    /**
+     * The site's technical reviewer keys, so a page can only credit a known engineer. A site without
+     * any leaves them out, and its pages can credit no one.
+     */
+    reviewerKeys?: readonly [string, ...string[]];
     /** The date `checkedOn` must not be after. Defaults to the build date; fixed in tests. */
     now?: Date;
 }
@@ -69,7 +72,7 @@ export function createDecisionPageSchemaParts({ reviewerKeys, now = new Date() }
             demandSource: z.string().optional(),
         }),
         analyticsPrefix: z.string(),
-        technicalReviewer: z.enum(reviewerKeys).optional(),
+        technicalReviewer: (reviewerKeys ? z.enum(reviewerKeys) : z.never()).optional(),
         lastUpdated: z.coerce.date(),
         hero: z.object({
             heading: z.string(),

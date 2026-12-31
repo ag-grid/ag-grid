@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import { userEvent } from '@testing-library/user-event';
 import {
     ColumnFilterHarness,
@@ -83,7 +84,14 @@ describe('Set Filter preservePreviousValues - filter list', () => {
         Array.from(popup().querySelectorAll<HTMLElement>('.ag-set-filter-item-missing')).map((item) =>
             item.querySelector('.ag-checkbox-label')?.textContent?.trim()
         );
-    const ariaLabels = () =>
+    const expectCheckboxNames = (names: string[]) => {
+        const inputs = popup().querySelectorAll('.ag-set-filter-item input[type="checkbox"]');
+        expect(inputs).toHaveLength(names.length);
+        for (let i = 0; i < inputs.length; i++) {
+            expect(inputs[i]).toHaveAccessibleName(names[i]);
+        }
+    };
+    const treeLabels = () =>
         Array.from(popup().querySelectorAll<HTMLElement>('.ag-filter-virtual-list-item')).map((el) =>
             el.getAttribute('aria-label')
         );
@@ -111,10 +119,7 @@ describe('Set Filter preservePreviousValues - filter list', () => {
                 - "B"
         `);
 
-        const labels = Array.from(popup().querySelectorAll<HTMLElement>('.ag-filter-virtual-list-item')).map((el) =>
-            el.getAttribute('aria-label')
-        );
-        expect(labels).toEqual(['(Select All)', 'A, not in current data', 'B, not in current data', 'C', 'D']);
+        expectCheckboxNames(['(Select All)', 'A, not in current data', 'B, not in current data', 'C', 'D']);
 
         await setRowData(api, rows('A', 'C', 'D'));
         expect(filter.setFilterItemLabels()).toEqual(['(Select All)', 'A', 'B', 'C', 'D']);
@@ -132,11 +137,11 @@ describe('Set Filter preservePreviousValues - filter list', () => {
         const labels = () =>
             Array.from(popup().querySelectorAll('.ag-set-filter-item-missing-label')).map((el) => el.textContent);
         expect(labels()).toEqual(['(not in rows)', '(not in rows)']);
-        expect(ariaLabels()).toEqual(['(Select All)', 'A', 'B, (not in rows)', 'C', 'Z, (not in rows)']);
+        expectCheckboxNames(['(Select All)', 'A', 'B, (not in rows)', 'C', 'Z, (not in rows)']);
 
         await setRowData(api, rows('A', 'B'));
         expect(filter.setFilterItemLabels()).toEqual(['(Select All)', 'A', 'B', 'C (not in rows)', 'Z (not in rows)']);
-        expect(ariaLabels()).toEqual(['(Select All)', 'A', 'B', 'C, (not in rows)', 'Z, (not in rows)']);
+        expectCheckboxNames(['(Select All)', 'A', 'B', 'C, (not in rows)', 'Z, (not in rows)']);
     });
 
     test.each([
@@ -156,7 +161,7 @@ describe('Set Filter preservePreviousValues - filter list', () => {
 
             const filter = await ColumnFilterHarness.open(api, 'value');
             expect(filter.setFilterItemLabels()).toEqual(['(Select All)', 'A', shown]);
-            expect(ariaLabels()).toEqual(['(Select All)', 'A', name]);
+            expectCheckboxNames(['(Select All)', 'A', name]);
         }
     );
 
@@ -194,7 +199,7 @@ describe('Set Filter preservePreviousValues - filter list', () => {
             '01',
         ]);
         // The label follows the value in the name, as it is shown.
-        expect(ariaLabels()).toEqual([
+        expect(treeLabels()).toEqual([
             '(Select All) Filter Value',
             '2024, (not in rows) Filter Value',
             'January, (not in rows) Filter Value',
@@ -213,10 +218,10 @@ describe('Set Filter preservePreviousValues - filter list', () => {
 
         const filter = await ColumnFilterHarness.open(api, 'value');
         expect(filter.setFilterItemLabels()).toEqual(['#(Select All)', '#A', '#B - gone']);
-        expect(ariaLabels()).toEqual([null, null, 'B, - gone']);
+        expectCheckboxNames(['#(Select All)', '#A', 'B, - gone']);
         await setRowData(api, rows('A', 'B'));
         expect(filter.setFilterItemLabels()).toEqual(['#(Select All)', '#A', '#B']);
-        expect(ariaLabels()).toEqual([null, null, null]);
+        expectCheckboxNames(['#(Select All)', '#A', '#B']);
     });
 
     test('preservePreviousValuesLabel still labels a retained value whose formatter answers an empty string', async () => {
@@ -236,10 +241,7 @@ describe('Set Filter preservePreviousValues - filter list', () => {
         await setRowData(api, rows('A'));
 
         await ColumnFilterHarness.open(api, 'value');
-        const labels = Array.from(popup().querySelectorAll<HTMLElement>('.ag-filter-virtual-list-item')).map((el) =>
-            el.getAttribute('aria-label')
-        );
-        expect(labels).toEqual(['(Select All)', 'A', 'B, not in current data']);
+        expectCheckboxNames(['(Select All)', 'A', 'B, not in current data']);
     });
 
     test('the default tooltip of a retained value says it is not in the current data', async () => {
@@ -605,7 +607,7 @@ describe('Set Filter preservePreviousValues - filter list', () => {
         await ColumnFilterHarness.open(api, 'value');
 
         await setRowData(api, rows('A'));
-        expect(ariaLabels()).toEqual([null, null, 'B, not in rows Filter Value']);
+        expect(treeLabels()).toEqual([null, null, 'B, not in rows Filter Value']);
     });
 
     test('a tree list model value never seen in the data is a root leaf, not handed to the formatter or renderer', async () => {

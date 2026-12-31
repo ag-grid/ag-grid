@@ -20,6 +20,8 @@ type TakenSort = [AgColumn, AgColumn, number | null | undefined];
 /** The sorted columns by priority, the priority each reports, and their header indexes once read. */
 interface SortedOrder {
     cols: AgColumn[];
+    /** {@link cols} with the sorts pivot mode leaves out, which keep their priority for when it ends. */
+    allCols: AgColumn[];
     reportedIndexes: Map<AgColumn, number>;
     displayIndexes: Map<AgColumn, number> | null;
     displaySortCount: number;
@@ -430,8 +432,8 @@ export class SortService extends BeanStub implements NamedBean {
 
     /** Renumbers the own-sorted columns' priorities from 0 in their order, `last` last, clearing the rest. */
     public rankSorts(last: AgColumn[], source: ColumnEventType): void {
-        // read before the renumbering below, which drops the cached order
-        const sorted = this.getSortedCols();
+        // read before the renumbering below, which drops the cached order; pivot mode's left-out sorts keep their rank
+        const sorted = (this.order ?? this.loadOrder()).allCols;
         const targetIndex = new Map<AgColumn, number>();
         for (let i = 0, len = sorted.length; i < len; ++i) {
             const col = sorted[i];
@@ -585,8 +587,9 @@ export class SortService extends BeanStub implements NamedBean {
     /** Sorted cols in display order. Pivot drops primary leaves (irrelevant to the result); coupled mode
      *  interleaves each display group col with its source row-group cols (shared display index). */
     private loadOrder(): SortedOrder {
-        const [cols, reportedIndexes] = this.resolveSortedCols(true);
-        const order: SortedOrder = { cols, reportedIndexes, displayIndexes: null, displaySortCount: 0 };
+        const [allCols, reportedIndexes] = this.resolveSortedCols(true);
+        const cols = this.beans.colModel.pivotMode ? allCols.filter((col) => this.isPivotSorted(col)) : allCols;
+        const order: SortedOrder = { cols, allCols, reportedIndexes, displayIndexes: null, displaySortCount: 0 };
         this.order = order;
         return order;
     }
@@ -604,10 +607,9 @@ export class SortService extends BeanStub implements NamedBean {
                 sorted.push(col);
             }
         }
-        const isPivotSorted = (col: AgColumn) =>
-            !pivotMode || !!col.aggFunc || !col.primary || !!(coupled ? col.showRowGroupCol : col.showRowGroup);
         const priority = (col: AgColumn) => this.getSortOwner(col).sortIndex ?? 0x7fffffff;
         sorted.sort((a, b) => priority(a) - priority(b));
+        const isPivotSorted = (col: AgColumn) => !pivotMode || this.isPivotSorted(col);
         if (save && sorted.filter(isPivotSorted).length > 1) {
             // the priority first resolved kept as sortIndex, so a reorder cannot change it
             let next = 0;
@@ -631,8 +633,12 @@ export class SortService extends BeanStub implements NamedBean {
             const col = ranked[i];
             reported.set(col, rLen > 1 ? i : this.getSortOwner(col).sortIndex!);
         }
-        // pivot mode sorts by the value and group columns only; the others keep their priority for when it ends
-        return [pivotMode ? result.filter(isPivotSorted) : result, reported];
+        return [result, reported];
+    }
+
+    /** Pivot mode sorts by the value and group columns only. */
+    private isPivotSorted(col: AgColumn): boolean {
+        return !!col.aggFunc || !col.primary || !!(this.coupled ? col.showRowGroupCol : col.showRowGroup);
     }
 
     /** Col -> display index. Coupled mode: source row-group cols share their display col's index (which

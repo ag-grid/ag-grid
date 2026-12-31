@@ -1,6 +1,6 @@
 import type { AdvancedFilterOnlyOptionKey } from '../../../interfaces/advancedFilterModel';
 import type { FilterDisplayParams, FilterInputCallbackParams, IFilterParams } from '../../../interfaces/iFilter';
-import type { IScalarFilterParams } from '../iScalarFilter';
+import type { ScalarFilterUserParams } from '../iScalarFilter';
 import type {
     CustomFilterOptionKey,
     ICombinedSimpleModel,
@@ -8,7 +8,7 @@ import type {
     ISimpleFilterModel,
     ScalarFilterOptionKey,
 } from '../iSimpleFilter';
-import type { ITextInputFloatingFilterParams } from '../text/iTextFilter';
+import type { ITextInputFloatingFilterParams, TextInputFloatingFilterUserParams } from '../text/iTextFilter';
 
 export interface NumberFilterModel extends ISimpleFilterModel {
     /** One of the Number Filter's options, or a Custom Filter Option's `displayKey`. */
@@ -29,23 +29,31 @@ export interface NumberFilterModel extends ISimpleFilterModel {
 
 /**
  * Parameters provided by the grid to the `init` and `refresh` methods of a `NumberFilter`.
- * For the properties you configure in `colDef.filterParams`, use `INumberFilterParams`.
+ * For the properties you configure in `colDef.filterParams`, use `NumberFilterUserParams`.
  */
 export type NumberFilterDisplayParams<TData = any, TContext = any> = INumberFilterParams<TData, TContext> &
     FilterDisplayParams<TData, TContext, NumberFilterModel | ICombinedSimpleModel<NumberFilterModel>>;
 
 /**
  * Parameters provided by the grid to the `init` method of a `NumberFilter`.
- * For the properties you configure in `colDef.filterParams`, use `INumberFilterParams`.
+ * For the properties you configure in `colDef.filterParams`, use `NumberFilterUserParams`.
  * @deprecated v37 Use `NumberFilterDisplayParams` instead.
  */
 export type NumberFilterParams<TData = any, TContext = any> = INumberFilterParams<TData, TContext> &
     IFilterParams<TData, TContext>;
 /**
  * Parameters used in `colDef.filterParams` to configure a Number Filter (`agNumberColumnFilter`).
+ *
+ * To type the options you set in `colDef.filterParams`, use `NumberFilterUserParams`.
  */
 
-export interface INumberFilterParams<TData = any, TContext = any> extends IScalarFilterParams {
+export interface INumberFilterParams<TData = any, TContext = any> extends NumberFilterUserParams<TData, TContext> {}
+
+/**
+ * Options for the provided number filter that you set in `colDef.filterParams`.
+ * The component receives these, merged with the grid-supplied fields, as `NumberFilterDisplayParams`.
+ */
+export interface NumberFilterUserParams<TData = any, TContext = any> extends ScalarFilterUserParams {
     /** Array of filter options to present to the user, and the options the Advanced Filter offers for the column. */
     filterOptions?: (IFilterOptionDef | ScalarFilterOptionKey | AdvancedFilterOnlyOptionKey)[];
     /** The default filter option to be selected. Must be one of the offered options. */
@@ -81,4 +89,10 @@ export interface INumberFilterParams<TData = any, TContext = any> extends IScala
     numberFormatter?: (value: number | null, params: FilterInputCallbackParams<TData, TContext>) => string | null;
 }
 
+/** To type the options you set in `colDef.floatingFilterComponentParams`, use `NumberFloatingFilterUserParams`. */
 export interface INumberFloatingFilterParams extends ITextInputFloatingFilterParams {}
+
+/**
+ * Options for the provided number floating filter that you set in `colDef.floatingFilterComponentParams`.
+ */
+export interface NumberFloatingFilterUserParams extends TextInputFloatingFilterUserParams {}

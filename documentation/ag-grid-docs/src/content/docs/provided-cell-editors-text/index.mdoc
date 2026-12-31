@@ -10,19 +10,19 @@ Edit any cell in the grid below to see the Text Cell Editor:
 
 {% gridExampleRunner title="Text Editor" name="text-editor" /%}
 
-Enabled with `agTextCellEditor` and configured with `ITextCellEditorParams`.
+Enabled with `agTextCellEditor` and configured with `TextCellEditorUserParams`.
 
-```js
+```ts
 columnDefs: [
     {
         cellEditor: 'agTextCellEditor',
         cellEditorParams: {
             maxLength: 20
-        },
+        } as TextCellEditorUserParams,
     },
 ]
 ```
 
 ## API Reference
 
-{% interfaceDocumentation interfaceName="ITextCellEditorParams" names=["useFormatter","maxLength"] /%}
+{% interfaceDocumentation interfaceName="TextCellEditorUserParams" /%}

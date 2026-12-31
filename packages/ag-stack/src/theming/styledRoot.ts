@@ -6,20 +6,45 @@ export function _initDetachedStyledRoot(
     env: IEnvironment,
     child: HTMLElement
 ): [element: HTMLElement, destroy: () => void] {
-    const [outer, inner] = _createStyledRootElements();
-    inner.appendChild(child);
-    const destroy = _initStyledRootFromInnerOfThreeElements(env, inner);
-    return [outer, destroy];
+    return initStyledRootElements(env, child);
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
-export function _initStyledRoot(env: IEnvironment, parent: HTMLElement | ShadowRoot, child: HTMLElement): () => void {
-    const [element, destroy] = _initDetachedStyledRoot(env, child);
-    parent.appendChild(element);
+export function _initStyledRoot(
+    env: IEnvironment,
+    parent: HTMLElement | ShadowRoot,
+    child: HTMLElement,
+    withoutTooltipSources?: boolean
+): () => void {
+    const [outer, destroy] = initStyledRootElements(env, child, parent, withoutTooltipSources);
     return () => {
         destroy();
-        element.remove();
+        outer.remove();
     };
+}
+
+function initStyledRootElements(
+    env: IEnvironment,
+    child: HTMLElement,
+    parent?: HTMLElement | ShadowRoot,
+    withoutTooltipSources?: boolean
+): [element: HTMLElement, destroy: () => void] {
+    const [outer, inner] = _createStyledRootElements();
+    inner.appendChild(child);
+    const removeTheme = _initStyledRootFromInnerOfThreeElements(env, inner);
+    // Classed before attached, so a custom element connects themed; routed after, as one inside the root needs none.
+    parent?.appendChild(outer);
+    const removeRoute = withoutTooltipSources ? undefined : env.addDetachedRoot(outer);
+    if (!removeRoute) {
+        return [outer, removeTheme];
+    }
+    return [
+        outer,
+        () => {
+            removeRoute();
+            removeTheme();
+        },
+    ];
 }
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */

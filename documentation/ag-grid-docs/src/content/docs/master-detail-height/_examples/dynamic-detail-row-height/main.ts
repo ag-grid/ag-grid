@@ -1,8 +1,8 @@
 import type {
+    DetailCellRendererUserParams,
     FirstDataRenderedEvent,
     GridApi,
     GridOptions,
-    IDetailCellRendererParams,
     RowHeightParams,
 } from 'ag-grid-community';
 import {
@@ -64,7 +64,7 @@ const gridOptions: GridOptions = {
         getDetailRowData: (params) => {
             params.successCallback(params.data.callRecords);
         },
-    } as IDetailCellRendererParams<IAccount, ICallRecord>,
+    } as DetailCellRendererUserParams<IAccount, ICallRecord>,
     getRowHeight: (params: RowHeightParams) => {
         if (params.node && params.node.detail) {
             const offset = 80;

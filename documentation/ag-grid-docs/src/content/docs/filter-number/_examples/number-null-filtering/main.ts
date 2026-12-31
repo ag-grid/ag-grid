@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, INumberFilterParams, ValueGetterParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, NumberFilterUserParams, ValueGetterParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -27,7 +27,7 @@ const originalColumnDefs: ColDef[] = [
             includeBlanksInLessThan: false,
             includeBlanksInGreaterThan: false,
             includeBlanksInRange: false,
-        } as INumberFilterParams,
+        } as NumberFilterUserParams,
     },
     {
         headerName: 'Description',

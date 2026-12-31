@@ -7,7 +7,7 @@ globs: ['**/*']
 
 ## Ambiguity and confidence
 
-**NEVER guess:** This is the number one rule; if requirements, facts or details are ambiguous it is much better to admit this and ask for guidance (with context on why the ambiguity where possible) or do more research to ground things out, than to guess with a risk of being wrong.
+Don't guess. If requirements, facts or details are ambiguous, research them. If they're still unclear, stop and ask, saying what is unclear and why. Admitting you don't know is a good outcome, and better than guessing and being wrong.
 
 ## AI Agent Instructions
 
@@ -104,7 +104,7 @@ AG Grid is a sophisticated TypeScript monorepo providing a high-performance data
 
 - **packages/ag-grid-community/**: MIT licensed version - core grid functionality
 - **packages/ag-grid-enterprise/**: Commercial version with advanced features
-- **packages/ag-grid-react/angular/vue3/**: Framework wrappers
+- **packages/ag-grid-react/**, **packages/ag-grid-angular/**, **packages/ag-grid-vue3/**: Framework wrappers
 - **community-modules/locale/**: Internationalization support
 - **community-modules/styles/**: Grid styling and themes
 - **documentation/ag-grid-docs/**: Astro documentation site

@@ -1,4 +1,11 @@
-import type { GridApi, GridOptions, GroupRowValueSetterFunc, IAggFunc, IAggFuncParams } from 'ag-grid-community';
+import type {
+    GridApi,
+    GridOptions,
+    GroupCellRendererUserParams,
+    GroupRowValueSetterFunc,
+    IAggFunc,
+    IAggFuncParams,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -160,7 +167,7 @@ const gridOptions: GridOptions<MetricsRecord> = {
     },
     autoGroupColumnDef: {
         minWidth: 200,
-        cellRendererParams: { suppressCount: true },
+        cellRendererParams: { suppressCount: true } as GroupCellRendererUserParams,
     },
     rowData: getData(),
     groupDefaultExpanded: -1,

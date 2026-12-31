@@ -2,6 +2,7 @@ import type { BeanName } from '../../context/context';
 import type { AgColumn } from '../../entities/agColumn';
 import { _getCellByPosition, _getRowNode } from '../../entities/positionUtils';
 import type { CellFocusClearedEvent, CellFocusedEvent, CommonCellFocusParams } from '../../events';
+import { isHeaderPosition } from '../../headerRendering/headerUtils';
 import type { Column } from '../../interfaces/iColumn';
 import type { EditValue } from '../../interfaces/iEditModelService';
 import type { EditPosition, EditRowPosition, StartEditWithPositionParams } from '../../interfaces/iEditService';
@@ -10,7 +11,7 @@ import type { CellCtrl } from '../../rendering/cell/cellCtrl';
 import { _getColId } from '../utils/controllers';
 import type { EditorValidationCache } from '../utils/editors';
 import { _setupEditor } from '../utils/editors';
-import type { EditValidationAction, EditValidationResult } from './baseEditStrategy';
+import type { EditTabResult, EditValidationAction, EditValidationResult } from './baseEditStrategy';
 import { BaseEditStrategy } from './baseEditStrategy';
 
 export class SingleCellEditStrategy extends BaseEditStrategy {
@@ -153,7 +154,6 @@ export class SingleCellEditStrategy extends BaseEditStrategy {
         super.onCellFocusChanged(event);
     }
 
-    // returns null if no navigation should be performed
     public override moveToNextEditingCell(
         prevCell: CellCtrl,
         backwards: boolean,
@@ -161,7 +161,7 @@ export class SingleCellEditStrategy extends BaseEditStrategy {
         source: 'api' | 'ui' = 'ui',
         preventNavigation = false,
         validationCache?: EditorValidationCache
-    ): boolean | null {
+    ): EditTabResult {
         const focusedCell = this.beans.focusSvc.getFocusedCell();
         if (focusedCell) {
             // When we're tabbing into a virtualised column in an async setting,
@@ -173,17 +173,6 @@ export class SingleCellEditStrategy extends BaseEditStrategy {
         }
 
         const prevPos = prevCell.cellPosition;
-
-        // find the next cell to start editing
-        let nextCell: CellCtrl | false | undefined;
-
-        const shouldSuspend = this.beans.gos.get('editType') === 'fullRow';
-
-        if (shouldSuspend) {
-            // fineNextCell in fullRow mode causes CellComps to initialise editors, this is
-            // undesirable so we suspend the model while we find the next cell.
-            this.model.suspend(true);
-        }
 
         if (!preventNavigation) {
             // before we stop editing, we need to focus the cell element
@@ -201,28 +190,12 @@ export class SingleCellEditStrategy extends BaseEditStrategy {
             );
         }
 
-        try {
-            nextCell = this.beans.navigation?.findNextCellToFocusOn(prevPos, {
-                backwards,
-                startEditing: true,
-                // Default behaviour for fullRow is skip to the next cell,
-                // editable or not. FullRow editing might have some editable
-                // and some not editable cells in the row.
-                // More complex logic needed to skip to the
-                // next FullRow editable cell,
-                // skipToNextEditableCell: false,
-            }) as CellCtrl | false;
-        } finally {
-            if (shouldSuspend) {
-                this.model.suspend(false);
-            }
+        const nextCell = this.beans.navigation?.findNextCellToFocusOn(prevPos, { backwards, startEditing: true });
+        if (typeof nextCell === 'boolean') {
+            return nextCell ? true : null;
         }
-
-        if (nextCell === false) {
-            return null;
-        }
-        if (nextCell == null) {
-            return false;
+        if (nextCell == null || isHeaderPosition(nextCell)) {
+            return nextCell ?? false;
         }
 
         const nextPos = nextCell.cellPosition;

@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 import { EditorPanel } from './EditorPanel';
 import { GridPreview } from './GridPreview';
 import { PresetSelector } from './PresetSelector';
+import { useGridBaseTheme } from './baseTheme';
 import { renderChartThemeCode, useChartTheme } from './chartTheme';
 import { validateGridThemeCode } from './gridThemeImport';
 
@@ -16,9 +17,10 @@ export const RootContainer = () => {
     const renderedTheme = useRenderedTheme();
     const renderedThemeInfo = useRenderedThemeInfo();
     const chartTheme = useChartTheme();
+    const baseTheme = useGridBaseTheme();
     const exportCode = useMemo(
-        () => `${renderThemeCodeSample(renderedThemeInfo)}\n${renderChartThemeCode(chartTheme)}`,
-        [renderedThemeInfo, chartTheme]
+        () => `${renderThemeCodeSample(renderedThemeInfo, baseTheme.code)}\n${renderChartThemeCode(chartTheme)}`,
+        [renderedThemeInfo, baseTheme, chartTheme]
     );
 
     return (

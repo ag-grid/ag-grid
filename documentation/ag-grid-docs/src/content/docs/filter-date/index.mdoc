@@ -29,7 +29,7 @@ const gridOptions = {
             filter: 'agDateColumnFilter',
             filterParams: {
                 // pass in additional parameters to the Date Filter
-            },
+            } as DateFilterUserParams,
         },
     ],
 }
@@ -37,9 +37,9 @@ const gridOptions = {
 
 ## Date Filter Parameters
 
-Date Filters are configured through the `filterParams` attribute of the column definition (`IDateFilterParams` interface):
+Date Filters are configured through the `filterParams` attribute of the column definition (`DateFilterUserParams` interface):
 
-{% interfaceDocumentation interfaceName="IDateFilterParams" overrideSrc="filter-date/date-filter-params.json" config={"description":"", "sortAlphabetically":true} /%}
+{% interfaceDocumentation interfaceName="DateFilterUserParams" overrideSrc="filter-date/date-filter-params.json" config={"description":"", "sortAlphabetically":true} /%}
 
 ## Date Range
 
@@ -69,7 +69,7 @@ If you are not using Cell Data Types (and the cell value is not a `Date` object,
 
 A `comparator` set here also decides the column's comparisons in the [Advanced Filter](./filter-advanced-columns/#filter-parameters), under the Client-Side Row Model.
 
-{% interfaceDocumentation interfaceName="IDateFilterParams" names=["comparator"] config={"description":"", "overrideBottomMargin":"1rem"} /%}
+{% interfaceDocumentation interfaceName="DateFilterUserParams" names=["comparator"] config={"description":"", "overrideBottomMargin":"1rem"} /%}
 
 The `comparator` function takes two parameters. The first parameter is a JavaScript `Date` object for the selected date in the filter (with the time set to midnight). The second parameter is the current value of the cell in the row being evaluated. The function must return:
 
@@ -114,7 +114,7 @@ const gridOptions = {
                     }
                     return 0;
                 }
-            }
+            } as DateFilterUserParams
         }
     ]
 }
@@ -173,6 +173,14 @@ const dateEquals04OrEquals08 = {
     ]
 };
 ```
+
+### Daylight Saving Time
+
+When the column includes a time (for example `cellDataType: 'dateTime'`), model values are in the format `'YYYY-MM-DD hh:mm:ss'` with no UTC offset, and are read as the browser's local time.
+
+When the clocks go back, a local time happens twice. The Date Filter reads the model time as its first occurrence, and compares `Date` cell values as instants, so the second occurrence is an hour later. For example, in London an `equals` filter of `'2020-10-25 01:30:00'` passes a cell at 01:30 BST but not one at 01:30 GMT. A `dateTimeString` value has no offset either, so it is always read as the first occurrence.
+
+To match both occurrences, provide a [comparator](#filter-comparator) that compares the local date and time parts of the values.
 
 ## Filter Options
 
@@ -238,7 +246,7 @@ const columnDefs: ColDef[] = [
         // ... All other preset ranges
       ],
       // Other filter settings...
-    },
+    } as DateFilterUserParams,
   },
 ];
 ```
@@ -325,8 +333,8 @@ Applying the Date Filter is described in more detail in the following sections:
 
 If the row data contains blanks (i.e. `null`, `undefined`, or an empty or whitespace-only string), by default the row won't be included in filter results. To change this, use the filter params `includeBlanksInEquals`, `includeBlanksInNotEqual`, `includeBlanksInLessThan`, `includeBlanksInGreaterThan` and `includeBlanksInRange`. For example, the code snippet below configures a filter to include `null` for equals, but not for less than, greater than or in range (between):
 
-```js
-const filterParams = {
+```ts
+const filterParams: DateFilterUserParams = {
     includeBlanksInEquals: true,
     includeBlanksInNotEqual: false,
     includeBlanksInLessThan: false,

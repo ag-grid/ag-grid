@@ -1,6 +1,12 @@
 import { RefPlaceholder, _removeFromParent } from 'ag-stack';
 
-import type { AgComponentSelectorType, AgSelectParams, BeanCollection, ListOption } from 'ag-grid-community';
+import type {
+    AgComponentSelectorType,
+    AgSelectParams,
+    BeanCollection,
+    ElementParams,
+    ListOption,
+} from 'ag-grid-community';
 import { AgSelectSelector, Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -15,6 +21,17 @@ import type { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
 import { FontPanel } from '../fontPanel';
 
 type SeriesItemType = 'positive' | 'negative';
+
+const SeriesItemsPanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        {
+            tag: 'ag-group-component',
+            ref: 'seriesItemsGroup',
+            children: [{ tag: 'ag-select', ref: 'seriesItemSelect' }],
+        },
+    ],
+};
 
 export class SeriesItemsPanel extends Component {
     private readonly seriesItemsGroup: GroupComponent = RefPlaceholder;
@@ -39,18 +56,10 @@ export class SeriesItemsPanel extends Component {
             suppressOpenCloseIcons: true,
             suppressEnabledCheckbox: true,
         };
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="seriesItemsGroup">
-                <ag-select data-ref="seriesItemSelect"></ag-select>
-            </ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector, AgSelectSelector],
-            {
-                seriesItemsGroup: seriesItemsGroupParams,
-                seriesItemSelect: this.getSeriesItemsParams(),
-            }
-        );
+        this.setTemplate(SeriesItemsPanelElement, [AgGroupComponentSelector, AgSelectSelector], {
+            seriesItemsGroup: seriesItemsGroupParams,
+            seriesItemSelect: this.getSeriesItemsParams(),
+        });
 
         this.initSeriesControls();
     }

@@ -99,7 +99,11 @@ export async function transitionJiraIssue(issue, transitionId) {
     const url = `${JIRA_API_URL}/issue/${issue.key}/transitions`;
     try {
         await commonFetch(url, { method: 'POST', body: JSON.stringify({ transition: { id: transitionId } }) });
-        await updateJiraIssue(issue.key, { fields: { assignee: { accountId: issue.fields.assignee.accountId } } });
+        // Transitioning can clear the assignee, so it is set back afterwards
+        const accountId = issue.fields.assignee?.accountId;
+        if (accountId) {
+            await updateJiraIssue(issue.key, { fields: { assignee: { accountId } } });
+        }
         console.log(`Issue ${issue.key} transitioned successfully`);
     } catch (error) {
         console.error('Error transitioning issue:', error.message);
@@ -167,6 +171,16 @@ export async function addJiraComment(issueKey, body) {
         console.error('Error adding comment:', error.message);
         throw error;
     }
+}
+
+export async function getCurrentJiraUser() {
+    const user = await commonFetch(`${JIRA_API_URL}/myself`, { method: 'GET' });
+    return user.accountId;
+}
+
+export async function unwatchJiraIssue(issueKey, accountId) {
+    const url = `https://ag-grid.atlassian.net/rest/api/3/issue/${issueKey}/watchers?accountId=${accountId}`;
+    await commonFetch(url, { method: 'DELETE' });
 }
 
 export function jiraLink(text, url) {

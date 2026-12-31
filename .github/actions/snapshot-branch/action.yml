@@ -62,9 +62,12 @@ runs:
                   git pull origin "${{inputs.branch}}" --rebase --autostash
               done
 
-        - name: Fail PR checks if updates needed
-          if: steps.stash-snapshot-changes.outputs.updates == 'true' && github.head_ref
+        - name: Fail if snapshot updates needed
+          if: steps.stash-snapshot-changes.outputs.updates == 'true'
           shell: bash
+          env:
+              SNAPSHOT_BRANCH: ${{ inputs.branch }}
+              SNAPSHOT_TYPE: ${{ inputs.type }}
           run: |
-              echo "Snapshots need to be updated, failing test execution."
+              echo "::error title=Snapshots differ::${SNAPSHOT_TYPE} images differ from the committed ones. If the change is expected, commit the updated images from ${SNAPSHOT_BRANCH}: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commits/${SNAPSHOT_BRANCH}"
               exit 1

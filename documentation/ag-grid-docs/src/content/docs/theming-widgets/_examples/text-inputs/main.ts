@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, NumberCellEditorUserParams } from 'ag-grid-community';
 import { ModuleRegistry, createGrid, enableDevValidations, themeQuartz } from 'ag-grid-community';
 import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
@@ -25,7 +25,7 @@ const myTheme = themeQuartz.withParams({
 
 const columnDefs: ColDef[] = [
     { field: 'athlete', minWidth: 170 },
-    { field: 'age', headerName: 'Age (< 20)', cellEditorParams: { max: 20 } },
+    { field: 'age', headerName: 'Age (< 20)', cellEditorParams: { max: 20 } as NumberCellEditorUserParams },
     { field: 'country' },
     { field: 'year' },
     { field: 'date' },

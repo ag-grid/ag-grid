@@ -6,9 +6,9 @@
     flex-direction: column;
     align-items: center;
     // margin: $spacing-size-8 0px 0px 0px; Margin for title
-    background: linear-gradient(transparent, rgba(14, 68, 145, 0.05));
+    background: linear-gradient(transparent, color-mix(in srgb, var(--color-brand-500) 5%, transparent));
     #{$selector-darkmode} & {
-        background: linear-gradient(transparent, rgba(255, 255, 255, 0.05));
+        background: linear-gradient(transparent, color-mix(in srgb, var(--color-white) 5%, transparent));
     }
 
     p {

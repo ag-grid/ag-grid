@@ -10,7 +10,7 @@ export default (props: CustomCellRendererProps) => {
 
     return (
         <div className="mood-renderer">
-            <img width="20px" src={mood} />
+            <img width="20px" src={mood} alt={props.value === 'Happy' ? 'Happy' : 'Sad'} />
         </div>
     );
 };

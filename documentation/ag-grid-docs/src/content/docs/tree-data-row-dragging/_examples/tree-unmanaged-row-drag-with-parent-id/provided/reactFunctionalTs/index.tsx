@@ -3,7 +3,13 @@
 import React, { StrictMode, useCallback, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { ClientSideRowModelModule, RowApiModule, RowDragModule, enableDevValidations } from 'ag-grid-community';
+import {
+    ClientSideRowModelModule,
+    type GroupCellRendererUserParams,
+    RowApiModule,
+    RowDragModule,
+    enableDevValidations,
+} from 'ag-grid-community';
 import type {
     GridOptions,
     RowDragEndEvent,
@@ -51,7 +57,7 @@ const STATIC_GRID_OPTIONS: GridOptions<IFile> = {
         field: 'name',
         headerName: 'Files',
         minWidth: 400,
-        cellRendererParams: { suppressCount: true },
+        cellRendererParams: { suppressCount: true } as GroupCellRendererUserParams,
     },
     treeData: true,
     getRowId: (params) => params.data.id,

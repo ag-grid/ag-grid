@@ -1129,6 +1129,45 @@ describe('Cell editing validation + batch editing', () => {
         });
     });
 
+    test.each(['singleCell', 'fullRow'] as const)(
+        '%s revert: Shift+Tab to a custom header keeps the previous pending value after an invalid edit',
+        async (editType) => {
+            const rowData = makeRowData();
+            const api = await gridsManager.createGridAndWait('validation-batch-tab', {
+                columnDefs,
+                rowData,
+                defaultColDef: { editable: true },
+                editType,
+                invalidEditValueMode: 'revert',
+                tabToNextCell: ({ previousCellPosition }) => ({ ...previousCellPosition, rowIndex: -1 }),
+            });
+            const grid = getGridElement(api) as HTMLElement;
+            const ageCell = await waitFor(() => cell(api, 0, 'age'));
+            const user = userEvent.setup();
+
+            api.startBatchEdit();
+            await user.dblClick(ageCell);
+            await user.clear(await waitForInput(grid, ageCell));
+            await user.keyboard('50{Enter}');
+            expect(api.getCellValue({ rowNode: api.getRowNode('0')!, colKey: 'age', from: 'batch' })).toBe(50);
+
+            await user.dblClick(ageCell);
+            if (editType === 'fullRow') {
+                await user.clear(await waitForInput(grid, cell(api, 0, 'athlete')));
+                await user.keyboard('Amy');
+            }
+            await user.clear(await waitForInput(grid, ageCell));
+            await user.keyboard('999');
+            await user.tab({ shift: true });
+
+            expect(document.activeElement?.closest('.ag-header-cell')?.getAttribute('col-id')).toBe('age');
+            expect(editorCount(api)).toBe(0);
+            api.commitBatchEdit();
+            expect(rowData[0].age).toBe(50);
+            expect(rowData[0].athlete).toBe(editType === 'fullRow' ? 'Amy' : 'Alice');
+        }
+    );
+
     test('singleCell revert: per-cell Escape reverts to previous pending value, other cell stays', async () => {
         const rowData = makeRowData();
         const api = await gridsManager.createGridAndWait('validation-batch-escape', {

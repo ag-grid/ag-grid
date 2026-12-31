@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions, MenuToolbarItemUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ColumnAutoSizeModule,
@@ -65,7 +65,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                 tooltip: 'Export as CSV, Excel or PDF',
                 toolbarItemParams: {
                     menuItems: ['csvExport', 'excelExport', 'pdfExport'],
-                },
+                } as MenuToolbarItemUserParams,
             },
         ],
     },

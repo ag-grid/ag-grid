@@ -1,7 +1,7 @@
 import type {
+    DetailCellRendererUserParams,
     GridApi,
     GridOptions,
-    IDetailCellRendererParams,
     IServerSideDatasource,
     IServerSideGetRowsRequest,
 } from 'ag-grid-community';
@@ -67,7 +67,7 @@ const gridOptions: GridOptions = {
             // supply details records to detail cell renderer (i.e. detail grid)
             params.successCallback(params.data.callRecords);
         },
-    } as IDetailCellRendererParams<IAccount, ICallRecord>,
+    } as DetailCellRendererUserParams<IAccount, ICallRecord>,
     // expand the first master row once the server has returned it
     isServerSideGroupOpenByDefault: (params) => params.rowNode.id === '0',
 };

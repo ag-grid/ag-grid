@@ -1,4 +1,10 @@
-import type { GridApi, GridOptions, ISetFilterParams, KeyCreatorParams, ValueFormatterParams } from 'ag-grid-community';
+import type {
+    GridApi,
+    GridOptions,
+    KeyCreatorParams,
+    SetFilterUserParams,
+    ValueFormatterParams,
+} from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -45,7 +51,7 @@ const gridOptions: GridOptions = {
                 treeList: true,
                 treeListFormatter: treeListFormatter,
                 valueFormatter: dateFloatingFilterValueFormatter,
-            } as ISetFilterParams<any, Date>,
+            } as SetFilterUserParams<any, Date>,
         },
         {
             field: 'gold',
@@ -63,7 +69,7 @@ const gridOptions: GridOptions = {
             treeList: true,
             keyCreator: (params: KeyCreatorParams) => (params.value ? params.value.join('#') : null),
             treeListFormatter: groupTreeListFormatter,
-        } as ISetFilterParams,
+        } as SetFilterUserParams,
         minWidth: 200,
     },
 };

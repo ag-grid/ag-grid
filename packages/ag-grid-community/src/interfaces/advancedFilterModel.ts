@@ -93,7 +93,7 @@ export interface DateAdvancedFilterModel {
     colId: string;
     /** The filter option that is being applied. */
     type: DateAdvancedFilterModelType | CustomFilterOptionKey;
-    /** The value to filter on. This is in format `YYYY-MM-DD`. */
+    /** The value to filter on. This is in format `YYYY-MM-DD`, or `YYYY-MM-DDTHH:mm:ss` when it has a time. */
     filter?: string;
     /** The second value to filter on, where the filter option takes two. */
     filterTo?: string;
@@ -106,7 +106,7 @@ export interface DateStringAdvancedFilterModel {
     colId: string;
     /** The filter option that is being applied. */
     type: DateAdvancedFilterModelType | CustomFilterOptionKey;
-    /** The value to filter on. This is in format `YYYY-MM-DD`. */
+    /** The value to filter on. This is in format `YYYY-MM-DD`, or `YYYY-MM-DDTHH:mm:ss` when it has a time. */
     filter?: string;
     /** The second value to filter on, where the filter option takes two. */
     filterTo?: string;

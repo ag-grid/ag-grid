@@ -91,7 +91,7 @@
 }
 
 .swimlaneHeader {
-    background-color: color-mix(in srgb, white, #181d1f 2%);
+    background-color: color-mix(in srgb, var(--color-white), var(--color-gray-800) 2%);
     display: flex;
     flex-direction: column;
     padding: $spacing-size-4;

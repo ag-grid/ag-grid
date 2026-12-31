@@ -23,7 +23,7 @@ const gridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 applyMiniFilterWhileTyping: true,
-            },
+            } as SetFilterUserParams,
         }
     ]
 }
@@ -64,7 +64,7 @@ const gridOptions = {
                         .replace(/[ýÿ]/g, 'y')
                         .replace(/\W/g, '');
                 }
-            }
+            } as SetFilterUserParams
         }
     ]
 }
@@ -96,7 +96,7 @@ const gridOptions = {
             filterParams: {
                 caseSensitive: true,
                 miniFilterCaseSensitive: true
-            }
+            } as SetFilterUserParams
         }
     ]
 }
@@ -137,7 +137,7 @@ const gridOptions = {
             filter: 'agSetColumnFilter',
             filterParams: {
                 suppressMiniFilter: true,
-            },
+            } as SetFilterUserParams,
         }
     ]
 }

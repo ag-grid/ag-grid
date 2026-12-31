@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, IDateFilterParams, IRowNode } from 'ag-grid-community';
+import type { ColDef, DateFilterUserParams, GridApi, GridOptions, IRowNode } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     DateFilterModule,
@@ -26,7 +26,7 @@ ModuleRegistry.registerModules([
     DateFilterModule,
 ]);
 
-const dateFilterParams: IDateFilterParams = {
+const dateFilterParams: DateFilterUserParams = {
     comparator: (filterLocalDateAtMidnight: Date, cellValue: string) => {
         const cellDate = asDate(cellValue);
 

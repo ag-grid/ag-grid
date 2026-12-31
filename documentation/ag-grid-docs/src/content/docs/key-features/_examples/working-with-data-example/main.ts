@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions, SelectCellEditorUserParams } from 'ag-grid-community';
 import { AllCommunityModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 
 if (process.env.NODE_ENV !== 'production') {
@@ -54,7 +54,7 @@ const gridOptions: GridOptions = {
             cellEditor: 'agSelectCellEditor',
             cellEditorParams: {
                 values: ['Tesla', 'Ford', 'Toyota', 'Mercedes', 'Fiat', 'Nissan', 'Vauxhall', 'Volvo', 'Jaguar'],
-            },
+            } as SelectCellEditorUserParams,
         },
         { field: 'model' },
         { field: 'price', filter: 'agNumberColumnFilter' },

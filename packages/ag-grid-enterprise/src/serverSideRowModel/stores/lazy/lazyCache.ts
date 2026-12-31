@@ -283,14 +283,6 @@ export class LazyCache extends BeanStub {
     }
 
     /**
-     * @param index The row index relative to this store
-     * @returns A rowNode at the given store index
-     */
-    public getRowByStoreIndex(index: number) {
-        return this.nodeMap.getBy('index', index)?.node;
-    }
-
-    /**
      * Given a number of rows, skips through the given sequence & row top reference (using default row height)
      * @param numberOfRowsToSkip number of rows to skip over in the given sequence
      * @param displayIndexSeq the sequence in which to skip

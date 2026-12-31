@@ -1,4 +1,4 @@
-import type { ColDef, ColGroupDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { ColDef, ColGroupDef, FiltersToolPanelUserParams, GridApi, GridOptions } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -110,7 +110,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                     suppressFilterSearch: false,
                     // prevents custom layout changing when columns are reordered in the grid
                     suppressSyncLayoutWithGrid: true,
-                },
+                } as FiltersToolPanelUserParams,
             },
         ],
         defaultToolPanel: 'filters',

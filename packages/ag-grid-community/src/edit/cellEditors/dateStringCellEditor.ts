@@ -143,17 +143,16 @@ class DateStringCellEditorInput implements CellEditorInput<string, IDateStringCe
         return errors.length ? errors : null;
     }
 
+    // A column whose data type is not dateString/dateTimeString has no date parser or formatter.
     private parseDate(value: string | undefined): Date | undefined {
-        const dataTypeSvc = this.getDataTypeService();
-        return dataTypeSvc
-            ? dataTypeSvc.getDateParserFunction(this.params.column as AgColumn)(value)
-            : (_parseDateTimeFromString(value) ?? undefined);
+        const dateParser = this.getDataTypeService()?.getDateParserFunction(this.params.column as AgColumn);
+        return dateParser ? dateParser(value) : (_parseDateTimeFromString(value) ?? undefined);
     }
 
     private formatDate(value: Date | undefined): string | undefined {
-        const dataTypeSvc = this.getDataTypeService();
-        return dataTypeSvc
-            ? dataTypeSvc.getDateFormatterFunction(this.params.column as AgColumn)(value)
+        const dateFormatter = this.getDataTypeService()?.getDateFormatterFunction(this.params.column as AgColumn);
+        return dateFormatter
+            ? dateFormatter(value)
             : (_serialiseDate(value ?? null, this.includeTime ?? false) ?? undefined);
     }
 }

@@ -23,13 +23,23 @@ describe('column filter popup resize', () => {
         dx: number;
         /** Resizer to drag; defaults to the horizontal edge for the direction. */
         side?: 'bottomRight' | 'bottomLeft';
+        /** Computed min-width of `.ag-menu`; WebKit reports `auto` unless an application sets one. */
+        menuMinWidth?: string;
     }
 
     const GRID_WIDTH = 700;
 
     /** Opens the filter, drags its horizontal resizer by `dx` and returns the popup's inline width. */
-    const resizeFilterPopup = async ({ gridLeft, popupX, popupWidth, enableRtl, dx, side }: ResizeCase) => {
-        // Mimics theme CSS happy-dom lacks: `.ag-menu` is the positioned popup; min-width would be NaN.
+    const resizeFilterPopup = async ({
+        gridLeft,
+        popupX,
+        popupWidth,
+        enableRtl,
+        dx,
+        side,
+        menuMinWidth = 'auto',
+    }: ResizeCase) => {
+        // Mimics theme CSS happy-dom lacks: `.ag-menu` is the positioned popup, and WebKit reports its min sizes as `auto`.
         const originalGetComputedStyle = window.getComputedStyle;
         vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
             const style = originalGetComputedStyle(el, pseudo);
@@ -37,7 +47,7 @@ describe('column filter popup resize', () => {
                 return style;
             }
             const overrides: Record<string, string> = el.classList.contains('ag-menu')
-                ? { position: 'absolute', minWidth: '180px' }
+                ? { position: 'absolute', minWidth: menuMinWidth, minHeight: 'auto' }
                 : { position: 'static' };
             return new Proxy(style, {
                 get: (target, prop) => {
@@ -133,6 +143,11 @@ describe('column filter popup resize', () => {
         [
             'shrinks from the left edge in RTL when the grid is offset',
             { gridLeft: 416, popupX: 300, popupWidth: 300, enableRtl: true, dx: 50 },
+            '250px',
+        ],
+        [
+            'stops shrinking at a min-width the application sets on the popup',
+            { gridLeft: 0, popupX: 300, popupWidth: 300, enableRtl: false, dx: -150, menuMinWidth: '250px' },
             '250px',
         ],
     ])('%s', async (_name, resizeCase, expectedWidth) => {

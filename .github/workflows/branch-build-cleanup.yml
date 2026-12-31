@@ -36,7 +36,9 @@ jobs:
               with:
                   fetch-depth: 1
                   persist-credentials: false
-                  sparse-checkout: external/ag-shared/github/actions/branch-build-cleanup
+                  sparse-checkout: |
+                      external/ag-shared/github/actions/branch-build-cleanup
+                      external/ag-shared/github/actions/branch-build-lib
 
             - name: Delete branch build
               uses: ./external/ag-shared/github/actions/branch-build-cleanup

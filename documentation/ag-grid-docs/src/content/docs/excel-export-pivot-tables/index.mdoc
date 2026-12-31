@@ -1,0 +1,110 @@
+---
+title: "Excel Export - Pivot Tables"
+description: "Export an AG Grid pivot as an editable Excel PivotTable with a local source table."
+enterprise: true
+---
+
+By default, Excel export saves a static snapshot of the [pivoted grid](./pivoting/). Set `exportAsExcelPivotTable: true` to export a native Excel PivotTable instead.
+
+The workbook has two sheets. The first holds the PivotTable, which keeps the grid's row groups, pivot columns, values and totals. The second holds the [source table](./excel-export-tables/) of underlying records that the PivotTable reads from. In Excel, users can drag fields to rearrange the report, edit the source records and refresh the PivotTable to recalculate it.
+
+## Exporting a Pivot Table
+
+Turn on [pivot mode](./pivoting/) with a value column and at least one row group or pivot column.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    defaultExcelExportParams: {
+        sheetName: 'Medals',
+        exportAsExcelPivotTable: true,
+    },
+};
+```
+
+In the example below:
+
+- **Export PivotTable** (`exportAsExcelPivotTable: true`) downloads the PivotTable on **Medals** and its source records on **Data**. Change a value on **Data** and refresh **Medals** to recalculate it. The source records include every key, even from hidden grouping columns.
+- **Export Snapshot** (default) downloads the pivoted grid as it appears, with totals only.
+
+{% gridExampleRunner title="Export a PivotTable or Snapshot" name="native-pivot-table" exampleHeight=340 /%}
+
+## Customising the Report
+
+Pass an object to customise the report. Here, `'match'` keeps the grid's totals column and `showColumnGrandTotals: true` adds a totals row in Excel only.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    pivotRowTotals: 'after',
+    defaultExcelExportParams: {
+        sheetName: 'Medals',
+        exportAsExcelTable: { name: 'Results' },
+        exportAsExcelPivotTable: {
+            name: 'MedalsByCountry',
+            sourceSheetName: 'Entries',
+            layout: 'tabular',
+            showRowGrandTotals: 'match',
+            showColumnGrandTotals: true,
+        },
+    },
+};
+```
+
+{% gridExampleRunner title="Customise the PivotTable and Totals" name="custom-pivot-table" exampleHeight=310 /%}
+
+## Source Table Columns
+
+Use `columnKeys` to add or reorder the columns in the source table. Include all original columns used by the report. In Excel, drag **Sport** into **Rows** to break down medals by sport.
+
+```{% frameworkTransform=true %}
+const gridOptions = {
+    defaultExcelExportParams: {
+        sheetName: 'Medals',
+        exportAsExcelPivotTable: true,
+        columnKeys: ['sport', 'country', 'year', 'gold'],
+    },
+};
+```
+
+{% gridExampleRunner title="Choose the Source Columns" name="pivot-source-data" exampleHeight=310 /%}
+
+## Show Values As
+
+[Show Values As](./aggregation-show-values-as/) percentages are exported to Excel. The mode active when you export is used, however it was set. Excel calculates the percentages in the PivotTable, and the original values stay on **Data**.
+
+In the example below, choose a mode, then select **Export PivotTable**. The percentages in Excel match the grid.
+
+{% gridExampleRunner title="Export Show Values As" name="pivot-show-values-as" exampleHeight=420 /%}
+
+## Styles and Images
+
+Cell styles and images from the grid carry over to both sheets. Use `cellClass` and `cellClassRules` with [Excel styles](./excel-export-styles/), and `addImageToCell` as described in [Excel Export - Images](./excel-export-images/).
+
+In the example below:
+
+- Every sale is formatted as currency, and sales below $50 are highlighted. The rule runs against each cell's own value, so $40 and $35 are highlighted on **Data**, but their $75 total on **Sales** is not.
+- Each country has a flag on both sheets. Images stay anchored to cells, so rearranging the PivotTable can separate flags from labels.
+
+{% gridExampleRunner title="Export Styles and Flags on Both Sheets" name="pivot-styles-images" exampleHeight=340 /%}
+
+## Requirements and Restrictions
+
+- **Row data:** The grid must hold all its rows client-side. Server-side, infinite and tree data grids are not supported.
+- **Data:** Filters must apply before aggregation and restrict both records and totals. Use `exportedRows: 'all'` to include filtered-out records. Use `columnKeys` instead of `allColumns`.
+- **Aggregations:** Use Sum, Average, Min, Max or Count. Count includes blanks. If some intersections have no records, Excel cannot show zero for Count and blanks for other measures.
+- **Show Values As:** Excel applies one calculation to a whole value field, so every pivot column of a value column must use the same mode. A column set to a different mode, such as one changed from its column menu, stops the export. Set `transformValues: false` to export raw aggregates instead.
+- **Pivot fields:** Keep all generated groups and measures. Captions must be unique within a field and consistent across parents.
+- **Formatting:** Excel cannot re-run JavaScript rules or getters on refresh. Shared number formats apply to the field; mixed formats stay on individual cells. For custom `valueFormatter` functions, use `useValueFormatterForExport: false` and an Excel `numberFormat` only if recipients may see the raw values.
+- **Images:** `addImageToCell` counts rows from 1 on each sheet and cannot replace cell values.
+- **Multiple sheets:** Use `exportDataAsExcel()` or `getDataAsExcel()`. The [multiple sheet API](./excel-export-multiple-sheets/) only supports snapshots.
+
+Unsupported exports warn and produce no file. Set `fallback: 'snapshot'` for unsupported row data, conflicting captions or unsupported calculations, layouts or data types. Fallback is disabled for incomplete data, `columnKeys`, `onlySelected` and `onlySelectedAllPages`.
+
+## API Reference
+
+### ExcelExportParams
+
+{% interfaceDocumentation interfaceName="ExcelExportParams" names=["exportAsExcelPivotTable"] /%}
+
+### ExcelPivotTableConfig
+
+{% interfaceDocumentation interfaceName="ExcelPivotTableConfig" /%}

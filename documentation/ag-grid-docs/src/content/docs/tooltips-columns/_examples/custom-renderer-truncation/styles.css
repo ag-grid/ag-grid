@@ -1,0 +1,20 @@
+.product {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.product-code {
+    flex: none;
+    padding-inline: 6px;
+    border: 1px solid var(--ag-border-color);
+    border-radius: 4px;
+    font-size: 0.875em;
+    line-height: 1.5;
+}
+
+.product-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}

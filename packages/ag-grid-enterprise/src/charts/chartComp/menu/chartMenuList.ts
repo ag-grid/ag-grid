@@ -4,6 +4,7 @@ import type {
     BeanCollection,
     ContainerType,
     DefaultChartMenuItem,
+    ElementParams,
     IAfterGuiAttachedParams,
     IconName,
     MenuItemDef,
@@ -217,6 +218,13 @@ export class ChartMenuListFactory extends BeanStub implements NamedBean {
     }
 }
 
+const ChartMenuListElement: ElementParams = {
+    tag: 'div',
+    ref: 'eChartsMenu',
+    cls: 'ag-menu ag-chart-menu-popup',
+    role: 'presentation',
+};
+
 class ChartMenuList extends Component {
     private readonly eChartsMenu: HTMLElement = RefPlaceholder;
 
@@ -224,9 +232,7 @@ class ChartMenuList extends Component {
     private mainMenuList: MenuList;
 
     constructor(private readonly menuItems: MenuItemDef[]) {
-        super(/* html */ `
-            <div data-ref="eChartsMenu" role="presentation" class="ag-menu ag-chart-menu-popup"></div>
-        `);
+        super(ChartMenuListElement);
     }
 
     public postConstruct(): void {

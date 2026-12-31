@@ -131,6 +131,14 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
 
     public onVirtualColumnsChanged(): void {}
 
+    public onGroupColRedefined(column: AgColumn | null): void {
+        const { rowCtrl, tooltips } = this;
+        const rowNode = rowCtrl.rowNode;
+        if (tooltips && rowNode.rowGroupColumn === column && rowCtrl.getRowType() === 'FullWidthGroup') {
+            tooltips.followGroupColRedefined(rowNode);
+        }
+    }
+
     public onSpannedCellsUpdated(): void {}
 
     public createFullWidthCompDetails(eRow: HTMLElement, pinned: ColumnPinnedSide, adopt = false): UserCompDetails {
@@ -156,6 +164,11 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
                 gos.assertModuleRegistered('Tooltip', 3);
                 if (rendererClaim) {
                     tooltips!.setRendererTooltip(eRow, rowNode, value, shouldDisplayTooltip, rendererClaim);
+                }
+            },
+            setTooltipTruncationCheck: (isTruncated) => {
+                if (rendererClaim) {
+                    tooltips!.setTruncationCheck(eRow, isTruncated, rendererClaim);
                 }
             },
         } as WithoutGridCommon<ICellRendererParams>);
@@ -191,7 +204,11 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
 
     /** Lazily created so a grid without the Tooltip module never instantiates tooltip state. */
     private getTooltips(): FullWidthRowTooltips | undefined {
-        return (this.tooltips ??= this.beans.tooltipSvc?.createFullWidthRowTooltips(this.rowCtrl));
+        const tooltipSourceSvc = this.beans.tooltipSourceSvc;
+        if (!this.tooltips && tooltipSourceSvc) {
+            this.tooltips = this.createBean(tooltipSourceSvc.createFullWidthRowTooltips(this.rowCtrl));
+        }
+        return this.tooltips;
     }
 
     private addFullWidthRowDragging(
@@ -519,7 +536,7 @@ export class FullWidthRowFeature extends BeanStub implements IRowModeFeature {
     }
 
     public override destroy(): void {
-        this.tooltips = this.destroyBean(this.tooltips, this.beans.context);
+        this.tooltips = this.destroyBean(this.tooltips);
         this.notesFeature?.destroy();
         this.notesFeature = undefined;
         super.destroy();

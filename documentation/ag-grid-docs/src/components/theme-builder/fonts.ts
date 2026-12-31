@@ -36,6 +36,11 @@ export const GRID_FONT_FAMILY_OPTIONS: FontFamilyOption[] = [
         value: { googleFont: 'Roboto' },
     },
     {
+        // Opal's default font, which the menu would otherwise show as unset.
+        label: 'Atkinson Hyperlegible Next',
+        value: { googleFont: 'Atkinson Hyperlegible Next' },
+    },
+    {
         label: 'Inclusive Sans',
         value: { googleFont: 'Inclusive Sans' },
     },

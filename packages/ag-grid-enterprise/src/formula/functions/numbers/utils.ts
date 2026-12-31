@@ -4,12 +4,27 @@ import { FormulaError } from '../../ast/utils';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
+/** Days since 1970-01-01 of the date's local calendar date and time of day, so whole days stay whole across DST. */
 function daysFromDate(d: Date): number {
-    return d.getTime() / MS_PER_DAY;
+    // Setters, not `Date.UTC`, which maps years 0-99 to 1900-1999.
+    const wallClock = new Date(0);
+    wallClock.setUTCFullYear(d.getFullYear(), d.getMonth(), d.getDate());
+    wallClock.setUTCHours(d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds());
+    return wallClock.getTime() / MS_PER_DAY;
 }
 
+/** The local date and time `n` days after 1970-01-01, rounded to the millisecond. */
 export function dateFromDays(n: number): Date {
-    return new Date(n * MS_PER_DAY);
+    const wallClock = new Date(Math.round(n * MS_PER_DAY));
+    const d = new Date(0);
+    d.setFullYear(wallClock.getUTCFullYear(), wallClock.getUTCMonth(), wallClock.getUTCDate());
+    d.setHours(
+        wallClock.getUTCHours(),
+        wallClock.getUTCMinutes(),
+        wallClock.getUTCSeconds(),
+        wallClock.getUTCMilliseconds()
+    );
+    return d;
 }
 
 export function isDateValue(v: unknown): v is Date {

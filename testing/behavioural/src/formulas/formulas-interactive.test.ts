@@ -138,6 +138,33 @@ describe('ag-grid formulas interactive workflows', () => {
         `);
     });
 
+    test('fill handle shifts formulas in a date column rather than continuing them as dates', async () => {
+        const api = await createGrid('fx-fill-handle-date', {
+            cellSelection: { handle: { mode: 'fill' } },
+            rowData: ['r1', 'r2', 'r3', 'r4'].map((id, i) => ({
+                id,
+                day: new Date(2020, 9, 10 + i),
+                copy: i < 2 ? `=REF(COLUMN("day"),ROW("${id}"))` : null,
+            })),
+            columnDefs: [
+                { field: 'day', cellDataType: 'date' },
+                { field: 'copy', cellDataType: 'date' },
+            ],
+        });
+
+        api.addCellRange({ rowStartIndex: 0, rowEndIndex: 1, columns: ['copy'] });
+        const fillHandle = await waitFor(() =>
+            getByTestId(getGridElement(api) as HTMLElement, agTestIdFor.fillHandle())
+        );
+        const fillEnd = waitForEvent('fillEnd', api);
+        await userEvent.dblClick(fillHandle);
+        await fillEnd;
+
+        const formulas: string[] = [];
+        api.forEachNode((node) => formulas.push(node.data.copy));
+        expect(formulas).toEqual(['r1', 'r2', 'r3', 'r4'].map((id) => `=REF(COLUMN("day"),ROW("${id}"))`));
+    });
+
     // AG-18276: the fill walks displayed rows while formula refs shift in formula-row space, so a
     // filter makes the two diverge unless the offset is measured between the target rows.
     test('fill handle drag down offsets formula refs by the target row when a filter is active', async () => {

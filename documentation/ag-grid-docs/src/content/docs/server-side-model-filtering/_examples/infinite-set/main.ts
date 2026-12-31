@@ -5,9 +5,12 @@ import type {
     IMultiFilter,
     IServerSideDatasource,
     KeyCreatorParams,
+    MultiFilterUserParams,
     SetFilterHandler,
     SetFilterUi,
+    SetFilterUserParams,
     SetFilterValuesFuncParams,
+    TextFilterUserParams,
     ValueFormatterParams,
 } from 'ag-grid-community';
 import { ModuleRegistry, TextFilterModule, createGrid, enableDevValidations } from 'ag-grid-community';
@@ -35,6 +38,11 @@ ModuleRegistry.registerModules([
     TextFilterModule,
 ]);
 
+interface Country {
+    name: string;
+    code: string;
+}
+
 const columnDefs: ColDef[] = [
     {
         field: 'country',
@@ -47,7 +55,7 @@ const columnDefs: ColDef[] = [
             comparator: countryComparator,
             suppressClearModelOnRefreshValues: true,
             buttons: ['apply'],
-        },
+        } as SetFilterUserParams<any, Country>,
     },
     {
         field: 'sport',
@@ -58,17 +66,17 @@ const columnDefs: ColDef[] = [
                     filter: 'agTextColumnFilter',
                     filterParams: {
                         defaultOption: 'startsWith',
-                    },
+                    } as TextFilterUserParams,
                 },
                 {
                     filter: 'agSetColumnFilter',
                     filterParams: {
                         values: getSportValuesAsync,
                         suppressClearModelOnRefreshValues: true,
-                    },
+                    } as SetFilterUserParams,
                 },
             ],
-        },
+        } as MultiFilterUserParams,
         menuTabs: ['filterMenuTab'],
     },
     { field: 'athlete' },
@@ -82,7 +90,7 @@ function countryValueFormatter(params: ValueFormatterParams): string {
     return params.value.name;
 }
 
-function countryComparator(a: { name: string; code: string }, b: { name: string; code: string }): number {
+function countryComparator(a: Country, b: Country): number {
     // for complex objects, need to provide a comparator to choose what to sort by
     if (a.name < b.name) {
         return -1;

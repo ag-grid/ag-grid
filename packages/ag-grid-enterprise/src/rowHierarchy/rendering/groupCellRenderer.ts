@@ -51,7 +51,16 @@ export class GroupCellRenderer extends Component implements ICellRendererComp {
         const ctrl = this.createManagedBean(new GroupCellRendererCtrl());
         const fullWidth = !params.colDef;
         const eGui = this.getGui();
-        ctrl.init(compProxy, eGui, this.eCheckbox, this.eExpanded, this.eContracted, this.constructor, params);
+        ctrl.init(
+            compProxy,
+            eGui,
+            this.eCheckbox,
+            this.eExpanded,
+            this.eContracted,
+            this.constructor,
+            params,
+            this.eValue
+        );
 
         if (fullWidth) {
             _setAriaRole(eGui, ctrl.getCellAriaRole());

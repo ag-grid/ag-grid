@@ -8,11 +8,13 @@ import type {
     AgCommonThemeableChartOptions,
     AgCrosshairOptions,
 } from 'ag-charts-types';
+import type { LocaleTokenValues } from 'ag-stack';
 
 import type { ChartType, GridChartContext, SeriesChartType, SeriesGroupType } from 'ag-grid-community';
 
 import type { AgChartsExports } from '../../agChartsExports';
 import type { CrossFilteringContext } from '../../chartService';
+import type { ChartTranslationKey } from '../services/chartTranslationService';
 import { deproxy } from '../utils/integration';
 import type { ChartSeriesType } from '../utils/seriesTypeMapper';
 import { getSeriesType } from '../utils/seriesTypeMapper';
@@ -39,7 +41,7 @@ export interface ChartProxyParams {
     chartOptionsToRestore?: AgChartThemeOverrides;
     chartPaletteToRestore?: AgChartThemePalette;
     seriesChartTypes: SeriesChartType[];
-    translate: (toTranslate: string, defaultText?: string) => string;
+    translate: (toTranslate: ChartTranslationKey, variableValues?: LocaleTokenValues) => string;
     context: GridChartContext;
     enableRtl?: boolean;
 }

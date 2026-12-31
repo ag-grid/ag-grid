@@ -7,7 +7,7 @@ It is possible to nest Master / Detail grids. There is no special configuration 
 
 The following snippet illustrates how to achieve nesting by configuring Detail Grids to also act as Master Grids.
 
-```js
+```ts
 // Level 3 (bottom level), Detail Grid only, no Master / Detail configuration
 const gridOptionsLevel3 = {
     // other grid options ...
@@ -21,7 +21,7 @@ const gridOptionsLevel2 = {
         getDetailRowData: function (params) {
             ...
         }
-    },
+    } as DetailCellRendererUserParams,
     // other grid options ...
 }
 
@@ -33,7 +33,7 @@ const gridOptionsLevel1 = {
         getDetailRowData: function (params) {
             ...
         }
-    },
+    } as DetailCellRendererUserParams,
     // other grid options ...
 }
 ```

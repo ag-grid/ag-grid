@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, ToolPanelDef } from 'ag-grid-community';
+import type { ColumnsToolPanelUserParams, GridApi, GridOptions, ToolPanelDef } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -31,7 +31,11 @@ const columnsToolPanel: ToolPanelDef = {
     labelKey: 'columns',
     iconKey: 'columnsToolPanel',
     toolPanel: 'agColumnsToolPanel',
-    toolPanelParams: { suppressRowGroups: true, suppressValues: true, suppressPivotMode: true },
+    toolPanelParams: {
+        suppressRowGroups: true,
+        suppressValues: true,
+        suppressPivotMode: true,
+    } as ColumnsToolPanelUserParams,
     parent: document.querySelector<HTMLElement>('#popup .content'),
 };
 const filtersToolPanel: ToolPanelDef = {

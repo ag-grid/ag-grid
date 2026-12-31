@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions, IMultiFilterParams } from 'ag-grid-community';
+import type { GridApi, GridOptions, MultiFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -39,7 +39,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                         filter: 'agSetColumnFilter',
                     },
                 ],
-            } as IMultiFilterParams,
+            } as MultiFilterUserParams,
         },
         {
             field: 'year',
@@ -53,7 +53,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                         filter: 'agSetColumnFilter',
                     },
                 ],
-            } as IMultiFilterParams,
+            } as MultiFilterUserParams,
         },
         {
             field: 'age',
@@ -67,7 +67,7 @@ const gridOptions: GridOptions<IOlympicData> = {
                         filter: 'agSetColumnFilter',
                     },
                 ],
-            } as IMultiFilterParams,
+            } as MultiFilterUserParams,
         },
     ],
     defaultColDef: {

@@ -2,7 +2,10 @@ import type {
     CellValueChangedEvent,
     GridApi,
     GridOptions,
-    ISetFilterParams,
+    RichSelectCellEditorUserParams,
+    SelectCellEditorUserParams,
+    SetFilterUserParams,
+    TextCellEditorUserParams,
     ValueFormatterParams,
     ValueSetterParams,
 } from 'ag-grid-community';
@@ -71,7 +74,7 @@ const gridOptions: GridOptions = {
             cellEditor: 'agSelectCellEditor',
             cellEditorParams: {
                 values: carCodes,
-            },
+            } as SelectCellEditorUserParams,
             filterParams: {
                 valueFormatter: (params: ValueFormatterParams) => {
                     return lookupValue(carMappings, params.value);
@@ -88,7 +91,7 @@ const gridOptions: GridOptions = {
             cellEditorParams: {
                 values: colourCodes,
                 cellRenderer: ColourCellRenderer,
-            },
+            } as RichSelectCellEditorUserParams,
             filter: 'agSetColumnFilter',
             filterParams: {
                 values: colourCodes,
@@ -96,7 +99,7 @@ const gridOptions: GridOptions = {
                     return lookupValue(colourMappings, params.value);
                 },
                 cellRenderer: ColourCellRenderer,
-            } as ISetFilterParams,
+            } as SetFilterUserParams,
             valueFormatter: (params) => {
                 return lookupValue(colourMappings, params.value);
             },
@@ -111,7 +114,7 @@ const gridOptions: GridOptions = {
             cellEditor: 'agTextCellEditor',
             cellEditorParams: {
                 useFormatter: true,
-            },
+            } as TextCellEditorUserParams,
             filter: 'agSetColumnFilter',
             filterParams: {
                 values: colourCodes,
@@ -119,7 +122,7 @@ const gridOptions: GridOptions = {
                     return lookupValue(colourMappings, params.value);
                 },
                 cellRenderer: ColourCellRenderer,
-            },
+            } as SetFilterUserParams,
             valueFormatter: (params) => {
                 return lookupValue(colourMappings, params.value);
             },

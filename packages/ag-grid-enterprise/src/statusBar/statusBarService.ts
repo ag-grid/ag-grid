@@ -6,17 +6,8 @@ export class StatusBarService extends BeanStub implements NamedBean {
 
     private readonly comps: Map<string, IStatusPanelComp> = new Map();
 
-    // tslint:disable-next-line
-    constructor() {
-        super();
-    }
-
     public registerStatusPanel(key: string, component: IStatusPanelComp): void {
         this.comps.set(key, component);
-    }
-
-    public unregisterStatusPanel(key: string): void {
-        this.comps.delete(key);
     }
 
     public unregisterAllComponents(): void {

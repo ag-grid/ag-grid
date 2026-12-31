@@ -1,9 +1,10 @@
 import type {
     ColDef,
+    DateFilterUserParams,
     GridApi,
     GridOptions,
-    IDateFilterParams,
-    INumberFilterParams,
+    NumberFilterUserParams,
+    NumberFloatingFilterUserParams,
     SetFilterHandler,
 } from 'ag-grid-community';
 import {
@@ -32,7 +33,7 @@ ModuleRegistry.registerModules([
     DateFilterModule,
 ]);
 
-const dateFilterParams: IDateFilterParams = {
+const dateFilterParams: DateFilterUserParams = {
     comparator: (filterLocalDateAtMidnight: Date, cellValue: string) => {
         const dateAsString = cellValue;
         if (dateAsString == null) return -1;
@@ -76,18 +77,18 @@ const columnDefs: ColDef[] = [
         filter: 'agNumberColumnFilter',
         filterParams: {
             buttons: ['apply'],
-        } as INumberFilterParams,
+        } as NumberFilterUserParams,
     },
     {
         field: 'silver',
         filter: 'agNumberColumnFilter',
-        floatingFilterComponentParams: {},
+        floatingFilterComponentParams: {} as NumberFloatingFilterUserParams,
         suppressFloatingFilterButton: true,
     },
     {
         field: 'bronze',
         filter: 'agNumberColumnFilter',
-        floatingFilterComponentParams: {},
+        floatingFilterComponentParams: {} as NumberFloatingFilterUserParams,
         suppressFloatingFilterButton: true,
     },
     { field: 'total', filter: false },

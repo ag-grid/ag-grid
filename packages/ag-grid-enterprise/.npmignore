@@ -4,6 +4,8 @@ src
 .npmignore
 project.json
 tsconfig.json
+tsconfig.excel.json
+tsconfig.excel.worker.json
 tsconfig.lib.json
 tsconfig.umd.json
 tsconfig.spec.json

@@ -7,6 +7,7 @@ export default [
     'community-modules/locale',
     'testing/behavioural',
     'testing/behavioural/vitest.isolated.config.ts',
+    'testing/behavioural/vitest.timezone.config.ts',
     'documentation/ag-grid-docs',
     'external/ag-website-shared',
 ];

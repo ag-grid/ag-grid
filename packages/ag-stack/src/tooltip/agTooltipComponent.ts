@@ -5,7 +5,7 @@ import type { IComponent } from '../interfaces/iComponent';
 import type { IPropertiesService } from '../interfaces/iProperties';
 import { AgPopupComponent } from '../popup/agPopupComponent';
 import { _toString } from '../utils/string';
-import type { BaseTooltipParams } from './baseTooltipStateManager';
+import type { BaseTooltipParams } from './baseTooltipService';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export class AgTooltipComponent<
@@ -32,12 +32,9 @@ export class AgTooltipComponent<
         super({ tag: 'div', cls: 'ag-tooltip' });
     }
 
-    // will need to type params
     public init(params: TTooltipParams): void {
-        const { value } = params;
         const eGui = this.getGui();
-
-        eGui.textContent = _toString(value) as string;
+        eGui.textContent = _toString(params.value);
         const locationKebabCase = params.location.replace(/([a-z])([A-Z0-9])/g, '$1-$2').toLowerCase();
         eGui.classList.add(`ag-${locationKebabCase}-tooltip`);
     }

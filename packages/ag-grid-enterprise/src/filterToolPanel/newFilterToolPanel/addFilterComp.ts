@@ -3,7 +3,7 @@ import { _clearElement } from 'ag-stack';
 import type { ElementParams, RichSelectParams } from 'ag-grid-community';
 import { Component, _createElement, _createIconNoSpan } from 'ag-grid-community';
 
-import { AgRichSelect } from '../../widgets/agRichSelect';
+import { RichSelect } from '../../widgets/richSelect';
 import { translateForFilterPanel } from './filterPanelUtils';
 
 const AddFilterElement: ElementParams = {
@@ -12,7 +12,7 @@ const AddFilterElement: ElementParams = {
 };
 
 export class AddFilterComp extends Component<'filterSelected'> {
-    private eSelect?: AgRichSelect;
+    private eSelect?: RichSelect;
     private removeButton?: () => undefined;
 
     private readonly options: Map<string, string> = new Map();
@@ -81,7 +81,7 @@ export class AddFilterComp extends Component<'filterSelected'> {
             selectedTick: false,
             valueFormatter: (value) => this.options.get(value)!,
         };
-        const eSelect = this.createManagedBean(new AgRichSelect(selectParams));
+        const eSelect = this.createManagedBean(new RichSelect(selectParams));
         this.eSelect = eSelect;
         this.appendChild(eSelect.getGui());
         eSelect.showPicker();

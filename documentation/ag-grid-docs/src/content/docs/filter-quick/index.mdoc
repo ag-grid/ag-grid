@@ -61,6 +61,8 @@ Alternatively, you might want to format string values specifically for searching
 
 Finally, if you want a column to be ignored by the Quick Filter, have `getQuickFilterText` return an empty string `''`.
 
+Columns with a date [Cell Data Type](./cell-data-types/) (`'date'`, `'dateString'`, `'dateTime'` and `'dateTimeString'`) provide a `getQuickFilterText` by default, so the Quick Filter matches the formatted value shown in the cell rather than the underlying value. To search the underlying value instead, provide your own `getQuickFilterText` on the column.
+
 ```{% frameworkTransform=true %}
 const gridOptions = {
     columnDefs: [

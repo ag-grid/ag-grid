@@ -1,6 +1,6 @@
 import { TabGuardClassNames, _addManagedElementListeners, _findFocusableElements } from 'ag-stack';
 
-import type { NamedBean } from 'ag-grid-community';
+import type { ElementParams, NamedBean } from 'ag-grid-community';
 import { BeanStub, Component, KeyCode } from 'ag-grid-community';
 
 import { Dialog } from '../../../../widgets/dialog';
@@ -61,9 +61,11 @@ export class AdvancedSettingsMenuFactory extends BeanStub implements NamedBean {
     }
 }
 
+const AdvancedSettingsMenuElement: ElementParams = { tag: 'div', cls: 'ag-chart-advanced-settings' };
+
 class AdvancedSettingsMenu extends Component {
     constructor(private readonly chartMenuContext: ChartMenuContext) {
-        super(/* html */ `<div class="ag-chart-advanced-settings"></div>`);
+        super(AdvancedSettingsMenuElement);
     }
 
     public postConstruct(): void {

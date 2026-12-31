@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/dom';
-import { TestGridsManager, fireGridPointerDown, menuOption } from 'ag-test-utils';
+import { TestGridsManager, fireGridPointerDown, getGridHTMLElement, menuOption } from 'ag-test-utils';
 
 import type { MenuItemDef } from 'ag-grid-community';
 import { ClientSideRowModelModule, getGridElement } from 'ag-grid-community';
@@ -28,6 +28,32 @@ describe('Context menu with async items', () => {
     afterEach(() => {
         process.off('unhandledRejection', onRejection);
         gridsManager.reset();
+    });
+
+    test('the grid announces "Loading Context Menu" while async items are pending', async () => {
+        let resolveItems!: (items: MenuItemDef[]) => void;
+        const api = await gridsManager.createGridAndWait('asyncItemsAnnounced', {
+            columnDefs: [{ field: 'athlete' }],
+            rowData: [{ athlete: 'Michael Phelps' }],
+            getContextMenuItems: () =>
+                new Promise<MenuItemDef[]>((resolve) => {
+                    resolveItems = resolve;
+                }),
+        });
+        const gridDiv = getGridHTMLElement(api)!;
+        const liveRegionText = () =>
+            (gridDiv.querySelector('.ag-root-wrapper > .ag-aria-description-container')?.textContent ?? '').replaceAll(
+                '\u200B',
+                ''
+            );
+
+        rightClickFirstCell(gridDiv);
+        expect(hasLoadingIcon()).toBe(true);
+
+        await waitFor(() => expect(liveRegionText()).toContain('Loading Context Menu'));
+
+        resolveItems([{ name: 'Foo' }]);
+        await waitFor(() => expect(menuOption('Foo')).not.toBeNull());
     });
 
     test('the loading icon is removed when the items promise rejects', async () => {

@@ -1,4 +1,4 @@
-import type { Theme } from 'ag-stack';
+import { type Part, type Theme, _asThemeImpl } from 'ag-stack';
 import { type Atom, atom } from 'jotai';
 
 let baseTheme: Theme | undefined;
@@ -30,3 +30,10 @@ export const setRenderedBaseThemeAtom = (themeAtom: Atom<Theme>) => {
 };
 
 export const getRenderedBaseThemeAtom = (): Atom<Theme> => renderedBaseThemeAtom;
+
+/** The parts a theme renders with: every featureless part, and the last part of each feature. */
+export const getEffectiveParts = (theme: Theme): Set<Part> => {
+    const { parts } = _asThemeImpl(theme);
+    const lastByFeature = new Map(parts.map((part) => [part.feature, part]));
+    return new Set(parts.filter((part) => !part.feature || lastByFeature.get(part.feature) === part));
+};

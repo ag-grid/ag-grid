@@ -326,7 +326,7 @@ describe('Focus override callbacks', () => {
                 getPinnedTopRowCount: () => 0,
                 getPinnedBottomRowCount: () => 0,
             };
-            focusSvcAny.rowRenderer = { getRowByPosition: vi.fn() };
+            focusSvcAny.rowRenderer = { isFullWidthRow: () => false };
             const backwardsTarget = () =>
                 focusSvc.getDefaultTabToNextGridContainerTarget({
                     backwards: true,

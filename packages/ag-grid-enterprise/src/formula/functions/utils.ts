@@ -5,6 +5,17 @@ import { colIdFromIndex, colIndexFromId, rowIdFromIndex, rowIndexFromId } from '
 import type { Cell, CellRef, FormulaNode } from '../ast/utils';
 import { FormulaError } from '../ast/utils';
 
+/** How a function reads a string-date cell: its text, the date it holds, or both as a {@link StringDate}. */
+export type StringDateMode = 'text' | 'date' | 'both';
+
+/** A string-date cell's text with its parsed date, so a comparison can pick either without reading the cell again. */
+export class StringDate {
+    constructor(
+        public readonly text: string,
+        public readonly date: Date
+    ) {}
+}
+
 export function take<T>(values: Iterable<T>, name: string, n: 1): [T];
 export function take<T>(values: Iterable<T>, name: string, n: 2): [T, T];
 export function take<T>(values: Iterable<T>, name: string, n: 3): [T, T, T];

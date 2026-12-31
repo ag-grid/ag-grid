@@ -69,7 +69,7 @@ jobs:
 
             // AI Workflow Delivery PRs post their own JIRA comment once the run is
             // actually ready for review, so skip the generic mention comment here.
-            if (headRef.startsWith('ghabot-ag-')) {
+            if (headRef.startsWith('ghabot-')) {
                 console.log(`Skipping JIRA mention comment for AI workflow PR (branch ${headRef}).`);
                 return;
             }

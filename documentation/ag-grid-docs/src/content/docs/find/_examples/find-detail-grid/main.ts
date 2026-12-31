@@ -1,10 +1,10 @@
 import type {
+    DetailCellRendererUserParams,
     FirstDataRenderedEvent,
     GetDetailRowDataParams,
     GetFindMatchesParams,
     GetRowIdParams,
     GridOptions,
-    IDetailCellRendererParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
@@ -64,13 +64,13 @@ const gridOptions: GridOptions = {
                     params.successCallback(params.data.children);
                 },
                 getFindMatches,
-            } as IDetailCellRendererParams,
+            } as DetailCellRendererUserParams,
         },
         getDetailRowData: (params: GetDetailRowDataParams) => {
             params.successCallback(params.data.children);
         },
         getFindMatches,
-    } as IDetailCellRendererParams,
+    } as DetailCellRendererUserParams,
     onFirstDataRendered: (event: FirstDataRenderedEvent) => {
         event.api.getDisplayedRowAtIndex(0)?.setExpanded(true);
     },

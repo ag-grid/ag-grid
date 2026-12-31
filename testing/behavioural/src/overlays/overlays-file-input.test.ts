@@ -595,7 +595,7 @@ describe('ag-grid file input overlay', () => {
             const eFileInput = document.querySelector<HTMLInputElement>('.ag-file-input-input');
             expect(eFileInput).toBeTruthy();
             expect(eFileInput!.type).toBe('file');
-            expect(eFileInput!.style.display).toBe('none');
+            expect(eFileInput!.classList).toContain('ag-hidden');
 
             const eBrowse = document.querySelector<HTMLButtonElement>('.ag-file-input-browse');
             expect(eBrowse).toBeTruthy();

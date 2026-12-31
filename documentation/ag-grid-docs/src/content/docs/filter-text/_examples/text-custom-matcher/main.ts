@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, ITextFilterParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, TextFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -18,7 +18,7 @@ function contains(target: string, lookingFor: string) {
     return target && target.indexOf(lookingFor) >= 0;
 }
 
-const countryFilterParams: ITextFilterParams = {
+const countryFilterParams: TextFilterUserParams = {
     textMatcher: ({ filterOption, value, filterText }) => {
         if (filterText == null) {
             return false;

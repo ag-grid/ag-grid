@@ -1,4 +1,4 @@
-import type { FirstDataRenderedEvent, GridApi, GridOptions, ISetFilterParams } from 'ag-grid-community';
+import type { FirstDataRenderedEvent, GridApi, GridOptions, SetFilterUserParams } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import {
     ColumnMenuModule,
@@ -24,7 +24,7 @@ ModuleRegistry.registerModules([
 
 const listOfDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-const daysValuesNotProvidedFilterParams: ISetFilterParams = {
+const daysValuesNotProvidedFilterParams: SetFilterUserParams = {
     comparator: (a: string | null, b: string | null) => {
         const aIndex = a == null ? -1 : listOfDays.indexOf(a);
         const bIndex = b == null ? -1 : listOfDays.indexOf(b);
@@ -33,7 +33,7 @@ const daysValuesNotProvidedFilterParams: ISetFilterParams = {
     },
 };
 
-const daysValuesProvidedFilterParams: ISetFilterParams = {
+const daysValuesProvidedFilterParams: SetFilterUserParams = {
     values: listOfDays,
     suppressSorting: true, // use provided order
 };

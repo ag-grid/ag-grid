@@ -1,4 +1,4 @@
-import type { GridApi, GridOptions } from 'ag-grid-community';
+import type { GridApi, GridOptions, GroupCellRendererUserParams } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
 import { RowGroupingModule } from 'ag-grid-enterprise';
 
@@ -33,7 +33,7 @@ const gridOptions: GridOptions = {
                 }
                 return `Sub Total (${params.value})`;
             },
-        },
+        } as GroupCellRendererUserParams,
     },
     groupTotalRow: 'bottom',
     grandTotalRow: 'bottom',

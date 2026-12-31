@@ -1,20 +1,36 @@
 import { getByTestId, waitFor } from '@testing-library/dom';
 import '@testing-library/jest-dom/vitest';
 import { userEvent } from '@testing-library/user-event';
-import { TestGridsManager, asyncSetTimeout, getVisibleTooltips as getTooltips, waitForTooltips } from 'ag-test-utils';
+import {
+    TestGridsManager,
+    asyncSetTimeout,
+    getVisibleTooltips as getTooltips,
+    mockGridLayout,
+    openMenuOption,
+    waitForTooltips,
+} from 'ag-test-utils';
 
-import { RenderApiModule, TooltipModule, agTestIdFor, getGridElement, setupAgTestIds } from 'ag-grid-community';
+import {
+    RenderApiModule,
+    SelectEditorModule,
+    TooltipModule,
+    agTestIdFor,
+    getGridElement,
+    setupAgTestIds,
+} from 'ag-grid-community';
 import type {
     GridOptions,
     ICellRendererComp,
     ICellRendererParams,
     IHeaderComp,
     IHeaderParams,
+    IMenuItemComp,
+    IMenuItemParams,
     ITooltipComp,
     ITooltipParams,
-    Module,
     TooltipCallbackParams,
 } from 'ag-grid-community';
+import { AllEnterpriseModule } from 'ag-grid-enterprise';
 
 import { allowLegacyTooltipProperties, resetLegacyTooltipProperties } from './legacyTooltipTestUtils';
 
@@ -39,7 +55,9 @@ function dispatchTouchEvent(
 }
 
 function touchStart(element: HTMLElement, identifier = 1): Touch {
-    const touch = { identifier, target: element, clientX: 5, clientY: 5 } as unknown as Touch;
+    // The mocked layout sizes a tooltip as the grid; a real one leaves the finger uncovered.
+    const clientX = mockGridLayout.gridWidth + 5;
+    const touch = new Touch({ identifier, target: element, clientX, clientY: 5 });
     dispatchTouchEvent(element, 'touchstart', touch);
     return touch;
 }
@@ -51,7 +69,7 @@ function touchEnd(touch: Touch): void {
 describe('Unified tooltip API', () => {
     const gridMgr = new TestGridsManager({
         includeDefaultModules: true,
-        modules: [TooltipModule, RenderApiModule] as Module[],
+        modules: [TooltipModule, RenderApiModule, SelectEditorModule],
     });
 
     beforeAll(() => setupAgTestIds());
@@ -115,6 +133,40 @@ describe('Unified tooltip API', () => {
         await waitForTooltips(1);
         expect(getTooltips()[0]).toHaveTextContent('$14.00 from callback');
         expect(callbackParams.at(-1)).toMatchObject({ value: 14, valueFormatted: '$14.00', location: 'cell' });
+    });
+
+    test('a Select option tooltip goes away when a press outside closes its picker', async () => {
+        const api = await gridMgr.createGridAndWait('tooltip-select-option-close', {
+            columnDefs: [
+                {
+                    field: 'value',
+                    editable: true,
+                    cellEditor: 'agSelectCellEditor',
+                    cellEditorParams: { values: ['Short', 'A long option'] },
+                },
+            ],
+            rowData: [{ value: 'Short' }],
+            tooltipTrigger: 'hoverOrFocus',
+            tooltipShowDelay: 0,
+        });
+        api.startEditingCell({ rowIndex: 0, colKey: 'value', key: 'Enter' });
+        await waitFor(() => expect(document.querySelectorAll('.ag-list-item[role=option]')).toHaveLength(2));
+        for (const text of document.querySelectorAll('.ag-list-item[role=option] .ag-list-item-text')) {
+            vi.spyOn(text, 'scrollWidth', 'get').mockReturnValue(2000);
+        }
+        await userEvent.keyboard('{ArrowDown}');
+        await waitForTooltips(1);
+        expect(getTooltips().map((tooltip) => tooltip.textContent)).toEqual(['A long option']);
+
+        const wrapper = document.querySelector('.ag-cell .ag-picker-field-wrapper');
+        expect(wrapper).toHaveAttribute('aria-expanded', 'true');
+
+        // A press outside lands on no tooltip source: only the picker closing hides the option's tooltip.
+        document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+
+        await waitFor(() => expect(wrapper).toHaveAttribute('aria-expanded', 'false'));
+        expect(api.getEditingCells()).toHaveLength(1);
+        expect(getTooltips()).toEqual([]);
     });
 
     test('tooltip false disables Column Definition content without changing renderer tooltip components', async () => {
@@ -469,5 +521,48 @@ describe('Unified tooltip API', () => {
         } finally {
             host.remove();
         }
+    });
+});
+
+describe('Unified tooltip API with browser tooltips on menu items', () => {
+    const gridMgr = new TestGridsManager({ modules: [AllEnterpriseModule] });
+    afterEach(() => gridMgr.reset());
+
+    test('a menu item keeps its native title when its tooltip condition says not to display it', async () => {
+        const updates = new Map<string, IMenuItemParams['updateTooltip']>();
+
+        class TipMenuItem implements IMenuItemComp {
+            private readonly eGui = document.createElement('div');
+            public init(params: IMenuItemParams): void {
+                this.eGui.innerHTML = `<span class="ag-menu-option-text">${params.name}</span>`;
+                updates.set(params.name, params.updateTooltip);
+            }
+            public getGui(): HTMLElement {
+                return this.eGui;
+            }
+        }
+
+        const api = await gridMgr.createGridAndWait('menu-item-native-title', {
+            columnDefs: [{ field: 'athlete' }],
+            rowData: [{ athlete: 'Michael Phelps' }],
+            enableBrowserTooltips: true,
+            getColumnMenuItems: () => [
+                { name: 'Unconditional', menuItem: TipMenuItem },
+                { name: 'Conditional', menuItem: TipMenuItem },
+            ],
+        });
+
+        api.showColumnMenu('athlete');
+        const itemOf = async (name: string) => (await openMenuOption(name)).parentElement!;
+        const unconditional = await itemOf('Unconditional');
+        const conditional = await itemOf('Conditional');
+
+        updates.get('Unconditional')!('Tip');
+        updates.get('Conditional')!('Tip', () => false);
+
+        expect({ unconditional: unconditional.title, conditional: conditional.title }).toEqual({
+            unconditional: 'Tip',
+            conditional: 'Tip',
+        });
     });
 });

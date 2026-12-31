@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions, ITextFilterParams } from 'ag-grid-community';
+import type { ColDef, GridApi, GridOptions, TextFilterUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -14,7 +14,7 @@ if (process.env.NODE_ENV !== 'production') {
 
 ModuleRegistry.registerModules([ClientSideRowModelModule, TextFilterModule]);
 
-const athleteFilterParams: ITextFilterParams = {
+const athleteFilterParams: TextFilterUserParams = {
     textFormatter: (r) => {
         if (r == null) return null;
 

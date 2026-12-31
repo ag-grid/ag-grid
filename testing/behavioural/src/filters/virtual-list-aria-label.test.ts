@@ -25,9 +25,9 @@ describe('Virtual list accessible name (AG-19324)', () => {
         await asyncSetTimeout(0);
 
         const setFilter = (await api.getColumnFilterInstance('country')) as SetFilter<any>;
-        const listbox = setFilter.getGui().querySelector('[role="listbox"]');
+        const list = setFilter.getGui().querySelector('[role="list"]');
 
-        expect(listbox?.getAttribute('aria-label')).toBe('Country filter options');
+        expect(list?.getAttribute('aria-label')).toBe('Country filter options');
     });
 
     test('the advanced filter builder list name takes precedence over ariaDefaultListName', async () => {

@@ -1,12 +1,12 @@
 import type {
     ColDef,
+    DateFilterUserParams,
     GetLocaleTextParams,
     GridApi,
     GridOptions,
-    IDateFilterParams,
     IFilterOptionDef,
-    INumberFilterParams,
-    ITextFilterParams,
+    NumberFilterUserParams,
+    TextFilterUserParams,
 } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
@@ -34,7 +34,7 @@ ModuleRegistry.registerModules([
     DateFilterModule,
 ]);
 
-const filterParams: INumberFilterParams = {
+const filterParams: NumberFilterUserParams = {
     filterOptions: [
         'empty',
         {
@@ -71,7 +71,7 @@ const filterParams: INumberFilterParams = {
     maxNumConditions: 1,
 };
 
-const containsFilterParams: ITextFilterParams = {
+const containsFilterParams: TextFilterUserParams = {
     filterOptions: [
         'contains',
         {
@@ -112,7 +112,7 @@ const containsFilterParams: ITextFilterParams = {
     ] as IFilterOptionDef[],
 };
 
-const equalsFilterParams: IDateFilterParams = {
+const equalsFilterParams: DateFilterUserParams = {
     filterOptions: [
         'equals',
         {
@@ -174,7 +174,7 @@ const equalsFilterParams: IDateFilterParams = {
     },
 };
 
-const notEqualsFilterParams: ITextFilterParams = {
+const notEqualsFilterParams: TextFilterUserParams = {
     filterOptions: [
         'notEqual',
         {

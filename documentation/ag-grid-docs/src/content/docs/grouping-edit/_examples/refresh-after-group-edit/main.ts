@@ -1,4 +1,4 @@
-import type { GridOptions } from 'ag-grid-community';
+import type { GridOptions, SelectCellEditorUserParams } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -68,14 +68,14 @@ const gridOptions: GridOptions<Employee> = {
             rowGroup: true,
             editable: true,
             cellEditor: 'agSelectCellEditor',
-            cellEditorParams: { values: departments },
+            cellEditorParams: { values: departments } as SelectCellEditorUserParams,
         },
         {
             field: 'team',
             rowGroup: true,
             editable: true,
             cellEditor: 'agSelectCellEditor',
-            cellEditorParams: { values: allTeams },
+            cellEditorParams: { values: allTeams } as SelectCellEditorUserParams,
         },
         { field: 'name' },
         { field: 'role', editable: true },

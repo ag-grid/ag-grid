@@ -1,11 +1,13 @@
 import type { Framework } from '@ag-grid-types';
 import { toAbsoluteUrl } from '@ag-website-shared/markdoc/toAbsoluteUrl';
 import { getTypeUrl } from '@components/reference-documentation/utils/documentation-helpers';
+import { getFrameworkEventName } from '@components/reference-documentation/utils/getFrameworkEventName';
 import {
     type PropertyResolver,
     getPropertyModules,
 } from '@components/reference-documentation/utils/getPropertyViewModel';
 import { formatJson, getInterfaceName } from '@components/reference-documentation/utils/interface-helpers';
+import { getFrameworkDisplayText } from '@utils/framework';
 import { urlWithPrefix } from '@utils/urlWithPrefix';
 
 /** One section of a reference model — the same shape the site's `Section` component renders. */
@@ -33,10 +35,14 @@ export interface RawPropertyEntry {
     propertyType: string;
     /** Resolved as the page resolves its badges, so restricted modules stay restricted. */
     modules?: { name: string }[];
+    /** How an event is bound in the page's framework, as the page shows beside its name. */
+    frameworkEventName?: string;
 }
 
 /** Resolver the markdown twin hands to the reference models in place of getPropertyViewModel. */
 export const toRawPropertyEntry: PropertyResolver<RawPropertyEntry> = ({
+    name,
+    framework,
     definition,
     gridOpProp,
     propertyType,
@@ -47,10 +53,12 @@ export const toRawPropertyEntry: PropertyResolver<RawPropertyEntry> = ({
     gridOpProp,
     propertyType,
     modules: getPropertyModules({ definition, gridOpProp, config, allModules }),
+    frameworkEventName: getFrameworkEventName({ name, framework, isEvent: gridOpProp?.meta?.isEvent }),
 });
 
 interface PropertyRow {
     name: string;
+    frameworkEventName?: string;
     type: string;
     typeUrl?: string;
     isRequired: boolean;
@@ -78,7 +86,7 @@ export function buildApiReferenceSection(
     if (rows.length === 0) {
         return '';
     }
-    return [buildSectionHeader({ title, meta, config }, links), buildTable(rows)].filter(Boolean).join('\n\n');
+    return [buildSectionHeader({ title, meta, config }, links), buildTable(rows, links)].filter(Boolean).join('\n\n');
 }
 
 /**
@@ -115,7 +123,7 @@ function buildRows(properties: Record<string, any>, config: Record<string, any>,
             continue;
         }
         const definition = prop.definition ?? {};
-        const { gridOpProp, propertyType, modules } = prop;
+        const { gridOpProp, propertyType, modules, frameworkEventName } = prop;
         const comment = gridOpProp?.meta?.comment;
         const definitionType = typeof definition.type === 'string' ? definition.type : undefined;
         const type = propertyType || definitionType || getInterfaceName(name);
@@ -129,6 +137,7 @@ function buildRows(properties: Record<string, any>, config: Record<string, any>,
         const tags = gridOpProp?.meta?.tags ?? definition.tags ?? [];
         rows.push({
             name,
+            frameworkEventName,
             type: String(type ?? ''),
             typeUrl: isObject ? undefined : buildTypeUrl(definition, gridOpProp, propertyType, links),
             isRequired: Boolean(definition.isRequired),
@@ -240,15 +249,19 @@ function buildModuleLinks(modules: { name: string }[] | undefined, links: LinkCo
     return modules.length > 1 ? `[Modules](${url}) (any of): ${names}.` : `[Module](${url}): ${names}.`;
 }
 
-function buildTable(rows: PropertyRow[]): string {
+function buildTable(rows: PropertyRow[], { framework }: LinkContext): string {
     const lines = ['| Property | Type | Required | Default | Description |', '| --- | --- | --- | --- | --- |'];
     for (let i = 0, len = rows.length; i < len; ++i) {
-        const { name, type, typeUrl, isRequired, defaultValue, description } = rows[i];
+        const { name, frameworkEventName, type, typeUrl, isRequired, defaultValue, description } = rows[i];
         // The page makes the type badge itself the link, so keep the code span inside
         // the label rather than trailing the cell with a separate link.
         const typeText = `\`${escapeCell(type)}\``;
         const typeCell = typeUrl ? `[${typeText}](${typeUrl})` : typeText;
-        lines.push(`| \`${name}\` | ${typeCell} | ${isRequired ? 'Yes' : ''} | ${defaultValue} | ${description} |`);
+        // The page shows the event's framework binding beside its name, so keep it in the same cell.
+        const nameCell = frameworkEventName
+            ? `\`${name}\` (${getFrameworkDisplayText(framework)}: \`${frameworkEventName}\`)`
+            : `\`${name}\``;
+        lines.push(`| ${nameCell} | ${typeCell} | ${isRequired ? 'Yes' : ''} | ${defaultValue} | ${description} |`);
     }
     return lines.join('\n');
 }

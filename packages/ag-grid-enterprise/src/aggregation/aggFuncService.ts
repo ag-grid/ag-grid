@@ -20,6 +20,7 @@ export class AggFuncService extends BeanStub implements NamedBean, IAggFuncServi
     beanName = 'aggFuncSvc' as const;
 
     private readonly aggFuncsMap = new Map<string, IAggFunc>();
+    private readonly builtIns = new Set<string>();
     private orderedFuncNames: string[] = [];
     private initialised = false;
 
@@ -41,17 +42,20 @@ export class AggFuncService extends BeanStub implements NamedBean, IAggFuncServi
         funcMap.set('sum', aggSum);
         funcMap.set('first', aggFirst);
         funcMap.set('last', aggLast);
-        const getDateStringParser = this.getDateStringParser.bind(this);
-        funcMap.set('min', (params: IAggFuncParams) => aggMinMax(params, false, getDateStringParser));
-        funcMap.set('max', (params: IAggFuncParams) => aggMinMax(params, true, getDateStringParser));
+        const getDateStringToTime = this.getDateStringToTime.bind(this);
+        funcMap.set('min', (params: IAggFuncParams) => aggMinMax(params, false, getDateStringToTime));
+        funcMap.set('max', (params: IAggFuncParams) => aggMinMax(params, true, getDateStringToTime));
         funcMap.set('count', aggCount);
         funcMap.set('avg', aggAvg);
+        for (const name of funcMap.keys()) {
+            this.builtIns.add(name);
+        }
         this.initialised = true;
         this.updateOrderedFuncNames();
     }
 
-    /** Returns the column's date parser when it holds date strings, otherwise `null` so strings are ignored. */
-    private getDateStringParser({ column }: IAggFuncParams): DateStringParser | null {
+    /** Returns the column's date string to time conversion, or `null` for other columns so strings are ignored. */
+    private getDateStringToTime({ column }: IAggFuncParams): DateStringToTime | null {
         const dataTypeSvc = this.beans.dataTypeSvc;
         const agColumn = column as AgColumn | undefined;
         if (!dataTypeSvc || !agColumn) {
@@ -61,7 +65,7 @@ export class AggFuncService extends BeanStub implements NamedBean, IAggFuncServi
         if (baseDataType !== 'dateString' && baseDataType !== 'dateTimeString') {
             return null;
         }
-        return dataTypeSvc.getDateParserFunction(agColumn);
+        return dataTypeSvc.getDateStringToTimeFunction(agColumn);
     }
 
     public getDefaultFuncLabel(fctName: DefaultAggFuncName): string {
@@ -93,10 +97,15 @@ export class AggFuncService extends BeanStub implements NamedBean, IAggFuncServi
         }
         for (const key of Object.keys(aggFuncs)) {
             if (aggFuncs[key]) {
+                this.builtIns.delete(key);
                 this.aggFuncsMap.set(key, aggFuncs[key]);
             }
         }
         this.updateOrderedFuncNames();
+    }
+
+    public isBuiltIn(name: string): boolean {
+        return this.builtIns.has(name);
     }
 
     public getAggFunc(name: string): IAggFunc {
@@ -124,6 +133,7 @@ export class AggFuncService extends BeanStub implements NamedBean, IAggFuncServi
     }
 
     public clear(): void {
+        this.builtIns.clear();
         this.aggFuncsMap.clear();
         this.orderedFuncNames = [];
     }
@@ -163,24 +173,25 @@ function aggLast(params: IAggFuncParams): any {
     return params.values.length > 0 ? _last(params.values) : null;
 }
 
-type DateStringParser = (value: string | undefined) => Date | undefined;
+type DateStringToTime = (value: string) => number;
 
 /**
  * Shared implementation of `min` and `max`. Supports numbers and bigints, `Date` objects, and date strings when the
  * column's base data type is `dateString` or `dateTimeString`. Numeric values take precedence: if any are present, the
  * numeric result is returned. Otherwise, the earliest/latest valid date is returned as the original value (never a new
- * instance), so the result keeps the column's type and identity across re-aggregation.
+ * instance), so the result keeps the column's type and identity across re-aggregation. Date strings with a `Z` or UTC
+ * offset compare by instant, unless the column has a custom `dateParser`.
  */
 function aggMinMax(
     params: IAggFuncParams,
     isMax: boolean,
-    getDateStringParser: (params: IAggFuncParams) => DateStringParser | null
+    getDateStringToTime: (params: IAggFuncParams) => DateStringToTime | null
 ): number | bigint | Date | string | null {
     const { values } = params;
     let numberResult: number | bigint | null = null;
     let dateResult: Date | string | null = null;
     let dateResultTime = 0;
-    let dateStringParser: DateStringParser | null | undefined;
+    let dateStringToTime: DateStringToTime | null | undefined;
 
     // for optimum performance, we use a for loop here rather than calling any helper methods or using functional code
     for (let i = 0; i < values.length; i++) {
@@ -202,13 +213,13 @@ function aggMinMax(
             time = value.getTime();
         } else if (typeof value === 'string') {
             // resolved lazily, so columns without string values never pay for the data type lookup
-            if (dateStringParser === undefined) {
-                dateStringParser = getDateStringParser(params);
+            if (dateStringToTime === undefined) {
+                dateStringToTime = getDateStringToTime(params);
             }
-            if (!dateStringParser) {
+            if (!dateStringToTime) {
                 continue;
             }
-            time = dateStringParser(value)?.getTime() ?? Number.NaN;
+            time = dateStringToTime(value);
         } else {
             continue;
         }
@@ -273,8 +284,23 @@ const AVERAGE_PROTO = /* #__PURE__ */ Object.freeze({
     },
 } as any);
 
+// Proto for `avg` of `Date` values: `value` is the average instant in epoch milliseconds
+const DATE_AVERAGE_PROTO = /* #__PURE__ */ Object.freeze({
+    toString: function () {
+        return this.toDate().toString();
+    },
+    // used for sorting
+    toNumber: function () {
+        return this.value;
+    },
+    toDate: function () {
+        return new Date(Math.round(this.value));
+    },
+} as any);
+
 // the average function is tricky as the multiple levels require weighted averages
 // for the non-leaf node aggregations.
+// Dates are averaged by instant, but only when there are no numeric values (numbers take precedence, as in min/max).
 function aggAvg(params: IAggFuncParams): {
     value: number | bigint | null;
     count: number;
@@ -282,6 +308,8 @@ function aggAvg(params: IAggFuncParams): {
     const { values } = params;
     let sum: any = 0; // the logic ensures that we never combine bigint arithmetic with numbers, but TS is hard to please
     let count = 0;
+    let dateSum = 0;
+    let dateCount = 0;
 
     // for optimum performance, we use a for loop here rather than calling any helper methods or using functional code
     for (let i = 0; i < values.length; i++) {
@@ -291,8 +319,13 @@ function aggAvg(params: IAggFuncParams): {
         if (typeof currentValue === 'number' || typeof currentValue === 'bigint') {
             valueToAdd = currentValue;
             count++;
+        } else if (currentValue == null) {
+            continue;
+        } else if (Object.getPrototypeOf(currentValue) === DATE_AVERAGE_PROTO) {
+            // checked before the numeric wrapper below, which a date average would otherwise also match
+            dateSum += currentValue.value * currentValue.count;
+            dateCount += currentValue.count;
         } else if (
-            currentValue != null &&
             (typeof currentValue.value === 'number' || typeof currentValue.value === 'bigint') &&
             typeof currentValue.count === 'number'
         ) {
@@ -301,6 +334,12 @@ function aggAvg(params: IAggFuncParams): {
                 currentValue.value *
                 (typeof currentValue.value === 'number' ? currentValue.count : BigInt(currentValue.count));
             count += currentValue.count;
+        } else if (currentValue instanceof Date) {
+            const time = currentValue.getTime();
+            if (!Number.isNaN(time)) {
+                dateSum += time;
+                dateCount++;
+            }
         }
 
         if (typeof valueToAdd === 'number') {
@@ -311,20 +350,29 @@ function aggAvg(params: IAggFuncParams): {
     }
 
     let value: null | number = null;
+    let proto = AVERAGE_PROTO;
 
     // avoid divide by zero error
     if (count > 0) {
         value = sum / ((typeof sum === 'number' ? count : BigInt(count)) as any);
+    } else if (dateCount > 0) {
+        value = dateSum / dateCount;
+        count = dateCount;
+        proto = DATE_AVERAGE_PROTO;
     }
 
     // the previous aggregation data
     const existingAggData = params.rowNode?.aggData?.[params.column?.getColId()];
-    if (existingAggData?.count === count && existingAggData.value === value) {
+    if (
+        existingAggData?.count === count &&
+        existingAggData.value === value &&
+        Object.getPrototypeOf(existingAggData) === proto
+    ) {
         // the underlying values haven't changed, return the old object to avoid triggering change detection
         return existingAggData;
     }
 
-    const result = Object.create(AVERAGE_PROTO);
+    const result = Object.create(proto);
     result.count = count;
     result.value = value;
     return result;

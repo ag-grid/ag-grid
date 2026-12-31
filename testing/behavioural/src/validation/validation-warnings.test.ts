@@ -56,6 +56,19 @@ describe('ag-grid validation warnings', () => {
         );
     });
 
+    test('names every tooltip position when tooltipPosition is invalid', () => {
+        const options: GridOptions = { columnDefs: [], rowData: [] };
+        Object.assign(options, { tooltipPosition: 'above' });
+        gridsManager.createGrid('tooltip-placement', options);
+        expect(consoleWarnSpy).toHaveBeenCalledWith(
+            expect.any(String),
+            expect.stringContaining(
+                '[top, top-start, top-end, bottom, bottom-start, bottom-end, left, left-start, left-end, right, right-start, right-end]'
+            ),
+            expect.any(String)
+        );
+    });
+
     test.each([NaN, Infinity, -Infinity])('rejects a non-finite tooltipOffset: %s', (tooltipOffset) => {
         gridsManager.createGrid('tooltip-offset', { columnDefs: [], rowData: [], tooltipOffset });
         expect(consoleWarnSpy).toHaveBeenCalledWith(

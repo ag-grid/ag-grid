@@ -20,7 +20,6 @@ import { HeaderRowCtrl } from '../row/headerRowCtrl';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export interface IHeaderRowsComp {
-    setViewportScrollLeft(left: number): void;
     setCtrls(ctrls: HeaderRowCtrl[]): void;
 }
 
@@ -360,10 +359,6 @@ export class HeaderRowContainerCtrl extends BeanStub implements ScrollPartner {
 
     public getRowCount(): number {
         return this.rowCtrls.length;
-    }
-
-    public setHorizontalScroll(offset: number): void {
-        this.comp.setViewportScrollLeft(offset);
     }
 
     public onScrollCallback(fn: () => void): void {

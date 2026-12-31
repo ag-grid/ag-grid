@@ -150,7 +150,7 @@
 
         .collapsed-icon {
             svg {
-                fill: rgb(88, 110, 117);
+                fill: var(--color-fg-tertiary);
             }
         }
     }

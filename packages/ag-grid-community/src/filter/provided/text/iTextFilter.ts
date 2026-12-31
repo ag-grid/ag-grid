@@ -13,7 +13,7 @@ import type {
     ICombinedSimpleModel,
     IFilterOptionDef,
     ISimpleFilterModel,
-    ISimpleFilterParams,
+    SimpleFilterUserParams,
     TextFilterOptionKey,
 } from '../iSimpleFilter';
 import type { NumberFilter } from '../number/numberFilter';
@@ -69,22 +69,30 @@ export type TextFormatter = (from?: string | null, params?: FilterInputCallbackP
 
 /**
  * Parameters provided by the grid to the `init` and `refresh` methods of a `TextFilter`.
- * For the properties you configure in `colDef.filterParams`, use `ITextFilterParams`.
+ * For the properties you configure in `colDef.filterParams`, use `TextFilterUserParams`.
  */
 export type TextFilterDisplayParams<TData = any> = ITextFilterParams &
     FilterDisplayParams<TData, any, TextFilterModel | ICombinedSimpleModel<TextFilterModel>>;
 
 /**
  * Parameters provided by the grid to the `init` method of a `TextFilter`.
- * For the properties you configure in `colDef.filterParams`, use `ITextFilterParams`.
+ * For the properties you configure in `colDef.filterParams`, use `TextFilterUserParams`.
  * @deprecated v37 Use `TextFilterDisplayParams` instead.
  */
 export type TextFilterParams<TData = any> = ITextFilterParams & IFilterParams<TData>;
 /**
  * Parameters used in `colDef.filterParams` to configure a  Text Filter (`agTextColumnFilter`).
+ *
+ * To type the options you set in `colDef.filterParams`, use `TextFilterUserParams`.
  */
 
-export interface ITextFilterParams extends ISimpleFilterParams {
+export interface ITextFilterParams extends TextFilterUserParams {}
+
+/**
+ * Options for the provided text filter that you set in `colDef.filterParams`.
+ * The component receives these, merged with the grid-supplied fields, as `TextFilterDisplayParams`.
+ */
+export interface TextFilterUserParams extends SimpleFilterUserParams {
     /** Array of filter options to present to the user, and the options the Advanced Filter offers for the column. */
     filterOptions?: (IFilterOptionDef | TextFilterOptionKey | AdvancedFilterOnlyOptionKey)[];
     /** The default filter option to be selected. Must be one of the offered options. */
@@ -113,7 +121,24 @@ export interface ITextFilterParams extends ISimpleFilterParams {
     trimInput?: boolean;
 }
 
+/** To type the options you set in `colDef.floatingFilterComponentParams`, use `TextInputFloatingFilterUserParams`. */
 export interface ITextInputFloatingFilterParams
     extends IFloatingFilterParams<TextFilter | NumberFilter>, IAutoCompleteComponentParams {}
 
+/** To type the options you set in `colDef.floatingFilterComponentParams`, use `TextFloatingFilterUserParams`. */
 export interface ITextFloatingFilterParams extends ITextInputFloatingFilterParams {}
+
+/**
+ * Options shared by the provided text, number and bigint floating filters, set in `colDef.floatingFilterComponentParams`.
+ */
+export interface TextInputFloatingFilterUserParams extends IAutoCompleteComponentParams {
+    /**
+     * Placeholder text for the filter textbox. When set to `true`, inherits the placeholder text of the parent filter.
+     */
+    filterPlaceholder?: string | boolean;
+}
+
+/**
+ * Options for the provided text floating filter that you set in `colDef.floatingFilterComponentParams`.
+ */
+export interface TextFloatingFilterUserParams extends TextInputFloatingFilterUserParams {}

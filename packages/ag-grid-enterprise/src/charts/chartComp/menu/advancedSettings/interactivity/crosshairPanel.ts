@@ -1,4 +1,4 @@
-import type { BeanCollection } from 'ag-grid-community';
+import type { BeanCollection, ElementParams } from 'ag-grid-community';
 import { AgCheckboxSelector, Component } from 'ag-grid-community';
 
 import { AgGroupComponentSelector } from '../../../../../agStack/agGroupComponent';
@@ -6,6 +6,21 @@ import type { GroupComponentParams } from '../../../../../widgets/gridEnterprise
 import { ColorPickerSelector } from '../../../../widgets/colorPicker';
 import type { ChartTranslationService } from '../../../services/chartTranslationService';
 import type { ChartMenuParamsFactory } from '../../chartMenuParamsFactory';
+
+const CrosshairPanelElement: ElementParams = {
+    tag: 'div',
+    children: [
+        {
+            tag: 'ag-group-component',
+            ref: 'crosshairGroup',
+            children: [
+                { tag: 'ag-checkbox', ref: 'crosshairLabelCheckbox' },
+                { tag: 'ag-checkbox', ref: 'crosshairSnapCheckbox' },
+                { tag: 'ag-color-picker', ref: 'crosshairStrokeColorPicker' },
+            ],
+        },
+    ],
+};
 
 export class CrosshairPanel extends Component {
     private chartTranslation: ChartTranslationService;
@@ -42,21 +57,11 @@ export class CrosshairPanel extends Component {
             'crosshair.stroke',
             'color'
         );
-        this.setTemplate(
-            /* html */ `<div>
-            <ag-group-component data-ref="crosshairGroup">
-                <ag-checkbox data-ref="crosshairLabelCheckbox"></ag-checkbox>
-                <ag-checkbox data-ref="crosshairSnapCheckbox"></ag-checkbox>
-                <ag-color-picker data-ref="crosshairStrokeColorPicker"></ag-color-picker>
-            </ag-group-component>
-        </div>`,
-            [AgGroupComponentSelector, AgCheckboxSelector, ColorPickerSelector],
-            {
-                crosshairGroup: crosshairGroupParams,
-                crosshairLabelCheckbox: crosshairLabelCheckboxParams,
-                crosshairSnapCheckbox: crosshairSnapCheckboxParams,
-                crosshairStrokeColorPicker: crosshairStrokeColorPickerParams,
-            }
-        );
+        this.setTemplate(CrosshairPanelElement, [AgGroupComponentSelector, AgCheckboxSelector, ColorPickerSelector], {
+            crosshairGroup: crosshairGroupParams,
+            crosshairLabelCheckbox: crosshairLabelCheckboxParams,
+            crosshairSnapCheckbox: crosshairSnapCheckboxParams,
+            crosshairStrokeColorPicker: crosshairStrokeColorPickerParams,
+        });
     }
 }

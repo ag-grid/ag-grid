@@ -1,6 +1,6 @@
 import { createApp, defineComponent, ref, shallowRef } from 'vue';
 
-import type { ColDef, GridApi, GridReadyEvent, IDateFilterParams, IRowNode } from 'ag-grid-community';
+import type { ColDef, DateFilterUserParams, GridApi, GridReadyEvent, IRowNode } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     DateFilterModule,
@@ -37,7 +37,7 @@ const asDate = (dateAsString: string): Date => {
     );
 };
 
-const dateFilterParams: IDateFilterParams = {
+const dateFilterParams: DateFilterUserParams = {
     comparator: (filterLocalDateAtMidnight: Date, cellValue: string) => {
         const cellDate = asDate(cellValue);
 

@@ -124,7 +124,7 @@ const mobileDefaultCols: ColDef<RowItem>[] = [
         field: 'country',
         width: 150,
         cellRenderer: CountryCellRenderer,
-        cellClass: 'v-align',
+        cellClass: ['country-cell', 'v-align'],
         cellEditor: 'agRichSelectCellEditor',
         cellEditorParams: {
             cellRenderer: CountryCellRenderer,

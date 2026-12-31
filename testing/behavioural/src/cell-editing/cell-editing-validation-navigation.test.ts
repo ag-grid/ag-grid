@@ -129,6 +129,31 @@ describe('Cell editing validation interacting with navigation', () => {
         `);
     });
 
+    test('singleCell block: Shift+Tab from the first navigable cell keeps focus in the invalid editor', async () => {
+        const api = await gridsManager.createGridAndWait<PersonRow>('nav-block-first-navigable', {
+            columnDefs: [columnDefs[1]],
+            rowData: makeRowData(),
+            defaultColDef: { editable: true, suppressNavigable: ({ node }) => node.rowIndex === 0 },
+            invalidEditValueMode: 'block',
+        });
+        const user = userEvent.setup();
+        const ageCell = cell(api, 1, 'age');
+        await user.dblClick(ageCell);
+        const ageInput = await waitForInput(getGridElement(api) as HTMLElement, ageCell);
+        await user.clear(ageInput);
+        await user.type(ageInput, '999');
+        await user.tab({ shift: true });
+
+        expect(document.activeElement).toBe(ageInput);
+
+        // a custom header target must not bypass validation in either direction.
+        api.setGridOption('tabToNextCell', ({ previousCellPosition }) => ({ ...previousCellPosition, rowIndex: -1 }));
+        await user.tab();
+        expect(document.activeElement).toBe(ageInput);
+        await user.tab({ shift: true });
+        expect(document.activeElement).toBe(ageInput);
+    });
+
     // --- singleCell revert: Tab / Shift+Tab out of an invalid cell reverts ---
 
     test('singleCell revert: Tab from an invalid cell reverts and does not commit', async () => {

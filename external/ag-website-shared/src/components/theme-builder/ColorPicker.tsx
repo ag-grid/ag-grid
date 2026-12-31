@@ -99,7 +99,9 @@ export const ColorPicker = ({
                         }
                     }}
                 />
+                {/* Mouse only: focusing the text box opens the same picker. */}
                 <ColorSwatch
+                    aria-hidden="true"
                     onClick={() => {
                         if (!showPicker) onOpen?.();
                         setShowPicker(!showPicker);

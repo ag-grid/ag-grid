@@ -1,7 +1,7 @@
 import type { IComponent } from 'ag-stack';
 
 import type { IAutoCompleteComponentParams } from './iAutoComplete';
-import type { IColumnSelectionPanelParams } from './iColumnSelectionPanel';
+import type { ColumnSelectionPanelUserParams, IColumnSelectionPanelParams } from './iColumnSelectionPanel';
 import type { AgGridCommon } from './iCommon';
 import type { FilterAction } from './iFilter';
 
@@ -42,7 +42,14 @@ export interface IToolPanel<TData = any, TContext = any, TState = any> {
 export interface IToolPanelComp<TData = any, TContext = any, TState = any>
     extends IToolPanel<TData, TContext, TState>, IComponent<IToolPanelParams<TData, TContext, TState>> {}
 
-export interface IToolPanelColumnCompParams extends IColumnSelectionPanelParams, IAutoCompleteComponentParams {
+/** To type the options you set in `toolPanelParams`, use `ColumnsToolPanelUserParams`. */
+export interface IToolPanelColumnCompParams
+    extends IColumnSelectionPanelParams, IAutoCompleteComponentParams, ColumnsToolPanelUserParams {}
+
+/**
+ * Options for the provided columns tool panel that you set in `toolPanelParams`.
+ */
+export interface ColumnsToolPanelUserParams extends ColumnSelectionPanelUserParams, IAutoCompleteComponentParams {
     /** Suppress Column Move */
     suppressColumnMove?: boolean;
     /** Suppress Row Groups section */
@@ -65,6 +72,7 @@ export interface IToolPanelColumnCompParams extends IColumnSelectionPanelParams,
     buttons?: ColumnToolPanelAction[];
 }
 
+/** To type the options you set in `toolPanelParams`, use `FiltersToolPanelUserParams`. */
 export interface IToolPanelFiltersCompParams extends IAutoCompleteComponentParams {
     /** To suppress Expand / Collapse All */
     suppressExpandAll: boolean;
@@ -74,7 +82,25 @@ export interface IToolPanelFiltersCompParams extends IAutoCompleteComponentParam
     suppressSyncLayoutWithGrid: boolean;
 }
 
-export interface IToolPanelNewFiltersCompParams {
+/**
+ * Options for the provided filters tool panel that you set in `toolPanelParams`.
+ */
+export interface FiltersToolPanelUserParams extends IAutoCompleteComponentParams {
+    /** To suppress Expand / Collapse All */
+    suppressExpandAll?: boolean;
+    /** To suppress the Filter Search */
+    suppressFilterSearch?: boolean;
+    /** Suppress updating the layout of columns as they are rearranged in the grid */
+    suppressSyncLayoutWithGrid?: boolean;
+}
+
+/** To type the options you set in `toolPanelParams`, use `NewFiltersToolPanelUserParams`. */
+export interface IToolPanelNewFiltersCompParams extends NewFiltersToolPanelUserParams {}
+
+/**
+ * Options for the provided filters tool panel that you set in `toolPanelParams`.
+ */
+export interface NewFiltersToolPanelUserParams {
     /** Allows global buttons to be provided to the filter tool panel */
     buttons?: FilterAction[];
 }

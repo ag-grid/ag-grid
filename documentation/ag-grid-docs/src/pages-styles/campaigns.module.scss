@@ -173,7 +173,7 @@
 }
 
 .galleryScrollerExample {
-    background: white;
+    background: var(--color-white);
 
     #{$selector-darkmode} & {
         background: var(--color-bg-primary);
@@ -203,7 +203,7 @@
 }
 
 .campaignBenefitsContainer {
-    --benefitsBG: #fbfbfc;
+    --benefitsBG: var(--color-bg-subtle);
 
     position: relative;
     display: flex;
@@ -249,12 +249,11 @@
     border: 1px solid var(--color-util-gray-200);
     border-radius: 8px;
     padding: $spacing-size-4;
-    box-shadow: 0 2px 4px #0000001a;
-    background-color: var(--color-bg-primary);
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--color-black) 10%, transparent);
+    background-color: var(--color-bg-raised);
 
     #{$selector-darkmode} & {
         border-color: var(--color-util-gray-300);
-        background-color: #192232;
     }
 
     h2 {

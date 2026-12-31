@@ -1,0 +1,117 @@
+---
+import type { Framework } from '@ag-grid-types';
+import Code from '@ag-website-shared/components/code/Code';
+import {
+    renderMarkdocBlocksHtml,
+    renderMarkdocHtml,
+} from '@ag-website-shared/components/landing-pages/renderFAQAnswers';
+
+import styles from '../DecisionPage.module.scss';
+import guideStyles from '../GuidePage.module.scss';
+import { groupGuideTableRows } from '../guideTable';
+import type { GuideBlock } from '../types';
+
+interface Props {
+    blocks: GuideBlock[];
+    framework: Framework;
+}
+
+const { blocks, framework } = Astro.props;
+const blocksHtml = (markdoc: string) => renderMarkdocBlocksHtml(markdoc, framework);
+const inlineHtml = (markdoc: string) => renderMarkdocHtml(markdoc, framework);
+---
+
+{blocks.map((block) => {
+    switch (block.type) {
+        case 'answer':
+            return <div class={styles.shortAnswer} set:html={blocksHtml(block.body)} />;
+        case 'text':
+            return <div class={guideStyles.text} set:html={blocksHtml(block.body)} />;
+        case 'note':
+            return <div class={styles.sectionNote} set:html={blocksHtml(block.body)} />;
+        case 'subheading':
+            return <h3 class={guideStyles.subheading}>{block.text}</h3>;
+        case 'table': {
+            const { columns, rows, rowHeaders, highlightColumn } = block;
+            const isHighlighted = (index: number) => index === highlightColumn;
+            return (
+                <div class:list={[styles.tableWrapper, guideStyles.block]}>
+                    <table class:list={[styles.table, guideStyles.table]}>
+                        <colgroup>
+                            {columns.map((_, index) => (
+                                <col class:list={[isHighlighted(index) && styles.productColumn]} />
+                            ))}
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                {columns.map((column, index) => (
+                                    <th scope="col" class:list={[isHighlighted(index) && styles.productColumnHeading]}>
+                                        {column}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        {groupGuideTableRows(rows).map((group) => (
+                            <tbody>
+                                {group.name != null && (
+                                    <tr class={styles.groupRow}>
+                                        <th scope="rowgroup" colspan={columns.length}>
+                                            {group.name}
+                                        </th>
+                                    </tr>
+                                )}
+                                {group.rows.map((row) => (
+                                    <tr>
+                                        {row.cells.map((cell, index) =>
+                                            rowHeaders && index === 0 ? (
+                                                <th scope="row" set:html={inlineHtml(cell)} />
+                                            ) : (
+                                                <td
+                                                    class:list={[isHighlighted(index) && styles.productCell]}
+                                                    set:html={inlineHtml(cell)}
+                                                />
+                                            )
+                                        )}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        ))}
+                    </table>
+                </div>
+            );
+        }
+        case 'list':
+            return (
+                <ul class:list={[styles.reasonList, guideStyles.list]}>
+                    {block.items.map(({ title, body }) => (
+                        <li>
+                            {title && <strong>{title}</strong>} <Fragment set:html={inlineHtml(body)} />
+                        </li>
+                    ))}
+                </ul>
+            );
+        case 'split':
+            return (
+                <div class:list={[styles.chooseIf, guideStyles.block]}>
+                    {block.columns.map(({ heading, items, highlight }) => (
+                        <div class:list={[styles.chooseIfCard, highlight && styles.chooseIfProduct]}>
+                            <h3>{heading}</h3>
+                            <ul>
+                                {items.map((item) => (
+                                    <li set:html={inlineHtml(item)} />
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
+                </div>
+            );
+        case 'code':
+            return (
+                <div class={guideStyles.code}>
+                    {block.listings.map(({ language, code }) => (
+                        <Code client:visible code={code} language={language} copyToClipboard />
+                    ))}
+                </div>
+            );
+    }
+})}

@@ -10,6 +10,9 @@ services:
             CONFIGURED_ACTIONS_RUNNER_FILES_DIR: /runner/data
             RUNNER_SCOPE: 'repo'
             LABELS: ${LABELS}
+            # Without this the runner also advertises self-hosted/Linux/ARM64, which any
+            # fork PR on these public repos can target to reach the mounted Docker socket.
+            NO_DEFAULT_LABELS: 'true'
             ACTIONS_RESULTS_URL: http://gha-cache:3000/
             DISABLE_AUTOMATIC_DEREGISTRATION: 'true'
             EPHEMERAL: 'true'

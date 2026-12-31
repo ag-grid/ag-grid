@@ -4,6 +4,7 @@ import type {
     BeanCollection,
     ChartDataPanel as ChartDataPanelType,
     ChartType,
+    ElementParams,
     GridToggleButton,
     IChartService,
 } from 'ag-grid-community';
@@ -28,6 +29,8 @@ const DefaultDataPanelDef: ChartDataPanelType = {
     ],
 };
 
+const ChartDataPanelElement: ElementParams = { tag: 'div', cls: 'ag-chart-data-wrapper ag-scrollable-container' };
+
 export class ChartDataPanel extends Component {
     protected chartTranslation: ChartTranslationService;
     private chartSvc: IChartService;
@@ -49,7 +52,7 @@ export class ChartDataPanel extends Component {
     private panels: Component[] = [];
 
     constructor(private readonly chartMenuContext: ChartMenuContext) {
-        super(/* html */ `<div class="ag-chart-data-wrapper ag-scrollable-container"></div>`);
+        super(ChartDataPanelElement);
 
         this.chartController = chartMenuContext.chartController;
     }

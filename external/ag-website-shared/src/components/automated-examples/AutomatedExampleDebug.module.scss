@@ -12,7 +12,7 @@ $z-index-debug-panel: $z-index-debug-canvas + 200;
     height: fit-content;
     border-left: 1px solid var(--color-border-primary);
     border-bottom: 1px solid var(--color-border-primary);
-    background-color: rgba(255, 255, 255, 0.85);
+    background-color: color-mix(in srgb, var(--color-white) 85%, transparent);
     padding: $spacing-size-4;
     z-index: $z-index-debug-panel;
 

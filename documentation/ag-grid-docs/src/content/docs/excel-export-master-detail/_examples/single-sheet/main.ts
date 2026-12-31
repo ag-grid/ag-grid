@@ -1,12 +1,12 @@
 import type {
     CsvCell,
     CsvExportParams,
+    DetailCellRendererUserParams,
     ExcelCell,
     ExcelExportParams,
     ExcelRow,
     GridApi,
     GridOptions,
-    IDetailCellRendererParams,
     ProcessRowGroupForExportParams,
 } from 'ag-grid-community';
 import { ClientSideRowModelModule, ModuleRegistry, createGrid, enableDevValidations } from 'ag-grid-community';
@@ -108,7 +108,7 @@ const gridOptions: GridOptions<IAccount> = {
         getDetailRowData: (params) => {
             params.successCallback(params.data.callRecords);
         },
-    } as IDetailCellRendererParams<IAccount, ICallRecord>,
+    } as DetailCellRendererUserParams<IAccount, ICallRecord>,
     defaultCsvExportParams: defaultCsvExportParams,
     defaultExcelExportParams: defaultExcelExportParams,
     excelStyles: [

@@ -52,6 +52,7 @@ export const EditCoreModule: _ModuleWithApi<_EditGridApi<any>> = {
         singleCell: SingleCellEditStrategy,
         fullRow: FullRowEditStrategy,
     },
+    // TooltipModule, not TooltipCoreModule: apps registering this module rely on its default tooltips.
     dependsOn: [PopupModule, TooltipModule],
     css: [cellEditingCSS],
 };

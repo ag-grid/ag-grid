@@ -194,7 +194,7 @@
     },
     "test:umd": {
       "command": "npx vitest run --config vitest.umd.config.ts",
-      "dependsOn": ["build:umd"],
+      "dependsOn": ["build:umd", "build:package"],
       "options": {
         "cwd": "{projectRoot}"
       },
@@ -264,14 +264,19 @@
         "cwd": "{projectRoot}"
       }
     },
+    "lint:depcruise": {},
     "lint": {
       "inputs": ["...", "stylelintConfig"],
-      "dependsOn": ["lint:knip"],
+      "dependsOn": ["lint:knip", "lint:depcruise"],
       "options": {
         "command": "eslint && stylelint './src/**/*css'"
       }
     },
-    "build:test": {},
+    "build:test": {
+      "options": {
+        "command": "npx tsc -p {projectRoot}/tsconfig.spec.json --noEmit && npx tsc -p {projectRoot}/tsconfig.excel.json && npx tsc -p {projectRoot}/tsconfig.excel.worker.json"
+      }
+    },
     "test": {
       "command": "npx vitest run",
       "dependsOn": ["build:test"],

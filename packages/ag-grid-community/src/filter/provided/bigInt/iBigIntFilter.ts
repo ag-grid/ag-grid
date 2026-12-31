@@ -1,6 +1,6 @@
 import type { AdvancedFilterOnlyOptionKey } from '../../../interfaces/advancedFilterModel';
 import type { FilterDisplayParams, FilterInputCallbackParams, IFilterParams } from '../../../interfaces/iFilter';
-import type { IScalarFilterParams } from '../iScalarFilter';
+import type { ScalarFilterUserParams } from '../iScalarFilter';
 import type {
     CustomFilterOptionKey,
     ICombinedSimpleModel,
@@ -8,7 +8,7 @@ import type {
     ISimpleFilterModel,
     ScalarFilterOptionKey,
 } from '../iSimpleFilter';
-import type { ITextInputFloatingFilterParams } from '../text/iTextFilter';
+import type { ITextInputFloatingFilterParams, TextInputFloatingFilterUserParams } from '../text/iTextFilter';
 
 export interface BigIntFilterModel extends ISimpleFilterModel {
     /** One of the BigInt Filter's options, or a Custom Filter Option's `displayKey`. */
@@ -29,14 +29,14 @@ export interface BigIntFilterModel extends ISimpleFilterModel {
 
 /**
  * Parameters provided by the grid to the `init` and `refresh` methods of a `BigIntFilter`.
- * For the properties you configure in `colDef.filterParams`, use `IBigIntFilterParams`.
+ * For the properties you configure in `colDef.filterParams`, use `BigIntFilterUserParams`.
  */
 export type BigIntFilterDisplayParams<TData = any, TContext = any> = IBigIntFilterParams<TData, TContext> &
     FilterDisplayParams<TData, TContext, BigIntFilterModel | ICombinedSimpleModel<BigIntFilterModel>>;
 
 /**
  * Parameters provided by the grid to the `init` method of a `BigIntFilter`.
- * For the properties you configure in `colDef.filterParams`, use `IBigIntFilterParams`.
+ * For the properties you configure in `colDef.filterParams`, use `BigIntFilterUserParams`.
  * @deprecated v37 Use `BigIntFilterDisplayParams` instead.
  */
 export type BigIntFilterParams<TData = any, TContext = any> = IBigIntFilterParams<TData, TContext> &
@@ -44,8 +44,16 @@ export type BigIntFilterParams<TData = any, TContext = any> = IBigIntFilterParam
 
 /**
  * Parameters used in `colDef.filterParams` to configure a BigInt Filter (`agBigIntColumnFilter`).
+ *
+ * To type the options you set in `colDef.filterParams`, use `BigIntFilterUserParams`.
  */
-export interface IBigIntFilterParams<TData = any, TContext = any> extends IScalarFilterParams {
+export interface IBigIntFilterParams<TData = any, TContext = any> extends BigIntFilterUserParams<TData, TContext> {}
+
+/**
+ * Options for the provided bigint filter that you set in `colDef.filterParams`.
+ * The component receives these, merged with the grid-supplied fields, as `BigIntFilterDisplayParams`.
+ */
+export interface BigIntFilterUserParams<TData = any, TContext = any> extends ScalarFilterUserParams {
     /** Array of filter options to present to the user, and the options the Advanced Filter offers for the column. */
     filterOptions?: (IFilterOptionDef | ScalarFilterOptionKey | AdvancedFilterOnlyOptionKey)[];
     /** The default filter option to be selected. Must be one of the offered options. */
@@ -70,4 +78,10 @@ export interface IBigIntFilterParams<TData = any, TContext = any> extends IScala
     bigintFormatter?: (value: bigint | null, params: FilterInputCallbackParams<TData, TContext>) => string | null;
 }
 
+/** To type the options you set in `colDef.floatingFilterComponentParams`, use `BigIntFloatingFilterUserParams`. */
 export interface IBigIntFloatingFilterParams extends ITextInputFloatingFilterParams {}
+
+/**
+ * Options for the provided bigint floating filter that you set in `colDef.floatingFilterComponentParams`.
+ */
+export interface BigIntFloatingFilterUserParams extends TextInputFloatingFilterUserParams {}

@@ -1,5 +1,6 @@
 import type { BaseCoreProperties } from '../interfaces/baseCoreProperties';
 import type { IPopupService } from '../interfaces/iPopupService';
+import { _getParentElementOrShadowHost } from '../utils/document';
 import type { Rect } from './popupPositionUtils';
 import { toRelativeRect } from './popupPositionUtils';
 import type { TooltipPosition, TooltipSidePlacement } from './tooltipPositionUtils';
@@ -14,6 +15,8 @@ export interface TooltipPopupPositionParams {
     getSourceRect: () => Rect;
     /** Applies when `position` is `left` or `right` and the tooltip is not anchored to the pointer. */
     sidePlacement?: TooltipSidePlacement;
+    /** Neighbouring content a side placement's above / below fallback must clear. */
+    getGroupRect: () => Rect | undefined;
     postProcessCallback: (position: TooltipPosition) => void;
 }
 
@@ -27,7 +30,7 @@ export function positionPopupForTooltip<T>(
     let reference = toReference(sourceRect);
     let maxWidth = boundsSize.width;
     if (sidePlacement && !params.pointer && (position === 'left' || position === 'right')) {
-        const groupRect = sidePlacement.getGroupRect?.();
+        const groupRect = params.getGroupRect();
         ({ position, reference, maxWidth } = findTooltipSidePlacement(
             reference,
             groupRect ? toReference(groupRect) : reference,
@@ -91,7 +94,7 @@ export function getTooltipSourceRect(eventSource: HTMLElement): Rect {
 export function isSourceClipped(source: HTMLElement): boolean {
     const rect = source.getBoundingClientRect();
     const win = source.ownerDocument.defaultView!;
-    let parent: Element | null = source.parentElement;
+    let parent = _getParentElementOrShadowHost(source);
     while (parent) {
         const { overflowX, overflowY } = win.getComputedStyle(parent);
         const bounds = parent.getBoundingClientRect();
@@ -101,7 +104,7 @@ export function isSourceClipped(source: HTMLElement): boolean {
         ) {
             return true;
         }
-        parent = parent.parentElement ?? (parent.getRootNode() as ShadowRoot).host ?? null;
+        parent = _getParentElementOrShadowHost(parent);
     }
     return false;
 }
@@ -166,7 +169,7 @@ function getRelativeZoom(element: HTMLElement, ancestor: HTMLElement): number {
     let current: Element | null = element;
     while (current && current !== ancestor) {
         zoom *= Number.parseFloat(win.getComputedStyle(current).zoom) || 1;
-        current = current.parentElement ?? (current.getRootNode() as ShadowRoot).host ?? null;
+        current = _getParentElementOrShadowHost(current);
     }
     return zoom;
 }
@@ -274,12 +277,12 @@ function getClippedRect(element: HTMLElement, rect: Rect): Rect {
     let { top, right, bottom, left } = rect;
     const doc = element.ownerDocument;
     const win = doc.defaultView!;
-    let parent = element.parentElement ?? ((element.getRootNode() as ShadowRoot).host as HTMLElement | null);
+    let parent = _getParentElementOrShadowHost(element);
     // Viewport bounds are applied separately; the scroll root's rect moves with the page.
     while (parent && parent !== doc.scrollingElement) {
         const { overflowX, overflowY } = win.getComputedStyle(parent);
         if (overflowX !== 'visible' || overflowY !== 'visible') {
-            const rect = getClientRect(parent);
+            const rect = getClientRect(parent as HTMLElement);
             if (overflowX && overflowX !== 'visible') {
                 left = Math.max(left, rect.left);
                 right = Math.min(right, rect.right);
@@ -289,7 +292,7 @@ function getClippedRect(element: HTMLElement, rect: Rect): Rect {
                 bottom = Math.min(bottom, rect.bottom);
             }
         }
-        parent = parent.parentElement ?? ((parent.getRootNode() as ShadowRoot).host as HTMLElement | null);
+        parent = _getParentElementOrShadowHost(parent);
     }
     return { top, right, bottom, left };
 }

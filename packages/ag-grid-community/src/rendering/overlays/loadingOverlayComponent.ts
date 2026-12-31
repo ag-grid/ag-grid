@@ -1,4 +1,4 @@
-import { RefPlaceholder, _makeNull } from 'ag-stack';
+import { RefPlaceholder, _loadTemplate, _makeNull } from 'ag-stack';
 
 import type { ElementParams } from '../../utils/element';
 import { _createIconNoSpan } from '../../utils/icon';
@@ -42,16 +42,18 @@ export class LoadingOverlayComponent
         const { beans, gos } = this;
         const customTemplate = _makeNull(gos.get('overlayLoadingTemplate')?.trim());
 
-        this.setTemplate(customTemplate ?? LoadingOverlayElement);
-
-        if (!customTemplate) {
-            const eLoadingIcon = _createIconNoSpan('overlayLoading', beans, null);
-            if (eLoadingIcon) {
-                this.eLoadingIcon.appendChild(eLoadingIcon);
-            }
-            const loadingText = params.loading?.overlayText ?? this.getLocaleTextFunc()('loadingOoo', 'Loading...');
-            this.eLoadingText.textContent = loadingText;
-            beans.ariaAnnounce.announceValue(loadingText, 'overlay');
+        if (customTemplate) {
+            this.setTemplateFromElement(_loadTemplate(customTemplate));
+            return;
         }
+
+        this.setTemplate(LoadingOverlayElement);
+        const eLoadingIcon = _createIconNoSpan('overlayLoading', beans, null);
+        if (eLoadingIcon) {
+            this.eLoadingIcon.appendChild(eLoadingIcon);
+        }
+        const loadingText = params.loading?.overlayText ?? this.getLocaleTextFunc()('loadingOoo', 'Loading...');
+        this.eLoadingText.textContent = loadingText;
+        beans.ariaAnnounce.announceValue(loadingText, 'overlay');
     }
 }

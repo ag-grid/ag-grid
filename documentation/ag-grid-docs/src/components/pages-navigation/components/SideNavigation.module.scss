@@ -24,8 +24,8 @@
         --link-color: var(--color-gray-400);
         --active-color: var(--color-brand-300);
         --active-border: var(--color-brand-300);
-        --hover-background: rgba(56, 146, 249, 0.06);
-        --active-background: rgba(56, 146, 249, 0.09);
+        --hover-background: color-mix(in srgb, var(--color-util-brand-600) 6%, transparent);
+        --active-background: color-mix(in srgb, var(--color-util-brand-600) 9%, transparent);
     }
 
     @supports (position: sticky) {
@@ -131,7 +131,7 @@
     color: var(--link-color);
     transition: color $transition-default-timing;
     font-weight: 500;
-    font-size: var(--text-fs-regular);
+    font-size: var(--text-fs-base);
 
     &:hover,
     &:global(.active) {

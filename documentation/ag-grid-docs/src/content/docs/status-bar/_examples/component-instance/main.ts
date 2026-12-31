@@ -1,4 +1,4 @@
-import type { ColDef, GridApi, GridOptions } from 'ag-grid-community';
+import type { AggregationStatusPanelUserParams, ColDef, GridApi, GridOptions } from 'ag-grid-community';
 import {
     ClientSideRowModelModule,
     ModuleRegistry,
@@ -84,7 +84,7 @@ const gridOptions: GridOptions = {
                 statusPanel: 'agAggregationComponent',
                 statusPanelParams: {
                     aggFuncs: ['count', 'sum'],
-                },
+                } as AggregationStatusPanelUserParams,
             },
         ],
     },

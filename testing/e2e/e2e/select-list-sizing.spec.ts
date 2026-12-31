@@ -1,6 +1,8 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { mountGrid } from '../src/mountGrid';
+import { mountThemedGrid } from '../src/mountThemedGrid';
 
 for (const enableRtl of [false, true]) {
     test(`a narrow Select fits its labels and selection tick (RTL: ${enableRtl})`, async ({ page }) => {
@@ -219,6 +221,41 @@ test('mixed Select options recover short labels without expanding to long labels
     expect((await list.boundingBox())!.width).toBe(width);
 });
 
+for (const legacy of [false, true]) {
+    test(`only selected Rich Select options reserve checkmark space (legacy: ${legacy})`, async ({ page }) => {
+        const { cell } = await mountThemedGrid(page, legacy, {
+            enterprise: true,
+            options: () => ({
+                theme: window.legacyTheme ? 'legacy' : undefined,
+                columnDefs: [
+                    {
+                        field: 'country',
+                        width: 140,
+                        editable: true,
+                        cellEditor: 'agRichSelectCellEditor',
+                        cellEditorParams: { values: ['Ireland', 'United Kingdom', 'Saint Vincent and the Grenadines'] },
+                    },
+                ],
+                rowData: [{ country: 'Ireland' }],
+            }),
+        });
+        await cell(0, 'country').dblclick();
+        const list = page.locator('.ag-rich-select-list');
+        const selected = list.getByRole('option', { selected: true });
+        const uk = list.getByRole('option', { name: 'United Kingdom' });
+        await expect(selected.locator('.ag-rich-select-row-tick')).toBeVisible();
+        const contentWidth = (option: Locator) =>
+            option.locator('.ag-rich-select-row-content').evaluate((content) => content.clientWidth);
+        expect(await contentWidth(uk)).toBeGreaterThan(await contentWidth(selected));
+        const isClipped = (option: Locator) =>
+            option
+                .locator('.ag-rich-select-row-content > span')
+                .evaluate((label) => label.scrollWidth > label.clientWidth);
+        expect(await isClipped(uk)).toBe(false);
+        expect(await isClipped(list.getByRole('option', { name: 'Saint Vincent and the Grenadines' }))).toBe(true);
+    });
+}
+
 test('Rich Select retains its field width with a custom renderer and long values', async ({ page }) => {
     const { cell } = await mountGrid(page, {
         enterprise: true,
@@ -226,13 +263,14 @@ test('Rich Select retains its field width with a custom renderer and long values
             columnDefs: [
                 {
                     field: 'value',
-                    width: 180,
+                    width: 160,
                     editable: true,
                     cellEditor: 'agRichSelectCellEditor',
                     cellEditorParams: {
-                        values: ['Short', 'Long option '.repeat(50)],
+                        values: ['Short', 'United Kingdom', 'Long option '.repeat(50)],
                         cellRenderer: (params: { value: string }) => {
                             const span = document.createElement('span');
+                            span.style.paddingInlineStart = '18px';
                             span.textContent = params.value;
                             return span;
                         },
@@ -245,6 +283,8 @@ test('Rich Select retains its field width with a custom renderer and long values
     await cell(0, 'value').dblclick();
     const list = page.locator('.ag-rich-select-list');
     await expect(list).toBeVisible();
+    const content = list.getByRole('option', { name: 'United Kingdom' }).locator('.ag-rich-select-row-content');
+    expect(await content.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     const field = page.locator('.ag-cell-inline-editing .ag-picker-field-wrapper');
     expect((await list.boundingBox())!.width).toBeCloseTo((await field.boundingBox())!.width, 0);
 });

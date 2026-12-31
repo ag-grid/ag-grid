@@ -11,7 +11,6 @@ const runCallback = <T>(callback: () => T): T => callback();
  * @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time.
  */
 export class VanillaFrameworkOverrides implements IFrameworkOverrides {
-    public readonly renderingEngine: 'vanilla' | 'react' = 'vanilla';
     public readonly batchFrameworkComps: boolean = false;
     public readonly usesAgGridProvider: boolean | undefined = undefined;
     private readonly baseDocLink: string;

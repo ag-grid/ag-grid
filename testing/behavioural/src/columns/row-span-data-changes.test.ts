@@ -487,6 +487,46 @@ describe('row spans follow the data that changes them', () => {
         expect(flashed()).toEqual(['1:a']);
     });
 
+    test('a cell a span stops covering flashes when its column equals says its value differs, though it is the value the span showed', async () => {
+        const flashed = () =>
+            Array.from(
+                TestGridsManager.getHTMLElement(api)!.querySelectorAll('.ag-cell-data-changed'),
+                (cell) => `${cell.closest('[row-id]')!.getAttribute('row-id')}:${cell.getAttribute('col-id')}`
+            ).sort();
+        const sameValue = ({ valueA, valueB }: SpanRowsParams) => valueA === valueB;
+        const api = gridsManager.createGrid('myGrid', {
+            enableCellSpan: true,
+            getRowId: (p) => p.data.id,
+            cellFlashDuration: 60000,
+            columnDefs: [
+                // never equal: its cell flashes though the value it shows is the one the span showed
+                { field: 'a', spanRows: sameValue, enableCellChangeFlash: true, equals: () => false },
+            ],
+            rowData: [
+                { id: '1', a: 'X' },
+                { id: '2', a: 'X' },
+                { id: '3', a: 'X' },
+            ],
+        });
+        await waitFor(() => expect(shownSpans(api)).toEqual(['a:X:3']));
+
+        api.applyTransaction({
+            update: [
+                { id: '1', a: 'V' },
+                { id: '2', a: 'V' },
+            ],
+        });
+        await waitFor(() => expect(shownSpans(api)).toEqual(['a:V:2']));
+        await waitFor(() =>
+            expect(
+                TestGridsManager.getHTMLElement(api)!.querySelector(
+                    '.ag-row:not(.ag-spanned-row)[row-id="3"] [col-id="a"]'
+                )
+            ).not.toBeNull()
+        );
+        expect(flashed()).toEqual(['1:a', '3:a']);
+    });
+
     test('a row a transaction moves into another span does not flash when its own cell is drawn later', async () => {
         const flashed = () =>
             Array.from(

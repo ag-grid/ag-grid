@@ -319,18 +319,19 @@ test.describe('native tab navigation in provided filters', () => {
         const filter = page.locator('.ag-set-filter-body-wrapper');
         await filter.locator('.ag-mini-filter input').focus();
         await page.keyboard.press('Tab');
-        const options = filter.getByRole('option');
-        await expect(options.first()).toBeFocused();
+        const checkboxes = filter.getByRole('checkbox');
+        await expect(checkboxes.first()).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(page.getByRole('button', { name: 'Apply', exact: true })).toBeFocused();
         // The virtual list finishes leaving its managed focus state asynchronously.
         await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
         await page.keyboard.press('Shift+Tab');
-        await expect(options.last()).toBeFocused();
+        await expect(checkboxes.last()).toBeFocused();
         await page.keyboard.press('ArrowUp');
-        await expect(options.nth(1)).toBeFocused();
+        await expect(checkboxes.nth(1)).toBeFocused();
         await page.keyboard.press('Space');
-        await expect(options.nth(1)).toHaveAttribute('aria-checked', 'false');
+        await expect(checkboxes.nth(1)).not.toBeChecked();
+        await expect(checkboxes.first()).toBeChecked({ indeterminate: true });
         await page.keyboard.press('Enter');
         await expect
             .poll(() => withApi((api) => api.getColumnFilterModel('country')))
@@ -363,17 +364,17 @@ test.describe('native tab navigation in provided filters', () => {
         await withApi((api) => api.showColumnFilter('country'));
         const menu = page.locator('.ag-filter-menu');
         const select = menu.getByRole('combobox').first();
-        const options = menu.getByRole('option');
+        const checkboxes = menu.getByRole('checkbox');
         await select.focus();
         await page.keyboard.press('Shift+Tab');
-        await expect(options.last()).toBeFocused();
+        await expect(checkboxes.last()).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(select).toBeFocused();
 
         const miniFilter = menu.locator('.ag-mini-filter input');
         await miniFilter.focus();
         await page.keyboard.press('Tab');
-        await expect(options.first()).toBeFocused();
+        await expect(checkboxes.first()).toBeFocused();
         await page.keyboard.press('Shift+Tab');
         await expect(miniFilter).toBeFocused();
     });

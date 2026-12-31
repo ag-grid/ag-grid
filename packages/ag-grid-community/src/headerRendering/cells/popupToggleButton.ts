@@ -1,8 +1,7 @@
-import { _addManagedElementListeners } from 'ag-stack';
+import { TouchListener, _addManagedElementListeners } from 'ag-stack';
 
 import type { BeanStub } from '../../context/beanStub';
 import type { PopupToggleResult } from '../../misc/menu/menuService';
-import { TouchListener } from '../../widgets/touchListener';
 
 type PopupToggleListenerOwner = Pick<BeanStub, 'addManagedListeners' | 'addDestroyFunc'>;
 

@@ -148,8 +148,16 @@ export function ParamSearchSelector<T>({
                                             key={getKey(item)}
                                             className={enabled ? 'param-enabled' : undefined}
                                             {...getItemProps({ item, index })}
+                                            // Downshift's aria-selected marks the highlighted option, so on/off is aria-checked.
+                                            aria-checked={enabled}
                                         >
-                                            <EnabledMark type="checkbox" checked={enabled} readOnly />
+                                            <EnabledMark
+                                                type="checkbox"
+                                                checked={enabled}
+                                                readOnly
+                                                tabIndex={-1}
+                                                aria-hidden="true"
+                                            />
                                             <ItemContent data-param-index={index}>
                                                 <ItemLabel>
                                                     <EmphasiseMatches

@@ -172,4 +172,15 @@ describe('Columns with Object.prototype-name colIds / groupIds', () => {
         expect(api.getFilterModel()).toEqual({ other: otherModel });
         expect(api.getDisplayedRowCount()).toBe(1);
     });
+
+    test('cells take refData only from its own keys (refData value lookup)', () => {
+        const api = gridsManager.createGrid('g', {
+            columnDefs: [{ field: 'c', refData: { a: 'Alpha' } }],
+            rowData: [{ c: 'a' }, ...PROTO_IDS.map((id) => ({ c: id })), { c: 'missing' }],
+        });
+
+        const formatted: unknown[] = [];
+        api.forEachNode((rowNode) => formatted.push(api.getCellValue({ rowNode, colKey: 'c', useFormatter: true })));
+        expect(formatted).toEqual(['Alpha', ...PROTO_IDS.map(() => ''), '']);
+    });
 });

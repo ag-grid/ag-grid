@@ -27,9 +27,9 @@ Enforced by ESLint plus team preferences.
 ## Annotate only the published internal entry points with `AG_GRID_INTERNAL`
 
 `/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */` marks
-membership of a package's published internal entry points — nothing else. `ag-grid-community` has one
-(`src/main-internal.ts`); `ag-stack` has two (`src/main-internal.ts`, and `src/main-core.ts` published as
-`ag-stack/core`).
+membership of a package's published internal entry points — nothing else. `ag-grid-community` and
+`ag-grid-enterprise` each have one (`src/main-internal.ts`); `ag-stack` has two (`src/main-internal.ts`,
+and `src/main-core.ts` published as `ag-stack/core`).
 
 - Add it to a top-level declaration **only** when an internal entry point re-exports that declaration, and
   add it whenever `main-internal.ts` does.

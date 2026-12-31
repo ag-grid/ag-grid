@@ -1,6 +1,6 @@
 import { Markdoc, nodes } from '@astrojs/markdoc/config';
-import { agGridVersion } from '@constants';
 import type { Schema } from '@markdoc/markdoc';
+import { replaceHrefVariables } from '@utils/markdoc/replaceHrefVariables';
 import { urlWithPrefix } from '@utils/urlWithPrefix';
 
 export const link: Schema = {
@@ -25,9 +25,7 @@ export const link: Schema = {
         // the path keep their destination. Mark the former so `FrameworkLinks` can retarget them.
         const followsFramework = config.variables?.markFrameworkLinks && nodeAttributes.href?.startsWith('./');
 
-        const hrefWithFramework = urlWithPrefix({ url: nodeAttributes.href, framework });
-        // Replace markdoc variables, as markdoc does not parse attributes
-        const href = hrefWithFramework.replace('{% $agGridVersion %}', agGridVersion);
+        const href = urlWithPrefix({ url: replaceHrefVariables(nodeAttributes.href, framework), framework });
 
         const attributes = {
             ...nodeAttributes,

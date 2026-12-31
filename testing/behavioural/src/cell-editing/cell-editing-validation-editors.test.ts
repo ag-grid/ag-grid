@@ -1,6 +1,13 @@
 import { waitFor } from '@testing-library/dom';
 import { userEvent } from '@testing-library/user-event';
-import { GridRows, TestGridsManager, waitForInput } from 'ag-test-utils';
+import {
+    GridRows,
+    TestGridsManager,
+    getGridHTMLElement,
+    getVisibleTooltips,
+    waitForInput,
+    waitForTooltips,
+} from 'ag-test-utils';
 
 import type { ColDef, GridApi, GridOptions, ICellEditorComp, ICellEditorParams } from 'ag-grid-community';
 import {
@@ -10,6 +17,7 @@ import {
     LocaleModule,
     NumberEditorModule,
     TextEditorModule,
+    TooltipModule,
     getGridElement,
     setupAgTestIds,
 } from 'ag-grid-community';
@@ -37,6 +45,7 @@ describe('Cell editing validation — editor types and custom hooks', () => {
             DateEditorModule,
             CustomEditorModule,
             LocaleModule,
+            TooltipModule,
         ],
     });
 
@@ -748,6 +757,46 @@ describe('Cell editing validation — editor types and custom hooks', () => {
                 ├── LEAF 🖍️ ❌ id:0 athlete:"Alice" age:23❌
                 └── LEAF id:1 athlete:"Bob" age:40
             `);
+        });
+
+        test('a cell with its own error shows it in its tooltip, not the row error that a cell with none shows', async () => {
+            const rowError = 'Row is invalid';
+            const api = await gridsManager.createGridAndWait('fullrow-cell-over-row-tooltip', {
+                columnDefs: [...columnDefs, { field: 'when', editable: false }],
+                rowData: makeRowData(),
+                defaultColDef: { editable: true },
+                editType: 'fullRow',
+                invalidEditValueMode: 'block',
+                tooltipShowDelay: 0,
+                tooltipSwitchShowDelay: 0,
+                getFullRowEditValidationErrors: () => [rowError],
+            } satisfies GridOptions<PersonRow>);
+            const gridElement = getGridHTMLElement(api)!;
+            const user = userEvent.setup();
+
+            const ageCell = cell(api, 0, 'age');
+            await user.dblClick(ageCell);
+            const ageInput = await waitForInput(gridElement, ageCell);
+            await user.clear(ageInput);
+            await user.type(ageInput, '42');
+
+            const tooltipTexts = () => getVisibleTooltips().map((tooltip) => tooltip.textContent);
+
+            // user.type left the pointer on the input, so the enter is dispatched
+            ageInput.dispatchEvent(new MouseEvent('mouseenter'));
+            await waitForTooltips(1);
+            const invalidCell = tooltipTexts();
+            ageInput.dispatchEvent(new MouseEvent('mouseleave'));
+            await waitForTooltips(0);
+
+            await user.hover(cell(api, 0, 'when'));
+            await waitForTooltips(1);
+            const cellWithoutError = tooltipTexts();
+
+            expect({ invalidCell, cellWithoutError }).toEqual({
+                invalidCell: ['42 is not allowed'],
+                cellWithoutError: [rowError],
+            });
         });
     });
 

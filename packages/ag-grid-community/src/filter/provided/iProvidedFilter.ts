@@ -2,22 +2,30 @@ import type { FilterAction, FilterDisplayParams, IFilterParams, SharedFilterUi }
 
 /**
  * Parameters provided by the grid to the `init` and `refresh` methods of a `ProvidedFilter`.
- * For the properties you configure in `colDef.filterParams`, use `IProvidedFilterParams`.
+ * For the properties you configure in `colDef.filterParams`, use `ProvidedFilterUserParams`.
  */
 export type ProvidedFilterDisplayParams<TData = any, TModel = any> = IProvidedFilterParams &
     FilterDisplayParams<TData, any, TModel>;
 
 /**
  * Parameters provided by the grid to the `init` method of a `ProvidedFilter`.
- * For the properties you configure in `colDef.filterParams`, use `IProvidedFilterParams`.
+ * For the properties you configure in `colDef.filterParams`, use `ProvidedFilterUserParams`.
  * @deprecated v37 Use `ProvidedFilterDisplayParams` instead.
  */
 export type ProvidedFilterParams<TData = any> = IProvidedFilterParams & IFilterParams<TData>;
 /**
  * Common parameters in `colDef.filterParams` used by all provided filters. Extended by the specific filter types.
+ *
+ * To type the options you set in `colDef.filterParams`, use `ProvidedFilterUserParams`.
  */
 
-export interface IProvidedFilterParams {
+export interface IProvidedFilterParams extends ProvidedFilterUserParams {}
+
+/**
+ * Options shared by the provided filters that you set in `colDef.filterParams`.
+ * The filter receives these, merged with the grid-supplied fields, as `ProvidedFilterDisplayParams`.
+ */
+export interface ProvidedFilterUserParams {
     /**
      * Specifies the buttons to be shown in the filter, in the order they should be displayed in.
      * The options are:
