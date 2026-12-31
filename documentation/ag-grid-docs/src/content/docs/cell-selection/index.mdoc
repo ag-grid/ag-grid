@@ -133,6 +133,8 @@ When you have more than one row selected in a range, pressing keys {% kbd "^ Ctr
 
 By default, the Value Formatter and Value Parser will be used whilst copying the range via the [Use Value Formatter For Export](./value-formatters/#formatting-for-export) and [Use Value Parser for Import](./value-parsers/#use-value-parser-for-import) features.
 
+A `Date` in a `date` or `dateTime` [Cell Data Type](./cell-data-types/) column is copied as it is, keeping its time and milliseconds, without using the Value Formatter or Value Parser. The exceptions are when the column has a custom Value Parser that is used for import, or when `processCellForClipboard` or `processCellFromClipboard` is provided.
+
 ### Bulk Cell Edit
 
 When a cell range is selected, typing to enter a new value and pressing the {% kbd "^ Ctrl" /%}+{% kbd "↵ Enter" /%} keys will set the newly provided cell value to all the editable cells in the selected cell range.

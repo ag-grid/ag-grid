@@ -512,6 +512,8 @@ export interface ColDef<TData = any, TValue = any> extends AbstractColDef<TData,
      * By default, values are formatted using the column's `valueFormatter` when exporting data from the grid.
      * This applies to CSV, Excel, and PDF export, as well as clipboard operations and the fill handle.
      * The fill handle copies a `Date` into a `date` or `dateTime` column without formatting it.
+     * Copy range down does the same, unless the column has a custom `valueParser` used for import or
+     * `processCellFromClipboard` is provided.
      * Set to `false` to prevent values from being formatted for these operations.
      * Regardless of this option, if custom handling is provided for the export operation, the value formatter will not be used.
      * @default true
@@ -602,6 +604,7 @@ export interface ColDef<TData = any, TValue = any> extends AbstractColDef<TData,
      * By default, values are parsed using the column's `valueParser` when importing data to the grid.
      * This applies to clipboard operations and the fill handle.
      * The fill handle copies a `Date` into a `date` or `dateTime` column without parsing it.
+     * Copy range down does the same, unless the column has a custom `valueParser`.
      * Set to `false` to prevent values from being parsed for these operations.
      * Regardless of this option, if custom handling is provided for the import operation, the value parser will not be used.
      * @default true
