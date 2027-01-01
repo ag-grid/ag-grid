@@ -336,7 +336,14 @@ describe('Date Filter — relative date presets reuse surface', () => {
             rowData: ROW_DATA,
         });
         await applyPreset(api, 'lastYear');
-        expect(displayedTags(api)).toEqual(['lastYear']);
+        // Within the first 8 days of January, "yesterday"/"last week" also fall in the previous
+        // calendar year, so derive the expected tags from the row dates rather than hard-coding them.
+        const previousYear = String(new Date().getUTCFullYear() - 1);
+        const expected = ROW_DATA.filter((row) => row.date.startsWith(previousYear))
+            .map((row) => row.tag)
+            .sort();
+        expect(expected).toContain('lastYear');
+        expect(displayedTags(api)).toEqual(expected);
     });
 
     test('thisYear preset matches current-year rows (today, yesterday, last week)', async () => {
