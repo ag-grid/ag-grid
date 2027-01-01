@@ -17,6 +17,7 @@ import type {
     FieldPickerValueSelectedEvent,
     FieldValueEvent,
     GridDragSource,
+    RichSelectParams,
 } from 'ag-grid-community';
 import {
     DragSourceType,
@@ -53,6 +54,15 @@ import { JoinPillWrapperComp } from './joinPillWrapperComp';
 import { SelectPillComp } from './selectPillComp';
 
 const SET_VALUE_LIST_CLASS = 'ag-advanced-filter-builder-set-value-list';
+
+/** Matches the Filters Tool Panel's column picker: typing filters the list on any part of the name. */
+const SEARCHABLE_PILL_PARAMS = {
+    allowTyping: true,
+    filterList: true,
+    searchType: 'matchAny',
+    highlightMatch: true,
+    allowNoResultsCopy: true,
+} satisfies Partial<RichSelectParams<AutocompleteEntry>>;
 
 const AdvancedFilterBuilderItemElement: ElementParams = {
     tag: 'div',
@@ -344,8 +354,9 @@ export class AdvancedFilterBuilderItemComp extends TabGuardComp<AdvancedFilterBu
         }
         const onUpdated = this.onPillUpdated(params.update);
         if (params.isSelect) {
-            const { getEditorParams, pickerAriaLabelKey, pickerAriaLabelValue, displayValue } = params;
-            const { pillSelectMinWidth, pillSelectMaxWidth } = this.gos.get('advancedFilterBuilderParams') ?? {};
+            const { getEditorParams, pickerAriaLabelKey, pickerAriaLabelValue, displayValue, searchable } = params;
+            const { pillSelectMinWidth, pillSelectMaxWidth, enablePillSearch } =
+                this.gos.get('advancedFilterBuilderParams') ?? {};
             const comp = this.createBean(
                 new SelectPillComp({
                     pickerAriaLabelKey,
@@ -365,6 +376,7 @@ export class AdvancedFilterBuilderItemComp extends TabGuardComp<AdvancedFilterBu
                     wrapperClassName: cssClass,
                     ariaLabel,
                     pickerIcon: 'advancedFilterBuilderSelectOpen',
+                    ...(searchable && enablePillSearch ? SEARCHABLE_PILL_PARAMS : undefined),
                 })
             );
             this.addManagedListeners(comp, {

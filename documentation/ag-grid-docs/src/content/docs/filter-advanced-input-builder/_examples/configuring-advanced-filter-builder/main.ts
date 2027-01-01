@@ -67,6 +67,7 @@ const advancedFilterBuilderParams: IAdvancedFilterBuilderParams = {
     showMoveButtons: true,
     suppressFullScreenButton: true,
     buttons: ['clear', 'apply', 'cancel'],
+    enablePillSearch: true,
 };
 
 let gridApi: GridApi<IOlympicData>;

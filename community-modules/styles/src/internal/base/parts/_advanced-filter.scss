@@ -207,6 +207,12 @@
         .ag-advanced-filter-builder-value-empty {
             color: var(--ag-disabled-foreground-color);
         }
+
+        // the column pill's search input, shown while its picker is open, sits on the pill's own colour
+        .ag-rich-select-field-input .ag-input-field-input {
+            background-color: transparent;
+            font-weight: 500;
+        }
     }
 
     @include ag.keyboard-focus((ag-advanced-filter-builder-pill, ag-advanced-filter-builder-item-button), -4px);

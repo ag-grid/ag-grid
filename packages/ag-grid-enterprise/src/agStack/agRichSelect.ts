@@ -182,7 +182,7 @@ export class AgRichSelect<
     private hasPagedAsyncSource = false;
 
     private searchStringCreator: ((values: TValue[]) => string[]) | null = null;
-    private readonly eInput: AgInputTextField<
+    protected readonly eInput: AgInputTextField<
         TBeanCollection,
         TProperties,
         TGlobalEvents,
@@ -340,7 +340,12 @@ export class AgRichSelect<
                 TComponentSelectorType,
                 TValue,
                 AgRichSelectEvent
-            >(this.config, this.getFocusableElement(), () => this.searchString, this.richSelectCallbacks)
+            >(
+                this.config,
+                () => this.getFocusableElement(),
+                () => this.searchString,
+                this.richSelectCallbacks
+            )
         );
         this.listComponent.setLoadMoreRowsCallback(this.loadMoreRowsCallback, this.loadMoreRowsThreshold);
         // Own key, so cancelling a stale state announcement can't drop a pending selection one.
@@ -391,6 +396,9 @@ export class AgRichSelect<
             this.eInput.setValue(inputValue, !!fromPicker && !!onSearch);
 
             if (!isTypingMultiSelect) {
+                if (this.keepsDisplayFieldWhenTyping()) {
+                    this.renderDisplayField(valueFormatted);
+                }
                 return;
             }
 
@@ -435,25 +443,35 @@ export class AgRichSelect<
                 return true;
             });
         } else {
-            if (value != null) {
-                // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
-                eDisplayField.innerText = valueFormatted;
-                eDisplayField.classList.remove('ag-display-as-placeholder');
-            } else {
-                const { placeholder } = config;
-                if (_exists(placeholder)) {
-                    eDisplayField.textContent = placeholder;
-                    eDisplayField.classList.add('ag-display-as-placeholder');
-                } else {
-                    _clearElement(eDisplayField);
-                }
-            }
+            this.renderDisplayField(valueFormatted);
+        }
+    }
 
-            const tooltipFeature = this.tooltipFeature;
-            if (tooltipFeature) {
-                this.tooltipSource.shouldDisplay = _isElementOverflowingCallback(() => this.eDisplayField);
-                tooltipFeature.setTooltipAndRefresh(valueFormatted ?? null);
+    /** Single-select typing mode hides the display field; a subclass that shows it while the picker is closed opts in here. */
+    protected keepsDisplayFieldWhenTyping(): boolean {
+        return false;
+    }
+
+    private renderDisplayField(valueFormatted: string): void {
+        const { value, eDisplayField, config } = this;
+        if (value != null) {
+            // eslint-disable-next-line no-restricted-properties -- Could swap to textContent, but could be a breaking change
+            eDisplayField.innerText = valueFormatted;
+            eDisplayField.classList.remove('ag-display-as-placeholder');
+        } else {
+            const { placeholder } = config;
+            if (_exists(placeholder)) {
+                eDisplayField.textContent = placeholder;
+                eDisplayField.classList.add('ag-display-as-placeholder');
+            } else {
+                _clearElement(eDisplayField);
             }
+        }
+
+        const tooltipFeature = this.tooltipFeature;
+        if (tooltipFeature) {
+            this.tooltipSource.shouldDisplay = _isElementOverflowingCallback(() => this.eDisplayField);
+            tooltipFeature.setTooltipAndRefresh(valueFormatted ?? null);
         }
     }
 
@@ -773,7 +791,8 @@ export class AgRichSelect<
         const { eInput, config } = this;
         const { allowTyping, multiSelect, suppressDeselectAll } = config;
 
-        if (allowTyping) {
+        // A subclass may hide the input while its picker is closed; focus then stays on the wrapper.
+        if (allowTyping && eInput.isDisplayed()) {
             const focusableEl = eInput.getFocusableElement() as HTMLInputElement;
             focusableEl.focus();
             focusableEl.select();

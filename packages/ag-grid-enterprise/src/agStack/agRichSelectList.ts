@@ -75,7 +75,8 @@ export class AgRichSelectList<
 
     constructor(
         private readonly params: AgRichSelectParams<TComponentSelectorType, TValue>,
-        private readonly richSelectWrapper: HTMLElement,
+        /** The element carrying the combobox semantics, which may change while the picker is open. */
+        private readonly getRichSelectAriaEl: () => HTMLElement,
         private readonly getSearchString: () => string,
         private readonly richSelectCallbacks: AgRichSelectCallbacks<TBeanCollection>
     ) {
@@ -133,7 +134,7 @@ export class AgRichSelectList<
         this.setListName(translate(pickerAriaLabelKey, pickerAriaLabelValue));
         // Keep the list's `aria-labelledby` back-reference to the always-present wrapper; the wrapper's
         // `aria-controls` is gated on the expand state by AgRichSelect (the list is popup-mounted).
-        _setAriaLabelledBy(eListAriaEl, this.richSelectWrapper.id);
+        _setAriaLabelledBy(eListAriaEl, this.getRichSelectAriaEl().id);
     }
 
     public setIsLoading() {
@@ -427,8 +428,9 @@ export class AgRichSelectList<
     }
 
     private setActiveOption(activeOptionId?: string): void {
-        _setAriaActiveDescendant(this.richSelectWrapper, activeOptionId ?? null);
-        _addOrRemoveAttribute(this.richSelectWrapper, 'data-active-option', activeOptionId);
+        const eAriaEl = this.getRichSelectAriaEl();
+        _setAriaActiveDescendant(eAriaEl, activeOptionId ?? null);
+        _addOrRemoveAttribute(eAriaEl, 'data-active-option', activeOptionId);
     }
 
     public getIndicesForValues(values?: TValue[] | TValue | null): number[] {

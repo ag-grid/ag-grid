@@ -13,7 +13,7 @@ function createList<TValue>(params?: Partial<AgRichSelectParams<string, TValue>>
             pickerType: 'ag-list',
             ...(params as any),
         },
-        wrapper,
+        () => wrapper,
         () => '',
         { stopPropagationCallbacks: { isStopPropagation: () => false, stopPropagation: () => {} }, logError: vi.fn() }
     ) as AgRichSelectList<any, any, any, any, any, any, TValue> & Record<string, any>;

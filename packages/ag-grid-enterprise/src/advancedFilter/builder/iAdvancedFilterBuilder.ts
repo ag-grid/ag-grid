@@ -60,6 +60,8 @@ interface CreateSelectPillParams extends BaseCreatePillParams {
     getEditorParams: () => { values?: any[] };
     pickerAriaLabelKey: string;
     pickerAriaLabelValue: string;
+    /** Typing into the open picker filters its list, when `advancedFilterBuilderParams.enablePillSearch` is set. */
+    searchable?: boolean;
 }
 
 interface BaseCreatePillParams<TValue = string> {
