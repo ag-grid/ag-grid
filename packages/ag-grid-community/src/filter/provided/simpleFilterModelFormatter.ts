@@ -2,7 +2,7 @@ import { _translateTokens } from 'ag-stack';
 
 import { BeanStub } from '../../context/beanStub';
 import type { Column } from '../../interfaces/iColumn';
-import { translateForFilter } from '../filterLocaleText';
+import { translateFilterOptionKey, translateForFilter } from '../filterLocaleText';
 import type { ProvidedFilterModel } from './iProvidedFilter';
 import type { FilterOptionKey, ICombinedSimpleModel, ISimpleFilterModel, ISimpleFilterParams } from './iSimpleFilter';
 import type { OptionsFactory } from './optionsFactory';
@@ -89,7 +89,7 @@ export abstract class SimpleFilterModelFormatter<
         } else if (model.type === 'blank' || model.type === 'notBlank') {
             return forToolPanel
                 ? translateForFilter(this, model.type === 'blank' ? 'filterSummaryBlank' : 'filterSummaryNotBlank')
-                : translate(model.type, model.type);
+                : translateFilterOptionKey(this, model.type);
         } else {
             const condition = model;
             const customOption = this.optionsFactory.getCustomOption(condition.type);
