@@ -59,7 +59,7 @@ export type RichCellEditorSearchType = 'match' | 'matchAny' | 'fuzzy';
 export type RichCellEditorSelection<TValue = any> = TValue[] | TValue | null | undefined;
 
 /** To type the options you set in `colDef.cellEditorParams`, use `RichSelectCellEditorUserParams`. */
-export interface IRichCellEditorParams<TData = any, TValue = any, GValue = any, TContext = any> {
+export interface IRichCellEditorParams<TData = any, TValue = any, GValue = any> {
     /** The list of values to be selected from. Required when `valuesPage` is not provided. */
     values?: TValue[] | RichCellEditorValuesCallback<TData, TValue>;
     /**
@@ -177,13 +177,6 @@ export interface IRichCellEditorParams<TData = any, TValue = any, GValue = any, 
      * the data format of the Grid Column when they are different.
      */
     parseValue?: (value: TValue[] | TValue | null | undefined) => GValue;
-
-    /**
-     * Optional validation callback that will override the `getValidationErrors()` of Provided Editors.
-     * Use this to return your own custom errors.
-     * @returns An array of non-empty, user-facing error messages, or `null` if the editor is valid.
-     */
-    getValidationErrors?: (params: IErrorValidationParams<TData, TValue, TContext>) => string[] | null;
 }
 
 /**
@@ -319,4 +312,4 @@ export interface RichSelectCellEditorUserParams<TData = any, TValue = any, GValu
 }
 
 export interface RichCellEditorParams<TData = any, TValue = any, TContext = any>
-    extends IRichCellEditorParams<TData, TValue, any, TContext>, ICellEditorParamsShared<TData, TValue, TContext> {}
+    extends IRichCellEditorParams<TData, TValue>, ICellEditorParamsShared<TData, TValue, TContext> {}
