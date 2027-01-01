@@ -12,7 +12,7 @@ describe('AgNotesFeature', () => {
     /** The cell's mount, which owns the listeners the feature adds. */
     let compBean: BeanStub;
     let isNoteHoverSuppressed: Mock<() => boolean>;
-    let toggleCss: Mock;
+    let toggleMarker: Mock;
     let listeners: Record<string, (event: Partial<PointerEvent>) => void>;
     let popup: { hide: Mock; focusEditor: Mock; hasFocus: Mock };
     let context: { createBean: Mock; destroyBean: Mock };
@@ -39,12 +39,12 @@ describe('AgNotesFeature', () => {
         };
 
         isNoteHoverSuppressed = vi.fn(() => false);
-        toggleCss = vi.fn();
+        toggleMarker = vi.fn();
         ctrl = {
             eGui: document.createElement('div'),
             rowNode: { id: '1', rowIndex: 0, rowPinned: null },
             column: { getColId: () => 'athlete' },
-            comp: { toggleCss },
+            toggleMarker,
             isNoteHoverSuppressed,
         } as unknown as CellCtrl;
         compBean = {
@@ -57,7 +57,7 @@ describe('AgNotesFeature', () => {
             eGui: document.createElement('div'),
             rowNode: { id: '2', rowIndex: 1, rowPinned: null },
             column: { getColId: () => 'country' },
-            comp: { toggleCss: vi.fn() },
+            toggleMarker: vi.fn(),
             isNoteHoverSuppressed: vi.fn(() => false),
         } as unknown as CellCtrl;
 
@@ -249,7 +249,7 @@ describe('AgNotesFeature', () => {
         const feature = new AgNotesFeature(beans, ctrl, compBean, notesSvc);
         feature.initialise();
 
-        expect(toggleCss).toHaveBeenCalledWith('ag-has-cell-notes', false);
+        expect(toggleMarker).toHaveBeenCalledWith('ag-has-cell-notes', false);
 
         listeners.pointerenter?.({ pointerType: 'mouse' });
         vi.advanceTimersByTime(25);

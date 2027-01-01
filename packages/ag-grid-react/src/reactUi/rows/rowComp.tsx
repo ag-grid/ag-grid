@@ -352,11 +352,13 @@ const RowComp = ({ rowCtrl }: { rowCtrl: RowCtrl }) => {
         if (!showEmbeddedFullWidth) {
             return;
         }
+        // a marker is not content
+        const hasContent = (e: HTMLElement | null) => !!e?.querySelector(':scope > :not([class$=-marker])');
         const updateLaneVisibility = () => {
             const next = {
-                left: !!ePinnedLeftCells.current?.firstElementChild,
-                center: !!eScrollingCells.current?.firstElementChild,
-                right: !!ePinnedRightCells.current?.firstElementChild,
+                left: hasContent(ePinnedLeftCells.current),
+                center: hasContent(eScrollingCells.current),
+                right: hasContent(ePinnedRightCells.current),
             };
             rowCtrl.embeddedSectionHasContent = next;
             setEmbeddedSectionHasContent((prev) =>

@@ -1,4 +1,4 @@
-import { _addManagedElementListeners, _getPageBody, _isVisible, _last, _setDisplayed } from 'ag-stack';
+import { _addManagedElementListeners, _getPageBody, _last, _setDisplayed } from 'ag-stack';
 
 import type { CellCtrl, CellPosition, CellRange, CellSelectionChangedEvent, RowPosition } from 'ag-grid-community';
 import { Component, _areCellsEqual, _getCellPositionForEvent, _isRowBefore } from 'ag-grid-community';
@@ -143,12 +143,9 @@ export abstract class AbstractSelectionHandle extends Component {
             }
         }
 
-        if (oldCellComp !== cellCtrl || !_isVisible(eGui)) {
+        if (oldCellComp !== cellCtrl) {
             this.cellCtrl = cellCtrl;
-            const eParentOfValue = cellCtrl.comp.getParentOfValue();
-            if (eParentOfValue) {
-                eParentOfValue.appendChild(eGui);
-            }
+            cellCtrl.addDecoration(eGui);
         }
 
         this.cellRange = cellRangeToUse;

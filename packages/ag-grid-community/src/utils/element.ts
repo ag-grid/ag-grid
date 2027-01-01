@@ -12,3 +12,18 @@ export function _createElement<T extends HTMLElement = HTMLElement>(
 ): T {
     return _createAgElement(params);
 }
+
+/** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
+export function _toggleMarker(
+    eParent: ParentNode | undefined,
+    cls: string,
+    on: boolean,
+    add: (eMarker: HTMLElement) => void
+): void {
+    const eMarker = eParent?.querySelector(`:scope > .${cls}-marker`);
+    if (!on) {
+        eMarker?.remove();
+    } else if (!eMarker) {
+        add(_createElement({ tag: 'div', cls: `${cls}-marker` }));
+    }
+}

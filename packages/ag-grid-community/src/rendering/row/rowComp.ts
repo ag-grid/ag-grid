@@ -224,21 +224,17 @@ export class RowComp extends Component {
 
             const eGui = cellRenderer.getGui();
             if (eGui) {
-                host.replaceChildren(eGui);
-            } else {
-                host.replaceChildren();
+                // a note marker may already be in the host
+                host.prepend(eGui);
             }
-            // Check the host for actual visible content after appending. Framework wrappers
+            // Check the renderer for actual visible content. Framework wrappers
             // (Angular/Vue) return container elements from getGui() even when the component
             // renders nothing, so a simple null check on eGui is insufficient. Treat known
             // leaf renderers (canvas, img, svg, ...) as content unconditionally; for other
             // elements, require either child elements or non-empty text.
-            const firstEl = host.firstElementChild;
             const hasContent =
-                firstEl != null &&
-                (firstEl.childElementCount > 0 ||
-                    !!firstEl.textContent?.trim() ||
-                    LEAF_RENDERER_TAGS.has(firstEl.tagName));
+                eGui != null &&
+                (eGui.childElementCount > 0 || !!eGui.textContent?.trim() || LEAF_RENDERER_TAGS.has(eGui.tagName));
             this.rowCtrl.setEmbeddedSectionHasContent(section, hasContent);
             this.setEmbeddedFullWidthRowComp(section, cellRenderer, compDetails.params);
             this.rowCtrl.refreshPinnedCellGroupWidths();

@@ -420,6 +420,11 @@
   * Cells
   ****************************
   */
+
+.ag-decorations {
+    display: contents;
+}
+
 .ag-cell {
     display: inline-block;
     position: absolute;
