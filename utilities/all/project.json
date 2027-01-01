@@ -23,7 +23,7 @@
     },
     "lint": {
       "executor": "nx:noop",
-      "dependsOn": ["^lint"],
+      "dependsOn": ["^lint", "lint:readmes"],
       "inputs": [],
       "outputs": [],
       "cache": false,
@@ -33,19 +33,28 @@
     },
     "sync-readmes": {
       "executor": "nx:run-commands",
-      "inputs": ["{workspaceRoot}/README.md"],
+      "inputs": ["{workspaceRoot}/README.md", "{workspaceRoot}/scripts/readme/**/*"],
       "outputs": [
         "{workspaceRoot}/community-modules/locale/README.md",
+        "{workspaceRoot}/community-modules/styles/README.md",
         "{workspaceRoot}/packages/ag-grid-angular/README.md",
         "{workspaceRoot}/packages/ag-grid-angular/projects/ag-grid-angular/README.md",
         "{workspaceRoot}/packages/ag-grid-community/README.md",
         "{workspaceRoot}/packages/ag-grid-react/README.md",
-        "{workspaceRoot}/packages/ag-grid-vue3/README.md"
+        "{workspaceRoot}/packages/ag-grid-vue3/README.md",
+        "{workspaceRoot}/packages/ag-stack/README.md"
       ],
       "options": {
         "commands": ["node scripts/readme/sync-readme.js"]
       },
       "cache": true
+    },
+    "lint:readmes": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": ["node scripts/readme/sync-readme.js --check"]
+      },
+      "cache": false
     },
     "test": {
       "executor": "nx:noop",

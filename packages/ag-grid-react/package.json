@@ -27,7 +27,7 @@
   "bugs": {
     "url": "https://github.com/ag-grid/ag-grid/issues"
   },
-  "homepage": "https://www.ag-grid.com/react-grid/",
+  "homepage": "https://www.ag-grid.com/react-data-grid/",
   "devDependencies": {
     "@babel/plugin-proposal-throw-expressions": "^8.0.1",
     "@babel/preset-typescript": "^8.0.7",

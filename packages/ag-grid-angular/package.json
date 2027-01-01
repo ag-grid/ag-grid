@@ -13,6 +13,7 @@
     "lint": "ng lint"
   },
   "license": "MIT",
+  "homepage": "https://www.ag-grid.com/angular-data-grid/",
   "module": "./dist/ag-grid-angular/fesm2022/ag-grid-angular.mjs",
   "typings": "./dist/ag-grid-angular/types/ag-grid-angular.d.ts",
   "dependencies": {
