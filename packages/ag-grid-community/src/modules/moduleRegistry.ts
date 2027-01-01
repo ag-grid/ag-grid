@@ -68,6 +68,10 @@ function runVersionChecks(module: Module, gridId: string | undefined) {
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
 export function _registerModule(module: Module, gridId: string | undefined): void {
+    if (module.gridPlugin && gridId === undefined) {
+        _logPreInitErr(370, { plugin: module.moduleName }, '\n');
+        return;
+    }
     runVersionChecks(module, gridId);
     const rowModels = module.rowModels ?? ['all'];
 

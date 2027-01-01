@@ -33,7 +33,7 @@ import {
     _unRegisterGridModules,
 } from './modules/moduleRegistry';
 import { _isDebugLoggingEnabled } from './utils/log';
-import { _errorWithoutAttribution, _logPreInitErr, _renderBootstrapPanel } from './validation/logging';
+import { _errorWithoutAttribution, _logPreInitErr, _logPreInitWarn, _renderBootstrapPanel } from './validation/logging';
 import { VanillaFrameworkOverrides } from './vanillaFrameworkOverrides';
 
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
@@ -104,6 +104,26 @@ export function createGrid<TData>(
 
 let nextGridId = 1;
 
+function applyGridPlugins(options: GridOptions, modules: Module[] | undefined): GridOptions {
+    let result = options;
+    for (let i = 0, len = modules?.length ?? 0; i < len; ++i) {
+        const module = modules![i];
+        const plugin = module.gridPlugin;
+        if (!plugin) {
+            continue;
+        }
+        const { managedOptions } = plugin;
+        for (let j = 0, keyCount = managedOptions.length; j < keyCount; ++j) {
+            const key = managedOptions[j];
+            if (result[key] !== undefined) {
+                _logPreInitWarn(369, { key, plugin: module.moduleName }, '\n');
+            }
+        }
+        result = plugin.applyOptions(result);
+    }
+    return result;
+}
+
 // creates services of grid only, no UI, so frameworks can use this if providing
 // their own UI
 /** @internal AG_GRID_INTERNAL - Not for public use. Can change / be removed at any time. */
@@ -122,9 +142,11 @@ export class GridCoreCreator {
         _destroyCallback?: () => void
     ): GridApi {
         // Returns a shallow copy of the provided options, with global options merged in
-        const gridOptions = GlobalGridOptions.applyGlobalGridOptions(providedOptions);
+        const mergedOptions = GlobalGridOptions.applyGlobalGridOptions(providedOptions);
 
-        const gridId = gridOptions.gridId ?? String(nextGridId++);
+        const gridId = mergedOptions.gridId ?? String(nextGridId++);
+
+        const gridOptions = applyGridPlugins(mergedOptions, params?.modules);
 
         const registeredModules = this.getRegisteredModules(params, gridId, gridOptions.rowModelType);
 

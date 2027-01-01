@@ -29,6 +29,15 @@ const extrasMap: Record<string, { scripts?: string[]; styles?: string[] }> = {
     materialdesignicons: {
         styles: ['https://cdn.jsdelivr.net/npm/@mdi/font/css/materialdesignicons.css'],
     },
+    bryntum: {
+        scripts: ['https://cdn.jsdelivr.net/npm/@bryntum/scheduler-trial@7.3.8/scheduler.umd.js'],
+        styles: [
+            'https://cdn.jsdelivr.net/npm/@bryntum/scheduler-trial@7.3.8/fontawesome/css/fontawesome.css',
+            'https://cdn.jsdelivr.net/npm/@bryntum/scheduler-trial@7.3.8/fontawesome/css/solid.css',
+            'https://cdn.jsdelivr.net/npm/@bryntum/scheduler-trial@7.3.8/scheduler.css',
+            'https://cdn.jsdelivr.net/npm/@bryntum/scheduler-trial@7.3.8/svalbard-light.css',
+        ],
+    },
 };
 
 interface Props {
