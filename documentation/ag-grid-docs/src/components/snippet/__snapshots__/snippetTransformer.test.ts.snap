@@ -3690,11 +3690,397 @@ this.columnDefs = [
 ];"
 `;
 
+exports[`Snippet Component > given string scalars in either quote style > it should create 'angular' snippets 1`] = `
+"<ag-grid-angular
+    doubleQuoted="416d1177"
+    singleQuoted="416d1177"
+    emptyString=""
+    apostrophe="it's"
+    [quoteInSingle]="quoteInSingle"
+    [quoteInDouble]="quoteInDouble"
+    [quoteEscaped]="quoteEscaped"
+    [ampersand]="ampersand"
+    [ampersandEscaped]="ampersandEscaped"
+    [bracesInDouble]="'a{b}'"
+    [bracesInSingle]="'a{b}'"
+    [bracesWithApostrophe]="'it\\'s {a}'"
+    [bracesWithBackslash]="'c:\\\\{a}'"
+    [newlineInDouble]="'a\\nb'"
+    /* other grid options ... */ />
+
+this.quoteInSingle = 'a"b';
+this.quoteInDouble = "a\\"b";
+this.quoteEscaped = 'a\\u0022b';
+this.ampersand = "&lt;";
+this.ampersandEscaped = '\\x26lt;';"
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'angular' snippets with space between properties 1`] = `
+"<ag-grid-angular
+    doubleQuoted="416d1177"
+    singleQuoted="416d1177"
+    emptyString=""
+    apostrophe="it's"
+    [quoteInSingle]="quoteInSingle"
+    [quoteInDouble]="quoteInDouble"
+    [quoteEscaped]="quoteEscaped"
+    [ampersand]="ampersand"
+    [ampersandEscaped]="ampersandEscaped"
+    [bracesInDouble]="'a{b}'"
+    [bracesInSingle]="'a{b}'"
+    [bracesWithApostrophe]="'it\\'s {a}'"
+    [bracesWithBackslash]="'c:\\\\{a}'"
+    [newlineInDouble]="'a\\nb'"
+    /* other grid options ... */ />
+
+
+this.quoteInSingle = 'a"b';
+
+this.quoteInDouble = "a\\"b";
+
+this.quoteEscaped = 'a\\u0022b';
+
+this.ampersand = "&lt;";
+
+this.ampersandEscaped = '\\x26lt;';"
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'angular' snippets without framework context 1`] = `
+"this.doubleQuoted = "416d1177";
+this.singleQuoted = '416d1177';
+this.emptyString = "";
+this.apostrophe = "it's";
+this.quoteInSingle = 'a"b';
+this.quoteInDouble = "a\\"b";
+this.quoteEscaped = 'a\\u0022b';
+this.ampersand = "&lt;";
+this.ampersandEscaped = '\\x26lt;';
+this.bracesInDouble = "a{b}";
+this.bracesInSingle = 'a{b}';
+this.bracesWithApostrophe = "it's {a}";
+this.bracesWithBackslash = "c:\\\\{a}";
+this.newlineInDouble = "a\\nb";"
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'angular' snippets without framework context and space between properties 1`] = `
+"this.doubleQuoted = "416d1177";
+
+this.singleQuoted = '416d1177';
+
+this.emptyString = "";
+
+this.apostrophe = "it's";
+
+this.quoteInSingle = 'a"b';
+
+this.quoteInDouble = "a\\"b";
+
+this.quoteEscaped = 'a\\u0022b';
+
+this.ampersand = "&lt;";
+
+this.ampersandEscaped = '\\x26lt;';
+
+this.bracesInDouble = "a{b}";
+
+this.bracesInSingle = 'a{b}';
+
+this.bracesWithApostrophe = "it's {a}";
+
+this.bracesWithBackslash = "c:\\\\{a}";
+
+this.newlineInDouble = "a\\nb";"
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'javascript' snippets 1`] = `
+"const gridOptions = {
+    doubleQuoted: "416d1177",
+    singleQuoted: '416d1177',
+    emptyString: "",
+    apostrophe: "it's",
+    quoteInSingle: 'a"b',
+    quoteInDouble: "a\\"b",
+    quoteEscaped: 'a\\u0022b',
+    ampersand: "&lt;",
+    ampersandEscaped: '\\x26lt;',
+    bracesInDouble: "a{b}",
+    bracesInSingle: 'a{b}',
+    bracesWithApostrophe: "it's {a}",
+    bracesWithBackslash: "c:\\\\{a}",
+    newlineInDouble: "a\\nb",
+
+    // other grid options ...
+}"
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'javascript' snippets with space between properties 1`] = `
+"const gridOptions = {
+    doubleQuoted: "416d1177",
+
+    singleQuoted: '416d1177',
+
+    emptyString: "",
+
+    apostrophe: "it's",
+
+    quoteInSingle: 'a"b',
+
+    quoteInDouble: "a\\"b",
+
+    quoteEscaped: 'a\\u0022b',
+
+    ampersand: "&lt;",
+
+    ampersandEscaped: '\\x26lt;',
+
+    bracesInDouble: "a{b}",
+
+    bracesInSingle: 'a{b}',
+
+    bracesWithApostrophe: "it's {a}",
+
+    bracesWithBackslash: "c:\\\\{a}",
+
+    newlineInDouble: "a\\nb",
+
+    // other grid options ...
+}"
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'javascript' snippets without framework context 1`] = `
+"doubleQuoted: "416d1177",
+singleQuoted: '416d1177',
+emptyString: "",
+apostrophe: "it's",
+quoteInSingle: 'a"b',
+quoteInDouble: "a\\"b",
+quoteEscaped: 'a\\u0022b',
+ampersand: "&lt;",
+ampersandEscaped: '\\x26lt;',
+bracesInDouble: "a{b}",
+bracesInSingle: 'a{b}',
+bracesWithApostrophe: "it's {a}",
+bracesWithBackslash: "c:\\\\{a}",
+newlineInDouble: "a\\nb","
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'javascript' snippets without framework context and space between properties 1`] = `
+"doubleQuoted: "416d1177",
+
+singleQuoted: '416d1177',
+
+emptyString: "",
+
+apostrophe: "it's",
+
+quoteInSingle: 'a"b',
+
+quoteInDouble: "a\\"b",
+
+quoteEscaped: 'a\\u0022b',
+
+ampersand: "&lt;",
+
+ampersandEscaped: '\\x26lt;',
+
+bracesInDouble: "a{b}",
+
+bracesInSingle: 'a{b}',
+
+bracesWithApostrophe: "it's {a}",
+
+bracesWithBackslash: "c:\\\\{a}",
+
+newlineInDouble: "a\\nb","
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'react' snippets 1`] = `
+"<AgGridReact
+    doubleQuoted="416d1177"
+    singleQuoted="416d1177"
+    emptyString=""
+    apostrophe="it's"
+    quoteInSingle={'a"b'}
+    quoteInDouble={"a\\"b"}
+    quoteEscaped={'a\\u0022b'}
+    ampersand={"&lt;"}
+    ampersandEscaped={'\\x26lt;'}
+    bracesInDouble="a{b}"
+    bracesInSingle="a{b}"
+    bracesWithApostrophe="it's {a}"
+    bracesWithBackslash="c:\\{a}"
+    newlineInDouble={"a\\nb"}
+    /* other props ... */
+/>"
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'react' snippets with space between properties 1`] = `
+"<AgGridReact
+    doubleQuoted="416d1177"
+    singleQuoted="416d1177"
+    emptyString=""
+    apostrophe="it's"
+    quoteInSingle={'a"b'}
+    quoteInDouble={"a\\"b"}
+    quoteEscaped={'a\\u0022b'}
+    ampersand={"&lt;"}
+    ampersandEscaped={'\\x26lt;'}
+    bracesInDouble="a{b}"
+    bracesInSingle="a{b}"
+    bracesWithApostrophe="it's {a}"
+    bracesWithBackslash="c:\\{a}"
+    newlineInDouble={"a\\nb"}
+    /* other props ... */
+/>"
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'react' snippets without framework context 1`] = `
+"<AgGridReact
+    doubleQuoted="416d1177"
+    singleQuoted="416d1177"
+    emptyString=""
+    apostrophe="it's"
+    quoteInSingle={'a"b'}
+    quoteInDouble={"a\\"b"}
+    quoteEscaped={'a\\u0022b'}
+    ampersand={"&lt;"}
+    ampersandEscaped={'\\x26lt;'}
+    bracesInDouble="a{b}"
+    bracesInSingle="a{b}"
+    bracesWithApostrophe="it's {a}"
+    bracesWithBackslash="c:\\{a}"
+    newlineInDouble={"a\\nb"}
+/>"
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'react' snippets without framework context and space between properties 1`] = `
+"<AgGridReact
+    doubleQuoted="416d1177"
+    singleQuoted="416d1177"
+    emptyString=""
+    apostrophe="it's"
+    quoteInSingle={'a"b'}
+    quoteInDouble={"a\\"b"}
+    quoteEscaped={'a\\u0022b'}
+    ampersand={"&lt;"}
+    ampersandEscaped={'\\x26lt;'}
+    bracesInDouble="a{b}"
+    bracesInSingle="a{b}"
+    bracesWithApostrophe="it's {a}"
+    bracesWithBackslash="c:\\{a}"
+    newlineInDouble={"a\\nb"}
+/>"
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'vue' snippets 1`] = `
+"<ag-grid-vue
+    doubleQuoted="416d1177"
+    singleQuoted="416d1177"
+    emptyString=""
+    apostrophe="it's"
+    :quoteInSingle="quoteInSingle"
+    :quoteInDouble="quoteInDouble"
+    :quoteEscaped="quoteEscaped"
+    :ampersand="ampersand"
+    :ampersandEscaped="ampersandEscaped"
+    :bracesInDouble="'a{b}'"
+    :bracesInSingle="'a{b}'"
+    :bracesWithApostrophe="'it\\'s {a}'"
+    :bracesWithBackslash="'c:\\\\{a}'"
+    :newlineInDouble="'a\\nb'"
+    /* other grid options ... */>
+</ag-grid-vue>
+
+this.quoteInSingle = 'a"b';
+this.quoteInDouble = "a\\"b";
+this.quoteEscaped = 'a\\u0022b';
+this.ampersand = "&lt;";
+this.ampersandEscaped = '\\x26lt;';"
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'vue' snippets with space between properties 1`] = `
+"<ag-grid-vue
+    doubleQuoted="416d1177"
+    singleQuoted="416d1177"
+    emptyString=""
+    apostrophe="it's"
+    :quoteInSingle="quoteInSingle"
+    :quoteInDouble="quoteInDouble"
+    :quoteEscaped="quoteEscaped"
+    :ampersand="ampersand"
+    :ampersandEscaped="ampersandEscaped"
+    :bracesInDouble="'a{b}'"
+    :bracesInSingle="'a{b}'"
+    :bracesWithApostrophe="'it\\'s {a}'"
+    :bracesWithBackslash="'c:\\\\{a}'"
+    :newlineInDouble="'a\\nb'"
+    /* other grid options ... */>
+</ag-grid-vue>
+
+
+this.quoteInSingle = 'a"b';
+
+this.quoteInDouble = "a\\"b";
+
+this.quoteEscaped = 'a\\u0022b';
+
+this.ampersand = "&lt;";
+
+this.ampersandEscaped = '\\x26lt;';"
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'vue' snippets without framework context 1`] = `
+"this.doubleQuoted = "416d1177";
+this.singleQuoted = '416d1177';
+this.emptyString = "";
+this.apostrophe = "it's";
+this.quoteInSingle = 'a"b';
+this.quoteInDouble = "a\\"b";
+this.quoteEscaped = 'a\\u0022b';
+this.ampersand = "&lt;";
+this.ampersandEscaped = '\\x26lt;';
+this.bracesInDouble = "a{b}";
+this.bracesInSingle = 'a{b}';
+this.bracesWithApostrophe = "it's {a}";
+this.bracesWithBackslash = "c:\\\\{a}";
+this.newlineInDouble = "a\\nb";"
+`;
+
+exports[`Snippet Component > given string scalars in either quote style > it should create 'vue' snippets without framework context and space between properties 1`] = `
+"this.doubleQuoted = "416d1177";
+
+this.singleQuoted = '416d1177';
+
+this.emptyString = "";
+
+this.apostrophe = "it's";
+
+this.quoteInSingle = 'a"b';
+
+this.quoteInDouble = "a\\"b";
+
+this.quoteEscaped = 'a\\u0022b';
+
+this.ampersand = "&lt;";
+
+this.ampersandEscaped = '\\x26lt;';
+
+this.bracesInDouble = "a{b}";
+
+this.bracesInSingle = 'a{b}';
+
+this.bracesWithApostrophe = "it's {a}";
+
+this.bracesWithBackslash = "c:\\\\{a}";
+
+this.newlineInDouble = "a\\nb";"
+`;
+
 exports[`Snippet Component > given useMemo and useCallback properties with JS literals does not add useMemo or useCallback > it should create 'angular' snippets 1`] = `
 "<ag-grid-angular
     [popupParent]="popupParent"
     cellSelection="xxx"
-    [rowSelection]="rowSelection"
+    rowSelection="X"
     [sideBar]="sideBar"
     [statusBar]="statusBar"
     [autoSizeStrategy]="true"
@@ -3703,7 +4089,6 @@ exports[`Snippet Component > given useMemo and useCallback properties with JS li
     /* other grid options ... */ />
 
 this.popupParent = -Infinity;
-this.rowSelection = "X";
 this.sideBar = undefined;
 this.statusBar = NaN;"
 `;
@@ -3712,7 +4097,7 @@ exports[`Snippet Component > given useMemo and useCallback properties with JS li
 "<ag-grid-angular
     [popupParent]="popupParent"
     cellSelection="xxx"
-    [rowSelection]="rowSelection"
+    rowSelection="X"
     [sideBar]="sideBar"
     [statusBar]="statusBar"
     [autoSizeStrategy]="true"
@@ -3721,8 +4106,6 @@ exports[`Snippet Component > given useMemo and useCallback properties with JS li
     /* other grid options ... */ />
 
 this.popupParent = -Infinity;
-
-this.rowSelection = "X";
 
 this.sideBar = undefined;
 
@@ -3882,7 +4265,7 @@ exports[`Snippet Component > given useMemo and useCallback properties with JS li
 "<ag-grid-vue
     :popupParent="popupParent"
     cellSelection="xxx"
-    :rowSelection="rowSelection"
+    rowSelection="X"
     :sideBar="sideBar"
     :statusBar="statusBar"
     :autoSizeStrategy="true"
@@ -3892,7 +4275,6 @@ exports[`Snippet Component > given useMemo and useCallback properties with JS li
 </ag-grid-vue>
 
 this.popupParent = -Infinity;
-this.rowSelection = "X";
 this.sideBar = undefined;
 this.statusBar = NaN;"
 `;
@@ -3901,7 +4283,7 @@ exports[`Snippet Component > given useMemo and useCallback properties with JS li
 "<ag-grid-vue
     :popupParent="popupParent"
     cellSelection="xxx"
-    :rowSelection="rowSelection"
+    rowSelection="X"
     :sideBar="sideBar"
     :statusBar="statusBar"
     :autoSizeStrategy="true"
@@ -3911,8 +4293,6 @@ exports[`Snippet Component > given useMemo and useCallback properties with JS li
 </ag-grid-vue>
 
 this.popupParent = -Infinity;
-
-this.rowSelection = "X";
 
 this.sideBar = undefined;
 
