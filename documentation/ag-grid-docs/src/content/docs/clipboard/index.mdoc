@@ -161,6 +161,17 @@ The following example shows custom code to process the data from the clipboard:
 
 {% gridExampleRunner title="Example Process Data" name="process-all" /%}
 
+### Date Values
+
+Copying and pasting a `Date` between `date` or `dateTime` [Cell Data Type](./cell-data-types/) columns keeps the full value, including the time and milliseconds, when the columns use the built-in Value Formatter and Value Parser:
+
+- If the formatted text would paste back as a different value, Copy/Cut writes the full local time, milliseconds and UTC offset instead, e.g. `2020-10-10T23:30:15.500+01:00`. Otherwise the formatted text is copied, e.g. `2020-10-10`.
+- Other applications, text columns and columns with a custom [Value Parser](./value-parsers/) receive this copied text when it is pasted.
+
+The full text is not written if the column being copied has a custom Value Formatter or Value Parser, if `useValueFormatterForExport` or `useValueParserForImport` is `false`, or if `processCellFromClipboard` is provided. If `processCellForClipboard` is provided, the value it returns is copied. The column being pasted into must not set `useValueParserForImport` to `false`, as the text would then not be converted to a `Date`.
+
+For copying within a range, see [Copy Cell Range Down](./cell-selection/#copy-cell-range-down).
+
 ### Pasting New Rows at the Bottom of the Grid
 
 By default, when pasting multiple rows near the last record shown in the grid, any rows exceeding the total number of rows shown in the grid will not be pasted.
