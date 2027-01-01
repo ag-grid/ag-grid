@@ -1,4 +1,4 @@
-import type { ComponentInstanceClaim, ITooltipFeature } from 'ag-stack';
+import type { ITooltipFeature } from 'ag-stack';
 import {
     ComponentInstanceGuard,
     RefPlaceholder,
@@ -31,6 +31,7 @@ import type {
 import {
     AgCheckboxSelector,
     Component,
+    InnerComponentFeature,
     _addGridCommonParams,
     _createElement,
     _createIcon,
@@ -129,15 +130,12 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     private valueFunction?: () => string;
 
     private cellRendererParams: ISetFilterCellRendererParams;
-    private cellRendererComponent?: ICellRendererComp;
-    private destroyCellRendererComponent?: () => void;
+    private rendererFeature?: InnerComponentFeature<ISetFilterCellRendererParams, ICellRendererComp>;
     private tooltipFeature?: ITooltipFeature;
     public rendererTooltipShouldDisplay?: () => boolean;
     private rendererSetTooltip = false;
     public rendererTooltipValue?: string;
     private readonly rendererGuard = new ComponentInstanceGuard();
-    private rendererClaim?: ComponentInstanceClaim;
-    private pendingCellRendererClaim?: ComponentInstanceClaim;
     private formattedValue: string | null = null;
     private labelContent: HTMLElement | string | undefined;
 
@@ -162,8 +160,6 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
 
     public postConstruct(): void {
         this.beans.tooltipSourceSvc?.addDeferredTooltip(this, this.focusWrapper);
-
-        this.addDestroyFunc(() => this.destroyCellRendererComponent?.());
 
         this.render();
 
@@ -390,7 +386,7 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
             return;
         }
 
-        if (isMissing || !this.cellRendererComponent) {
+        if (isMissing || !this.rendererFeature?.hasComponent()) {
             this.setupFixedAriaLabels(this.formattedValue);
             return;
         }
@@ -470,40 +466,19 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
             const value = this.valueFunction();
             rendererValue = value as any;
             formattedValue = value;
-            renderWithoutRenderer = !this.cellRendererComponent;
+            renderWithoutRenderer = !this.rendererFeature?.hasComponent();
         }
-        const hasActiveRenderer = !!this.cellRendererComponent;
-        const hadPendingRenderer = this.pendingCellRendererClaim != null;
+        const hasActiveRenderer = !!this.rendererFeature?.hasComponent();
         // A tooltip a renderer set is its own, whatever the value's state.
         this.setTooltipAndCellRendererParams(
             rendererValue,
             formattedValue,
             !hasActiveRenderer || (missingChanged && !this.rendererSetTooltip)
         );
-        if (hadPendingRenderer) {
-            this.renderCell();
-        }
         if (renderWithoutRenderer) {
             this.renderCellWithoutCellRenderer();
         }
-
-        const { cellRendererComponent, cellRendererParams, beans, params } = this;
-        if (cellRendererComponent) {
-            // need to get correct params for refresh from comp details
-            const compDetails = _getCellRendererDetails<
-                ISetFilterParams<any, V> & FilterDisplayParams<any, any, SetFilterModel>,
-                ISetFilterCellRendererParams
-            >(beans.userCompFactory, params, cellRendererParams);
-            const success = cellRendererComponent.refresh?.(compDetails?.params ?? cellRendererParams);
-            if (!success) {
-                const oldComponent = cellRendererComponent;
-                this.cellRendererComponent = undefined;
-                this.destroyCellRendererComponent = undefined;
-                this.setTooltipAndCellRendererParams(rendererValue, formattedValue);
-                this.renderCell();
-                this.destroyBean(oldComponent);
-            }
-        }
+        this.rendererFeature?.refresh();
     }
 
     public render(): void {
@@ -533,7 +508,25 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
 
         this.setTooltipAndCellRendererParams(value, formattedValue);
 
-        this.renderCell();
+        if (this.params.cellRenderer && !this.isKeyOnly) {
+            this.rendererFeature = this.createManagedBean(
+                new InnerComponentFeature<ISetFilterCellRendererParams, ICellRendererComp>(this.eCheckbox.getGui(), {
+                    getDetails: () =>
+                        _getCellRendererDetails<
+                            ISetFilterParams<any, V> & FilterDisplayParams<any, any, SetFilterModel>,
+                            ISetFilterCellRendererParams
+                        >(this.beans.userCompFactory, this.params, this.cellRendererParams),
+                    renderFallback: () => this.renderCellWithoutCellRenderer(),
+                    // the label keeps what it shows until the renderer is ready
+                    renderWhileLoading: () => {},
+                    attach: (gui) => this.setCheckboxLabel(gui),
+                    beforeCreate: () => this.resetRendererTooltip(),
+                })
+            );
+            this.rendererFeature.refresh();
+        } else {
+            this.renderCellWithoutCellRenderer();
+        }
     }
 
     private setTooltipAndCellRendererParams(
@@ -543,7 +536,6 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
     ): void {
         const gos = this.gos;
         const rendererClaim = this.rendererGuard.claim();
-        this.rendererClaim = rendererClaim;
         this.formattedValue = formattedValue;
         this.cellRendererParams = _addGridCommonParams(gos, {
             value,
@@ -561,11 +553,15 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
             },
         });
         if (resetTooltip) {
-            this.rendererSetTooltip = false;
-            this.rendererTooltipValue = undefined;
-            this.rendererTooltipShouldDisplay = undefined;
-            this.tooltipFeature?.refreshTooltip();
+            this.resetRendererTooltip();
         }
+    }
+
+    private resetRendererTooltip(): void {
+        this.rendererSetTooltip = false;
+        this.rendererTooltipValue = undefined;
+        this.rendererTooltipShouldDisplay = undefined;
+        this.tooltipFeature?.refreshTooltip();
     }
 
     private hasDefaultTooltip(): boolean {
@@ -580,39 +576,6 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
 
     private getFormattedValue(column: AgColumn, value: any) {
         return setFilterFormattedValue(this.beans, column, value, this.valueFormatter);
-    }
-
-    private renderCell(): void {
-        const compDetails = this.isKeyOnly
-            ? undefined
-            : _getCellRendererDetails<
-                  ISetFilterParams<any, V> & FilterDisplayParams<any, any, SetFilterModel>,
-                  ISetFilterCellRendererParams
-              >(this.beans.userCompFactory, this.params, this.cellRendererParams);
-        const cellRendererPromise = compDetails?.newAgStackInstance();
-        const rendererClaim = this.rendererClaim!;
-
-        if (cellRendererPromise == null) {
-            this.pendingCellRendererClaim = undefined;
-            this.renderCellWithoutCellRenderer();
-            return;
-        }
-
-        this.pendingCellRendererClaim = rendererClaim;
-        cellRendererPromise.then((component) => {
-            if (this.pendingCellRendererClaim === rendererClaim) {
-                this.pendingCellRendererClaim = undefined;
-            }
-            if (component) {
-                if (!this.isAlive() || !rendererClaim.isCurrent()) {
-                    this.destroyBean(component);
-                    return;
-                }
-                this.cellRendererComponent = component;
-                this.setCheckboxLabel(component.getGui());
-                this.destroyCellRendererComponent = () => this.destroyBean(component);
-            }
-        });
     }
 
     private renderCellWithoutCellRenderer(): void {
@@ -656,7 +619,6 @@ export class SetFilterListItem<V> extends Component<SetFilterListItemEvent> {
 
     public override destroy(): void {
         this.rendererGuard.invalidate();
-        this.pendingCellRendererClaim = undefined;
         this.beans.tooltipSourceSvc?.removeTooltip(this.focusWrapper);
         super.destroy();
     }

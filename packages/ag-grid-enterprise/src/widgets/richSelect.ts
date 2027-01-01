@@ -24,7 +24,7 @@ function createRichSelectCallbacks<TValue>(params: RichSelectParams<TValue>): Ag
     return {
         stopPropagationCallbacks: _STOP_PROPAGATION_CALLBACKS,
         logError: (error) => _consoleError('Rich Select', error),
-        createValueRenderer: cellRenderer
+        getValueRendererDetails: cellRenderer
             ? (beans, rendererParams) =>
                   _getEditorRendererDetails<RichSelectParams<TValue>, IRichCellEditorRendererParams<TValue>>(
                       beans.userCompFactory,
@@ -37,7 +37,7 @@ function createRichSelectCallbacks<TValue>(params: RichSelectParams<TValue>): Ag
                               rendererParams.setTooltip(value, shouldDisplayTooltip);
                           },
                       })
-                  )?.newAgStackInstance()
+                  )
             : undefined,
     };
 }

@@ -38,8 +38,9 @@ import { getGridColumnGroup } from '../columns/providedColumnGroupUtils';
 import { _isContextMenuKey } from '../widgets/menuPopupUtils';
 import type { ColumnModelItem } from './columnModelItem';
 import type { ToolPanelColumnMove } from './columnMoveUtils';
+import type { ColumnSelectionLabelRendererFeature } from './columnSelectionLabelRendererFeature';
 import {
-    ColumnSelectionLabelRendererFeature,
+    createColumnSelectionLabelRendererFeature,
     isColumnSelectionLabelRendererEnabled,
 } from './columnSelectionLabelRendererFeature';
 import type { ToolPanelColumnCompParams } from './columnToolPanel';
@@ -145,7 +146,8 @@ export class ToolPanelColumnGroupComp extends Component {
 
         if (isColumnSelectionLabelRendererEnabled(params)) {
             this.labelRendererFeature = this.createManagedBean(
-                new ColumnSelectionLabelRendererFeature(
+                createColumnSelectionLabelRendererFeature(
+                    this.beans,
                     eLabel,
                     params,
                     source,
@@ -154,6 +156,7 @@ export class ToolPanelColumnGroupComp extends Component {
                     () => this.displayName
                 )
             );
+            this.labelRendererFeature.refresh();
         } else {
             eLabel.textContent = this.displayName ?? '';
         }
@@ -234,7 +237,7 @@ export class ToolPanelColumnGroupComp extends Component {
     }
 
     public getTooltipTextElement(): HTMLElement | undefined {
-        return this.labelRendererFeature?.hasRenderer() ? undefined : this.eLabel;
+        return this.labelRendererFeature?.hasComponent() ? undefined : this.eLabel;
     }
 
     private handleKeyDown(e: KeyboardEvent): void {
