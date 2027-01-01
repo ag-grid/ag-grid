@@ -1,7 +1,7 @@
 ---
 targets: ['*']
 description: 'Creating and maintaining documentation pages for AG Grid'
-globs: ['documentation/**/*.mdoc', 'documentation/**/*.md']
+globs: ['documentation/**/*.mdoc']
 ---
 
 # Documentation Pages Guide
