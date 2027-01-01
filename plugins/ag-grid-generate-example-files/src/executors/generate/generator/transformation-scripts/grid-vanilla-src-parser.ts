@@ -3,6 +3,7 @@ import ts from 'typescript';
 
 import { _GET_ALL_EVENTS } from '../_copiedFromCore/eventTypes';
 import { _FUNCTION_GRID_OPTIONS, _GET_ALL_GRID_OPTIONS } from '../_copiedFromCore/propertyKeys';
+import type { GridOptionUpdate, GridOptionUpdateCallSite, GridOptionUpdateCallSiteKind } from '../model/exampleModel';
 import type { GridOptionsType, InlineGridStyles, ParsedBindings } from '../types';
 import {
     extractClassDeclarations,
@@ -171,6 +172,185 @@ function getFirstParameterType(functionType: string): string | undefined {
     return undefined;
 }
 
+function toEventHandlerName(eventName: string): string {
+    return 'on' + eventName.replace(/^\w/, (w) => w.toUpperCase());
+}
+
+const GRID_EVENT_HANDLER_NAMES = new Set(_GET_ALL_EVENTS().map(toEventHandlerName));
+
+type FunctionLikeNode = ts.ArrowFunction | ts.FunctionExpression | ts.FunctionDeclaration | ts.MethodDeclaration;
+
+type SetGridOptionCall = ts.CallExpression & { expression: ts.PropertyAccessExpression };
+
+function isFunctionLikeNode(node: ts.Node): node is FunctionLikeNode {
+    return (
+        ts.isArrowFunction(node) ||
+        ts.isFunctionExpression(node) ||
+        ts.isFunctionDeclaration(node) ||
+        ts.isMethodDeclaration(node)
+    );
+}
+
+function isSetGridOptionCall(node: ts.Node): node is SetGridOptionCall {
+    return (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === 'setGridOption'
+    );
+}
+
+function getNameText(name: ts.Node | undefined): string | undefined {
+    return name && (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) ? name.text : undefined;
+}
+
+function getPropertyKey(fn: FunctionLikeNode): string | undefined {
+    const { parent } = fn;
+    if (ts.isMethodDeclaration(fn) && ts.isObjectLiteralExpression(parent)) {
+        return getNameText(fn.name);
+    }
+    return ts.isPropertyAssignment(parent) && parent.initializer === fn ? getNameText(parent.name) : undefined;
+}
+
+function getTopLevelFunctionName(fn: FunctionLikeNode): string | undefined {
+    if (ts.isFunctionDeclaration(fn)) {
+        return ts.isSourceFile(fn.parent) ? fn.name?.text : undefined;
+    }
+    const declaration = fn.parent;
+    const isTopLevelVariable =
+        ts.isVariableDeclaration(declaration) &&
+        declaration.initializer === fn &&
+        ts.isVariableStatement(declaration.parent.parent) &&
+        ts.isSourceFile(declaration.parent.parent.parent);
+    return isTopLevelVariable ? getNameText(declaration.name) : undefined;
+}
+
+function getFunctionName(fn: FunctionLikeNode): string | undefined {
+    const { parent } = fn;
+    const variableName =
+        ts.isVariableDeclaration(parent) && parent.initializer === fn ? getNameText(parent.name) : undefined;
+    return getNameText(fn.name) ?? getPropertyKey(fn) ?? variableName;
+}
+
+/** `fetch(...)`, or a call to a loader function such as `getData()`, as opposed to a method like `api.getX()`. */
+function isDataLoadCall(node: ts.Expression): boolean {
+    return ts.isCallExpression(node) && ts.isIdentifier(node.expression);
+}
+
+function isDataLoadCallback(fn: FunctionLikeNode): boolean {
+    const call = fn.parent;
+    if (
+        !ts.isCallExpression(call) ||
+        !call.arguments.includes(fn as ts.Expression) ||
+        !ts.isPropertyAccessExpression(call.expression) ||
+        call.expression.name.text !== 'then'
+    ) {
+        return false;
+    }
+    let link: ts.Expression = call.expression.expression;
+    while (!isDataLoadCall(link)) {
+        if (ts.isCallExpression(link) || ts.isPropertyAccessExpression(link)) {
+            link = link.expression;
+        } else {
+            return false;
+        }
+    }
+    return true;
+}
+
+function isGridOptionsProperty(fn: FunctionLikeNode): boolean {
+    for (let node = fn.parent; node && !isFunctionLikeNode(node); node = node.parent) {
+        if (ts.isVariableDeclaration(node)) {
+            return (
+                getNameText(node.name) === 'gridOptions' ||
+                (!!node.type && ts.isTypeReferenceNode(node.type) && node.type.typeName.getText() === 'GridOptions')
+            );
+        }
+    }
+    return false;
+}
+
+function collectEventHandlerReferences(tsTree: ts.SourceFile): Map<string, string> {
+    const references = new Map<string, string>();
+    const visit = (node: ts.Node) => {
+        if (ts.isShorthandPropertyAssignment(node) && GRID_EVENT_HANDLER_NAMES.has(node.name.text)) {
+            references.set(node.name.text, node.name.text);
+        } else if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.initializer)) {
+            const key = getNameText(node.name);
+            if (key && GRID_EVENT_HANDLER_NAMES.has(key)) {
+                references.set(node.initializer.text, key);
+            }
+        }
+        ts.forEachChild(node, visit);
+    };
+    visit(tsTree);
+    return references;
+}
+
+function classifyHandlerName(name: string | undefined): GridOptionUpdateCallSiteKind | undefined {
+    if (name === 'onGridReady') {
+        return 'onGridReady';
+    }
+    return name && GRID_EVENT_HANDLER_NAMES.has(name) ? 'eventHandler' : undefined;
+}
+
+function classifyFunction(
+    fn: FunctionLikeNode,
+    eventHandlerReferences: Map<string, string>
+): GridOptionUpdateCallSiteKind | undefined {
+    if (isDataLoadCallback(fn)) {
+        return 'dataFetchCallback';
+    }
+    if (ts.isFunctionDeclaration(fn) && fn.name?.text === 'onGridReady') {
+        return 'onGridReady';
+    }
+    const propertyKey = getPropertyKey(fn);
+    if (propertyKey !== undefined) {
+        return isGridOptionsProperty(fn) ? (classifyHandlerName(propertyKey) ?? 'gridOptionCallback') : undefined;
+    }
+    const topLevelName = getTopLevelFunctionName(fn);
+    if (topLevelName !== undefined) {
+        return (
+            classifyHandlerName(topLevelName) ??
+            classifyHandlerName(eventHandlerReferences.get(topLevelName)) ??
+            'externalFunction'
+        );
+    }
+    return undefined;
+}
+
+function classifyCallSite(call: ts.Node, eventHandlerReferences: Map<string, string>): GridOptionUpdateCallSite {
+    const kinds: GridOptionUpdateCallSiteKind[] = [];
+    let functionName: string | undefined;
+    for (let node = call.parent; node; node = node.parent) {
+        if (isFunctionLikeNode(node)) {
+            functionName = functionName ?? getFunctionName(node);
+            const kind = classifyFunction(node, eventHandlerReferences);
+            if (kind) {
+                kinds.push(kind);
+            }
+        }
+    }
+    const [kind = 'moduleScope', ...enclosing] = kinds;
+    return {
+        kind,
+        ...(functionName ? { functionName } : {}),
+        ...(enclosing.length > 0 ? { enclosing } : {}),
+    };
+}
+
+function toGridOptionUpdate(call: SetGridOptionCall, eventHandlerReferences: Map<string, string>): GridOptionUpdate {
+    const [optionArgument, valueArgument] = call.arguments;
+    return {
+        option: optionArgument && ts.isStringLiteralLike(optionArgument) ? optionArgument.text : null,
+        optionExpression: optionArgument?.getText() ?? '',
+        value: valueArgument?.getText() ?? '',
+        receiver: call.expression.expression.getText(),
+        callSite: classifyCallSite(call, eventHandlerReferences),
+        start: call.getStart(),
+        end: call.getEnd(),
+    };
+}
+
 interface Collector {
     matches: (node: any) => boolean;
     apply: (bindings: ParsedBindings, node: any) => void;
@@ -268,6 +448,15 @@ function internalParser(
         apply: (bindings, node) => bindings.utils.push(tsGenerate(node.parent, tsTree)),
     });
 
+    let eventHandlerReferences: Map<string, string> | undefined;
+    tsCollectors.push({
+        matches: isSetGridOptionCall,
+        apply: (bindings, node: SetGridOptionCall) => {
+            eventHandlerReferences = eventHandlerReferences ?? collectEventHandlerReferences(tsTree);
+            bindings.gridOptionUpdates.push(toGridOptionUpdate(node, eventHandlerReferences));
+        },
+    });
+
     // extract the Http Request call
     tsOnReadyCollectors.push({
         matches: tsNodeIsSimpleFetchRequest,
@@ -306,7 +495,7 @@ function internalParser(
     // all onXXX will be handled here
     // note: gridOptions = { onGridSizeChanged = function() {}  handled below
     _GET_ALL_EVENTS().forEach((eventName) => {
-        const onEventName = 'on' + eventName.replace(/^\w/, (w) => w.toUpperCase());
+        const onEventName = toEventHandlerName(eventName);
         registered.push(onEventName);
 
         tsCollectors.push({
@@ -322,7 +511,7 @@ function internalParser(
     });
 
     _GET_ALL_EVENTS().forEach((eventName) => {
-        const onEventName = 'on' + eventName.replace(/^\w/, (w) => w.toUpperCase());
+        const onEventName = toEventHandlerName(eventName);
         tsGridOptionsCollectors.push({
             // onGridReady is handled separately
             matches: (node) => tsNodeIsPropertyWithName(node, onEventName) && onEventName !== 'onGridReady',
@@ -603,6 +792,7 @@ function internalParser(
             utils: [],
             declarations: [],
             callbackDependencies: {},
+            gridOptionUpdates: [],
         } as ParsedBindings,
         tsCollectors
     );

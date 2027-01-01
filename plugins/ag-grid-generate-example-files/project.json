@@ -60,10 +60,22 @@
       "outputs": ["{workspaceRoot}/dist/plugins/ag-grid-generate-example-files"],
       "cache": true
     },
+    "compare-generators": {
+      "command": "tsx {projectRoot}/scripts/compare-generators.ts",
+      "dependsOn": ["build", "copySrcFilesForGeneration", "build-grid-options-types"],
+      "inputs": [{ "env": "AG_EXAMPLE_GEN_NEW" }],
+      "cache": false
+    },
     "lint": {},
     "test": {
       "command": "npx vitest run",
       "dependsOn": ["copySrcFilesForGeneration"],
+      "inputs": [
+        "default",
+        "buildOutputExcludes",
+        "^production",
+        "{workspaceRoot}/documentation/ag-grid-docs/src/content/docs/*/_examples/*/*"
+      ],
       "outputs": ["{workspaceRoot}/reports/ag-grid-generate-example-files.xml"],
       "options": {
         "cwd": "{projectRoot}"

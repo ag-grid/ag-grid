@@ -5,7 +5,11 @@ import * as os from 'os';
 import * as path from 'path';
 
 import { readGridOptionsType } from '../../../gridOptionsTypes/gridOptionsTypesFile';
-import type { ExecutorOptions as GenerateOptions } from '../generate/executor';
+import type { ProcessorResult } from '../generate/batch-instance';
+import type { ExecutorOptions as GenerateOptions, GeneratorsUsed } from '../generate/executor';
+import type { GeneratorSelection } from '../generate/generator/generatorSelection';
+import { resolveGeneratorSelection } from '../generate/generator/generatorSelection';
+import type { InternalFramework } from '../generate/generator/types';
 
 export type ExecutorOptions = {
     mode: 'dev' | 'prod';
@@ -112,21 +116,30 @@ function generateViaPerExampleTasks(
     return { success: true, terminalOutput: `Generated ${expected.length} examples via per-example tasks` };
 }
 
-export default async function (options: ExecutorOptions, ctx: ExecutorContext) {
-    const { mode, parentProject, outputBasePath, writeFiles = false } = options;
+export type GenerateExamplesResult = {
+    failures: string[];
+    /** The generator each example's frameworks were produced by, keyed by example directory. */
+    generators: Record<string, GeneratorsUsed>;
+};
 
-    const entryFiles = findExampleEntryFiles(parentProject);
-    if (entryFiles.length === 0) {
-        return { success: false, terminalOutput: `No examples found for '${parentProject}'` };
-    }
-
-    if (process.env.DISABLE_EXAMPLE_GEN_COLLAPSE === 'true') {
-        return generateViaPerExampleTasks(
-            ctx?.configurationName,
-            entryFiles.map((entryFilePath) => exampleOutputPath({ entryFilePath, parentProject, outputBasePath }))
-        );
-    }
-
+/** Generates the given examples through the worker pool. */
+export async function generateExamples({
+    mode,
+    entryFiles,
+    parentProject,
+    outputBasePath,
+    writeFiles = false,
+    generatorSelection,
+    frameworks,
+}: {
+    mode: 'dev' | 'prod';
+    entryFiles: string[];
+    parentProject: string;
+    outputBasePath: string;
+    writeFiles?: boolean;
+    generatorSelection: GeneratorSelection;
+    frameworks?: InternalFramework[];
+}): Promise<GenerateExamplesResult> {
     const jobs: { taskName: string; options: GenerateOptions }[] = entryFiles.map((entryFilePath) => {
         const { exampleDir, outputPath } = exampleOutputPath({ entryFilePath, parentProject, outputBasePath });
         return {
@@ -138,6 +151,8 @@ export default async function (options: ExecutorOptions, ctx: ExecutorContext) {
                 writeFiles,
                 inputs: [],
                 output: '',
+                generatorSelection,
+                frameworks,
             } as GenerateOptions,
         };
     });
@@ -164,6 +179,7 @@ export default async function (options: ExecutorOptions, ctx: ExecutorContext) {
     const start = performance.now();
 
     const failures: string[] = [];
+    const generators: Record<string, GeneratorsUsed> = {};
     let completed = 0;
     let nextMilestone = 10;
     const settle = (taskName: string, success: boolean, terminalOutput: string) => {
@@ -181,7 +197,10 @@ export default async function (options: ExecutorOptions, ctx: ExecutorContext) {
     const running = jobs.map(({ taskName, options: jobOptions }) =>
         pool
             .run({ taskName, options: jobOptions, context: {}, gridOptionsTypes })
-            .then((r: any) => settle(taskName, r?.result?.success ?? false, r?.result?.terminalOutput ?? ''))
+            .then((r: ProcessorResult) => {
+                generators[taskName] = r?.generators ?? {};
+                settle(taskName, r?.result?.success ?? false, r?.result?.terminalOutput ?? '');
+            })
             .catch((e: unknown) => settle(taskName, false, `${e}`))
     );
 
@@ -193,6 +212,33 @@ export default async function (options: ExecutorOptions, ctx: ExecutorContext) {
     await pool.destroy();
     process.off('exit', destroy);
 
+    return { failures, generators };
+}
+
+export default async function (options: ExecutorOptions, ctx: ExecutorContext) {
+    const { mode, parentProject, outputBasePath, writeFiles = false } = options;
+
+    const entryFiles = findExampleEntryFiles(parentProject);
+    if (entryFiles.length === 0) {
+        return { success: false, terminalOutput: `No examples found for '${parentProject}'` };
+    }
+
+    if (process.env.DISABLE_EXAMPLE_GEN_COLLAPSE === 'true') {
+        return generateViaPerExampleTasks(
+            ctx?.configurationName,
+            entryFiles.map((entryFilePath) => exampleOutputPath({ entryFilePath, parentProject, outputBasePath }))
+        );
+    }
+
+    const { failures } = await generateExamples({
+        mode,
+        entryFiles,
+        parentProject,
+        outputBasePath,
+        writeFiles,
+        generatorSelection: resolveGeneratorSelection(),
+    });
+
     if (failures.length > 0) {
         console.error(`${failures.length} example(s) failed to generate:`);
         for (const failure of failures.slice(0, 20)) {
@@ -201,5 +247,5 @@ export default async function (options: ExecutorOptions, ctx: ExecutorContext) {
         return { success: false, terminalOutput: `${failures.length} example(s) failed to generate` };
     }
 
-    return { success: true, terminalOutput: `Generated ${jobs.length} examples` };
+    return { success: true, terminalOutput: `Generated ${entryFiles.length} examples` };
 }

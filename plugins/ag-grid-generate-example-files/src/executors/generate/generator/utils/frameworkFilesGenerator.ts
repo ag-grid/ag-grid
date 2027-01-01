@@ -1,17 +1,22 @@
 import { basename } from 'path';
 
 import { ANGULAR_GENERATED_MAIN_FILE_NAME, EXAMPLE_STYLE_FILE_NAME } from '../constants';
+import { typescriptEmitter } from '../emitters/typescript';
+import { vanillaEmitter } from '../emitters/vanilla';
+import type { ExampleModel } from '../model/exampleModel';
 import { vanillaToAngular } from '../transformation-scripts/grid-vanilla-to-angular';
 import { vanillaToReactFunctionalTs } from '../transformation-scripts/grid-vanilla-to-react-functional-ts';
 import { vanillaToTypescript } from '../transformation-scripts/grid-vanilla-to-typescript';
 import { vanillaToVue3 } from '../transformation-scripts/grid-vanilla-to-vue3';
 import {
+    AG_GRID_EXPORTED_FUNCS_USED_IN_EXAMPLES_COMPS,
     extractDevValidationsArgs,
     getEnableAGTestIdLogic,
     getIntegratedDarkModeCode,
     getStaticCssImports,
     getVanillaDevValidationsPreamble,
     readAsJsFile,
+    regExpEscape,
     removeModuleRegistration,
 } from '../transformation-scripts/parser-utils';
 import type { ExampleConfig, FileContents, InternalFramework, ParsedBindings } from '../types';
@@ -19,7 +24,7 @@ import { deepCloneObject } from './deepCloneObject';
 import { formatFile } from './fileFormatUtils';
 import { convertTsxToJsx, getBoilerPlateFiles, getEntryFileName, getMainFileName } from './fileUtils';
 
-interface FrameworkFiles {
+export interface FrameworkFiles {
     files: FileContents;
     hasProvidedExamples?: boolean;
     scriptFiles?: string[];
@@ -39,7 +44,7 @@ export type TransformEntryFile = (params: { entryFile: string }) => string;
 const getImportedStylesheets = (styleFiles: FileContents) =>
     Object.keys(styleFiles).filter((fileName) => fileName !== EXAMPLE_STYLE_FILE_NAME);
 
-type ConfigGenerator = ({
+export type ConfigGenerator = ({
     entryFile,
     indexHtml,
     isEnterprise,
@@ -52,6 +57,7 @@ type ConfigGenerator = ({
     ignoreDarkMode,
     transformEntryFile,
     exampleConfig,
+    model,
 }: {
     entryFile: string;
     indexHtml: string;
@@ -65,12 +71,13 @@ type ConfigGenerator = ({
     ignoreDarkMode?: boolean;
     transformEntryFile?: TransformEntryFile;
     exampleConfig: ExampleConfig;
+    model: ExampleModel;
 }) => Promise<FrameworkFiles>;
 
-// The example generator does not currently extract grid imports in the component files
-// This is a shortcut to be able to support adding support for agGrid.isCombinedFilterModel in a custom component file
-const AG_GRID_EXPORTED_FUNCS_USED_IN_EXAMPLES_COMPS = ['isCombinedFilterModel'];
-
+/**
+ * The old generators. The `vanilla` and `typescript` entries are kept only as the `compare-generators` baseline
+ * for `newFrameworkFilesGenerator`: change the emitters, not these.
+ */
 export const frameworkFilesGenerator: Partial<Record<InternalFramework, ConfigGenerator>> = {
     vanilla: async ({
         isDev,
@@ -318,10 +325,12 @@ export const frameworkFilesGenerator: Partial<Record<InternalFramework, ConfigGe
     },
 };
 
+/** Model-driven generators, used for the frameworks the generator selection sets to `new`. */
+export const newFrameworkFilesGenerator: Partial<Record<InternalFramework, ConfigGenerator>> = {
+    vanilla: vanillaEmitter,
+    typescript: typescriptEmitter,
+};
+
 function getComponentName(otherScriptFiles: FileContents) {
     return Object.keys(otherScriptFiles).map((file) => basename(file));
-}
-
-function regExpEscape(input: string) {
-    return input.replace(/[-[\]{}()*+!<=:?./\\^$|#\s,]/g, '\\$&');
 }
