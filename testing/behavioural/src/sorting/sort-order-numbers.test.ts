@@ -356,6 +356,41 @@ describe('sort numbers shown in headers and the sortIndex column state reports',
         expectSameOrder(api);
     });
 
+    describe('pivot mode switched while sorted', () => {
+        for (const groupDisplayType of ['singleColumn', 'multipleColumns'] as const) {
+            test(`${groupDisplayType}: the sort numbers count the sorts the mode applies`, async () => {
+                const groupColId = groupDisplayType === 'singleColumn' ? AUTO : `${AUTO}-country`;
+                const groupName = groupDisplayType === 'singleColumn' ? 'Group' : 'Country';
+                const api = await create({
+                    columnDefs: [
+                        { field: 'country', rowGroup: true },
+                        { field: 'sport' },
+                        { field: 'total', aggFunc: 'sum' },
+                    ],
+                    autoGroupColumnDef: { headerName: groupName },
+                    groupDisplayType,
+                    rowGroupPanelShow: undefined,
+                });
+                await click(api, 'sport');
+                await click(api, groupColId, true);
+                expect(headers(api)).toEqual([`${groupName}↑2`, 'Country↑2', 'Sport↑1']);
+
+                // pivot mode does not apply the sport sort, so a single sort is left
+                api.setGridOption('pivotMode', true);
+                await asyncSetTimeout(0);
+                expect(headers(api)).toEqual([`${groupName}↑`]);
+
+                await click(api, 'total', true);
+                expect(headers(api)).toEqual([`${groupName}↑1`, 'sum(Total)↑2']);
+
+                api.setGridOption('pivotMode', false);
+                await asyncSetTimeout(0);
+                expect(headers(api)).toEqual([`${groupName}↑2`, 'Country↑2', 'Sport↑1', 'sum(Total)↑3']);
+                expectSameOrder(api);
+            });
+        }
+    });
+
     describe('custom group columns showing the same row grouped column', () => {
         const customCols = (rowGroup = true): ColDef[] => [
             {
@@ -401,6 +436,143 @@ describe('sort numbers shown in headers and the sortIndex column state reports',
             expect(headers(api)).toEqual(['Country A↑1', 'Country B↑1', 'Sport↑2']);
             expect(state(api)).toEqual(['country:asc:0', 'sport:asc:1']);
         });
+
+        const unsorted = (cols: ColDef[]) => cols.map(({ sort: _, sortIndex: __, ...col }) => col);
+
+        for (const shiftKey of [true, false]) {
+            test(`a ${shiftKey ? 'Shift+' : ''}click on the second changes the sort both show`, async () => {
+                const api = await create({ columnDefs: unsorted(customCols()), groupDisplayType: 'custom' });
+                await click(api, 'countryB');
+                expect(headers(api)).toEqual(['Country A↑', 'Country B↑']);
+                await click(api, 'countryA', shiftKey);
+                expect(headers(api)).toEqual(['Country A↓', 'Country B↓']);
+                expect(state(api)).toEqual(['country:desc:0', 'countryB:desc:1']);
+                expect(groupKeys(api)).toEqual(['Spain', 'Ireland']);
+
+                await click(api, 'countryA', shiftKey);
+                expect(headers(api)).toEqual([]);
+                expect(state(api)).toEqual([]);
+            });
+        }
+
+        test('a click on the second lists it in sortChanged, its header showing the sort it changed', async () => {
+            const api = await create({ columnDefs: unsorted(customCols()), groupDisplayType: 'custom' });
+            await click(api, 'countryB');
+            const listed: string[][] = [];
+            api.addEventListener('sortChanged', (e) => listed.push((e.columns ?? []).map((c) => c.getColId())));
+            await click(api, 'countryA');
+            expect(listed.map((ids) => ids.sort())).toEqual([['country', 'countryA', 'countryB']]);
+        });
+
+        test("a click on the second follows its own sortingOrder, not the first's", async () => {
+            const columnDefs = unsorted(customCols()).map((col) =>
+                col.colId === 'countryA' ? { ...col, sortingOrder: ['asc', null] as ColDef['sortingOrder'] } : col
+            );
+            const api = await create({ columnDefs, groupDisplayType: 'custom' });
+            await click(api, 'countryB');
+            expect(headers(api)).toEqual(['Country A↑', 'Country B↑']);
+            // Country A skips descending, so its click after the ascending sort clears it
+            await click(api, 'countryA');
+            expect(headers(api)).toEqual([]);
+            expect(state(api)).toEqual([]);
+        });
+
+        test("a click on the second keeps its place in its own sortingOrder's repeated entries", async () => {
+            const columnDefs = unsorted(customCols()).map((col) =>
+                col.colId === 'countryA'
+                    ? { ...col, sortingOrder: ['asc', 'desc', 'asc', null] as ColDef['sortingOrder'] }
+                    : col
+            );
+            const api = await create({ columnDefs, groupDisplayType: 'custom' });
+            await click(api, 'countryB');
+            await click(api, 'countryA');
+            expect(headers(api)).toEqual(['Country A↓', 'Country B↓']);
+            await click(api, 'countryA');
+            expect(headers(api)).toEqual(['Country A↑', 'Country B↑']);
+            await click(api, 'countryA');
+            expect(headers(api)).toEqual([]);
+            expect(state(api)).toEqual([]);
+        });
+
+        for (const shiftKey of [false, true]) {
+            test(`a ${shiftKey ? 'Shift+' : ''}click on the second advances the sort it shows when its row grouped column overrides the first`, async () => {
+                const api = await create({ columnDefs: unsorted(customCols()), groupDisplayType: 'custom' });
+                api.applyColumnState({
+                    state: [
+                        { colId: 'countryB', sort: 'asc' },
+                        { colId: 'country', sort: 'desc' },
+                        { colId: 'athlete', sort: 'asc' },
+                    ],
+                });
+                await asyncSetTimeout(0);
+                expect(headers(api)).toEqual(['Country A↓1', 'Country B↓1', 'Athlete↑2']);
+                await click(api, 'countryA', shiftKey);
+                expect(headers(api)).toEqual(shiftKey ? ['Athlete↑'] : []);
+                expect(state(api)).toEqual(shiftKey ? ['athlete:asc:0'] : []);
+            });
+        }
+
+        for (const groupFirst of [true, false]) {
+            describe(`a column showing every row group ${groupFirst ? 'before' : 'after'} one showing the first`, () => {
+                const createBoth = () => {
+                    const all: ColDef = { colId: 'all', headerName: 'All', showRowGroup: true };
+                    const one: ColDef = { colId: 'one', headerName: 'One', showRowGroup: 'country' };
+                    return create({
+                        columnDefs: [...(groupFirst ? [all, one] : [one, all]), ...groupedCols(true)],
+                        groupDisplayType: 'custom',
+                    });
+                };
+                const inOrder = (all: string, one: string) => (groupFirst ? [all, one] : [one, all]);
+
+                test('a Shift+click on the narrower one sorts its row group, as one on its pill does', async () => {
+                    const api = await createBoth();
+                    const pillApi = await createBoth();
+                    for (const grid of [api, pillApi]) {
+                        await click(grid, 'all');
+                        await click(grid, 'sport', true);
+                        expect(headers(grid)).toEqual([...inOrder('All↑1', 'One↑1'), 'Sport↑2']);
+                    }
+
+                    await click(api, 'one', true);
+                    await clickPill(pillApi, 'Country', true);
+                    // the other row group keeps its sort and its priority, which the group columns share
+                    expect(headers(api)).toEqual([...inOrder('All↕1', 'One↓1'), 'Sport↑2']);
+                    expect(groupKeys(api)).toEqual(['Spain', 'Ireland']);
+                    expect(headers(pillApi)).toEqual(headers(api));
+                    expect(state(pillApi)).toEqual(state(api));
+                });
+
+                test('a Shift+click on the wider one takes over the sort of the narrower one', async () => {
+                    const api = await createBoth();
+                    await click(api, 'one');
+                    await click(api, 'sport', true);
+                    expect(headers(api)).toEqual([...inOrder('All↕1', 'One↑1'), 'Sport↑2']);
+
+                    await click(api, 'all', true);
+                    expect(headers(api)).toEqual([...inOrder('All↑2', 'One↑2'), 'Sport↑1']);
+                    expect(state(api).filter((s) => s.startsWith('one'))).toEqual([]);
+                });
+
+                test('a Shift+click clearing the narrower one clears the sort its row group had before', async () => {
+                    const api = await createBoth();
+                    if (groupFirst) {
+                        await click(api, 'one');
+                        await clickPill(api, 'Country', true);
+                        expect(headers(api)).toEqual(inOrder('All↕', 'One↓'));
+                    } else {
+                        await clickPill(api, 'Country');
+                        await clickPill(api, 'Year', true);
+                        await clickPill(api, 'Country', true);
+                        expect(headers(api)).toEqual(inOrder('All↕1', 'One↓2'));
+                    }
+
+                    await click(api, 'one', true);
+                    expect(headers(api).filter((h) => h.startsWith('One'))).toEqual([]);
+                    expect(state(api).filter((s) => s.startsWith('country') || s.startsWith('one'))).toEqual([]);
+                    expect(groupKeys(api)).toEqual(['Ireland', 'Spain']);
+                });
+            });
+        }
     });
 });
 

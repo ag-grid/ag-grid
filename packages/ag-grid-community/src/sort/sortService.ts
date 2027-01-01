@@ -266,12 +266,23 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     public progressSort(column: AgColumn, multiSort: boolean, source: ColumnEventType): void {
-        const { sortDef, index } = this.getNextSortDefAndIndex(
-            column,
-            this.getStoredSortDef(column),
-            column.sortCycleIndex
-        );
-        this.setSortForColumn(column, sortDef, multiSort, source, index);
+        const target = this.getSortTarget(column);
+        const { sortDef, index } = this.getNextCycleSort(column, target);
+        if (target === column) {
+            this.setTargetSort(column, sortDef, multiSort, source, index);
+            return;
+        }
+        const syncSvc = this.beans.syncSvc;
+        syncSvc.beginUpdate(source);
+        try {
+            this.setTargetSort(target, sortDef, multiSort, source);
+            // a cycle index is a position in the clicked column's `sortingOrder`, so the clicked column keeps it
+            column.sortCycleIndex = index;
+            // the clicked header shows the sort it changed, so `sortChanged` lists it
+            this.reportSortChanges(source, [column]);
+        } finally {
+            syncSvc.endUpdate();
+        }
     }
 
     public progressSortFromEvent(column: AgColumn, event: MouseEvent | KeyboardEvent): void {
@@ -280,7 +291,36 @@ export class SortService extends BeanStub implements NamedBean {
         this.progressSort(column, multiSort, 'uiColumnSorted');
     }
 
-    public setSortForColumn(
+    public setSortForColumn(column: AgColumn, sortDef: SortDef, multiSort: boolean, source: ColumnEventType): void {
+        this.setTargetSort(this.getSortTarget(column), sortDef, multiSort, source);
+    }
+
+    /** The column whose sort a sort given to `column` changes: another when `column` shows the sort that one holds. */
+    private getSortTarget(column: AgColumn): AgColumn {
+        const showRowGroupCols = this.beans.showRowGroupCols;
+        const sources = this.coupled && column.showRowGroup ? showRowGroupCols?.getSortSources(column) : null;
+        if (!sources?.length || !sources[0].isSortable() || hasOwnData(column)) {
+            return column;
+        }
+        const groupCol = this.getSortGroupCol(sources[0])!;
+        if (groupCol === column || !groupCol.sortDef.direction || hasOwnData(groupCol)) {
+            return column;
+        }
+        const shown = showRowGroupCols!.getSortSources(groupCol)!.length;
+        if (shown === sources.length) {
+            return groupCol;
+        }
+        // the group column sorts other row grouped columns too, which keep their sorts
+        return shown > sources.length ? sources[0] : column;
+    }
+
+    /** The group column holding the sort of the row grouped `column`: the first sorted one showing it, else the first. */
+    public getSortGroupCol(column: AgColumn): AgColumn | undefined {
+        const groupCols = this.beans.showRowGroupCols?.getGroupColsForSource(column);
+        return groupCols?.find((col) => col.sortDef.direction) ?? groupCols?.[0];
+    }
+
+    private setTargetSort(
         column: AgColumn,
         sortDef: SortDef,
         multiSort: boolean,
@@ -292,8 +332,7 @@ export class SortService extends BeanStub implements NamedBean {
         const columnsToUpdate: AgColumn[] = [column];
         this.addCoupledSortSources(column, columnsToUpdate);
         // a row grouped column's click sets the sort of the group column showing it
-        const groupCol =
-            this.coupled && !column.showRowGroup ? showRowGroupCols?.getGroupColsForSource(column)?.[0] : null;
+        const groupCol = this.coupled && !column.showRowGroup ? this.getSortGroupCol(column) : null;
 
         syncSvc.beginUpdate(source);
         try {
@@ -310,9 +349,17 @@ export class SortService extends BeanStub implements NamedBean {
             }
             // a group column's sort is newer than its sources', which then have it
             this.setColSort(column, sortDef, source, cycleIndex);
+            if (column.showRowGroup && !hasOwnData(column)) {
+                // the sorts of the row grouped columns it sorts are superseded, so clearing it leaves them unsorted
+                for (let i = 1, len = columnsToUpdate.length; i < len; ++i) {
+                    this.setColSort(columnsToUpdate[i], getSortDefFromInput(), source);
+                }
+            }
 
             const doingMultiSort = (multiSort || gos.get('alwaysMultiSort')) && !gos.get('suppressMultiSort');
-            const updatedColumns = doingMultiSort ? [] : this.clearSortBarTheseColumns(columnsToUpdate, source);
+            const updatedColumns = doingMultiSort
+                ? this.clearSharedGroupSorts(column, source)
+                : this.clearSortBarTheseColumns(columnsToUpdate, source);
 
             if (groupCol) {
                 // not a sort given to the group column: its sources keep theirs
@@ -327,6 +374,31 @@ export class SortService extends BeanStub implements NamedBean {
         } finally {
             syncSvc.endUpdate();
         }
+    }
+
+    /** Clears the sorts of the other group columns showing only columns the group column `column` sorts.
+     *  Unsorted ones are cleared too, so a sort their row grouped columns had before this one stays superseded. */
+    private clearSharedGroupSorts(column: AgColumn, source: ColumnEventType): AgColumn[] {
+        const cleared: AgColumn[] = [];
+        const showRowGroupCols = this.beans.showRowGroupCols;
+        const sources = this.coupled && column.showRowGroup ? showRowGroupCols?.getSortSources(column) : null;
+        for (let i = 0, len = sources?.length ?? 0; i < len; ++i) {
+            const groupCols = sources![i].isSortable() ? showRowGroupCols!.getGroupColsForSource(sources![i])! : [];
+            for (let j = 0, groupLen = groupCols.length; j < groupLen; ++j) {
+                const col = groupCols[j];
+                if (
+                    col !== column &&
+                    !hasOwnData(col) &&
+                    showRowGroupCols!.getSortSources(col)!.length <= sources!.length
+                ) {
+                    if (col.sortDef.direction) {
+                        cleared.push(col);
+                    }
+                    this.setColSort(col, getSortDefFromInput(), source);
+                }
+            }
+        }
+        return cleared;
     }
 
     /** Gives `column` the sort it has as its own, from this column update. */
@@ -359,16 +431,10 @@ export class SortService extends BeanStub implements NamedBean {
         if (!this.coupled || !column.isSortable()) {
             return column;
         }
-        const groupCols = this.beans.showRowGroupCols?.getGroupColsForSource(column);
-        if (!groupCols) {
+        const groupCol = this.getSortGroupCol(column);
+        if (!groupCol) {
             return column;
         }
-        const len = groupCols.length;
-        let i = 0;
-        while (i < len && !groupCols[i].sortDef.direction) {
-            ++i;
-        }
-        const groupCol = groupCols[i < len ? i : 0];
         const newer = column.sortGen - groupCol.sortGen;
         return newer > 0 || (newer === 0 && column.sortDef.direction) ? column : groupCol;
     }
@@ -382,7 +448,7 @@ export class SortService extends BeanStub implements NamedBean {
 
     /** Whether `column` is a coupled group column whose row grouped columns are all unsorted, one by clearing its sort. */
     private isClearedGroupSort(column: AgColumn): boolean {
-        if (!this.coupled || !column.showRowGroup || column.field != null || column.valueGetter) {
+        if (!this.coupled || !column.showRowGroup || hasOwnData(column)) {
             return false;
         }
         const sources = this.beans.showRowGroupCols?.getSourceColumnsForGroupColumn(column);
@@ -534,10 +600,18 @@ export class SortService extends BeanStub implements NamedBean {
     }
 
     public getNextSortDirection(column: AgColumn, currentSort?: SortDef | SortDirection | null): SortDef {
-        const useCycle = currentSort === undefined;
-        const currentSortDef = useCycle ? this.getStoredSortDef(column) : getSortDefFromInput(currentSort);
-        // Without an explicit current sort this must agree with `progressSort`, so honour the cycle position.
-        return this.getNextSortDefAndIndex(column, currentSortDef, useCycle ? column.sortCycleIndex : 0).sortDef;
+        if (currentSort === undefined) {
+            // Without an explicit current sort this must agree with `progressSort`, so honour the cycle position.
+            return this.getNextCycleSort(column, this.getSortTarget(column)).sortDef;
+        }
+        return this.getNextSortDefAndIndex(column, getSortDefFromInput(currentSort)).sortDef;
+    }
+
+    /** The sort a click on `column` gives `target`, the column it changes: the next in `column`'s `sortingOrder`. */
+    private getNextCycleSort(column: AgColumn, target: AgColumn): { sortDef: SortDef; index: number } {
+        // a redirected click advances the sort the header shows, that of its first row grouped column
+        const shown = target === column ? column : this.beans.showRowGroupCols!.getSortSources(column)![0];
+        return this.getNextSortDefAndIndex(column, this.getStoredSortDef(shown), column.sortCycleIndex);
     }
 
     /** The sort owner's stored sort, so a hidden group sort still sets the next click; `null` when unsorted. */
@@ -548,7 +622,7 @@ export class SortService extends BeanStub implements NamedBean {
 
     /** Next `sortingOrder` entry and its index. The scan starts at `cachedIndex` when that is a valid
      *  position, so a repeated entry resolves to the one the last click landed on rather than always to
-     *  its first occurrence. */
+     *  its first occurrence; with no match from there, it scans from the start. */
     private getNextSortDefAndIndex(
         column: AgColumn,
         currentSortDef: SortDef | null,
@@ -559,10 +633,12 @@ export class SortService extends BeanStub implements NamedBean {
         if (len === 0) {
             return { sortDef: getSortDefFromInput(), index: 0 };
         }
+        const start = cachedIndex < len ? cachedIndex : 0;
         let current = -1;
-        for (let i = cachedIndex < len ? cachedIndex : 0; i < len; ++i) {
-            if (areSortDefsEqual(sortingOrder[i], currentSortDef)) {
-                current = i;
+        for (let i = 0; i < len; ++i) {
+            const at = (start + i) % len;
+            if (areSortDefsEqual(sortingOrder[at], currentSortDef)) {
+                current = at;
                 break;
             }
         }
@@ -713,7 +789,7 @@ export class SortService extends BeanStub implements NamedBean {
             return colSortDef;
         }
         // A group col with its own field/valueGetter sorts independently, so it joins the comparison.
-        const ownData = column.field != null || !!column.valueGetter;
+        const ownData = hasOwnData(column);
         const firstSort = ownData ? colSortDef : linkedColumns[0].getSortDef();
         let allMatch = true;
         for (let i = 0, len = linkedColumns.length; allMatch && i < len; ++i) {
@@ -818,6 +894,9 @@ export class SortService extends BeanStub implements NamedBean {
         }
     }
 }
+
+/** Whether a group column has values of its own, so it sorts apart from the row grouped columns it shows. */
+const hasOwnData = (groupCol: AgColumn): boolean => groupCol.field != null || !!groupCol.valueGetter;
 
 /** True when two sort defs match. A falsy/absent def is treated as unsorted (direction `null`). */
 const areSortDefsEqual = (sortDef1: SortDef | null | undefined, sortDef2: SortDef | null | undefined): boolean => {
