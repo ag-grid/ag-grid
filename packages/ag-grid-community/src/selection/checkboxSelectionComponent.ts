@@ -29,6 +29,8 @@ export class CheckboxSelectionComponent extends Component {
 
     private rowNode: RowNode;
     private column: AgColumn | undefined;
+    /** Whether it follows the row and columns, its visibility read from `isRowSelectable` or a `checkboxes` callback. */
+    private visibilityIsDynamic = false;
 
     private overrides?: {
         isVisible: boolean | CheckboxSelectionCallback | GroupCheckboxSelectionCallback | undefined;
@@ -106,25 +108,23 @@ export class CheckboxSelectionComponent extends Component {
         });
 
         this.addManagedPropertyListener('rowSelection', ({ currentValue, previousValue }) => {
-            const curr = typeof currentValue === 'object' ? _getHideDisabledCheckboxes(currentValue) : undefined;
-            const prev = typeof previousValue === 'object' ? _getHideDisabledCheckboxes(previousValue) : undefined;
-            if (curr !== prev) {
+            const curr = typeof currentValue === 'object' ? currentValue : undefined;
+            const prev = typeof previousValue === 'object' ? previousValue : undefined;
+            // the group cell renderer, which passes overrides, recreates its checkbox for new `checkboxes`
+            const checkboxesChanged =
+                !this.overrides && (curr && _getCheckboxes(curr)) !== (prev && _getCheckboxes(prev));
+            if (checkboxesChanged) {
+                this.setupDynamicVisibility();
+            }
+            if (
+                checkboxesChanged ||
+                (curr && _getHideDisabledCheckboxes(curr)) !== (prev && _getHideDisabledCheckboxes(prev))
+            ) {
                 this.onSelectableChanged();
             }
         });
 
-        const isRowSelectableFunc = _getIsRowSelectable(this.gos);
-        const checkboxVisibleIsDynamic = isRowSelectableFunc ?? typeof this.getIsVisible() === 'function';
-
-        if (checkboxVisibleIsDynamic) {
-            const showOrHideSelectListener = this.showOrHideSelect.bind(this);
-            this.addManagedEventListeners({ displayedColumnsChanged: showOrHideSelectListener });
-
-            this.addManagedListeners(this.rowNode, {
-                dataChanged: showOrHideSelectListener,
-                cellChanged: showOrHideSelectListener,
-            });
-
+        if (this.setupDynamicVisibility()) {
             this.showOrHideSelect();
         }
 
@@ -133,6 +133,27 @@ export class CheckboxSelectionComponent extends Component {
         const { rowNode, beans } = this;
         beans.selectionSvc?.registerCheckbox(rowNode, this);
         this.addDestroyFunc(() => beans.selectionSvc?.unregisterCheckbox(rowNode, this));
+    }
+
+    /**
+     * Once visibility depends on the row (an `isRowSelectable` or `checkboxes` callback), listens for changes that can
+     * alter it. Idempotent; returns whether it does.
+     */
+    private setupDynamicVisibility(): boolean {
+        if (this.visibilityIsDynamic) {
+            return true;
+        }
+        if (!_getIsRowSelectable(this.gos) && typeof this.getIsVisible() !== 'function') {
+            return false;
+        }
+        this.visibilityIsDynamic = true;
+        const showOrHideSelectListener = this.showOrHideSelect.bind(this);
+        this.addManagedEventListeners({ displayedColumnsChanged: showOrHideSelectListener });
+        this.addManagedListeners(this.rowNode, {
+            dataChanged: showOrHideSelectListener,
+            cellChanged: showOrHideSelectListener,
+        });
+        return true;
     }
 
     /** Whether this checkbox is shown in `column` (`undefined` for a full-width row) and can be toggled. */

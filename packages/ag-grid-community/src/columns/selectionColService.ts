@@ -95,6 +95,13 @@ export class SelectionColService extends BaseSingleColService implements NamedBe
         const prevLocation = _getCheckboxLocation(prev);
         const locationChanged = currLocation !== prevLocation;
 
+        if (locationChanged || Boolean(prevCheckbox) !== Boolean(currCheckbox)) {
+            // The colDef carries neither `checkboxes` nor `checkboxLocation`, so refreshColDef finds it unchanged and
+            // the cells don't re-check whether to include a checkbox. Only on/off matters: the existing checkbox
+            // follows a swapped callback itself.
+            this.column?.markCellsRedefined();
+        }
+
         return checkboxHasChanged || headerCheckboxHasChanged || locationChanged;
     }
 }

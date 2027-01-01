@@ -523,7 +523,10 @@ export class GroupCellRendererCtrl extends BeanStub implements IGroupCellRendere
             const curr = typeof currentValue === 'object' ? currentValue : undefined;
             const prev = typeof previousValue === 'object' ? previousValue : undefined;
 
-            if (curr?.checkboxLocation !== prev?.checkboxLocation) {
+            if (
+                curr?.checkboxLocation !== prev?.checkboxLocation ||
+                (curr && _getCheckboxes(curr)) !== (prev && _getCheckboxes(prev))
+            ) {
                 this.destroyCheckbox();
                 this.addCheckbox();
             }

@@ -837,6 +837,12 @@ export class AgColumn<TValue = any>
         this.colFlags |= col.colFlags & COL_FLAG_CELLS_REDEFINED;
     }
 
+    /** Call inside a column update when an option its cells read outside its definition changes, so they re-read it. */
+    public markCellsRedefined(): void {
+        this.colFlags |= COL_FLAG_CELLS_REDEFINED;
+        this.beans.syncSvc.changes.cellsRedefined = true;
+    }
+
     /** Whether its cells must re-read its definition, which they are then taken to do. */
     public takeCellsRedefined(): boolean {
         const flags = this.colFlags;
