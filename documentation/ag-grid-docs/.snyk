@@ -2721,4 +2721,22 @@ ignore:
             Used in build & dev - not included in final production build
         expires: '2027-03-02T00:00:00.000Z'
         created: 2026-12-13T01:40:51.292Z
+  SNYK-JS-IMAGESIZE-24636136:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+  SNYK-JS-IMAGESIZE-24636134:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
+  SNYK-JS-HONO-24357229:
+    - ag-grid-angular@* > *:
+        reason: >-
+            Local workspace package - its dependencies are scanned and triaged in its own project
+        expires: '2027-03-02T00:00:00.000Z'
+        created: 2026-12-27T01:39:37.411Z
 patch: {}
