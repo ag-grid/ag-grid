@@ -1,5 +1,5 @@
 import type { IconValue } from 'ag-stack';
-import { _fuzzySuggestions, _isStaticCssTheme, _staticCssGridFile } from 'ag-stack';
+import { _fuzzySuggestions, _hasOwn, _isStaticCssTheme, _staticCssGridFile } from 'ag-stack';
 
 import type { ApiFunction, ApiFunctionName } from '../api/iApiFunction';
 import type { NamedBean } from '../context/bean';
@@ -272,7 +272,7 @@ export class ValidationService extends BeanStub implements NamedBean {
                 continue;
             }
 
-            const deprecation = deprecations[name as keyof T];
+            const deprecation = _hasOwn(deprecations, name) ? deprecations[name as keyof T] : undefined;
             if (deprecation) {
                 const { message, version } = deprecation;
                 log.deprecated(306, { version, name, message });

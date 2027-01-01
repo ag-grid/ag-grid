@@ -7,7 +7,7 @@ import type {
     ICommonSource,
     IPropertiesService,
 } from 'ag-stack';
-import { LocalEventService, _exists, _throwErrors } from 'ag-stack';
+import { LocalEventService, _exists, _hasOwn, _throwErrors } from 'ag-stack';
 
 import type { GridApi } from './api/gridApi';
 import type { NamedBean } from './context/bean';
@@ -311,6 +311,10 @@ export class GridOptionsService
             const value = options[key as keyof T];
             if (value == null || value === false) {
                 // false implies feature is disabled, don't validate.
+                continue;
+            }
+            if (!_hasOwn(modValidations, key)) {
+                // no module needed; a key such as `constructor` would otherwise find an `Object.prototype` member
                 continue;
             }
 
